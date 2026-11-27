@@ -20,7 +20,7 @@ const AR = (() => {
     try { ok = !!(window.isSecureContext && navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { ok = false; }
     supported = ok;
     if (ok) why = short = '';
-    else if (!window.isSecureContext) { short = '웹 주소(https)로 열어야 됩니다'; why = 'AR은 웹 주소(https)로 열었을 때만 됩니다. 사진으로 재기는 여기서도 됩니다.'; }
+    else if (!window.isSecureContext || !/^https?:$/.test(location.protocol)) { short = '웹 주소(https)로 열어야 됩니다'; why = 'AR은 웹 주소(https)로 열었을 때만 됩니다. 사진으로 재기는 여기서도 됩니다.'; }
     else if (ios) { short = '아이폰에서는 쓸 수 없습니다'; why = '아이폰·아이패드의 브라우저는 AR 측정을 지원하지 않습니다. 사진으로 재세요.'; }
     else if (android && inApp) { short = '크롬으로 열어야 됩니다'; why = '앱 안의 브라우저에서는 AR을 쓸 수 없습니다. 메뉴에서 ‘다른 브라우저로 열기’를 눌러 크롬으로 여세요.'; }
     else if (android) { short = '이 휴대폰에서는 쓸 수 없습니다'; why = '이 휴대폰(브라우저)은 AR을 쓸 수 없습니다. 크롬에서 열고 ‘Google Play 서비스 AR’을 설치·업데이트하면 됩니다. 사진으로 재기는 됩니다.'; }
