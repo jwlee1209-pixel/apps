@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>체고 측정기</title>
+<meta name="description" content="휴대폰으로 말의 체고(기갑 높이)를 AR 또는 기준 막대 사진으로 재고 말별로 기록합니다.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/*@FAVICON@*/">
+<!--@WEBHEAD@-->
+<style>/*@CSS@*/</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.2 4.6l1.8 1.4-1.9 3.3-2.2-.8a7.6 7.6 0 0 1-1.9 1.1l-.3 2.3H11.9l-.4-2.3a7.6 7.6 0 0 1-1.9-1.1l-2.2.8-1.9-3.3 1.8-1.4a7.7 7.7 0 0 1 0-2.4L5.5 9.4l1.9-3.3 2.2.8a7.6 7.6 0 0 1 1.9-1.1l.4-2.3h3.8l.3 2.3a7.6 7.6 0 0 1 1.9 1.1l2.2-.8 1.9 3.3-1.8 1.4a7.7 7.7 0 0 1 0 2.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.8.4-1.3 1-1.3 1.9v.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.15" fill="currentColor"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.4h6.4L16.8 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.3" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 17l5-5 4 4 2.5-2.5 5.5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="15.5" cy="9" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.1 10.9l7.8-4.2M8.1 13.1l7.8 4.2" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4m-4.5 4.5L12 4l4.5 4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.2 11v5.5M13.8 11v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19 4 20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><path d="M9 3h3v26H9z" fill="currentColor"/><path d="M12 7h14v3H12z" fill="var(--red)"/><path d="M12 13h3M12 17h5M12 21h3M12 25h5" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="horse" viewBox="20 20 320 222"><path fill="currentColor" opacity=".5" d="@@HORSE_FH@@"/><path fill="currentColor" opacity=".5" d="@@HORSE_FF@@"/><path fill="currentColor" d="@@HORSE_BODY@@"/></symbol>
+</svg>
+
+<div id="app">
+<!-- 첫 화면 -->
+<section id="sHome" class="screen" data-screen="home">
+  <header class="appbar">
+    <span class="brand"><svg class="logo"><use href="#i-logo"/></svg><h1>체고 측정기</h1></span>
+    <button class="ibtn" id="bHelp" aria-label="도움말"><svg class="i"><use href="#i-help"/></svg></button>
+    <button class="ibtn" id="bSettings" aria-label="설정"><svg class="i"><use href="#i-gear"/></svg></button>
+  </header>
+  <main class="page">
+    <div class="ways">
+      <button class="way" id="wAr" type="button">
+        <svg class="way-ill" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="5" width="28" height="54" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 24c4-2 12-2 16 1" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><circle cx="32" cy="28" r="7" fill="none" stroke="var(--red)" stroke-width="2.2"/><path d="M21 28h22" stroke="var(--red)" stroke-width="2.2"/><ellipse cx="32" cy="47" rx="7" ry="2.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M32 47V35" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg>
+        <span class="way-t">AR로 재기</span>
+        <span class="way-d" id="wArD">카메라로 바닥과 기갑을 찍으면 바로 잽니다</span>
+      </button>
+      <button class="way" id="wPhoto" type="button">
+        <svg class="way-ill" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="54" height="42" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 46V22" stroke="var(--amber-ink)" stroke-width="3"/><path d="M11 22h6M11 34h6M11 46h6" stroke="var(--amber-ink)" stroke-width="1.8"/><path d="M24 30c5-3 9-3 13 0s10 2 16-1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 30h33" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="3 2"/></svg>
+        <span class="way-t">사진으로 재기</span>
+        <span class="way-d">길이를 아는 막대와 함께 찍은 사진으로 잽니다</span>
+      </button>
+      <button class="way-line" id="wManual" type="button"><svg class="i"><use href="#i-edit"/></svg>측정봉으로 잰 값 직접 입력</button>
+    </div>
+    <section class="herd" aria-labelledby="herdTitle">
+      <div class="sec-head"><h2 id="herdTitle">말 목록</h2><span id="herdCount" class="count"></span></div>
+      <ol id="herd" class="herd-list"></ol>
+      <p id="herdEmpty" class="empty" hidden>아직 잰 말이 없습니다. 위에서 재는 방법을 고르세요.</p>
+    </section>
+    <section class="keep" aria-label="내보내기와 백업">
+      <button class="btn wide" id="bCsv" type="button"><svg class="i"><use href="#i-down"/></svg>엑셀(CSV)로 내보내기</button>
+      <div class="row two">
+        <button class="btn ghost" id="bBackup" type="button"><svg class="i"><use href="#i-down"/></svg>백업 저장</button>
+        <button class="btn ghost" id="bRestore" type="button"><svg class="i"><use href="#i-up"/></svg>백업 불러오기</button>
+      </div>
+      <p class="fine">기록은 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸기 전에 백업을 저장해 두세요.</p>
+      <p class="fine warn" id="memWarn" hidden>이 브라우저 창에서는 기록을 저장할 수 없어, 창을 닫으면 사라집니다. 일반 창에서 여세요.</p>
+    </section>
+    <div id="installBox" class="install" hidden>
+      <button class="btn primary" id="bInstall" type="button">앱으로 설치</button>
+      <span>홈 화면에서 바로 열리고, 인터넷이 없어도 기록을 볼 수 있습니다.</span>
+    </div>
+    <footer class="ver">체고 측정기 <span id="ver"></span></footer>
+  </main>
+</section>
+
+<!-- 말 한 마리 -->
+<section id="sHorse" class="screen" data-screen="horse" hidden>
+  <header class="appbar">
+    <button class="ibtn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1 id="hName"></h1>
+  </header>
+  <main class="page">
+    <div class="latest">
+      <div class="reading big"><span class="staff" aria-hidden="true"></span><b id="hLatest">–</b><span class="u">cm</span></div>
+      <p id="hLatestMeta" class="meta"></p>
+    </div>
+    <figure id="hChart" class="chart" hidden></figure>
+    <div class="row three">
+      <button class="btn" id="hAr" type="button">AR로 재기</button>
+      <button class="btn" id="hPhoto" type="button">사진으로 재기</button>
+      <button class="btn" id="hManual" type="button">직접 입력</button>
+    </div>
+    <div class="sec-head"><h2>측정 기록</h2><span id="hCount" class="count"></span></div>
+    <ol id="hRecs" class="recs"></ol>
+    <div class="row three tools">
+      <button class="btn ghost" id="hCsv" type="button">CSV 내보내기</button>
+      <button class="btn ghost" id="hRename" type="button">이름 바꾸기</button>
+      <button class="btn ghost danger" id="hDelete" type="button">말 지우기</button>
+    </div>
+  </main>
+</section>
+
+<!-- 사진으로 재기 -->
+<section id="sPhoto" class="screen" data-screen="photo" hidden>
+  <header class="appbar">
+    <button class="ibtn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1>사진으로 재기</h1>
+  </header>
+  <main id="pSetup" class="page setup">
+    <figure class="ill photo-ill" aria-label="막대를 말 가슴 앞 가운데에 세우고, 옆으로 4~6 m 떨어져 찍습니다">
+      <svg viewBox="0 0 360 344" role="img">
+        <line x1="6" y1="236" x2="354" y2="236" class="ground"/>
+        <g transform="translate(40 0)"><use href="#horse" x="0" y="15" width="320" height="224"/></g>
+        <g class="stick"><line x1="132" y1="236" x2="132" y2="122"/><line x1="125" y1="179" x2="139" y2="179" class="tape"/></g>
+        <text x="122" y="128" class="lbl end">막대</text>
+        <text x="122" y="183" class="lbl end small">가운데 표시</text>
+        <g class="topview">
+          <line x1="6" y1="256" x2="354" y2="256" class="sep"/>
+          <text x="10" y="276" class="lbl small">위에서 본 모습</text>
+          <ellipse cx="214" cy="284" rx="50" ry="12" class="tv-horse"/>
+          <path d="M166 279c-10-1-22-1-34 1-6 1-8 2-8 4s2 3 8 4c12 2 24 2 34 1z" class="tv-horse"/>
+          <path d="M263 284h16" class="tv-tail"/>
+          <circle cx="152" cy="284" r="3.4" class="tv-stick"/>
+          <path d="M152 271v-6" class="tv-lead"/><text x="152" y="262" class="lbl small mid">막대</text>
+          <path d="M214 298v28" class="tv-sight"/>
+          <rect x="205" y="327" width="18" height="11" rx="2.5" class="tv-phone"/>
+          <text x="224" y="316" class="lbl small">4~6 m</text>
+        </g>
+      </svg>
+    </figure>
+    <ol class="steps">
+      <li>1~1.5 m 막대를 말 <b>가슴 앞 가운데</b> 바닥에 똑바로 세웁니다. 막대 가운데에 테이프로 표시해 두면 휴대폰 기울기를 바로잡습니다.</li>
+      <li>말 옆으로 <b>4~6 m</b> 떨어져, 앞다리 두 개가 하나로 겹쳐 보이는 곳에 섭니다.</li>
+      <li>휴대폰을 세로로 똑바로 들고(광각 0.5배는 쓰지 않음) 말 전체와 막대가 함께 나오게 찍습니다.</li>
+    </ol>
+    <div class="fields two">
+      <label class="field"><span>막대 길이</span><span class="unit-in"><input id="pStick" type="number" inputmode="decimal" step="0.1" min="20" max="400"><i>cm</i></span></label>
+      <label class="field"><span>가운데 표시 높이</span><span class="unit-in"><input id="pMidIn" type="number" inputmode="decimal" step="0.1" min="0" max="400"><i>cm</i></span></label>
+    </div>
+    <div class="row two">
+      <button class="btn primary" id="pCam" type="button"><svg class="i"><use href="#i-cam"/></svg>사진 찍기</button>
+      <button class="btn" id="pPick" type="button"><svg class="i"><use href="#i-img"/></svg>사진 고르기</button>
+    </div>
+  </main>
+  <div id="pMark" class="mark" hidden>
+    <div class="mark-stage" id="pStage"><canvas id="pCanvas"></canvas>
+      <div class="mark-prompt" id="pPrompt" aria-live="polite"></div>
+      <div class="zoom">
+        <button class="zbtn" id="pZoomIn" type="button" aria-label="크게"><svg class="i"><use href="#i-plus"/></svg></button>
+        <button class="zbtn" id="pZoomOut" type="button" aria-label="작게"><svg class="i"><use href="#i-minus"/></svg></button>
+        <button class="zbtn" id="pFit" type="button" aria-label="사진 전체 보기"><svg class="i"><use href="#i-fit"/></svg></button>
+      </div>
+    </div>
+    <div class="mark-panel">
+      <ol class="pts" id="pPts">
+        <li data-k="A">막대 아래</li><li data-k="B">막대 위</li><li data-k="W">기갑</li><li data-k="M">가운데</li>
+      </ol>
+      <div class="mark-read">
+        <div class="reading"><b id="pVal">–</b><span class="u">cm</span></div>
+        <p id="pNote" class="meta"></p>
+      </div>
+      <div class="row three">
+        <button class="btn" id="pUndo" type="button">한 점 지우기</button>
+        <button class="btn" id="pOther" type="button">다른 사진</button>
+        <button class="btn primary" id="pSave" type="button" disabled>저장</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section id="sSettings" class="screen" data-screen="settings" hidden>
+  <header class="appbar">
+    <button class="ibtn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1>설정</h1>
+  </header>
+  <main class="page form">
+    <h2>AR로 재기</h2>
+    <label class="field line"><span>한 번에 재는 횟수</span>
+      <select id="sRepeats"><option value="1">1번</option><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option><option value="5">5번</option></select></label>
+    <label class="field line"><span>바닥 점에서 몸 중심까지</span><span class="unit-in"><input id="sOffset" type="number" inputmode="decimal" step="1" min="0" max="40"><i>cm</i></span></label>
+    <p class="fine">가까운 쪽 앞발굽의 발끝 바로 앞 바닥을 찍으면, 기갑은 그 점보다 휴대폰에서 이만큼 먼 몸 중심선 위에 있다고 보고 계산합니다. 보통 10~15 cm이며, 휴대폰을 기갑 높이에서 수평으로 들면 이 값은 결과에 거의 영향을 주지 않습니다.</p>
+    <h2>사진으로 재기</h2>
+    <div class="fields two">
+      <label class="field"><span>막대 길이</span><span class="unit-in"><input id="sStick" type="number" inputmode="decimal" step="0.1" min="20" max="400"><i>cm</i></span></label>
+      <label class="field"><span>가운데 표시 높이</span><span class="unit-in"><input id="sMid" type="number" inputmode="decimal" step="0.1" min="0" max="400"><i>cm</i></span></label>
+    </div>
+    <h2>저장된 기록</h2>
+    <p id="sStore" class="meta"></p>
+    <h2>이 앱</h2>
+    <p class="meta">체고 측정기 <span id="sVer"></span>. 측정값과 사진은 이 휴대폰 안에만 저장되며 어디로도 보내지 않습니다.</p>
+  </main>
+</section>
+
+<!-- 도움말 -->
+<section id="sHelp" class="screen" data-screen="help" hidden>
+  <header class="appbar">
+    <button class="ibtn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button>
+    <h1>재는 법</h1>
+  </header>
+  <main class="page prose">
+    <figure class="ill ar-ill" aria-label="앞발굽 발끝 앞 바닥을 찍고, 휴대폰을 기갑 높이에서 수평으로 들어 기갑을 겨눕니다">
+      <svg viewBox="0 0 360 250" role="img">
+        <line x1="6" y1="236" x2="354" y2="236" class="ground"/>
+        <g transform="translate(40 0)"><use href="#horse" x="0" y="15" width="320" height="224"/></g>
+        <line x1="168" y1="236" x2="168" y2="64" class="post"/>
+        <path d="M163 216h10M163 196h10M163 176h10M163 156h10M163 136h10M163 116h10M163 96h10M163 76h10" class="ticks"/>
+        <ellipse cx="168" cy="236" rx="14" ry="4.5" class="floor-ring"/>
+        <g class="cross"><circle cx="188" cy="85" r="9"/><line x1="150" y1="85" x2="226" y2="85"/></g>
+        <text x="232" y="70" class="lbl">기갑 꼭대기</text>
+        <text x="150" y="226" class="lbl end small">앞발굽 앞 바닥</text>
+      </svg>
+    </figure>
+    <h2>AR로 재기 <small>안드로이드 크롬</small></h2>
+    <ol>
+      <li>말을 평평한 바닥에 네 다리로 똑바로 세웁니다.</li>
+      <li>말 옆 2~3 m에 서서 <b>AR로 재기</b>를 누르고 휴대폰을 천천히 움직여 바닥을 비춥니다. 바닥에 흰 동그라미가 보이면 준비된 것입니다.</li>
+      <li>동그라미를 <b>가까운 쪽 앞발굽의 발끝 바로 앞 바닥</b>에 맞추고 찍습니다. 그 자리에 세로 눈금 막대가 섭니다.</li>
+      <li>휴대폰을 <b>기갑 높이에서 수평으로</b> 들고, 십자선 가로줄을 기갑 꼭대기에 맞춘 뒤 잠깐 멈추고 찍습니다. 정한 횟수만큼 되풀이하면 평균을 냅니다.</li>
+    </ol>
+    <p>화면의 ‘기울기’가 초록이면 휴대폰이 수평에 가깝다는 뜻입니다. 휴대폰이 기갑 높이에서 수평일수록 정확합니다. 문틀처럼 길이를 아는 물체를 먼저 재 보면 이 휴대폰이 얼마나 맞는지 알 수 있습니다.</p>
+    <p>AR은 ‘Google Play 서비스 AR’이 있는 안드로이드 휴대폰의 크롬에서 됩니다. 카카오톡 안에서 열었다면 크롬으로 다시 여세요. 아이폰은 사진으로 재세요.</p>
+    <h2>사진으로 재기 <small>모든 휴대폰</small></h2>
+    <ol>
+      <li>1~1.5 m 막대를 말 가슴 앞 가운데 바닥에 똑바로 세웁니다. 막대가 말 몸 중심선과 같은 면에 있어야 합니다.</li>
+      <li>막대 가운데에 테이프로 표시하고 그 높이를 적어 두면, 휴대폰을 위아래로 기울여 찍어도 바로잡습니다.</li>
+      <li>말 옆으로 4~6 m 떨어져, 앞다리 두 개가 하나로 겹쳐 보이는 곳에서 찍습니다. 휴대폰 화면이 말 옆면과 나란해야 합니다.</li>
+      <li>사진에서 <b>막대 아래 끝 → 막대 위 끝 → 기갑 꼭대기 → 가운데 표시</b> 순서로 누릅니다. 점은 끌어서 옮기고, 두 손가락으로 벌려 크게 볼 수 있습니다.</li>
+    </ol>
+    <h2>얼마나 맞나</h2>
+    <p>측정봉(체고계)으로 잰 값이 기준입니다. AR은 보통 1~3 cm, 사진은 막대 위치와 찍는 방향에 따라 2~3 cm까지 차이가 날 수 있습니다. 세 번 잰 값이 2 cm 넘게 벌어지면 다시 재세요. 편자와 바닥(모래·고무 매트)에 따라 값이 달라지므로 메모에 적어 두면 좋습니다.</p>
+    <h2>기록</h2>
+    <p>기록은 이 휴대폰(브라우저)에만 저장됩니다. 엑셀(CSV)로 내보내거나, 백업 파일을 저장해 다른 휴대폰에서 불러올 수 있습니다. 말 목록은 마명 가나다순입니다.</p>
+  </main>
+</section>
+</div>
+
+<!-- AR 화면 위에 겹치는 조작판(dom-overlay) -->
+<div id="arOverlay" hidden>
+  <div class="ar-top">
+    <p id="arStep" class="ar-step" aria-live="polite"></p>
+    <div class="ar-chips"><span id="arDist" class="chip"></span><span id="arTilt" class="chip"></span><span id="arCamH" class="chip"></span></div>
+  </div>
+  <svg id="arCross" class="ar-cross" viewBox="-100 -100 200 200" aria-hidden="true">
+    <g class="ring"><circle r="22"/><line x1="-96" y1="0" x2="-30" y2="0"/><line x1="30" y1="0" x2="96" y2="0"/><line x1="0" y1="-30" x2="0" y2="-44"/><line x1="0" y1="30" x2="0" y2="44"/></g>
+    <circle class="dot" r="3"/>
+  </svg>
+  <div class="ar-bottom">
+    <div id="arRead" class="ar-read" hidden><b id="arVal">–</b><span class="u">cm</span></div>
+    <ol id="arSamples" class="ar-samples"></ol>
+    <div class="ar-actions">
+      <button class="ar-btn" id="arClose" type="button"><svg class="i"><use href="#i-x"/></svg>닫기</button>
+      <button class="ar-shot" id="arShot" type="button" aria-label="찍기"><span></span></button>
+      <button class="ar-btn" id="arRedo" type="button"><svg class="i"><use href="#i-undo"/></svg>바닥 다시</button>
+    </div>
+    <button class="btn primary ar-save" id="arSave" type="button" hidden>저장</button>
+  </div>
+</div>
+
+<!-- 저장 -->
+<dialog id="dlgSave" class="sheet" aria-labelledby="svTitle">
+  <form id="saveForm" method="dialog" novalidate>
+    <h2 id="svTitle">측정값 저장</h2>
+    <div class="save-top">
+      <div class="reading big"><span class="staff" aria-hidden="true"></span><b id="svVal">–</b><span class="u">cm</span></div>
+      <span id="svMethod" class="tag"></span>
+    </div>
+    <p id="svSamples" class="meta"></p>
+    <label class="field"><span>마명</span><input id="svName" list="nameList" autocomplete="off" enterkeyhint="next" maxlength="40" required></label>
+    <datalist id="nameList"></datalist>
+    <div class="fields two">
+      <label class="field"><span>측정일</span><input id="svDate" type="date" required></label>
+      <label class="field"><span>체고</span><span class="unit-in"><input id="svCm" type="number" inputmode="decimal" step="0.1" min="50" max="250" required><i>cm</i></span></label>
+    </div>
+    <label class="field"><span>메모</span><textarea id="svMemo" rows="2" maxlength="300" placeholder="예: 편자 신음, 고무 매트 바닥"></textarea></label>
+    <p id="svErr" class="err" role="alert" hidden></p>
+    <div class="row end">
+      <button class="btn ghost" id="svCancel" type="button">취소</button>
+      <button class="btn primary" id="svOk" type="submit">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAsk" class="sheet small">
+  <form method="dialog"><p id="askMsg"></p><div class="row end" id="askBtns"></div></form>
+</dialog>
+<dialog id="dlgText" class="sheet small">
+  <form method="dialog"><label class="field"><span id="textMsg"></span><input id="textInput" maxlength="40" autocomplete="off"></label><div class="row end"><button class="btn ghost" id="textNo" type="button">취소</button><button class="btn primary" id="textOk" type="submit">확인</button></div></form>
+</dialog>
+<dialog id="dlgPhoto" class="viewer">
+  <form method="dialog"><img id="viewImg" alt=""><button class="ibtn close" type="submit" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="filePick" accept="image/*" hidden>
+<input type="file" id="fileBackup" accept=".json,application/json" hidden>
+<script>/*@APP@*/</script>
+</body>
+</html>

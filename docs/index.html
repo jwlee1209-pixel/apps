@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>앱 모음</title>
+<meta name="description" content="체고 측정기, PPT 편집기, 길잡이 내비">
+<meta name="color-scheme" content="light dark">
+<!-- 이 첫 화면은 설치형 앱이 아니다(manifest·서비스 워커 없음): 안의 앱(/apps/chego/, /apps/ppt/)이 각각 따로 설치되게 -->
+<style>
+:root{--bg:#EEF1EC;--card:#fff;--ink:#16231D;--ink2:#56645D;--line:#D5DCD6;--link:#1F5240}
+@media (prefers-color-scheme:dark){:root{--bg:#0C120F;--card:#141D19;--ink:#E3ECE6;--ink2:#9DAFA6;--line:#26332D;--link:#7DCAA8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:560px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+h1{font-size:24px;margin:0 0 4px}
+.lead{margin:0 0 20px;color:var(--ink2);font-size:15px}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+li+li{border-top:1px solid var(--line)}
+a{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center;padding:14px 16px;color:inherit;text-decoration:none;min-height:84px}
+a:active{background:var(--bg)}
+a:focus-visible{outline:3px solid #F2B632;outline-offset:-3px}
+img{width:56px;height:56px;border-radius:13px}
+b{display:block;font-size:18px}
+span{display:block;font-size:14px;color:var(--ink2)}
+p.fine{margin:18px 2px 0;font-size:13px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+  <h1>앱 모음</h1>
+  <p class="lead">휴대폰이나 컴퓨터의 브라우저로 여는 개인용 도구입니다.</p>
+  <ul>
+    <li><a href="chego/"><img src="chego/icon-192.png" alt=""><div><b>체고 측정기</b><span>말의 체고(기갑 높이)를 AR이나 기준 막대 사진으로 재고 말별로 기록합니다</span></div></a></li>
+    <li><a href="ppt/"><img src="ppt/icon-192.png" alt=""><div><b>PPT 편집기</b><span>PowerPoint 파일(.pptx, .ppt)을 열어 고치고 저장합니다. 슬라이드 쇼, PDF</span></div></a></li>
+    <li><a href="../nav/"><img src="../nav/icon-192.png" alt=""><div><b>길잡이 내비</b><span>무료 지도로 길을 찾고 한국어 음성으로 안내합니다</span></div></a></li>
+  </ul>
+  <p class="fine">각 앱을 열고 ‘앱으로 설치’(크롬 메뉴의 ‘앱 설치’, 사파리의 ‘홈 화면에 추가’)를 하면 홈 화면에서 따로 열립니다. 파일과 기록은 그 기기 안에서만 처리됩니다.</p>
+</main>
+</body>
+</html>
