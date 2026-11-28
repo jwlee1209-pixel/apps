@@ -2,7 +2,7 @@
 // copy when offline); icons and manifest are cache-first. Only files directly in this folder are
 // handled, so sibling apps on the same site (/apps/ppt/ ...) are never touched. Measurements and
 // photos live in the page's IndexedDB, never in this cache.
-const CACHE = 'chego-v1.0';
+const CACHE = 'chego-v1.1';
 const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

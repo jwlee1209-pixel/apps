@@ -100,6 +100,16 @@ async function shareFile(blob, name, title) {
   } catch (e) { if (e && e.name === 'AbortError') return true; }
   return false;
 }
+// 이 주소를 크롬으로 열기(삼성 인터넷·카카오톡 안 브라우저에서). 크롬이 없으면 지금 브라우저에 그대로 남는다.
+function openInChrome() {
+  const url = location.href.replace(/#.*$/, '').replace(/[?&]from=[^&]*/, '');
+  const ua = navigator.userAgent || '';
+  const target = /KAKAOTALK/i.test(ua)
+    ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url)
+    : 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  window.__lastExternal = target;
+  location.href = target;
+}
 const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* 진동 없음 */ } };
 const blobToDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
 async function dataUrlToBlob(u) { return (await fetch(u)).blob(); }

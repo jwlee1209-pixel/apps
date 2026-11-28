@@ -60,6 +60,7 @@ h1,h2,p{margin:0}
 .way.primary .way-d{color:rgba(255,255,255,.82)}
 .way.off{opacity:.62}
 .way.off .way-d{color:var(--red)}
+.way.warn .way-d{color:var(--amber-ink);font-weight:600}
 .ways.no-ar #wPhoto{order:-1}
 .way:active{transform:translateY(1px)}
 .way-line{display:flex;align-items:center;gap:8px;border:0;background:none;padding:10px 4px;color:var(--green-ink);font-weight:600;font-size:16px;text-align:left}
@@ -186,7 +187,13 @@ h1,h2,p{margin:0}
 /* AR 조작판 */
 #arOverlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:space-between;color:#fff;pointer-events:none;background:transparent;font-family:var(--ui)}
 #arOverlay button{pointer-events:auto}
-#arOverlay.starting>*{visibility:hidden}
+#arOverlay.starting{background:rgba(6,14,10,.72);pointer-events:auto;justify-content:center;align-items:center}
+#arOverlay.starting>*:not(.ar-wait){display:none}
+#arOverlay:not(.starting) .ar-wait{display:none}
+.ar-wait{max-width:420px;margin:0 20px;padding:20px;border-radius:16px;background:rgba(0,0,0,.6);display:grid;gap:14px;text-align:center}
+.ar-wait p{font-size:16px;font-weight:600;line-height:1.5}
+.ar-wait .row{justify-content:center;flex-wrap:wrap}
+.ar-btn.primary{background:var(--green)}
 .ar-top{padding:calc(12px + env(safe-area-inset-top)) 12px 0;display:grid;gap:8px;justify-items:center}
 .ar-step{max-width:560px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.64);font-weight:600;font-size:16px;line-height:1.4;text-align:center}
 .ar-step:empty{display:none}

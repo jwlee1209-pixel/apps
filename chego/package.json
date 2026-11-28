@@ -1,6 +1,6 @@
 {
   "name": "chego",
   "private": true,
-  "appVersion": "1.0",
+  "appVersion": "1.1",
   "description": "체고 측정기: 휴대폰으로 말의 체고(기갑 높이)를 AR 또는 사진으로 재고 말별로 기록"
 }

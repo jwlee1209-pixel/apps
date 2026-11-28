@@ -145,6 +145,25 @@ const FLOOR = -1.4, F = [0, FLOOR, -2.4], W = [0.08, FLOOR + 1.584, -2.52];
   await page.click('#svCancel');
   await xr('M.domOverlay = true');
 
+  // 여는 동안: 조작판 대신 ‘여는 중’ 안내, 두 번 눌러도 요청은 한 번(실제 크롬은 두 번째 요청을 InvalidStateError 로 거절)
+  await xr('M.requestDelay = 900');
+  await aim([0, 0, 0.2], F);
+  const before = await xr('return M.requestCount');
+  await page.click('#hAr');
+  ok(await page.isVisible('.ar-wait') && /AR을 여는 중입니다/.test(await page.textContent('#arWaitMsg')), '여는 동안: ‘여는 중’ 안내(권한 창 허용)');
+  await page.evaluate(() => document.querySelector('#hAr').click());
+  ok((await xr('return M.requestCount')) === before + 1 && /AR을 여는 중입니다/.test(await page.textContent('#toast')), '여는 중에 또 눌러도 요청은 한 번');
+  await page.waitForFunction(() => /흰 동그라미|바닥을 찾는/.test(document.querySelector('#arStep').textContent) && !document.querySelector('#arOverlay').classList.contains('starting'));
+  ok(await page.isHidden('.ar-wait'), '열리면 ‘여는 중’ 안내가 사라지고 조작판');
+  await page.click('#arClose');
+  await page.waitForFunction(() => document.querySelector('#arOverlay').hidden);
+  await xr('M.requestDelay = 0');
+  // 권한을 거절하면 허용 방법 안내
+  await xr("M.failRequest = true; M.failName = 'NotAllowedError'");
+  await page.click('#hAr');
+  await page.waitForFunction(() => /허용해야/.test(document.querySelector('#toast').textContent));
+  ok(true, '권한 거절: 허용 방법 안내');
+  await xr("M.failName = 'NotSupportedError'");
   // 세션을 못 열면 알림
   await xr('M.failRequest = true');
   await page.click('#hAr');
@@ -152,6 +171,48 @@ const FLOOR = -1.4, F = [0, FLOOR, -2.4], W = [0.08, FLOOR + 1.584, -2.52];
   ok(await page.isHidden('#arOverlay'), 'AR 시작 실패: 알림, 조작판 숨김');
   ok(errors.length === 0, '오류 없음' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await ctx.close();
+
+  // 삼성 인터넷: AR 은 된다고 답하지만 멈추는 일이 많아 크롬을 권한다(크롬으로 열기 = intent 주소)
+  {
+    const SAMSUNG_UA = 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36';
+    const c3 = await browser.newContext({ ...devices['Pixel 7'], userAgent: SAMSUNG_UA });
+    await c3.addInitScript(MOCK);
+    const p3 = await c3.newPage();
+    const errs3 = [];
+    p3.on('pageerror', e => errs3.push(e.message));
+    await p3.goto(srv.url + '/apps/chego/');
+    await p3.waitForFunction(() => document.querySelector('#wAr').classList.contains('warn'));
+    ok(/크롬을 권합니다/.test(await p3.textContent('#wArD')) && !(await p3.getAttribute('#wAr', 'class')).includes('primary'), '삼성 인터넷: AR 단추에 ‘크롬을 권합니다’(강조 안 함)');
+    await p3.screenshot({ path: path.join(OUT, 'home-samsung.png') });
+    const x3 = (fn) => p3.evaluate(f => new Function('M', f)(window.__xr), fn);
+    await p3.click('#wAr');
+    await p3.waitForSelector('#dlgAsk[open]');
+    ok(/삼성 인터넷에서는 AR 화면이 멈추거나/.test(await p3.textContent('#askMsg')), '누르면 크롬으로 열지 묻기');
+    await p3.click('#askBtns button:has-text("크롬으로 열기")');
+    await p3.waitForTimeout(300);
+    const ext = await p3.evaluate(() => window.__lastExternal || '');
+    ok(ext.startsWith('intent://') && ext.includes('/apps/chego/#Intent;scheme=https;package=com.android.chrome;') && ext.includes('S.browser_fallback_url='), '크롬으로 열기: ' + ext.slice(0, 90) + '…');
+    // ‘여기서 해 보기’ → 브라우저가 멈춤(요청이 끝나지 않음) → 8초 뒤 크롬 권함, 닫기, 다시 눌러도 두 번째 요청 없음
+    await x3('M.requestHang = true');
+    await p3.click('#wAr');
+    await p3.waitForSelector('#dlgAsk[open]');
+    await p3.click('#askBtns button:has-text("여기서 해 보기")');
+    await p3.waitForFunction(() => document.querySelector('#arOverlay').classList.contains('starting'));
+    await p3.waitForFunction(() => /크롬에서 여세요/.test(document.querySelector('#arWaitMsg').textContent), null, { timeout: 12000 });
+    ok(await p3.isVisible('#arWaitChrome'), '멈추면 8초 뒤: ‘크롬으로 열기’ 단추');
+    await p3.screenshot({ path: path.join(OUT, 'ar-wait-samsung.png') });
+    await p3.click('#arWaitClose');
+    ok(await p3.isHidden('#arOverlay'), '닫기: 안내 닫힘');
+    const rc = await x3('return M.requestCount');
+    await p3.click('#wAr');
+    await p3.waitForFunction(() => /멈춘 것 같으면 크롬으로/.test(document.querySelector('#toast').textContent));
+    ok((await x3('return M.requestCount')) === rc, '아직 여는 중이면 다시 요청하지 않음(“already an active XRSession” 막음)');
+    await x3('M.release()');
+    await p3.waitForTimeout(300);
+    ok((await x3('return !M.session')) && await p3.isHidden('#arOverlay'), '늦게 열린 세션은 바로 닫음');
+    ok(errs3.length === 0, '삼성 인터넷: 오류 없음' + (errs3.length ? ': ' + errs3.join(' | ') : ''));
+    await c3.close();
+  }
 
   // AR 못 쓰는 안드로이드·아이폰: 사진으로 재기가 먼저, 까닭 안내
   for (const [dev, re] of [['Pixel 7', /이 휴대폰에서는 쓸 수 없습니다/], ['iPhone 14', /아이폰에서는 쓸 수 없습니다/]]) {

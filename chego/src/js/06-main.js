@@ -28,7 +28,7 @@ function initPwa() {
   Photo.init();
   AR.initUi();
   UI.init();
-  AR.check().then(r => UI.setArSupport(r.ok, r.why, r.short));
+  AR.check().then(r => UI.setArSupport(r.ok, r.why, r.short, r.env));
   initPwa();
   // 시험용 손잡이(화면에는 영향 없음)
   window.__chego = { DB, Geom, SET, UI, AR, Photo, buildCsv, buildBackup, restoreBackup, version: APP_VERSION };

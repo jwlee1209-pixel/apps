@@ -7,46 +7,87 @@
 const AR = (() => {
   let session = null, gl = null, prog = null, mesh = null, refSpace = null, viewerSpace = null;
   let hitSource = null, centerDir = null, st = null, noOverlay = false, supported = null, why = '', short = '';
+  let opening = null, abandon = false, slowTimer = 0;   // 세션을 여는 중(두 번 누르기 막기)
+  const SLOW_MS = 8000;
+  const env = (() => {
+    const ua = navigator.userAgent || '';
+    const android = /Android/.test(ua);
+    const samsung = /SamsungBrowser/i.test(ua);
+    const inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+    const chrome = android && /Chrome\//.test(ua) && !samsung && !inApp && !/EdgA|OPR\/|YaBrowser|Whale|; wv\)/.test(ua);
+    return { ua, android, samsung, inApp, chrome, ios: /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) };
+  })();
   const RED = [1, 0.25, 0.25, 1], WHITE = [1, 1, 1, 0.95], SHADE = [0, 0, 0, 0.38], AMBER = [0.98, 0.76, 0.25, 0.95];
 
   // 쓸 수 있는지와, 못 쓰면 그 까닭(첫 화면 안내)
   async function check() {
-    if (supported != null) return { ok: supported, why, short };
-    const ua = navigator.userAgent || '';
-    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    const android = /Android/.test(ua);
-    const inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+    if (supported != null) return { ok: supported, why, short, env };
+    const { ios, android, inApp } = env;
     let ok = false;
     try { ok = !!(window.isSecureContext && navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { ok = false; }
     supported = ok;
-    if (ok) why = short = '';
+    // 삼성 인터넷은 AR 을 지원한다고 답하지만 AR 화면이 멈추거나 카메라가 안 켜지는 일이 알려져 있다 → 크롬을 권함
+    if (ok && env.samsung) { short = '삼성 인터넷은 AR이 멈출 수 있어 크롬을 권합니다'; why = '삼성 인터넷에서는 AR 화면이 멈추거나 카메라가 켜지지 않는 일이 많습니다. 크롬에서 여는 것을 권합니다.'; }
+    else if (ok) why = short = '';
     else if (!window.isSecureContext || !/^https?:$/.test(location.protocol)) { short = '웹 주소(https)로 열어야 됩니다'; why = 'AR은 웹 주소(https)로 열었을 때만 됩니다. 사진으로 재기는 여기서도 됩니다.'; }
     else if (ios) { short = '아이폰에서는 쓸 수 없습니다'; why = '아이폰·아이패드의 브라우저는 AR 측정을 지원하지 않습니다. 사진으로 재세요.'; }
     else if (android && inApp) { short = '크롬으로 열어야 됩니다'; why = '앱 안의 브라우저에서는 AR을 쓸 수 없습니다. 메뉴에서 ‘다른 브라우저로 열기’를 눌러 크롬으로 여세요.'; }
     else if (android) { short = '이 휴대폰에서는 쓸 수 없습니다'; why = '이 휴대폰(브라우저)은 AR을 쓸 수 없습니다. 크롬에서 열고 ‘Google Play 서비스 AR’을 설치·업데이트하면 됩니다. 사진으로 재기는 됩니다.'; }
     else { short = '안드로이드 휴대폰 크롬에서 됩니다'; why = 'AR은 안드로이드 휴대폰의 크롬에서 됩니다. 여기서는 사진으로 재세요.'; }
-    return { ok, why, short };
+    return { ok, why, short, env };
   }
   const fresh = () => ({ hit: null, hitPos: null, hitObj: null, hitAt: 0, cam: null, dir: null, F: null, Fc: null, shift: [0, 0, 0], anchor: null, buf: [], samples: [], reading: null, lost: false, lastUi: 0, ask: true });
 
+  // 여는 중 안내: 권한 창을 기다리거나, 브라우저가 멈추면 8초 뒤 크롬으로 열기를 권한다
+  function waitUi(on) {
+    const ov = $('#arOverlay');
+    ov.classList.toggle('starting', on);
+    clearTimeout(slowTimer);
+    if (!on) return;
+    $('#arWaitMsg').textContent = 'AR을 여는 중입니다. 카메라나 주변 인식을 허용할지 묻는 창이 뜨면 ‘허용’을 누르세요.';
+    $('#arWaitChrome').hidden = true;
+    slowTimer = setTimeout(() => {
+      $('#arWaitMsg').textContent = env.chrome
+        ? 'AR이 열리지 않고 있습니다. ‘Google Play 서비스 AR’을 설치·업데이트한 뒤 다시 해 보세요. 안 되면 사진으로 재세요.'
+        : 'AR이 열리지 않고 있습니다. 이 브라우저에서는 AR 화면이 멈출 수 있습니다. 크롬에서 여세요.';
+      $('#arWaitChrome').hidden = env.chrome || !env.android;
+    }, SLOW_MS);
+  }
+  function closeWait() {
+    abandon = true;                 // 나중에 세션이 열리면 곧바로 닫는다
+    waitUi(false);
+    $('#arOverlay').hidden = true;
+    st = null;
+  }
   async function start() {
     if (session) return;
+    if (opening) { toast(env.chrome || !env.android ? 'AR을 여는 중입니다. 잠시 기다려 주세요' : 'AR이 아직 열리는 중입니다. 멈춘 것 같으면 크롬으로 여세요', 3500); return; }
     const overlay = $('#arOverlay');
     overlay.hidden = false;                 // dom-overlay 뿌리는 보이는 상태여야 한다
-    overlay.classList.add('starting');      // 세션이 열리기 전에는 단추·글을 감춘다
+    waitUi(true);                           // 세션이 열리기 전에는 조작판 대신 ‘여는 중’ 안내
+    abandon = false;
     st = fresh();
     renderSamples();
     updateUi();
     let s;
     try {
-      s = await navigator.xr.requestSession('immersive-ar', {
+      opening = navigator.xr.requestSession('immersive-ar', {
         requiredFeatures: ['hit-test'],
         optionalFeatures: ['dom-overlay', 'anchors'],
         domOverlay: { root: overlay },
       });
-    } catch (e) { overlay.hidden = true; overlay.classList.remove('starting'); st = null; throw e; }
+      s = await opening;
+    } catch (e) {
+      opening = null;
+      waitUi(false);
+      if (!abandon) { overlay.hidden = true; st = null; }
+      if (abandon) return;
+      throw e;
+    }
+    opening = null;
+    if (abandon) { s.end().catch(() => {}); return; }
     session = s;
-    overlay.classList.remove('starting');
+    waitUi(false);
     try {
       noOverlay = !s.domOverlayState;
       s.addEventListener('end', onEnd);
@@ -280,10 +321,12 @@ const AR = (() => {
   function initUi() {
     const ov = $('#arOverlay');
     ov.addEventListener('beforexrselect', e => e.preventDefault());
+    $('#arWaitClose').onclick = closeWait;
+    $('#arWaitChrome').onclick = () => { closeWait(); openInChrome(); };
     $('#arShot').onclick = shot;
     $('#arRedo').onclick = redoFloor;
     $('#arClose').onclick = () => finish(false);
     $('#arSave').onclick = () => finish(true);
   }
-  return { check, start, initUi, get active() { return !!session; }, get state() { return st; } };
+  return { check, start, initUi, env, get active() { return !!session; }, get opening() { return !!opening; }, get state() { return st; } };
 })();

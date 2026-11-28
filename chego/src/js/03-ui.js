@@ -1,7 +1,7 @@
 // 화면: 첫 화면(재는 방법·말 목록·내보내기), 말 한 마리(기록·그래프), 저장, 설정, 도움말. 휴대폰 ‘뒤로’는 history 로.
 const UI = (() => {
   let cur = { s: 'home' };
-  let arOk = false, arWhy = '';
+  let arOk = false, arWhy = '', arEnv = {}, triedHere = false;
   let ctxName = '';                 // 말 화면에서 재기 시작하면 저장할 때 마명을 미리 넣는다
   let urls = [];                    // 기록 사진 미리보기 주소(다시 그릴 때 놓아 준다)
   let saving = null;                // 저장 대화상자에 넣은 측정
@@ -62,20 +62,41 @@ const UI = (() => {
     $('#herdCount').textContent = horses.length ? `${horses.length}마리` : '';
     $('#herdEmpty').hidden = horses.length > 0;
   }
-  function setArSupport(ok, why, short) {
-    arOk = ok; arWhy = why || '';
-    $('#wAr').classList.toggle('primary', ok);
+  function setArSupport(ok, why, short, env) {
+    arOk = ok; arWhy = why || ''; arEnv = env || {};
+    const good = ok && !short;                 // 삼성 인터넷: 되긴 하지만 크롬을 권함 → 강조하지 않음
+    $('#wAr').classList.toggle('primary', good);
     $('#wAr').classList.toggle('off', !ok);
+    $('#wAr').classList.toggle('warn', ok && !!short);
     $('#wPhoto').classList.toggle('primary', !ok);
     $('.ways').classList.toggle('no-ar', !ok);
-    $('#wArD').textContent = ok ? '카메라로 바닥과 기갑을 찍으면 바로 잽니다' : short;
+    $('#wArD').textContent = short || '카메라로 바닥과 기갑을 찍으면 바로 잽니다';
   }
-  function startAr() {
-    if (!arOk) { toast(arWhy || 'AR을 쓸 수 없습니다', 4200); return; }
-    // 사용자 동작 안에서 바로 세션을 열어야 한다(await 를 앞에 두지 않음)
+  async function startAr() {
+    const toChrome = arEnv.android && !arEnv.chrome;    // 삼성 인터넷·앱 안 브라우저 → 크롬으로 열 수 있음
+    if (!arOk) {
+      if (toChrome && (arEnv.inApp || arEnv.samsung)) {
+        if (await choose(arWhy, [['chrome', '크롬으로 열기', 'primary']], '닫기') === 'chrome') openInChrome();
+      } else toast(arWhy || 'AR을 쓸 수 없습니다', 4200);
+      return;
+    }
+    if (arEnv.samsung && !triedHere) {
+      const v = await choose(arWhy, [['here', '여기서 해 보기', ''], ['chrome', '크롬으로 열기', 'primary']], '');
+      if (v === 'chrome') { openInChrome(); return; }
+      if (v !== 'here') return;
+      triedHere = true;
+    }
+    // 사용자 동작(누르기) 안에서 바로 세션을 연다: 이 앞에서 시간이 걸리는 일을 하지 않는다
     AR.start().catch(e => {
       console.warn(e);
-      toast(e && e.name === 'NotSupportedError' ? 'AR을 시작할 수 없습니다. Google Play 서비스 AR을 설치·업데이트해 주세요' : 'AR을 시작하지 못했습니다: ' + (e && e.message || e), 4500);
+      const n = e && e.name, m = String(e && e.message || e);
+      let msg;
+      if (n === 'NotSupportedError') msg = 'AR을 시작할 수 없습니다. ‘Google Play 서비스 AR’을 설치·업데이트해 주세요.';
+      else if (n === 'NotAllowedError' || n === 'SecurityError') msg = '카메라·주변 인식을 허용해야 AR을 쓸 수 있습니다. 주소창 옆 자물쇠 → 권한에서 허용하세요.';
+      else if (n === 'InvalidStateError' && /active/i.test(m)) msg = 'AR이 이미 열리는 중이거나 멈췄습니다. 앱을 완전히 닫았다가 다시 여세요.';
+      else msg = 'AR을 시작하지 못했습니다: ' + m;
+      if (toChrome) choose(msg + ' 크롬에서 여는 것을 권합니다.', [['chrome', '크롬으로 열기', 'primary']], '닫기').then(v => { if (v === 'chrome') openInChrome(); });
+      else toast(msg, 5000);
     });
   }
 

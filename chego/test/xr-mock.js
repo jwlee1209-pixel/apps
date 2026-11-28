@@ -5,7 +5,8 @@
   const M = window.__xr = {
     floorY: -1.4, pos: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, frames: 0, glErrors: [],
     emulated: false, noPose: false, domOverlay: true, anchors: true, drift: [0, 0, 0], anchorList: [],
-    session: null, hitRange: 8, show: true, unsupported: false, failRequest: false, lastOpts: null,
+    session: null, hitRange: 8, show: true, unsupported: false, failRequest: false, failName: 'NotSupportedError', lastOpts: null,
+    requestCount: 0, requestDelay: 0, requestHang: false, pending: null,
   };
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -147,9 +148,18 @@
   for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) if (C) C.prototype.makeXRCompatible = function () { return Promise.resolve(); };
   const xr = new EventTarget();
   xr.isSessionSupported = async mode => mode === 'immersive-ar' && !M.unsupported;
+  // 실제 크롬처럼: 여는 중인 요청이 있으면 두 번째 요청은 InvalidStateError
+  let outstanding = false;
   xr.requestSession = async (mode, opts) => {
-    if (M.failRequest) { const e = new Error('mock'); e.name = 'NotSupportedError'; throw e; }
+    M.requestCount++;
+    if (outstanding || M.session) { const e = new Error("Failed to execute 'requestSession' on 'XRSystem': There is already an active, immersive XRSession."); e.name = 'InvalidStateError'; throw e; }
+    if (M.failRequest) { const e = new Error('mock'); e.name = M.failName; throw e; }
     M.lastOpts = opts;
+    outstanding = true;
+    try {
+      if (M.requestHang) await new Promise(res => { M.release = res; });      // 삼성 인터넷처럼 멈춤(시험이 release() 로 풀기 전까지)
+      else if (M.requestDelay) await new Promise(res => setTimeout(res, M.requestDelay));
+    } finally { outstanding = false; }
     const s = new Session(opts);
     M.session = s;
     return s;
