@@ -18,7 +18,8 @@ import (
 type Job struct {
 	ID       int      `json:"id"`
 	URL      string   `json:"url"`
-	Quality  string   `json:"quality"`
+	Format   string   `json:"format"`  // mp4 | mp3
+	Quality  string   `json:"quality"` // MP4: 1080·720·480·360·best, MP3: 320·192·128(kbps)
 	Playlist bool     `json:"playlist"`
 	Folder   string   `json:"folder"`
 	State    string   `json:"state"` // wait | run | done | error | cancel
@@ -68,10 +69,6 @@ const progressTpl = "download:[dl]%(info.id)s|%(info.format_id)s|%(progress.stat
 const infoTpl = "before_dl:[info]%(.{id,title,uploader,channel,duration,thumbnail,width,height,vcodec,acodec,format_id,playlist_index,playlist_count,n_entries,playlist_title})j"
 
 func buildArgs(j *Job, binDir string, haveDeno bool) []string {
-	sort := sortFor[j.Quality]
-	if sort == "" {
-		sort = sortFor["1080"]
-	}
 	args := []string{
 		"--ignore-config", "--newline", "--no-colors", "--encoding", "utf-8",
 		"--no-mtime", "--progress", "--progress-delta", "0.5",
@@ -83,10 +80,23 @@ func buildArgs(j *Job, binDir string, haveDeno bool) []string {
 	if haveDeno {
 		args = append(args, "--js-runtimes", "deno:"+filepath.Join(binDir, "deno"+exeExt))
 	}
-	args = append(args,
-		"--merge-output-format", "mp4", "--remux-video", "mp4",
-		"-S", sort, "-f", "bv*+ba/b",
-		"-P", j.Folder, "--windows-filenames")
+	if j.Format == "mp3" {
+		// 가장 좋은 소리만 받아 MP3 로 바꾸고, 음악 앱에서 보이게 제목·채널(태그)과 썸네일(표지 그림)을 넣는다.
+		// 썸네일을 못 받아도 경고만 하고 MP3 는 만든다
+		q := j.Quality
+		if !aqualities[q] {
+			q = "192"
+		}
+		args = append(args, "-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", q+"K",
+			"--embed-metadata", "--embed-thumbnail")
+	} else {
+		sort := sortFor[j.Quality]
+		if sort == "" {
+			sort = sortFor["1080"]
+		}
+		args = append(args, "--merge-output-format", "mp4", "--remux-video", "mp4", "-S", sort, "-f", "bv*+ba/b")
+	}
+	args = append(args, "-P", j.Folder, "--windows-filenames")
 	if j.Playlist {
 		args = append(args, "--yes-playlist", "--ignore-errors",
 			"-o", "%(playlist_title,playlist_id|재생목록).80B/%(playlist_index&{:03d} |)s%(title).120B.%(ext)s")
@@ -406,6 +416,8 @@ func explainError(errs, warns []string) (string, string) {
 		return "유튜브가 바뀌어 받지 못했습니다. ‘yt-dlp 업데이트’를 누른 뒤 다시 해 보세요.", "update"
 	case has(last, "requested format is not available"):
 		return "고른 화질로 받을 수 없습니다. 다른 화질을 골라 다시 해 보세요.", ""
+	case has(last, "audio conversion failed", "conversion failed", "encoder not found", "unknown encoder"):
+		return "MP3 로 바꾸지 못했습니다. 도구(FFmpeg)를 다시 받은 뒤 해 보세요.", "setup"
 	case has(all, "ffmpeg") && has(all, "not found", "not installed", "could not find"):
 		return "영상과 소리를 합치는 도구(FFmpeg)가 없습니다. 도구를 다시 받으세요.", "setup"
 	case has(last, "no space left", "errno 28", "not enough space"):

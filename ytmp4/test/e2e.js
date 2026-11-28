@@ -211,12 +211,43 @@ z.close()`, zipPath, JSON.stringify(files)]);
     await page.screenshot({ path: path.join(OUT, 'yt-3-done.png') });
   }
 
+  console.log('④-2 MP3 로 받기: 가장 좋은 소리 → MP3 192kbps, 제목·채널·표지 그림');
+  {
+    await page.click('#fseg [data-f="mp3"]');
+    ok((await page.textContent('#qlabel')) === '음질' && (await page.textContent('#btnGo')) === 'MP3로 저장', 'MP3 를 고르면 ‘음질’과 ‘MP3로 저장’');
+    ok((await page.getAttribute('#qseg [data-q="192"]', 'aria-pressed')) === 'true' && /표지 그림/.test(await page.textContent('#qnote')), '기본 192kbps, 설명');
+    await page.screenshot({ path: path.join(OUT, 'yt-8-mp3-form.png') });
+    await page.fill('#urls', 'https://www.youtube.com/watch?v=merge01');
+    await page.click('#btnGo');
+    const a = await waitJob(x => x.url.includes('merge01') && x.format === 'mp3');
+    ok(a && a.state === 'done' && /말 체고 재는 법 ⧸ 시험： 영상？\.mp3$/.test((a.files || [])[0] || ''), '같은 영상도 MP3 로 따로 받음: ' + (a && (a.err || path.basename(a.files[0]))));
+    const pr = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,codec_type,bit_rate:stream_disposition=attached_pic:format_tags=title,artist', '-of', 'json', a.files[0]]).toString());
+    const au = pr.streams.find(x => x.codec_type === 'audio'), pic = pr.streams.find(x => x.disposition && x.disposition.attached_pic);
+    ok(au && au.codec_name === 'mp3' && Math.abs(+au.bit_rate - 192000) < 2000, `MP3 ${au && au.bit_rate / 1000}kbps`);
+    ok(pr.format.tags && pr.format.tags.title === '말 체고 재는 법 / 시험: 영상?' && pr.format.tags.artist === '시험 채널', '태그: 제목·채널 → ' + JSON.stringify(pr.format.tags));
+    ok(!!pic, '표지 그림(썸네일) 넣음');
+    const c = calls().filter(x => x.includes('--') && x[x.indexOf('--') + 1].includes('merge01') && x.includes('-x')).pop().join(' ');
+    ok(/-f ba\/b -x --audio-format mp3 --audio-quality 192K --embed-metadata --embed-thumbnail/.test(c) && !/--merge-output-format/.test(c), 'yt-dlp 인자: 소리만 받아 MP3 로, 태그·표지');
+    await page.waitForFunction(id => { const li = document.querySelector(`.job[data-id="${id}"]`); return !!(li && li.querySelector('.jstat--ok') && /MP3 192kbps/.test(li.textContent)); }, a.id, { timeout: 5000 });
+    ok(true, '카드: MP3 192kbps · 저장했습니다');
+    await page.screenshot({ path: path.join(OUT, 'yt-9-mp3-done.png') });
+    await page.click('#qseg [data-q="128"]');
+    await page.waitForTimeout(300);
+    let st = JSON.parse(fs.readFileSync(path.join(DATA, 'settings.json'), 'utf8'));
+    ok(st.format === 'mp3' && st.aquality === '128', '형식·음질 기억: ' + st.format + ' ' + st.aquality);
+    await page.click('#fseg [data-f="mp4"]');
+    ok((await page.textContent('#qlabel')) === '화질' && (await page.getAttribute('#qseg [data-q="1080"]', 'aria-pressed')) === 'true', 'MP4 로 돌아가면 화질(1080p) 그대로');
+    await page.waitForTimeout(300);
+    st = JSON.parse(fs.readFileSync(path.join(DATA, 'settings.json'), 'utf8'));
+    ok(st.format === 'mp4' && st.quality === '1080' && st.aquality === '128', '설정: ' + JSON.stringify([st.format, st.quality, st.aquality]));
+  }
+
   console.log('⑤ 같은 영상 다시, 주소 여러 개, 잘못된 주소');
   {
     await page.fill('#urls', 'https://www.youtube.com/watch?v=merge01\nhttps://youtu.be/korean02?si=abc');
     ok(/주소 2개/.test(await page.textContent('#urlHint')), '주소 2개 알림');
     await page.click('#btnGo');
-    const j1 = await waitJob(x => x.url.includes('merge01') && x.id > 1);
+    const j1 = await waitJob(x => x.url.includes('merge01') && x.format === 'mp4' && x.id > 1);
     ok(j1 && j1.state === 'done' && j1.existed, '이미 받은 영상: 받지 않고 ‘이미 받아 둔 파일’');
     const j2 = await waitJob(x => x.url.includes('korean02'));
     ok(j2 && j2.state === 'done' && /두 번째 영상 — 한글 제목\.mp4$/.test((j2.files || [])[0]), '두 번째 주소(youtu.be 짧은 주소)도 차례로: ' + (j2 && (j2.err || path.basename((j2.files || [])[0] || ''))));

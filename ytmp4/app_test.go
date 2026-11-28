@@ -40,6 +40,55 @@ var realLines = []string{
 	`[done]"C:\\Users\\a\\Downloads\\\ub9d0 \uccb4\uace0 \uc7ac\ub294 \ubc95.mp4"`,
 }
 
+func TestBuildArgsMP3(t *testing.T) {
+	j := &Job{URL: "https://youtu.be/abc", Format: "mp3", Quality: "320", Folder: "/m"}
+	a := strings.Join(buildArgs(j, "/bin", true), " ")
+	for _, want := range []string{"-f ba/b -x --audio-format mp3 --audio-quality 320K --embed-metadata --embed-thumbnail", "--no-playlist -o %(title).150B.%(ext)s", "-- https://youtu.be/abc"} {
+		if !strings.Contains(a, want) {
+			t.Errorf("MP3 인자에 %q 없음:\n%s", want, a)
+		}
+	}
+	if strings.Contains(a, "--merge-output-format") || strings.Contains(a, "-S ") {
+		t.Error("MP3 는 영상 화질 인자 없이")
+	}
+	if !strings.Contains(strings.Join(buildArgs(&Job{Format: "mp3", Quality: "1080"}, "/b", false), " "), "--audio-quality 192K") {
+		t.Error("모르는 음질은 192kbps")
+	}
+}
+
+func TestMP3Progress(t *testing.T) {
+	j := &Job{State: "run", Format: "mp3"}
+	j.onLine(`[info]{"id": "a", "title": "A", "format_id": "251", "acodec": "opus"}`)
+	j.onLine(`[dl]a|251|downloading|500|1000|NA|2048|3`)
+	if j.Stage != "single" || j.Pct < 45 || j.Pct > 50 {
+		t.Errorf("소리 받는 중: %s %.1f", j.Stage, j.Pct)
+	}
+	j.onLine(`[dl]a|251|finished|1000|1000|NA|NA|NA`)
+	if j.Stage != "merge" || j.Pct != 98 {
+		t.Errorf("MP3 로 바꾸는 중: %s %.1f", j.Stage, j.Pct)
+	}
+	j.onLine(`[done]"/m/A.mp3"`)
+	if j.Pct != 100 || len(j.Files) != 1 {
+		t.Errorf("끝: %.1f %v", j.Pct, j.Files)
+	}
+}
+
+func TestPendingByFormat(t *testing.T) {
+	a := &App{jobs: []*Job{{URL: "u", Format: "mp4", State: "run"}}}
+	if !a.hasPendingLocked("u", "mp4") || a.hasPendingLocked("u", "mp3") {
+		t.Error("같은 주소라도 MP4 와 MP3 는 따로")
+	}
+}
+
+func TestSettingsDefaults(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "settings.json"), []byte(`{"format":"wav","quality":"9999","aquality":"64","folder":"rel"}`), 0o644)
+	s := loadSettings(d)
+	if s.Format != "mp4" || s.Quality != "1080" || s.AQuality != "192" || !filepath.IsAbs(s.Folder) {
+		t.Errorf("잘못된 설정은 기본값으로: %+v", s)
+	}
+}
+
 func TestProgress(t *testing.T) {
 	j := &Job{State: "run"}
 	j.onLine(realLines[0])

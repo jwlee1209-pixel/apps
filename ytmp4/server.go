@@ -144,6 +144,7 @@ func (a *App) handleState(w http.ResponseWriter, r *http.Request) {
 
 type addReq struct {
 	URLs     []string `json:"urls"`
+	Format   string   `json:"format"`
 	Quality  string   `json:"quality"`
 	Playlist bool     `json:"playlist"`
 }
@@ -154,17 +155,19 @@ func (a *App) handleAddJobs(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", 400)
 		return
 	}
-	q := req.Quality
-	if !qualities[q] {
+	f, q := req.Format, req.Quality
+	if f != "mp3" {
+		f = "mp4"
+	}
+	if f == "mp3" && !aqualities[q] {
+		q = "192"
+	} else if f == "mp4" && !qualities[q] {
 		q = "1080"
 	}
 	added, bad := 0, []string{}
 	a.mu.Lock()
 	a.byeAt = time.Time{}
-	if a.settings.Quality != q {
-		a.settings.Quality = q
-		a.saveSettingsLocked()
-	}
+	a.rememberLocked(f, q)
 	seen := map[string]bool{}
 	for _, raw := range req.URLs {
 		u := cleanURL(raw)
@@ -174,12 +177,12 @@ func (a *App) handleAddJobs(w http.ResponseWriter, r *http.Request) {
 			}
 			continue
 		}
-		if seen[u] || a.hasPendingLocked(u) {
-			continue // 같은 주소를 두 번 넣지 않는다
+		if seen[u] || a.hasPendingLocked(u, f) {
+			continue // 같은 주소·같은 형식을 두 번 넣지 않는다(MP4 와 MP3 는 따로)
 		}
 		seen[u] = true
 		a.nextID++
-		a.jobs = append(a.jobs, &Job{ID: a.nextID, URL: u, Quality: q, Playlist: (req.Playlist && isPlaylistURL(u)) || isPurePlaylist(u), Folder: a.settings.Folder, State: "wait"})
+		a.jobs = append(a.jobs, &Job{ID: a.nextID, URL: u, Format: f, Quality: q, Playlist: (req.Playlist && isPlaylistURL(u)) || isPurePlaylist(u), Folder: a.settings.Folder, State: "wait"})
 		added++
 	}
 	a.mu.Unlock()
@@ -187,9 +190,23 @@ func (a *App) handleAddJobs(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"added": added, "bad": bad})
 }
 
-func (a *App) hasPendingLocked(u string) bool {
+// 고른 형식·화질을 다음에도 쓰게 기억
+func (a *App) rememberLocked(f, q string) {
+	old := a.settings
+	a.settings.Format = f
+	if f == "mp3" {
+		a.settings.AQuality = q
+	} else {
+		a.settings.Quality = q
+	}
+	if a.settings != old {
+		a.saveSettingsLocked()
+	}
+}
+
+func (a *App) hasPendingLocked(u, f string) bool {
 	for _, j := range a.jobs {
-		if j.URL == u && (j.State == "wait" || j.State == "run") {
+		if j.URL == u && j.Format == f && (j.State == "wait" || j.State == "run") {
 			return true
 		}
 	}
@@ -254,7 +271,7 @@ func (a *App) handleJobAction(w http.ResponseWriter, r *http.Request) {
 		}
 	case "retry":
 		if j.State == "error" || j.State == "cancel" {
-			nj := &Job{ID: j.ID, URL: j.URL, Quality: j.Quality, Playlist: j.Playlist, Folder: a.settings.Folder, State: "wait"}
+			nj := &Job{ID: j.ID, URL: j.URL, Format: j.Format, Quality: j.Quality, Playlist: j.Playlist, Folder: a.settings.Folder, State: "wait"}
 			a.jobs[idx] = nj
 		}
 	case "remove":
@@ -367,13 +384,17 @@ func (a *App) handleOpenFolder(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleQuality(w http.ResponseWriter, r *http.Request) {
 	var req struct {
+		Format  string `json:"format"`
 		Quality string `json:"quality"`
 	}
 	json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&req)
-	if qualities[req.Quality] {
+	f := req.Format
+	if f != "mp3" {
+		f = "mp4"
+	}
+	if (f == "mp3" && aqualities[req.Quality]) || (f == "mp4" && qualities[req.Quality]) {
 		a.mu.Lock()
-		a.settings.Quality = req.Quality
-		a.saveSettingsLocked()
+		a.rememberLocked(f, req.Quality)
 		a.mu.Unlock()
 	}
 	writeJSON(w, map[string]any{"ok": true})

@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-var appVersion = "1.0" // 빌드할 때 -ldflags "-X main.appVersion=…"
+var appVersion = "1.1" // 빌드할 때 -ldflags "-X main.appVersion=…"
 
 //go:embed web
 var webFS embed.FS

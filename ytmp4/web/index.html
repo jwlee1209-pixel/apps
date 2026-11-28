@@ -196,12 +196,19 @@ async function api(path, body) {
   return res.json();
 }
 
+const FORMATS = [['mp4', 'MP4 영상'], ['mp3', 'MP3 소리만']];
 const QUALITY = [['1080', '1080p (권장)'], ['720', '720p'], ['480', '480p'], ['360', '360p'], ['best', '최고 화질']];
+const AQUALITY = [['192', '192kbps (권장)'], ['320', '320kbps'], ['128', '128kbps']];
 const QNOTE = {
   best: '4K 까지 가장 좋은 화질(VP9)로 받습니다. 파일이 크고, 파워포인트 같은 일부 프로그램에서는 열리지 않을 수 있습니다.',
   def: '어느 프로그램·휴대폰에서나 열리는 H.264 영상과 AAC 소리로 받습니다. 그 화질이 없으면 가장 가까운 아래 화질로 받습니다.',
 };
-const ST = { state: null, quality: '1080', playlist: false, typing: false, gone: false, noticeAt: 0, lastJobsKey: '' };
+const ANOTE = {
+  192: '가장 좋은 소리를 받아 MP3(1시간에 약 86MB)로 바꿉니다. 제목·채널과 썸네일(표지 그림)도 넣어 음악 앱에서 보입니다.',
+  320: '파일이 커집니다(1시간에 약 144MB). 유튜브 소리는 원래 160kbps 안팎이라 192kbps 보다 소리가 더 좋아지지는 않습니다.',
+  128: '파일이 작습니다(1시간에 약 58MB). 말소리·강의를 듣기에 알맞습니다.',
+};
+const ST = { state: null, format: '', quality: '1080', aquality: '192', playlist: false, typing: false, gone: false, noticeAt: 0, lastJobsKey: '' };
 
 // ── 그리기 ──
 function render() {
@@ -219,8 +226,9 @@ function buildForm(main) {
   const ta = h('textarea', { id: 'urls', rows: '3', spellcheck: 'false', autocomplete: 'off', 'aria-label': '유튜브 주소',
     placeholder: 'https://www.youtube.com/watch?v=…\n여러 개는 한 줄에 하나씩 붙여 넣으세요',
     oninput: onUrlsInput, onkeydown: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } } });
-  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '화질', id: 'qseg' },
-    QUALITY.map(([k, label]) => h('button', { type: 'button', 'data-q': k, 'aria-pressed': 'false', text: label, onclick: () => setQuality(k) })));
+  const fseg = h('div', { class: 'seg', role: 'group', 'aria-label': '형식', id: 'fseg' },
+    FORMATS.map(([k, label]) => h('button', { type: 'button', 'data-f': k, 'aria-pressed': 'false', text: label, onclick: () => setFormat(k) })));
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '화질', id: 'qseg' });
   main.replaceChildren(
     h('section', { class: 'card form', 'aria-label': '받을 영상' },
       h('label', { class: 'label', for: 'urls', text: '유튜브 주소' }),
@@ -229,7 +237,8 @@ function buildForm(main) {
         h('button', { class: 'btn btn--sm', type: 'button', id: 'btnPaste', onclick: pasteClip, text: '붙여넣기' }),
         h('span', { class: 'hint', id: 'urlHint', text: '주소창의 주소나 유튜브 ‘공유 → 복사’로 얻은 주소를 넣으세요. Ctrl+Enter 로 바로 저장합니다.' })),
       h('dl', { class: 'opts' },
-        h('dt', { text: '화질' }), h('dd', null, seg, h('div', { class: 'qnote', id: 'qnote' })),
+        h('dt', { text: '형식' }), h('dd', null, fseg),
+        h('dt', { id: 'qlabel', text: '화질' }), h('dd', null, seg, h('div', { class: 'qnote', id: 'qnote' })),
         h('dt', { text: '저장 위치' }), h('dd', null,
           h('div', { class: 'folder' },
             h('code', { id: 'folder', title: '' }, h('span', { id: 'folderText' })),
@@ -245,18 +254,40 @@ function buildForm(main) {
     h('div', { class: 'qhead' }, h('h2', { text: '받는 목록' }), h('span', { class: 'sp' }),
       h('button', { class: 'btn btn--quiet btn--sm', type: 'button', id: 'btnClear', hidden: true, onclick: () => post('/api/jobs/clear'), text: '끝난 항목 지우기' })),
     h('ul', { class: 'jobs', id: 'jobs' }));
-  ST.quality = (ST.state.settings && ST.state.settings.quality) || '1080';
+  const st = ST.state.settings || {};
+  ST.format = st.format === 'mp3' ? 'mp3' : 'mp4';
+  ST.quality = st.quality || '1080';
+  ST.aquality = st.aquality || '192';
   setTimeout(() => ta.focus(), 50);
 }
 
 function syncForm(s) {
-  for (const b of document.querySelectorAll('#qseg button')) b.setAttribute('aria-pressed', b.dataset.q === ST.quality ? 'true' : 'false');
-  $('#qnote').textContent = ST.quality === 'best' ? QNOTE.best : QNOTE.def;
+  const mp3 = ST.format === 'mp3';
+  for (const b of document.querySelectorAll('#fseg button')) b.setAttribute('aria-pressed', b.dataset.f === ST.format ? 'true' : 'false');
+  // 화질(MP4) ↔ 음질(MP3): 고른 형식에 맞는 단추로
+  const qseg = $('#qseg');
+  if (qseg.dataset.f !== ST.format) {
+    qseg.dataset.f = ST.format;
+    qseg.setAttribute('aria-label', mp3 ? '음질' : '화질');
+    qseg.replaceChildren(...(mp3 ? AQUALITY : QUALITY).map(([k, label]) => h('button', { type: 'button', 'data-q': k, 'aria-pressed': 'false', text: label, onclick: () => setQuality(k) })));
+    $('#qlabel').textContent = mp3 ? '음질' : '화질';
+    $('#btnGo').textContent = mp3 ? 'MP3로 저장' : 'MP4로 저장';
+  }
+  const cur = mp3 ? ST.aquality : ST.quality;
+  for (const b of qseg.children) b.setAttribute('aria-pressed', b.dataset.q === cur ? 'true' : 'false');
+  $('#qnote').textContent = mp3 ? (ANOTE[cur] || ANOTE[192]) : (cur === 'best' ? QNOTE.best : QNOTE.def);
   const f = (s.settings && s.settings.folder) || '';
   $('#folderText').textContent = f; $('#folder').title = f;
 }
 
-function setQuality(k) { ST.quality = k; syncForm(ST.state); post('/api/quality', { quality: k }, true); }
+function setFormat(f) {
+  ST.format = f; syncForm(ST.state);
+  post('/api/quality', { format: f, quality: f === 'mp3' ? ST.aquality : ST.quality }, true);
+}
+function setQuality(k) {
+  if (ST.format === 'mp3') ST.aquality = k; else ST.quality = k;
+  syncForm(ST.state); post('/api/quality', { format: ST.format, quality: k }, true);
+}
 
 function lines() { return $('#urls').value.split(/\s+/).map(x => x.trim()).filter(Boolean); }
 function onUrlsInput() {
@@ -296,7 +327,7 @@ async function submit() {
   if (!ls.length) { toast('유튜브 주소를 먼저 붙여 넣으세요', 'err'); $('#urls').focus(); return; }
   $('#btnGo').disabled = true;
   try {
-    const r = await api('/api/jobs', { urls: ls, quality: ST.quality, playlist: ST.playlist });
+    const r = await api('/api/jobs', { urls: ls, format: ST.format, quality: ST.format === 'mp3' ? ST.aquality : ST.quality, playlist: ST.playlist });
     if (r.added) { $('#urls').value = ''; onUrlsInput(); toast(r.added > 1 ? `${r.added}개를 받는 목록에 넣었습니다` : '받는 목록에 넣었습니다'); }
     else if (r.bad && r.bad.length) toast('주소를 알아볼 수 없습니다: ' + r.bad[0].slice(0, 50), 'err', 4500);
     else toast('이미 받는 목록에 있는 주소입니다');
@@ -353,9 +384,9 @@ function statusText(j) {
     case 'start': return [(j.title ? '받기를 시작합니다…' : '영상 정보를 확인하는 중…') + pl, ''];
     case 'video': return [`영상 받는 중 ${pct}%${pl}` + (extra ? ' · ' + extra : ''), ''];
     case 'audio': return [`소리 받는 중 ${pct}%${pl}` + (extra ? ' · ' + extra : ''), ''];
-    case 'single': return [`받는 중 ${pct}%${pl}` + (extra ? ' · ' + extra : ''), ''];
-    case 'merge': return ['영상과 소리를 MP4 하나로 합치는 중…' + pl, ''];
-    case 'done': return [`저장했습니다${pl}`, ''];
+    case 'single': return [`${j.format === 'mp3' ? '소리 ' : ''}받는 중 ${pct}%${pl}` + (extra ? ' · ' + extra : ''), ''];
+    case 'merge': return [(j.format === 'mp3' ? 'MP3로 바꾸는 중…' : '영상과 소리를 MP4 하나로 합치는 중…') + pl, ''];
+    case 'done': return [j.playlist ? `저장했습니다${pl}` : '마무리하는 중…', ''];
   }
   return ['준비 중…', ''];
 }
@@ -394,7 +425,8 @@ function fillCard(li, j) {
     if (j.playlist && j.title && j.state === 'run') meta.push(j.title);
     else {
       if (j.uploader) meta.push(j.uploader);
-      if (j.height > 0) meta.push(j.height + 'p' + (codecName(j.vcodec) ? ' ' + codecName(j.vcodec) : ''));
+      if (j.format === 'mp3') meta.push(`MP3 ${j.quality}kbps`);
+      else if (j.height > 0) meta.push(j.height + 'p' + (codecName(j.vcodec) ? ' ' + codecName(j.vcodec) : ''));
     }
     const acts = [];
     if (j.state === 'wait' || j.state === 'run') acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'cancel', text: '취소' }));
@@ -542,7 +574,6 @@ async function refresh() {
     const s = await api('/api/state');
     if (ST.gone) { ST.gone = false; $('#banner').replaceChildren(); }
     ST.state = s;
-    if (!ST.quality) ST.quality = s.settings.quality;
     render();
     // 알림: 화면을 연 뒤에 생긴 것만(예전 알림은 다시 띄우지 않음)
     if (!ST.loaded) { ST.loaded = true; ST.noticeAt = s.notice ? s.notice.at : 0; }
@@ -578,7 +609,6 @@ addEventListener('beforeunload', e => {
   if (s && (s.jobs || []).some(j => j.state === 'run')) { e.preventDefault(); e.returnValue = ''; }
 });
 addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/bye?t=' + TOKEN); } catch (e) { /* 무시 */ } });
-ST.quality = '';
 refresh();
 </script>
 </body>

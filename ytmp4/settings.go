@@ -9,11 +9,14 @@ import (
 
 type Settings struct {
 	Folder     string    `json:"folder"`
-	Quality    string    `json:"quality"`
+	Format     string    `json:"format"`     // mp4 | mp3
+	Quality    string    `json:"quality"`    // MP4 화질
+	AQuality   string    `json:"aquality"`   // MP3 음질(kbps)
 	LastUpdate time.Time `json:"lastUpdate"` // yt-dlp 를 마지막으로 업데이트(확인)한 때
 }
 
 var qualities = map[string]bool{"1080": true, "720": true, "480": true, "360": true, "best": true}
+var aqualities = map[string]bool{"320": true, "192": true, "128": true}
 
 func loadSettings(dataDir string) Settings {
 	s := Settings{}
@@ -22,6 +25,12 @@ func loadSettings(dataDir string) Settings {
 	}
 	if !qualities[s.Quality] {
 		s.Quality = "1080"
+	}
+	if !aqualities[s.AQuality] {
+		s.AQuality = "192"
+	}
+	if s.Format != "mp3" {
+		s.Format = "mp4"
 	}
 	if s.Folder == "" || !filepath.IsAbs(s.Folder) {
 		s.Folder = defaultSaveDir()
