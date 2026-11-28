@@ -6,6 +6,7 @@
 |---|---|---|
 | `/apps/chego/` | 체고 측정기 — 말의 체고를 AR·기준 막대 사진으로 재고 말별 기록 | `chego/` |
 | `/apps/ppt/` | PPT 편집기 — .pptx·.ppt 열기·고치기·저장, 휴대폰 공유로 받기 | nav 저장소 `claude/ppt` 브랜치(`node build.js 버전 --id /apps/ppt/ --pages <apps>/docs/ppt`) |
+| (윈도우 프로그램) | 유튜브 MP4 저장 — 유튜브 영상을 화질을 골라 MP4 로 받기(yt-dlp 사용) | `ytmp4/`(`./build.sh 버전` → `ytmp4/dist/*.exe`, 저장소에는 올리지 않음) |
 
 - 각 앱은 따로 설치되는 설치형 앱(PWA)이다. 서로의 범위 안에 두지 않으려고 `/apps/` 첫 화면(`docs/index.html`)은 manifest·서비스 워커 없이 링크만 둔다.
 - 앱 화면의 서비스 워커는 자기 폴더 바로 아래 파일만 다룬다.
