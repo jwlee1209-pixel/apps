@@ -51,8 +51,27 @@ const INIT = `if (!localStorage.getItem('gwi-teugi.v1')) localStorage.setItem('g
     await page.click(`.out-next, button.btn.pri:has-text("${nextText}")`);
   }
 
+  console.log('오늘의 훈련: 연음');
+  await page.waitForSelector('textarea');
+  ok((await page.textContent('.kicker')).startsWith('2단계 연음: 자음 + 모음 잇기'), '2단계 연음: 아직 안 한 한 가지(자음 + 모음 잇기)');
+  eq(await page.$$eval('.steps i', is => is.length), 5, '단계 다섯(소리 구별·연음·받아쓰기·따라 말하기·통으로 듣기)');
+  const cvSay = await page.evaluate(() => window.__ear.LINKS[0].say.map(x => x[0]));
+  const lkSaid = [];
+  for (let i = 0; i < 4; i++) {
+    await sleep(120);
+    const s = await lastSpoken(page);
+    lkSaid.push(s);
+    if (i === 0) ok((await speech(page)).slice(-1)[0].rate >= 1, '연음은 1배속 이상 자연스러운 빠르기');
+    await page.fill('textarea', s);
+    await page.press('textarea', 'Enter');
+    eq(await page.textContent('.score'), '100%', `연음 ${i + 1}번 100%`);
+    await page.keyboard.press('Enter');
+  }
+  ok(lkSaid.every(x => cvSay.includes(x)) && new Set(lkSaid).size === 4, '그 유형 문장 5개 가운데 4개(섞어서)');
+
   console.log('오늘의 훈련: 받아쓰기');
   await page.waitForSelector('textarea');
+  await page.waitForFunction(() => /3단계 받아쓰기/.test(document.querySelector('.kicker').textContent));
   const plan = {
     'Hi, could I get a medium latte, please?': 'hi could i get a medium latte please',
     'Sure. Would you like it hot or iced?': 'Sure would you like it hot or iced',
@@ -130,13 +149,14 @@ const INIT = `if (!localStorage.getItem('gwi-teugi.v1')) localStorage.setItem('g
   ok((await page.textContent('.card')).includes('1.00×'), '90% 넘어서 1.00×로 빨라짐');
   ok((await page.textContent('.sum')).includes('1/2'), '통으로 듣기 문제 1/2');
   ok((await page.textContent('.sum')).includes(`${Math.round(right / 12 * 100)}%`), `소리 구별 ${right}/12`);
+  ok((await page.textContent('.sum')).includes('100%연음: 자음 + 모음 잇기'), '끝 화면에 연음(유형·정확도)');
   await shot(page, 'done-390');
   await page.click('button:has-text("처음 화면으로")');
   await page.waitForSelector('.go');
   eq(await page.textContent('.ladder__num'), '1.00×', '처음 화면 빠르기 1.00×');
   eq(await page.textContent('.go'), '오늘 한 번 더 훈련', '오늘 한 번 했으면 ‘한 번 더’');
   ok(await page.$eval('.cal span.today', e => e.classList.contains('l3')), '오늘 칸은 90% 이상 색');
-  ok((await page.textContent('.stats')).includes('6문장'), '받아쓴 문장 6');
+  ok((await page.textContent('.stats')).includes('10문장'), '받아쓴 문장 10(받아쓰기 6 + 연음 4)');
   ok((await page.textContent('.stats')).includes('1일'), '이어서 1일');
 
   console.log('저장과 복습');

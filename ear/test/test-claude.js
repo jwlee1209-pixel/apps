@@ -101,6 +101,15 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
     await page.click(`button.btn.pri:has-text("${i === 11 ? '마치기' : '다음'}")`);
   }
   await page.waitForSelector('textarea');
+  ok((await page.textContent('.kicker')).startsWith('2단계 연음'), '2단계 연음');
+  for (let i = 0; i < 4; i++) {
+    await sleep(10);
+    const last = await page.evaluate(() => window.__tts[window.__tts.length - 1]);
+    await page.fill('textarea', last.lines[0].text);
+    await page.press('textarea', 'Enter');
+    await page.keyboard.press('Enter');
+  }
+  await page.waitForFunction(() => /3단계 받아쓰기/.test(document.querySelector('.kicker').textContent));
   for (let i = 0; i < 6; i++) {
     await sleep(10);
     const last = await page.evaluate(() => window.__tts[window.__tts.length - 1]);
