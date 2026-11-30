@@ -16,7 +16,7 @@ const { open, ok, eq, done, SHOTS } = require('./common');
   const long = path.join(SHOTS, 'A.Very.Long.Movie.Title.With.Many.Dots.2026.1080p.WEB-DL.DDP5.1.Atmos.H.264-GROUP.en.srt');
   fs.writeFileSync(long, '1\n00:00:01,000 --> 00:00:02,500\nThis line is long enough to test how a narrow phone screen wraps the preview text in the list.\n');
   await page.setInputFiles('input[type=file] >> nth=0', long);
-  await page.waitForSelector('text=대사 1줄');
+  await page.waitForSelector('text=자막 1줄 → 문장 1개');
   await w('자막 연습(긴 파일 이름)');
   await page.click('button:has-text("처음부터 시작")'); await page.waitForSelector('textarea'); await w('자막 받아쓰기');
   eq(errors, [], '페이지 오류 없음');

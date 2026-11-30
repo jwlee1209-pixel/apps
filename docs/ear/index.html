@@ -167,6 +167,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 .offrow button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:36px;font-size:17px;font-weight:700}
 .offrow b{min-width:4.2em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .item .en{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtsrc{font-size:12.5px;color:var(--ink2);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media(max-width:860px){.deck .wrap,.body .wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}.stat b{font-size:21px}.stat{padding:10px}}
@@ -179,7 +180,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 
 <script>
 {
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 // claude.ai 아티팩트 안이면 Claude 기능(목소리·음성 입력·지문 만들기·저장소)을 쓰고, 웹 주소·파일로 열면 기기 목소리와 이 브라우저 저장만 쓴다
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 document.documentElement.lang = 'ko';
@@ -462,7 +463,7 @@ function grade(ref, typed) {
 
 // ───────────── 기록(내 브라우저 + Claude 저장소)
 const KEY = 'gwi-teugi.v1';
-const DEF = () => ({ v: 1, ts: 0, set: { engine: 'device', mix: true, dvoice: '', cvoice: 'airy', speed: 0.95, auto: true, level: 2, topics: ['daily', 'biz', 'news', 'race'], ko: true, blocks: true, subShort: true, subSong: true, subHide: false },
+const DEF = () => ({ v: 1, ts: 0, set: { engine: 'device', mix: true, dvoice: '', cvoice: 'airy', speed: 0.95, auto: true, level: 2, topics: ['daily', 'biz', 'news', 'race'], ko: true, blocks: true, subShort: true, subSong: true, subHide: false, subJoin: true, subMT: true },
   days: {}, sessions: [], pairs: {}, review: [], done: {}, gen: [], subs: {} });
 let S = DEF();
 function migrate(x) {
@@ -1284,11 +1285,11 @@ function exportRecords() {
   toast('기록 파일을 내려받습니다.');
 }
 
-// ───────────── 자막으로 연습: 영어 자막(.srt·.vtt·.smi·.ass)을 한 줄씩 받아쓰기.
-//  영상·소리 파일을 함께 열면 그 줄의 장면만 잘라 들려주고, 없으면 자막을 목소리로 읽는다.
+// ───────────── 자막으로 연습: 영어 자막(.srt·.vtt·.smi·.ass)을 한 문장씩 받아쓰기(끊긴 자막 줄은 한 문장으로 잇는다).
+//  영상·소리 파일을 함께 열면 그 문장의 장면만 잘라 들려주고, 없으면 자막을 목소리로 읽는다. 확인한 뒤 우리말 해석.
 //  파일은 이 기기 안에서만 연다(어디에도 올리지 않음). 자막 글은 이 브라우저에만 두고(Claude 저장소에는 진행만), 영상은 열 때마다 고른다.
 const SUBKEY = 'gwi-teugi.sub';
-const SUB = { key: '', name: '', cues: [], media: null, url: '', mediaName: '', isVideo: false, dur: 0, err: '' };
+const SUB = { key: '', name: '', cues: [], units: null, mt: {}, media: null, url: '', mediaName: '', isVideo: false, dur: 0, err: '' };
 const CHUNK = 20;
 let segTok = 0;
 const HANGUL = /[ㄱ-ㆎ가-힣]/g, LATIN = /[A-Za-z]/g;
@@ -1417,20 +1418,53 @@ function subKeyOf(name, cues) {
   for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0;
   return 's' + x.toString(36);
 }
+// 자막 글과 기계 번역은 이 브라우저에만 둔다(번역은 영어 문장을 열쇠로: 문장 잇기 설정이 바뀌어도 어긋나지 않게)
 function storeSub() {
-  try { localStorage.setItem(SUBKEY, JSON.stringify({ key: SUB.key, name: SUB.name, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.en, c.ko || '', c.song ? 1 : 0]) })); return true; }
+  try { localStorage.setItem(SUBKEY, JSON.stringify({ key: SUB.key, name: SUB.name, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.en, c.ko || '', c.song ? 1 : 0]), mt: SUB.mt })); return true; }
   catch (e) { return false; }
 }
 function loadStoredSub() {
   if (SUB.cues.length) return;
   try {
     const x = JSON.parse(localStorage.getItem(SUBKEY) || 'null');
-    if (x && Array.isArray(x.cues) && x.cues.length) { SUB.key = x.key; SUB.name = x.name; SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], en: String(a[2]), ko: String(a[3] || ''), song: !!a[4] })); }
+    if (x && Array.isArray(x.cues) && x.cues.length) {
+      SUB.key = x.key; SUB.name = x.name; SUB.units = null;
+      SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], en: String(a[2]), ko: String(a[3] || ''), song: !!a[4] }));
+      SUB.mt = x.mt && typeof x.mt === 'object' ? x.mt : {};
+    }
   } catch (e) { /* 무시 */ }
 }
+// 끊긴 자막 줄을 한 문장으로 잇기: 줄 끝에 마침표·물음표·느낌표가 없으면(또는 ‘…’ 뒤에 소문자·‘…’로 이어지면)
+// 다음 줄과 1.6초 안에 붙어 있을 때 하나로. 노래 줄은 잇지 않고, 한 문장은 다섯 줄·260자·15초까지
+const ELLIPSIS_END = /(\.\.\.|…)["'”’)\]]*$/, FINAL_END = /[.!?]["'”’)\]]*$|[-–—]$/;
+function buildUnits(cues, join) {
+  const out = [];
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i];
+    const u = { first: i, last: i, s: c.s, e: c.e, en: c.en, ko: c.ko || '', song: !!c.song };
+    while (join && u.last + 1 < cues.length) {
+      const n = cues[u.last + 1];
+      if (u.song || n.song || n.s - u.e > 1.6) break;
+      if (u.last - u.first >= 4 || (u.en + ' ' + n.en).length > 260 || n.e - u.s > 15) break;
+      if (ELLIPSIS_END.test(u.en)) { if (!/^(\.\.\.|…|[a-z])/.test(n.en)) break; }
+      else if (FINAL_END.test(u.en)) break;
+      u.en = (u.en.replace(/\s*(\.\.\.|…)$/, '') + ' ' + n.en.replace(/^(\.\.\.|…)\s*/, '')).replace(/\s+/g, ' ').trim();
+      if (n.ko && !u.ko.includes(n.ko)) u.ko = (u.ko ? u.ko + ' ' : '') + n.ko;
+      u.e = Math.max(u.e, n.e); u.last++;
+    }
+    out.push(u);
+    i = u.last;
+  }
+  return out;
+}
+function getUnits() {
+  const join = S.set.subJoin !== false;
+  if (!SUB.units || SUB.unitsJoin !== join || SUB.unitsFor !== SUB.cues) { SUB.units = buildUnits(SUB.cues, join); SUB.unitsJoin = join; SUB.unitsFor = SUB.cues; }
+  return SUB.units;
+}
 function subRec() { return S.subs[SUB.key] || (S.subs[SUB.key] = { name: SUB.name, at: -1, ck: {}, miss: [], off: 0, med: '', ts: Date.now() }); }
-function subItems() { return SUB.cues.map((c, i) => i).filter(i => { const c = SUB.cues[i]; return !(S.set.subSong && c.song) && !(S.set.subShort && wordsOf(c.en) < 3); }); }
-// 한 줄을 마칠 때마다: 이어서 할 곳, 구간별 정확도, 놓친 줄(95% 미만), 오늘 받아쓴 수
+function subItems() { return getUnits().filter(u => !(S.set.subSong && u.song) && !(S.set.subShort && wordsOf(u.en) < 3)); }
+// 한 문장을 마칠 때마다: 이어서 할 곳, 구간별 정확도, 놓친 문장(95% 미만), 오늘 받아쓴 수 — 모두 문장 첫 줄 번호로
 function recordSubLine(ci, first, score) {
   const r = subRec();
   r.ts = Date.now(); r.at = Math.max(r.at, ci);
@@ -1444,7 +1478,86 @@ function recordSubLine(ci, first, score) {
   save();
 }
 
-// 영상·소리 파일: 화면에 그대로 두고(다른 화면으로 가도) 줄마다 그 구간만 재생
+// ── 우리말 해석: 우리말 자막이 없는 문장은 기계 번역으로 채운다
+//   Claude(아티팩트 판) → 브라우저 내장 번역(크롬, 기기 안에서) → MyMemory 번역 서버(웹 주소·파일 판, 하루 쓸 수 있는 양이 정해져 있음)
+//   한 번에 한 구간(최대 20문장)을 연습을 시작할 때 미리 번역해 둔다
+const MT = { pending: new Set(), watch: null, err: '', claudeOff: false, tr: undefined, mmOff: false };
+const MT_SRC = { claude: 'Claude 번역', browser: '브라우저 번역', mymemory: '기계 번역(MyMemory)' };
+const mtOf = u => SUB.mt[u.en];
+function mtNotify() { if (MT.watch) MT.watch(); }
+async function browserTranslator() {
+  if (MT.tr !== undefined) return MT.tr;
+  MT.tr = null;
+  try {
+    const T = self.Translator;
+    if (!T || typeof T.create !== 'function') return null;
+    const av = await T.availability({ sourceLanguage: 'en', targetLanguage: 'ko' });
+    if (av === 'unavailable' || av === 'no') return null;
+    MT.tr = await T.create({ sourceLanguage: 'en', targetLanguage: 'ko' });
+  } catch (e) { MT.tr = null; }
+  return MT.tr;
+}
+const decodeEnt = s => smiText(String(s || '')).replace(/\s+/g, ' ').trim();
+async function myMemory(text) {
+  if (MT.mmOff) return null;
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en%7Cko&q=' + encodeURIComponent(text.slice(0, 480)));
+    const j = r.ok ? await r.json() : null;
+    const t = j && j.responseData && j.responseData.translatedText;
+    if (!t || +j.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(t)) {
+      MT.mmOff = true; MT.err = /WARNING|quota/i.test(String(t) + (j && j.responseDetails)) ? '오늘 쓸 수 있는 무료 번역(MyMemory)을 다 썼습니다. 내일 다시 하거나 우리말 자막을 더해 보세요.' : '번역하지 못했습니다.';
+      return null;
+    }
+    return decodeEnt(t);
+  } catch (e) { MT.mmOff = true; MT.err = '번역 서버에 닿지 못했습니다. 인터넷을 확인하거나 우리말 자막을 더해 보세요.'; return null; }
+}
+async function translateRun(units) {
+  const need = units.filter(u => !u.ko && !mtOf(u) && !MT.pending.has(u.en));
+  if (!need.length) return;
+  for (const u of need) MT.pending.add(u.en);
+  mtNotify();
+  const put = (u, t, src) => { t = String(t || '').trim(); if (t) { SUB.mt[u.en] = [t.slice(0, 400), src]; mtNotify(); } };
+  try {
+    if (A.sample && !MT.claudeOff) {
+      const prompt = 'Translate each English subtitle sentence from a movie or TV show into natural spoken Korean, the way Korean subtitles are written. '
+        + 'Keep names as they are usually written in Korean. Translate each item on its own, keep the order, and return exactly ' + need.length + ' items.\n'
+        + 'Reply with only a JSON array of ' + need.length + ' Korean strings.\nSENTENCES:\n' + JSON.stringify(need.map(u => u.en));
+      try {
+        const arr = await A.sample.json(prompt, { modelTier: 'default' });
+        if (Array.isArray(arr) && arr.length === need.length) need.forEach((u, i) => put(u, arr[i], 'claude'));
+      } catch (e) { if (e && e.code === 'not_granted') MT.claudeOff = true; }
+    }
+    let rest = need.filter(u => !mtOf(u));
+    if (rest.length) {
+      const tr = await browserTranslator();
+      if (tr) for (const u of rest) { try { put(u, await tr.translate(u.en), 'browser'); } catch (e) { break; } }
+    }
+    rest = need.filter(u => !mtOf(u));
+    if (rest.length && !IN_CLAUDE) {
+      for (const u of rest) { const t = await myMemory(u.en); if (t == null) break; put(u, t, 'mymemory'); await new Promise(r => setTimeout(r, 250)); }
+    }
+    if (need.some(u => !mtOf(u)) && !MT.err) MT.err = IN_CLAUDE ? '지금은 번역하지 못했습니다. 잠시 뒤 다시 해 보세요.' : '이 브라우저에서는 번역하지 못했습니다.';
+  } finally {
+    for (const u of need) MT.pending.delete(u.en);
+    storeSub(); mtNotify();
+  }
+}
+// 확인한 뒤 보여 줄 우리말 해석(우리말 자막이 있으면 받아쓰기 화면이 그것을 보여 준다)
+function koLine(it) {
+  if (!S.set.ko || it.ko) return null;
+  const el = h('p', { class: 'ko' });
+  const fill = () => {
+    const m = mtOf(it.u);
+    if (m) { el.replaceChildren(m[0], ' ', h('span', { class: 'mtsrc', text: MT_SRC[m[1]] || '' })); return true; }
+    if (!S.set.subMT) { el.textContent = '우리말 해석을 보려면 우리말 자막을 더하거나 자막 화면에서 번역을 켜세요.'; return true; }
+    el.textContent = MT.pending.has(it.u.en) ? '우리말 해석을 불러오는 중…' : (MT.err || '우리말 해석이 없습니다.');
+    return false;
+  };
+  MT.watch = fill() ? null : () => { if (!el.isConnected) { MT.watch = null; return; } if (fill()) MT.watch = null; };
+  return el;
+}
+
+// 영상·소리 파일: 화면에 그대로 두고(다른 화면으로 가도) 문장마다 그 구간만 재생
 function setMedia(file) {
   stopMedia();
   if (SUB.url) URL.revokeObjectURL(SUB.url);
@@ -1465,12 +1578,13 @@ function setMedia(file) {
   if (SUB.key) { subRec().med = file.name; save(); }
 }
 function stopMedia() { segTok++; const v = SUB.media; if (v && !v.paused) v.pause(); }
-// 한 줄 듣기: 자막 시간 앞뒤로 조금 여유(앞 lead초, 뒤 0.35초), ‘자막 시간’(off) 만큼 옮겨서
-function playSeg(c, rate, lead) {
+// 한 문장 듣기: 자막 시간 앞뒤로 여유(앞 LEAD초 — ‘조금 앞부터’는 1.5초, 뒤 TAIL초), ‘자막 시간’(off) 만큼 옮겨서
+const LEAD = 0.25, TAIL = 0.5;
+function playSeg(u, rate, lead) {
   const v = SUB.media;
   hush();
   const tok = ++segTok, off = subRec().off || 0;
-  const start = Math.max(0, c.s + off - (lead == null ? 0.15 : lead)), end = c.e + off + 0.35;
+  const start = Math.max(0, u.s + off - (lead == null ? LEAD : lead)), end = u.e + off + TAIL;
   setPlaying(true);
   return new Promise(res => {
     let started = false;
@@ -1489,7 +1603,7 @@ function mediaBox(it) {
   const v = SUB.media;
   if (!v) return h('p', { class: 'muted small', style: 'margin:0 0 10px', text: '영상 없이 자막을 목소리로 읽어 드립니다.' });
   const rec = subRec(), val = h('b', { text: fmtOff(rec.off) });
-  const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = fmtOff(rec.off); save(); playSeg(SUB.cues[it.ci], 1); };
+  const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = fmtOff(rec.off); save(); playSeg(it.u, 1); };
   const row = h('div', { class: 'offrow' }, '자막 시간',
     h('button', { type: 'button', 'aria-label': '자막을 0.25초 앞당기기', text: '−', onclick: () => adj(-0.25) }), val,
     h('button', { type: 'button', 'aria-label': '자막을 0.25초 늦추기', text: '+', onclick: () => adj(0.25) }),
@@ -1511,9 +1625,9 @@ function explainBtn(it) {
   btn.onclick = async () => {
     btn.disabled = true;
     box.replaceChildren(h('p', { class: 'muted small' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), ' 풀이를 쓰는 중입니다…'));
-    const prev = SUB.cues[it.ci - 1], next = SUB.cues[it.ci + 1];
+    const us = getUnits(), k = us.indexOf(it.u), prev = us[k - 1], next = us[k + 1];
     const prompt = 'You help a Korean adult improve English listening with movie and TV subtitles.\n'
-      + 'Explain the subtitle line below in Korean: (1) a natural Korean meaning, (2) slang, idioms or references worth knowing, if any, '
+      + 'Explain the subtitle sentence below in Korean: (1) a natural Korean meaning, (2) slang, idioms or references worth knowing, if any, '
       + '(3) how it sounds when spoken fast (linking, reductions, dropped sounds), with an approximate Korean pronunciation for the hardest part.\n'
       + 'Use at most 6 short lines of plain text. No markdown, no headings.\n'
       + (prev ? `Previous line: "${prev.en}"\n` : '') + `Line: "${it.text}"\n` + (next ? `Next line: "${next.en}"\n` : '');
@@ -1532,25 +1646,28 @@ function runSub(list, items) {
   if (!list.length) return;
   if (!SUB.media && !canSpeak()) { toast(NOSOUND, 5000); return; }
   const media = !!SUB.media, pool = voicePool(), voice = S.set.mix ? pick(pool) : pool[0];
-  const first = ci => { const p = items.indexOf(ci); return p < 0 ? ci : items[Math.floor(p / CHUNK) * CHUNK]; };
-  const its = list.map(ci => ({ text: SUB.cues[ci].en, ko: SUB.cues[ci].ko, voice, key: 'sub#' + ci, ci, chunk: first(ci) }));
+  const pos = new Map(items.map((u, i) => [u.first, i]));
+  const chunkOf = u => { const p = pos.get(u.first); return p == null ? u.first : items[Math.floor(p / CHUNK) * CHUNK].first; };
+  const its = list.map(u => ({ text: u.en, ko: u.ko, voice, key: 'sub#' + u.first, ci: u.first, u, chunk: chunkOf(u) }));
+  if (S.set.subMT && S.set.ko) translateRun(list);
   const st = shell('자막으로 연습', null, 0, viewSubs, '그만하기');
   VIEW = 'practice';
   const slowTTS = Math.max(0.7, +(S.set.speed * 0.8).toFixed(2));
   Dictation(st, its, {
     speed: media ? 1 : S.set.speed, slow: media ? 0.75 : slowTTS, rateText: media ? '원래 빠르기' : fmtSpeed(S.set.speed),
-    title: `${fmtT(SUB.cues[list[0]].s)}부터`,
-    play: (it, r, lead) => (media && SUB.media ? playSeg(SUB.cues[it.ci], r, lead) : say(it.text, r, it.voice)),
+    title: `${fmtT(list[0].s)}부터`,
+    play: (it, r, lead) => (media && SUB.media ? playSeg(it.u, r, lead) : say(it.text, r, it.voice)),
     top: it => mediaBox(it),
-    ctrls: (it, play) => (media ? [h('button', { class: 'btn', type: 'button', onclick: () => play(1, 1.5) }, '조금 앞부터'), h('span', { class: 'chip', text: fmtT(SUB.cues[it.ci].s) })] : null),
+    ctrls: (it, play) => (media ? [h('button', { class: 'btn', type: 'button', onclick: () => play(1, 1.5) }, '조금 앞부터'), h('span', { class: 'chip', text: fmtT(it.u.s) })] : null),
     record: (it, score) => recordSubLine(it.ci, it.chunk, score),
-    missMsg: '원문을 보면서 한 번 더 들어 보세요. 이 줄은 ‘놓친 줄’에 넣었습니다.',
-    after: it => explainBtn(it),
-  }, r => { toast(`받아쓰기 ${pct(r.reduce((a, x) => a + x.score, 0) / Math.max(1, r.length))}`); viewSubs(); });
+    missMsg: '원문을 보면서 한 번 더 들어 보세요. 이 문장은 ‘놓친 문장’에 넣었습니다.',
+    after: it => h('div', null, koLine(it), explainBtn(it)),
+  }, r => { MT.watch = null; toast(`받아쓰기 ${pct(r.reduce((a, x) => a + x.score, 0) / Math.max(1, r.length))}`); viewSubs(); });
 }
 const filePick = (accept, fn) => h('input', { type: 'file', accept, hidden: true, onchange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) fn(f); } });
 function viewSubs() {
   VIEW = 'subs';
+  MT.watch = null;
   loadStoredSub();
   const stage = shell('자막으로 연습');
   const SUBEXT = '.srt,.vtt,.smi,.sami,.ass,.ssa,.txt';
@@ -1558,7 +1675,8 @@ function viewSubs() {
     try {
       const r = await parseSubFile(f);
       if (!r.cues.length) { toast(r.koOnly ? '이 파일에는 우리말 자막만 있습니다. 영어 자막 파일을 골라 주세요.' : '자막을 읽지 못했습니다. .srt·.vtt·.smi·.ass 파일인지 확인해 주세요.', 5000); return; }
-      SUB.name = f.name; SUB.cues = r.cues; SUB.key = subKeyOf(f.name, r.cues);
+      SUB.name = f.name; SUB.cues = r.cues; SUB.key = subKeyOf(f.name, r.cues); SUB.units = null; SUB.mt = {};
+      MT.err = ''; MT.mmOff = false;
       if (!storeSub()) toast('자막이 커서 이 브라우저에 남기지 못했습니다. 이번에만 씁니다.', 5000);
       const rec = subRec(); rec.name = f.name; rec.ts = Date.now();
       if (SUB.media) rec.med = SUB.mediaName;
@@ -1566,50 +1684,52 @@ function viewSubs() {
     } catch (e) { toast('자막을 읽지 못했습니다.'); }
   });
   const koIn = filePick(SUBEXT, async f => {
-    try { const n = attachKo(SUB.cues, await parseKoFile(f), true); storeSub(); toast(n ? `우리말 뜻 ${n}줄을 맞췄습니다.` : '시간이 맞는 우리말 줄이 없습니다.'); viewSubs(); }
+    try { const n = attachKo(SUB.cues, await parseKoFile(f), true); SUB.units = null; storeSub(); toast(n ? `우리말 뜻 ${n}줄을 맞췄습니다.` : '시간이 맞는 우리말 줄이 없습니다.'); viewSubs(); }
     catch (e) { toast('우리말 자막을 읽지 못했습니다.'); }
   });
   const medIn = filePick('video/*,audio/*,.mkv,.mp4,.m4v,.mov,.webm,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac', f => { setMedia(f); viewSubs(); });
   if (!SUB.cues.length) {
     stage.replaceChildren(h('div', { class: 'card' },
       h('p', { style: 'margin:0 0 6px;font-size:18px;font-weight:700', text: '영어 자막 파일을 골라 주세요' }),
-      h('p', { class: 'muted', text: '영화·드라마의 영어 자막(.srt, .vtt, .smi, .ass)을 한 줄씩 받아씁니다. 영상이나 소리 파일을 함께 열면 그 줄의 장면을 배우 목소리로 들려 드립니다. 파일은 이 기기 안에서만 열리고 어디에도 올라가지 않습니다.' }),
+      h('p', { class: 'muted', text: '영화·드라마의 영어 자막(.srt, .vtt, .smi, .ass)을 한 문장씩 받아씁니다. 끊긴 자막 줄은 한 문장으로 잇고, 확인한 뒤 우리말 해석을 보여 드립니다. 영상이나 소리 파일을 함께 열면 그 문장의 장면을 배우 목소리로 들려 드립니다. 파일은 이 기기 안에서만 열리고 어디에도 올라가지 않습니다.' }),
       h('div', { class: 'ctrls', style: 'margin:12px 0 0' }, h('button', { class: 'btn pri', type: 'button', text: '영어 자막 고르기', onclick: () => subIn.click() }), subIn)));
     return;
   }
-  const items = subItems(), rec = subRec(), last = SUB.cues[SUB.cues.length - 1];
+  const units = getUnits(), items = subItems(), rec = subRec(), last = SUB.cues[SUB.cues.length - 1];
   const chunks = [];
   for (let k = 0; k < items.length; k += CHUNK) chunks.push(items.slice(k, k + CHUNK));
-  const nextPos = items.findIndex(i => i > rec.at);
-  const miss = rec.miss.filter(i => SUB.cues[i] && items.includes(i)).sort((a, b) => a - b);
-  const koN = SUB.cues.filter(c => c.ko).length;
+  const nextPos = items.findIndex(u => u.first > rec.at);
+  const missSet = new Set(rec.miss), miss = items.filter(u => missSet.has(u.first));
+  const koN = units.filter(u => u.ko).length;
   const mediaText = SUB.media ? `${SUB.isVideo ? '영상' : '소리'}: ${SUB.mediaName}${SUB.dur ? ` (${fmtT(SUB.dur)})` : ''}`
     : SUB.err || (rec.med ? `지난번 파일: ${rec.med}. 영상은 열 때마다 다시 골라 주세요.` : '없으면 자막을 목소리로 읽어 드립니다.');
   const opt = (k, label) => h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set[k], onchange: e => { S.set[k] = e.target.checked; save(); viewSubs(); } }), ' ' + label);
   const startBtn = nextPos >= 0
-    ? h('button', { class: 'btn pri', type: 'button', text: rec.at < 0 ? '처음부터 시작' : `이어서 하기(${nextPos + 1}번째 줄, ${fmtT(SUB.cues[items[nextPos]].s)})`, onclick: () => runSub(items.slice(nextPos, (Math.floor(nextPos / CHUNK) + 1) * CHUNK), items) })
+    ? h('button', { class: 'btn pri', type: 'button', text: rec.at < 0 ? '처음부터 시작' : `이어서 하기(${nextPos + 1}번째 문장, ${fmtT(items[nextPos].s)})`, onclick: () => runSub(items.slice(nextPos, (Math.floor(nextPos / CHUNK) + 1) * CHUNK), items) })
     : h('span', { class: 'muted', text: '끝까지 다 했습니다. 구간을 골라 다시 해 보세요.' });
+  const mtNote = IN_CLAUDE ? '우리말 자막이 없는 문장은 Claude가 번역' : '우리말 자막이 없는 문장은 기계 번역(크롬 내장 번역, 없으면 MyMemory 번역 서버로 문장을 보냄)';
   stage.replaceChildren(
     h('div', { class: 'card' },
       h('div', { class: 'field', style: 'padding-top:0' }, h('b', { text: '영어 자막' }),
         h('span', { class: 'small', style: 'overflow-wrap:anywhere', text: SUB.name }),
-        h('span', { class: 'muted small', text: `대사 ${SUB.cues.length}줄, 연습할 줄 ${items.length}줄, ${fmtT(last.e)}${koN ? `, 우리말 뜻 ${koN}줄` : ''}` }),
+        h('span', { class: 'muted small', text: `자막 ${SUB.cues.length}줄 → 문장 ${units.length}개, 연습할 문장 ${items.length}개, ${fmtT(last.e)}${koN ? `, 우리말 자막 ${koN}문장` : ''}` }),
         h('div', { class: 'ctrls', style: 'margin:0' },
           h('button', { class: 'btn', type: 'button', text: '다른 자막 열기', onclick: () => subIn.click() }),
           h('button', { class: 'btn', type: 'button', text: koN ? '우리말 자막 바꾸기' : '우리말 자막 더하기(선택)', onclick: () => koIn.click() }), subIn, koIn)),
       h('div', { class: 'field' }, h('b', { text: '영상·소리 파일(선택)' }),
         h('span', { class: 'small', style: (SUB.err && !SUB.media ? 'color:var(--miss);' : 'color:var(--ink2);') + 'overflow-wrap:anywhere', text: mediaText }),
         h('div', { class: 'ctrls', style: 'margin:0' }, h('button', { class: 'btn', type: 'button', text: SUB.media ? '다른 파일 고르기' : '영상·소리 파일 고르기', onclick: () => medIn.click() }), medIn)),
-      h('div', { class: 'field', style: 'border:0;padding-bottom:0' }, h('b', { text: '건너뛸 줄' }), opt('subShort', '세 낱말이 안 되는 짧은 줄'), opt('subSong', '노래 가사(♪)'))),
+      h('div', { class: 'field', style: 'border:0;padding-bottom:0' }, h('b', { text: '문장 정리·해석' }),
+        opt('subJoin', '끊긴 자막 줄을 한 문장으로 잇기'), opt('subShort', '세 낱말이 안 되는 짧은 문장 건너뛰기'), opt('subSong', '노래 가사(♪) 건너뛰기'), opt('subMT', mtNote))),
     h('div', { class: 'card', style: 'margin-top:16px' },
       h('div', { class: 'ctrls', style: 'margin:0' }, startBtn,
-        miss.length ? h('button', { class: 'btn', type: 'button', text: `놓친 줄만 다시(${miss.length}줄)`, onclick: () => runSub(miss.slice(0, CHUNK), items) }) : null),
-      h('h2', { style: 'margin:20px 0 10px', text: `구간(${CHUNK}줄씩)` }),
+        miss.length ? h('button', { class: 'btn', type: 'button', text: `놓친 문장만 다시(${miss.length}개)`, onclick: () => runSub(miss.slice(0, CHUNK), items) }) : null),
+      h('h2', { style: 'margin:20px 0 10px', text: `구간(${CHUNK}문장씩)` }),
       h('div', { class: 'list' }, chunks.map(ch => {
-        const sc = rec.ck[ch[0]];
+        const sc = rec.ck[ch[0].first];
         return h('button', { class: 'item', type: 'button', onclick: () => runSub(ch, items) },
-          h('span', { style: 'min-width:0' }, h('b', { text: `${fmtT(SUB.cues[ch[0]].s)} ~ ${fmtT(SUB.cues[ch[ch.length - 1]].e)}` }), h('span', { class: 'en', text: SUB.cues[ch[0]].en })),
-          h('span', { class: 'tag', text: sc ? pct(sc[1] / sc[0]) : `${ch.length}줄` }));
+          h('span', { style: 'min-width:0' }, h('b', { text: `${fmtT(ch[0].s)} ~ ${fmtT(ch[ch.length - 1].e)}` }), h('span', { class: 'en', text: ch[0].en })),
+          h('span', { class: 'tag', text: sc ? pct(sc[1] / sc[0]) : `${ch.length}문장` }));
       }))));
 }
 
@@ -1644,7 +1764,7 @@ if (IN_CLAUDE) {
     } catch (e) { DOC = null; }
   });
 }
-window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo };
+window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub };
 }
 </script>
 </body>

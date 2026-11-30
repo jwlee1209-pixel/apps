@@ -35,6 +35,8 @@ const STUB = `(() => {
     return { text: '뜻: 연습용 문장입니다.\\n소리: 디스 이즈가 이어집니다.' }; };
   sample.json = async (prompt, opts) => { window.__prompts.push({ prompt, opts }); await new Promise(r => setTimeout(r, 50));
     if (window.__sampleErr) throw { code: window.__sampleErr, message: 'x' };
+    const k = prompt.indexOf('SENTENCES:');
+    if (k >= 0) return JSON.parse(prompt.slice(k + 10)).map(x => '[Claude] ' + x);
     return window.__sampleReply; };
   sample.limits = async () => ({});
   window.__sampleReply = { title: '조교사와 출전 계획', lines: [['A', 'The colt worked well this morning.', '수말이 오늘 아침 조교를 잘했어요.'], ['B', 'Great, how did he cool out?', '좋네요, 회복은 어땠어요?'], ['A', 'He ate everything and looks bright.', '사료를 다 먹었고 생기 있어 보여요.'], ['B', "Then let's enter him next week.", '그럼 다음 주에 출전시키죠.']], q: [['When will they enter the colt?', ['Next week', 'Tomorrow', 'Next month'], 0]], n: [["let's enter him", '‘렛첸터림’처럼 이어져요']] };
@@ -199,6 +201,10 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
   eq(t.lines[0].text, 'We should get going before it rains.', '영상 없이 Claude 목소리로 자막 읽기');
   await page.fill('textarea', 'we should get going before it rains');
   await page.press('textarea', 'Enter');
+  await page.waitForFunction(() => document.querySelector('.ko') && document.querySelector('.ko').textContent.includes('[Claude] We should get going before it rains.'));
+  eq(await page.textContent('.ko .mtsrc'), 'Claude 번역', '우리말 자막이 없으면 Claude 가 번역(출처 표시)');
+  const tp = await page.evaluate(() => window.__prompts.filter(x => x.prompt.includes('SENTENCES:')).pop());
+  ok(tp && JSON.parse(tp.prompt.slice(tp.prompt.indexOf('SENTENCES:') + 10)).length === 2, '구간의 두 문장을 한 번에 번역 부탁');
   await page.click('button:has-text("Claude 풀이")');
   await page.waitForSelector('.note:has-text("뜻:")');
   const ep = await page.evaluate(() => window.__prompts.filter(x => x.kind === 'text').pop());
