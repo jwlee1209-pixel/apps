@@ -1,0 +1,36 @@
+{
+  "id": "/apps/ear/",
+  "name": "영어 귀 트기",
+  "short_name": "영어 귀 트기",
+  "description": "하루 15분 소리 구별·받아쓰기·따라 말하기·조금 더 빠르게 듣기로 영어 듣기를 키우는 훈련",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#2638C9",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

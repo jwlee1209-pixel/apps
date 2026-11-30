@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 갤러리 카드 그림(1200×630): 제목, 빠르기 사다리, 받아쓰기 채점 줄. 보기 문장은 내장 지문(카페에서 주문)에서 -->
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0}
+body{width:1200px;height:630px;background:#2638c9;color:#fff;font-family:"IBM Plex Sans KR",sans-serif;position:relative;overflow:hidden}
+.top{position:absolute;left:72px;right:72px;top:62px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:start}
+h1{font-size:92px;line-height:1;margin:6px 0 0;letter-spacing:-.03em;font-weight:700;white-space:nowrap}
+.sub{font-size:34px;margin:26px 0 0;font-weight:600;opacity:.93}
+.ladder{background:#1b2a9e;border-radius:24px;padding:22px 24px 16px}
+.head{display:flex;justify-content:space-between;align-items:baseline}
+.num{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.lab{font-size:19px;opacity:.88;text-align:right;line-height:1.35}
+.track{position:relative;height:60px;margin-top:14px}
+.zone{position:absolute;top:8px;height:24px;border-radius:5px}
+.mark{position:absolute;top:0;left:33.33%;width:6px;height:40px;margin-left:-3px;border-radius:3px;background:#ffb547;box-shadow:0 0 0 4px #1b2a9e}
+.tick{position:absolute;top:44px;font-size:17px;opacity:.9;transform:translateX(-50%);white-space:nowrap}
+.sheet{position:absolute;left:72px;right:72px;bottom:52px;height:214px;background:#fff;border-radius:28px;display:flex;align-items:center;gap:30px;padding:0 40px;color:#14161c}
+.play{width:108px;height:108px;border-radius:50%;background:#2638c9;display:grid;place-items:center;flex:none}
+.play svg{width:46px;height:46px;margin-left:6px}
+.strip{display:flex;gap:19px;align-items:flex-start;font-family:"Atkinson Hyperlegible",sans-serif;font-size:56px;line-height:1.1;margin-top:22px}
+.w{display:flex;flex-direction:column;gap:7px}
+.w i{display:block;height:11px;border-radius:6px}
+.hit{color:#0a7a45}.hit i{background:#0a7a45}
+.near{color:#9a6200}.near i{background:#9a6200}
+.miss{color:#c4361f}.miss i{background:#c4361f}
+.you{font-size:28px;color:#596072;text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>영어 귀 트기</h1><p class="sub">하루 15분 영어 듣기 훈련</p></div>
+  <div class="ladder">
+    <div class="head"><span class="num">1.00×</span><span class="lab">지금 듣는 빠르기<br><b>보통 원어민 빠르기</b></span></div>
+    <div class="track">
+      <span class="zone" style="left:0;width:26.67%;background:rgba(255,255,255,.13)"></span>
+      <span class="zone" style="left:26.67%;width:26.66%;background:rgba(255,255,255,.27)"></span>
+      <span class="zone" style="left:53.33%;width:46.67%;background:rgba(255,255,255,.44)"></span>
+      <span class="mark"></span>
+      <span class="tick" style="left:0;transform:none">0.75×</span><span class="tick" style="left:33.33%">1.00×</span><span class="tick" style="left:66.67%">1.25×</span><span class="tick" style="left:100%;transform:translateX(-100%)">1.50×</span>
+    </div>
+  </div>
+</div>
+<div class="sheet">
+  <div class="play"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg></div>
+  <div class="strip">
+    <span class="w hit">Would<i></i></span><span class="w hit">you<i></i></span><span class="w hit">like<i></i></span><span class="w miss">it<i></i></span><span class="w hit">hot<i></i></span><span class="w hit">or<i></i></span><span class="w near">iced?<i></i><s class="you">ice</s></span>
+  </div>
+</div>
+</body>
+</html>
