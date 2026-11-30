@@ -67,6 +67,7 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
   ok((await page.textContent('.stats')).includes('1일'), '어제 훈련이 이어짐');
   ok((await page.textContent('.foot')).includes('Claude 계정에 저장'), '기록은 Claude 계정에');
   ok(await page.isVisible('.mode:has-text("새 지문 만들기")'), '새 지문 만들기 보임');
+  ok((await page.textContent('.foot')).includes('Claude 목소리로 들려 드립니다'), '아티팩트에서는 설정하지 않아도 처음부터 Claude 목소리(연음이 자연스럽게)');
   await shot(page, 'claude-home-390');
 
   console.log('설정: Claude 목소리');
@@ -167,6 +168,28 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
   ok((await page.textContent('#toast')).includes('Claude 목소리가 꺼져'), '알림: 꺼져 있음, 설정 안내');
   await page.evaluate(() => { window.__ttsFail = null; });
   await page.click('.x'); await page.click('.x');
+
+  console.log('저절로 고른 Claude 목소리를 허락하지 않으면');
+  {
+    const b3 = await open({ init: STUB });
+    const p3 = b3.page;
+    await p3.waitForFunction(() => window.__ear.A.tts, null, { timeout: 5000 });
+    await p3.evaluate(() => { window.__ttsFail = 'not_granted'; });
+    await p3.click('.mode:has-text("연음")');
+    await p3.click('.item:has-text("t·d·s + you")');
+    await p3.waitForSelector('.lex');
+    const s3 = (await speech(p3)).length;
+    await p3.click('button[aria-label="did you 이어서 듣기"]');
+    await sleep(150);
+    eq((await speech(p3)).slice(s3).map(x => x.text), ['did you'], '말없이 기기 목소리로 대신 들려줌');
+    await p3.evaluate(() => { window.__ttsFail = null; });
+    const t3 = (await p3.evaluate(() => window.__tts.length));
+    await p3.click('button[aria-label="did you 이어서 듣기"]');
+    await sleep(150);
+    eq(await p3.evaluate(n => window.__tts.length - n, t3), 0, '그 뒤로는 기기 목소리(설정에서 Claude 목소리를 고르면 다시)');
+    eq(b3.errors, [], '페이지 오류 없음');
+    await b3.browser.close();
+  }
 
   console.log('새 지문 만들기');
   await page.click('.mode:has-text("새 지문 만들기")');

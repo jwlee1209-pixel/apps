@@ -689,7 +689,13 @@ function devPool() {                                     // 섞어 듣기: 좋�
   return out.map(v => v.voiceURI);
 }
 if (hasSynth) { loadDevVoices(); speechSynthesis.onvoiceschanged = () => { loadDevVoices(); if (VIEW === 'settings') viewSettings(); }; }
-const engine = () => (S.set.engine === 'claude' && A.tts ? 'claude' : 'device');
+// 목소리: claude.ai 아티팩트에서 Claude 목소리를 쓸 수 있으면 처음부터 그것(연음이 자연스럽다). 설정에서 직접 고른 사람은 고른 대로,
+// Claude 목소리를 허락하지 않았으면 기기 목소리로
+const engine = () => {
+  if (!A.tts) return 'device';
+  if (S.set.engineSet) return S.set.engine === 'claude' ? 'claude' : 'device';
+  return A.ttsDenied ? 'device' : 'claude';
+};
 const canSpeak = () => (engine() === 'claude' ? true : hasSynth);
 // 목소리 고르기: 섞어 듣기면 지문·낱말마다 다른 목소리(여러 목소리에 익숙해지기)
 function voicePool() {
@@ -727,7 +733,11 @@ function devSay(text, rate, voice, gen) {
 function claudeErr(e) {
   const c = e && e.code;
   if (c === 'stopped') return 'stopped';
-  if (c === 'not_granted') { A.ttsDenied = true; toast('Claude 목소리가 꺼져 있습니다. 설정에서 ‘기기 목소리’를 고르면 브라우저 목소리로 들을 수 있습니다.', 6500); return 'off'; }
+  if (c === 'not_granted') {
+    A.ttsDenied = true;
+    if (!S.set.engineSet) return 'fallback';          // 저절로 고른 Claude 목소리를 허락하지 않음 → 말없이 기기 목소리로
+    toast('Claude 목소리가 꺼져 있습니다. 설정에서 ‘기기 목소리’를 고르면 브라우저 목소리로 들을 수 있습니다.', 6500); return 'off';
+  }
   if (c === 'no_gesture') { toast('재생 단추를 눌러 들어 보세요.'); return 'off'; }
   if (c === 'busy') { toast('마이크를 쓰는 중입니다. 끝난 뒤 다시 들어 보세요.'); return 'off'; }
   return 'fallback';                                    // rate_limited · unavailable · upstream_error: 이번엔 기기 목소리로
@@ -1478,7 +1488,7 @@ function viewSettings() {
   const perm = A.perm && (A.tts || A.dict || A.sample) ? h('button', { class: 'btn', type: 'button', text: 'Claude 기능 권한 보기', onclick: () => { A.perm.manage().catch(() => toast('아티팩트의 권한 메뉴에서 바꿀 수 있습니다.')); } }) : null;
   stage.replaceChildren(h('div', { class: 'card' },
     h('div', { class: 'field', style: 'padding-top:0' }, h('b', { text: '목소리' }),
-      A.tts ? seg([['device', '기기 목소리'], ['claude', 'Claude 목소리']], engine(), v => set('engine', v)) : null,
+      A.tts ? seg([['device', '기기 목소리'], ['claude', 'Claude 목소리']], engine(), v => { S.set.engineSet = true; set('engine', v); }) : null,
       A.tts ? h('span', { class: 'muted small', text: engine() === 'claude' ? (A.ttsDenied ? 'Claude 목소리가 꺼져 있습니다. 아래 ‘권한 보기’에서 켜거나 기기 목소리를 고르세요.' : '또렷한 목소리 네 가지. 많이 들으면 잠시 쉬어야 할 때가 있고, 그때는 기기 목소리로 이어 갑니다.') : '휴대폰·컴퓨터에 들어 있는 목소리. 횟수 제한이 없습니다.' }) : null,
       voiceSel,
       h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set.mix, onchange: e => set('mix', e.target.checked) }), ' 여러 목소리를 섞어 듣기(권장: 사람마다 다른 소리에 익숙해집니다)'),
