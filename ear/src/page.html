@@ -1508,11 +1508,13 @@ function viewSettings() {
       h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set.names !== false, onchange: e => set('names', e.target.checked) }), ' 이름 같은 고유명사는 철자를 미리 보이기'),
       h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set.ko, onchange: e => set('ko', e.target.checked) }), ' 확인한 뒤 우리말 뜻 보이기')),
     h('div', { class: 'field', style: 'border:0' }, h('b', { text: '기록' }),
-      h('span', { class: 'muted small', text: DOC ? 'Claude 계정에 저장돼 같은 계정으로 연 다른 기기에서도 이어집니다.' : IN_CLAUDE ? '이 브라우저에 저장됩니다.' : '이 브라우저에 저장됩니다. 다른 기기로 옮기려면 파일로 저장한 뒤 그 기기에서 불러오세요. 불러오면 지금 기록과 합칩니다.' }),
-      IN_CLAUDE ? null : h('div', { class: 'ctrls', style: 'margin:0' }, h('button', { class: 'btn', type: 'button', text: '기록 파일로 저장', onclick: exportRecords }), h('button', { class: 'btn', type: 'button', text: '기록 불러오기', onclick: () => importInput.click() }), importInput),
+      h('span', { class: 'muted small', text: (DOC ? 'Claude 계정에 저장돼 같은 계정으로 연 다른 기기에서도 이어집니다.' : IN_CLAUDE ? '이 브라우저에 저장됩니다.' : '이 브라우저에 저장됩니다. 다른 기기로 옮기려면 파일로 저장한 뒤 그 기기에서 불러오세요. 불러오면 지금 기록과 합칩니다.')
+        + (IN_CLAUDE ? ' 웹 주소 판에서 쓰던 기록은 그 판의 ‘기록 파일로 저장’으로 받은 파일을 여기서 불러오면 합쳐집니다.' : '') }),
+      IN_CLAUDE ? h('div', { class: 'ctrls', style: 'margin:0' }, h('button', { class: 'btn', type: 'button', text: '기록 불러오기', onclick: () => importInput.click() }), importInput)
+        : h('div', { class: 'ctrls', style: 'margin:0' }, h('button', { class: 'btn', type: 'button', text: '기록 파일로 저장', onclick: exportRecords }), h('button', { class: 'btn', type: 'button', text: '기록 불러오기', onclick: () => importInput.click() }), importInput),
       h('div', null, reset))));
 }
-// 웹 주소·파일 판: 기록을 파일(JSON)로 내보내고 불러와 합치기
+// 웹 주소·파일 판: 기록을 파일(JSON)로 내보내고 불러와 합치기(아티팩트 판은 불러오기만 — 웹 주소 판 기록을 Claude 계정으로 옮기기)
 const importInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'aria-label': '기록 파일', onchange: async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';

@@ -80,6 +80,14 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
   eq([t.lines[0].text, t.lines[0].voice, t.opts.language, t.opts.rate], ['This is how I sound at your current speed.', 'airy', 'en', 1.1], 'speak(줄, {language: en, rate})');
   await page.click('button:has-text("권한 보기")');
   ok(await page.evaluate(() => window.__permOpened === true), '권한 창 열기');
+  ok(!(await page.$('button:has-text("기록 파일로 저장")')) && !!(await page.$('button:has-text("기록 불러오기")')), '아티팩트 판: 저장은 Claude 계정에, 웹 주소 판 기록은 불러오기로');
+  {
+    const fs = require('fs'), f = require('path').join(require('./common').SHOTS, 'web-records.json');
+    fs.writeFileSync(f, JSON.stringify({ v: 1, ts: 1, set: { speed: 1 }, days: { '2026-11-20': { n: 7, acc: 0.8, pairs: 0, pairsOk: 0, min: 12 } }, sessions: [], pairs: {}, review: [], done: {}, gen: [], subs: {}, links: { cv: { n: 4, acc: 0.75 } } }));
+    await page.setInputFiles('input[aria-label="기록 파일"]', f);
+    await page.waitForFunction(() => /기록을 불러와/.test(document.querySelector('#toast').textContent));
+    ok(await page.evaluate(() => window.__ear.S.days['2026-11-20'] && window.__ear.S.days['2026-11-20'].n === 7 && window.__ear.S.links.cv.n === 4), '웹 주소 판 기록 파일을 불러와 합침(날짜·연음 기록)');
+  }
   await shot(page, 'claude-settings-390');
   await page.click('.x');
 
