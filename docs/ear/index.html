@@ -101,6 +101,10 @@ h2{font-size:20px;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
 .w.near .blk{background:var(--near)}
 .w.miss .blk{background:var(--miss)}
 .w .you{font-size:13px;color:var(--ink2);text-decoration:line-through}
+.strip.hasnm{align-items:flex-end}      /* 이름 낱말(글자 + 칸)과 빈 낱말 칸의 밑을 맞춤 */
+.w.nm .t{color:var(--bluetext);font-weight:600}
+.w.nm .blk{background:var(--tint)}
+.nmnote{margin:-10px 0 14px}
 .ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 16px;min-height:46px;font-size:15.5px;font-weight:600}
 .btn svg{width:20px;height:20px}
@@ -201,7 +205,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 
 <script>
 {
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 // claude.ai 아티팩트 안이면 Claude 기능(목소리·음성 입력·지문 만들기·저장소)을 쓰고, 웹 주소·파일로 열면 기기 목소리와 이 브라우저 저장만 쓴다
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 document.documentElement.lang = 'ko';
@@ -442,6 +446,55 @@ function fixApos(ref, typed) {
   }).join('');
 }
 // ref: 원문, typed: 들은 대로 쓴 것 → { words: [{w, st: hit|near|miss, you}], extra: [...], score }
+// ── 이름·고유명사(v1.5): 들어서는 철자를 알 수 없으니 받아쓰기 전에 영어로 미리 보여 준다
+//  · 문장 첫머리가 아닌 곳에서 대문자로 시작한 낱말: 같은 글(자막 전체·지문 전체)에서 대문자로 쓴 때가 소문자로 쓴 때보다 많거나,
+//    대문자로 세 번 넘게 쓰였으면(Will·Rose 처럼 흔한 낱말과 같은 이름) — 줄 첫 글자를 늘 대문자로 쓴 자막이면 앞의 것만
+//  · 문장 첫 낱말: 같은 글의 문장 가운데서 고유명사로 쓰였을 때만(또는 바로 뒤가 고유명사이고 가운데서 대문자로 쓰인 적이 있으면 — New York)
+//  · 빼는 것: I·I'm·OK, the·and 같은 작은 낱말, 소리친 말(WHAT, NO — 소문자로도 쓰임), 모두 대문자로 쓴 자막
+const NAME_SKIP = new Set(['i', "i'm", "i'll", "i've", "i'd", 'ok', 'okay', 'o.k']);
+const NAME_FUNC = new Set('the a an and but or nor so to of in on at for with by from up as it its you your we our they their he his she her him them my me us this that these those what when where who why how is are was were be been am do does did have has had would can could should not no yes if then than just there here about all one'.split(' '));
+const wordCore = w => String(w).replace(/^[^A-Za-z0-9]+/, '').replace(/[^A-Za-z0-9]+$/, '');
+const nameKey = c => c.toLowerCase().replace(/[’]/g, "'").replace(/'s$/, '');
+// 호칭·줄임말(Mr. Dr. St. U.S. J.) 뒤는 문장 첫머리가 아니다. 호칭은 바로 뒤가 고유명사면 함께 보여 준다(Mr. Stark)
+const NAME_TITLE = /^(mr|mrs|ms|dr|prof|sgt|capt|lt|gen|col|st|jr|sr)\.?$/i;
+const sentStart = (ws, i) => i === 0 || /^["“‘(\[]/.test(ws[i])
+  || (/[.!?…:;]["'”’)\]]*$/.test(ws[i - 1]) && !NAME_TITLE.test(ws[i - 1]) && !/^([A-Za-z]\.)+$/.test(ws[i - 1]));
+function nameStats(texts) {
+  const st = new Map();
+  let letters = 0, lower = 0, fAll = 0, fCap = 0;
+  for (const t of texts) {
+    const ws = String(t || '').split(/\s+/).filter(Boolean);
+    ws.forEach((w, i) => {
+      const c = wordCore(w);
+      if (!c || !/[A-Za-z]/.test(c)) return;
+      letters += c.replace(/[^A-Za-z]/g, '').length; lower += c.replace(/[^a-z]/g, '').length;
+      const k = nameKey(c), e = st.get(k) || { cap: 0, low: 0 };
+      const mid = !sentStart(ws, i);
+      if (/^[a-z]/.test(c)) e.low++;
+      else if (/^[A-Z]/.test(c) && mid) e.cap++;
+      if (mid && NAME_FUNC.has(k)) { fAll++; if (/^[A-Z]/.test(c)) fCap++; }
+      st.set(k, e);
+    });
+  }
+  return { st, off: letters > 40 && lower / letters < 0.3, lineCaps: fAll > 30 && fCap / fAll > 0.02 };
+}
+// 문장의 낱말(빈칸으로 나눈 것) 가운데 고유명사인 것의 번호
+function properIdx(text, stats) {
+  const out = new Set();
+  if (!stats || stats.off) return out;
+  const ws = String(text || '').split(/\s+/).filter(Boolean);
+  const info = ws.map((w, i) => {
+    const c = wordCore(w), k = nameKey(c);
+    if (!c || !/^[A-Z]/.test(c) || NAME_SKIP.has(k) || NAME_FUNC.has(k)) return null;
+    const e = stats.st.get(k) || { cap: 0, low: 0 };
+    if (c.length > 1 && /[A-Z]{2}/.test(c) && c === c.toUpperCase() && e.low) return null;   // 소리친 말
+    return { e, start: sentStart(ws, i) };
+  });
+  info.forEach((x, i) => { if (x && !x.start && (x.e.cap >= x.e.low || (x.e.cap >= 3 && !stats.lineCaps))) out.add(i); });
+  info.forEach((x, i) => { if (x && x.start && x.e.cap >= 1 && (x.e.cap >= x.e.low || out.has(i + 1))) out.add(i); });
+  ws.forEach((w, i) => { if (NAME_TITLE.test(w) && out.has(i + 1)) out.add(i); });
+  return out;
+}
 function grade(ref, typed) {
   const rw = ref.split(/\s+/).filter(Boolean);
   const R = [];                                    // 비교 낱말마다 [원문 덩어리 번호, 낱말]
@@ -484,7 +537,7 @@ function grade(ref, typed) {
 
 // ───────────── 기록(내 브라우저 + Claude 저장소)
 const KEY = 'gwi-teugi.v1';
-const DEF = () => ({ v: 1, ts: 0, set: { engine: 'device', mix: true, dvoice: '', cvoice: 'airy', speed: 0.95, auto: true, level: 2, topics: ['daily', 'biz', 'news', 'race'], ko: true, blocks: true, subShort: true, subSong: true, subHide: false, subJoin: true, subMT: true, subPrevEn: true },
+const DEF = () => ({ v: 1, ts: 0, set: { engine: 'device', mix: true, dvoice: '', cvoice: 'airy', speed: 0.95, auto: true, level: 2, topics: ['daily', 'biz', 'news', 'race'], ko: true, blocks: true, subShort: true, subSong: true, subHide: false, subJoin: true, subMT: true, subPrevEn: true, names: true },
   days: {}, sessions: [], pairs: {}, review: [], done: {}, gen: [], subs: {} });
 let S = DEF();
 function migrate(x) {
@@ -787,6 +840,7 @@ const legendHNM = () => h('span', { class: 'legend', style: 'margin-top:4px' },
 function Dictation(stage, items, o, done) {
   let k = 0;
   const res = [];
+  const nst = S.set.names !== false ? (o.nameStats || nameStats(items.map(x => x.text))) : null;   // 이름·고유명사(같은 지문·자막 전체로 판단)
   const one = () => {
     cleanupListeners();
     const it = items[k], rate = o.speed, last = k + 1 >= items.length;
@@ -795,8 +849,12 @@ function Dictation(stage, items, o, done) {
     const play = (r, lead) => { plays++; cnt.textContent = `${plays}번 들음`; return o.play ? o.play(it, r, lead) : say(it.text, r, it.voice); };
     const slow = o.slow || Math.max(0.7, +(rate * 0.8).toFixed(2));
     const words = it.text.split(/\s+/);
-    const strip = h('div', { class: 'strip en', role: 'img', 'aria-label': `낱말 ${words.length}개` },
-      words.map(w => h('span', { class: 'w' }, S.set.blocks ? h('span', { class: 'blk', style: `width:${Math.max(14, w.replace(/[^A-Za-z0-9']/g, '').length * 10)}px` }) : null)));
+    const nm = nst ? properIdx(it.text, nst) : new Set();
+    const nmList = [...nm].sort((a, b) => a - b).map(i => wordCore(words[i]));
+    const blk = w => (S.set.blocks ? h('span', { class: 'blk', style: `width:${Math.max(14, w.replace(/[^A-Za-z0-9']/g, '').length * 10)}px` }) : null);
+    const strip = h('div', { class: 'strip en' + (nmList.length ? ' hasnm' : ''), role: 'img', 'aria-label': `낱말 ${words.length}개` + (nmList.length ? `, 이름·고유명사 ${nmList.join(', ')}` : '') },
+      words.map((w, i) => (nm.has(i) ? h('span', { class: 'w nm' }, h('span', { class: 't', text: wordCore(w) }), blk(w)) : h('span', { class: 'w' }, blk(w)))));
+    const nmNote = nmList.length ? h('p', { class: 'muted small nmnote', text: '파란 낱말은 이름 같은 고유명사라 철자를 미리 보여 드립니다.' }) : null;
     const ta = h('textarea', { class: 'en', placeholder: '들리는 대로 영어로 쓰세요', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': '들은 문장' });
     const check = h('button', { class: 'btn pri', type: 'button', text: '확인' });
     const out = h('div', { 'aria-live': 'polite' });
@@ -805,7 +863,7 @@ function Dictation(stage, items, o, done) {
     stage.replaceChildren(h('div', { class: 'card' },
       stepHead(o.title || '받아쓰기', `${k + 1} / ${items.length}`),
       o.top ? o.top(it) : null,
-      strip,
+      strip, nmNote,
       h('div', { class: 'ctrls' }, playBtn(() => play(rate)),
         h('button', { class: 'btn', type: 'button', onclick: () => play(slow) }, h('span', { svg: ICON.slow }), '천천히'),
         o.ctrls ? o.ctrls(it, play) : null,
@@ -820,6 +878,8 @@ function Dictation(stage, items, o, done) {
       strip.replaceChildren(...g.words.map(x => h('span', { class: 'w ' + x.st },
         h('span', { class: 't', text: x.w }), h('span', { class: 'blk', style: 'width:100%;height:5px' }), x.you ? h('span', { class: 'you', text: x.you }) : null)));
       strip.setAttribute('aria-label', '원문: ' + it.text);
+      strip.classList.remove('hasnm');
+      if (nmNote) nmNote.remove();
       const full = g.score >= 0.999;
       const next = h('button', { class: 'btn pri', type: 'button', text: last ? '마치기' : '다음 문장', onclick: () => { hush(); k++; if (k < items.length) one(); else done(res); } });
       out.replaceChildren(h('div', { style: 'margin-top:14px' },
@@ -1279,6 +1339,7 @@ function viewSettings() {
       } })))),
     h('div', { class: 'field' }, h('b', { text: '받아쓰기 도움' }),
       h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set.blocks, onchange: e => set('blocks', e.target.checked) }), ' 낱말 칸 보이기(낱말 수와 길이)'),
+      h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set.names !== false, onchange: e => set('names', e.target.checked) }), ' 이름 같은 고유명사는 철자를 미리 보이기'),
       h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: S.set.ko, onchange: e => set('ko', e.target.checked) }), ' 확인한 뒤 우리말 뜻 보이기')),
     h('div', { class: 'field', style: 'border:0' }, h('b', { text: '기록' }),
       h('span', { class: 'muted small', text: DOC ? 'Claude 계정에 저장돼 같은 계정으로 연 다른 기기에서도 이어집니다.' : IN_CLAUDE ? '이 브라우저에 저장됩니다.' : '이 브라우저에 저장됩니다. 다른 기기로 옮기려면 파일로 저장한 뒤 그 기기에서 불러오세요. 불러오면 지금 기록과 합칩니다.' }),
@@ -1784,6 +1845,8 @@ function runSub(list, items) {
   const chunkOf = u => { const p = pos.get(u.first); return p == null ? u.first : items[Math.floor(p / CHUNK) * CHUNK].first; };
   const its = list.map(u => ({ text: u.en, ko: u.ko, voice, key: 'sub#' + u.first, ci: u.first, u, chunk: chunkOf(u) }));
   if (S.set.subMT && S.set.ko) translateRun(list);
+  const units = getUnits();
+  if (SUB.nameFor !== units) { SUB.nameSt = nameStats(units.map(u => u.en)); SUB.nameFor = units; }   // 이름·고유명사는 자막 전체로 판단
   const st = shell('자막으로 연습', null, 0, viewSubs, '그만하기');
   VIEW = 'practice';
   const slowTTS = Math.max(0.7, +(S.set.speed * 0.8).toFixed(2));
@@ -1793,6 +1856,7 @@ function runSub(list, items) {
     play: (it, r, lead) => (media && SUB.media ? playSeg(it.u, r, lead) : say(it.text, r, it.voice)),
     top: it => mediaBox(it),
     ctrls: (it, play) => (media ? [h('button', { class: 'btn', type: 'button', onclick: () => play(1, 1.5) }, '조금 앞부터'), h('span', { class: 'chip', text: fmtT(it.u.s) })] : null),
+    nameStats: SUB.nameSt,
     record: (it, score) => recordSubLine(it.ci, it.chunk, score),
     missMsg: '원문을 보면서 한 번 더 들어 보세요. 이 문장은 ‘놓친 문장’에 넣었습니다.',
     after: it => h('div', null, koLine(it), explainBtn(it)),
@@ -1900,7 +1964,7 @@ if (IN_CLAUDE) {
     } catch (e) { DOC = null; }
   });
 }
-window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub, viewPreview };
+window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub, viewPreview, nameStats, properIdx };
 }
 </script>
 </body>

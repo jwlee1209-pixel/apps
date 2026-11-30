@@ -173,6 +173,17 @@ const INIT = `if (!localStorage.getItem('gwi-teugi.v1')) localStorage.setItem('g
   await page.click('.x');
   await page.waitForSelector('.item');
   ok(true, '그만하기 → 지문 목록');
+  await page.click('.item:has-text("항공편 바꾸기")');
+  await page.waitForSelector('textarea');
+  eq(await page.$$eval('.strip .w.nm .t', ts => ts.map(t => t.textContent)), ['Chicago'], '지문의 땅 이름은 철자를 미리(Chicago)');
+  await page.fill('textarea', "hi I'm calling because I need to change my flight to Chicago");
+  await page.press('textarea', 'Enter');
+  await page.keyboard.press('Enter'); await page.waitForSelector('textarea:not([readonly])');
+  await page.fill('textarea', 'x'); await page.press('textarea', 'Enter');
+  await page.keyboard.press('Enter'); await page.waitForSelector('textarea:not([readonly])');
+  eq(await page.$$eval('.strip .w.nm .t', ts => ts.map(t => t.textContent)), ['Daniel', 'Brooks', 'Friday'], '이름(Daniel Brooks)·요일도');
+  await page.click('.x');
+  await page.waitForSelector('.item');
   await page.click('.x');
 
   console.log('소리 구별 따로(키보드)');

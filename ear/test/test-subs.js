@@ -1,7 +1,8 @@
 // 자막으로 연습: 자막 읽기(.srt·.vtt·.smi·.ass, EUC-KR, 통합 자막), 끊긴 줄을 한 문장으로 잇기, 영상 구간 재생
 // (앞뒤 여유·조금 앞부터·자막 시간 맞추기·영상 가리기), 우리말 해석(우리말 자막 → 브라우저 번역 → MyMemory),
 // 놓친 문장, 이어서 하기, 다시 열기(목소리로 읽기), 문장 정리 설정,
-// 구간 미리 보기(v1.4: 20문장의 자막·해석 한눈에, 문장마다·전체 듣기, 영어 가리기, 이어서·처음부터, 앞·다음 구간).
+// 구간 미리 보기(v1.4: 20문장의 자막·해석 한눈에, 문장마다·전체 듣기, 영어 가리기, 이어서·처음부터, 앞·다음 구간),
+// 이름·고유명사 미리 보이기(v1.5: 자막 전체로 판단, 문장 첫 낱말·호칭·소리친 말·모두 대문자 자막).
 // 시험용 영상은 ffmpeg 로 만든다(VP8+Opus WebM, 30초). 시험 문장은 이 시험에서 지어낸 것.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { open, ok, eq, lastSpoken, sleep, shot, done, SHOTS } = require('./common');
@@ -13,7 +14,8 @@ const N = 46;
 const ts = t => { const ms = Math.round(t * 1000); return `00:00:${String(Math.floor(ms / 1000)).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
 const cue = i => ({ s: +(1 + i * 0.62).toFixed(2), e: +(1 + i * 0.62 + 0.5).toFixed(2) });
 const special = { 5: 'Yes.', 9: '♪ la la la ♪', 12: '[DOOR SLAMS]', 14: 'ANNA: Wait for me at the station.', 15: '- Are you sure?\n- I am sure.',
-  16: 'I was going to tell you', 17: 'about the party last night.', 18: "So we'd better...", 19: '...leave now.', 20: 'Wait...', 21: 'Never mind.' };
+  16: 'I was going to tell you', 17: 'about the party last night.', 18: "So we'd better...", 19: '...leave now.', 20: 'Wait...', 21: 'Never mind.',
+  22: 'Peter met Mary Jane in Queens.', 23: 'Tell Peter the train leaves at nine.' };
 const enText = i => special[i] || `This is practice line number ${numWord(i + 1)} for the clip.`;
 function fixtures() {
   const v = path.join(SHOTS, 'clip.webm');
@@ -52,6 +54,17 @@ const vtime = page => page.$eval('.media video', v => v.currentTime);
   eq(await P('ass', ass), [[1, 3.5, 'Well, I think so, said the man. Really.', '', false]], 'ASS: 글 속 쉼표·꾸밈·줄바꿈');
   const both = '1\n00:00:01,000 --> 00:00:02,000\n어디 가니?\nWhere are you going?\n';
   eq(await P('srt', both), [[1, 2, 'Where are you going?', '어디 가니?', false]], '통합 자막: 우리말·영어 나누기');
+
+  console.log('이름·고유명사 고르기');
+  const NM = (texts, idx) => page.evaluate(([texts, idx]) => { const E = window.__ear, st = E.nameStats(texts); return idx.map(i => [...E.properIdx(texts[i], st)].sort((a, b) => a - b).map(k => texts[i].split(/\s+/)[k])); }, [texts, idx]);
+  const corpus = ['Peter, wait for me.', 'I told Peter about it.', 'We met in New York last May.', "Wait, I'm coming.", 'NO! Stop it.', 'no way', 'The Avengers are here.', 'Will you come?', 'I will go.', "Peter's car is in Queens.", 'Call the FBI now.', 'Mr. Stark is here.'];
+  eq(await NM(corpus, [0, 1, 2, 3, 4, 6, 7, 9, 10, 11]), [['Peter,'], ['Peter'], ['New', 'York', 'May.'], [], [], ['Avengers'], [], ["Peter's", 'Queens.'], ['FBI'], ['Mr.', 'Stark']],
+    '문장 가운데 대문자 낱말, 문장 첫 낱말은 다른 곳에서 이름으로 쓰였을 때만(Peter), New York, 호칭(Mr.), 약어(FBI) — I·I\'m·소리친 말(NO)·The·Will(조동사)은 빼고');
+  eq(await NM(['WHERE ARE YOU GOING?', 'I AM GOING HOME TO PETER NOW.', 'SEE YOU LATER, MARY.'], [1, 2]), [[], []], '모두 대문자로 쓴 자막이면 고르지 않음');
+  const lc = ['I was going to', 'Tell you About the plan.', 'We went To the park and', 'The kids were there.'];
+  const lcs = Array.from({ length: 12 }, () => lc).flat();
+  eq(await NM(lcs.concat(['Will is here.', 'He said Will would come.', 'Ask Will.', 'Will he?', 'I will.', 'you will', 'we will', 'they will']), [lcs.length + 1]), [[]], '줄 첫 글자를 늘 대문자로 쓴 자막에서는 소문자로 더 많이 쓴 낱말(Will)을 이름으로 보지 않음');
+  eq(await NM(['Will is here.', 'He said Will would come.', 'Ask Will.', 'Tell Will now.', 'I will.', 'you will', 'we will', 'they will', 'it will'], [1]), [['Will']], '보통 자막에서는 가운데 대문자로 세 번 넘게 쓰인 이름(Will)은 이름으로');
 
   console.log('한 문장으로 잇기');
   const U = (cues, join = true) => page.evaluate(([cues, join]) => window.__ear.buildUnits(cues, join).map(u => [u.first, u.last, u.en, u.ko, +u.s.toFixed(2), +u.e.toFixed(2)]), [cues, join]);
@@ -194,6 +207,24 @@ const vtime = page => page.$eval('.media video', v => v.currentTime);
   await page.waitForSelector('text=이어서 하기(15번째 문장');
   ok(true, '구간 밖 문장을 하면 이어서 할 곳도 그 뒤로');
   await page.evaluate(a => { const S = window.__ear.S; S.subs[Object.keys(S.subs)[0]].at = a; }, atBefore);   // 아래 시험을 위해 되돌림
+
+  console.log('이름·고유명사는 받아쓰기 칸에 미리');
+  await page.evaluate(() => { const E = window.__ear; const u = E.getUnits().find(x => x.en.startsWith('Peter met')); E.runSub([u], E.subItems()); });
+  await page.waitForSelector('textarea');
+  eq(await page.$$eval('.strip .w', ws => ws.map(w => (w.classList.contains('nm') ? w.querySelector('.t').textContent : '_'))), ['Peter', '_', 'Mary', 'Jane', '_', 'Queens'], '이름·땅 이름은 철자를 보여 주고 나머지는 낱말 칸(쉼표·마침표 없이)');
+  ok((await page.textContent('.nmnote')).includes('고유명사'), '설명 한 줄');
+  ok((await page.getAttribute('.strip', 'aria-label')).endsWith('이름·고유명사 Peter, Mary, Jane, Queens'), '화면 낭독기에도 알림');
+  await page.fill('textarea', 'Peter met Mary Jane in Queens');
+  await page.press('textarea', 'Enter');
+  eq(await page.textContent('.score'), '100%', '보여 준 이름을 그대로 써서 100%');
+  ok(!(await page.$('.nmnote')), '확인하면 설명은 지우고 채점 결과로');
+  await page.click('.x');
+  await page.evaluate(() => { const E = window.__ear; E.S.set.names = false; const u = E.getUnits().find(x => x.en.startsWith('Peter met')); E.runSub([u], E.subItems()); });
+  await page.waitForSelector('textarea');
+  ok(!(await page.$('.strip .w.nm')) && !(await page.$('.nmnote')), '설정에서 끄면 보여 주지 않음');
+  await page.evaluate(() => { window.__ear.S.set.names = true; });
+  await page.click('.x');
+  await page.evaluate(a => { const S = window.__ear.S; S.subs[Object.keys(S.subs)[0]].at = a; }, atBefore);
 
   console.log('놓친 문장·우리말 자막');
   await page.waitForSelector('button:has-text("놓친 문장만 다시(1개)")');
