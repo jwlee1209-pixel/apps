@@ -195,6 +195,11 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
   await page.click('.mode:has-text("자막으로 연습")');
   await page.setInputFiles('input[type=file] >> nth=0', srtPath);
   await page.click('button:has-text("처음부터 시작")');
+  await page.waitForSelector('.plist');
+  await page.waitForFunction(() => [...document.querySelectorAll('.prow .pko')].every(p => p.textContent.startsWith('[Claude]')), null, { timeout: 5000 });
+  eq(await page.textContent('.pstat'), '해석: Claude 번역 2문장', '구간 미리 보기: 두 문장의 자막과 Claude 번역을 한눈에');
+  await shot(page, 'claude-subs-preview-390');
+  await page.click('button:has-text("받아쓰기 시작")');
   await page.waitForSelector('textarea');
   await sleep(30);
   t = await page.evaluate(() => window.__tts[window.__tts.length - 1]);

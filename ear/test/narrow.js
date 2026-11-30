@@ -1,4 +1,4 @@
-// 320px 휴대폰 화면: 어느 화면에서도 가로로 넘치지 않음(자막 연습의 긴 파일 이름 포함)
+// 320px 휴대폰 화면: 어느 화면에서도 가로로 넘치지 않음(자막 연습의 긴 파일 이름·구간 미리 보기 포함)
 const fs = require('fs'), path = require('path');
 const { open, ok, eq, done, SHOTS } = require('./common');
 (async () => {
@@ -18,7 +18,9 @@ const { open, ok, eq, done, SHOTS } = require('./common');
   await page.setInputFiles('input[type=file] >> nth=0', long);
   await page.waitForSelector('text=자막 1줄 → 문장 1개');
   await w('자막 연습(긴 파일 이름)');
-  await page.click('button:has-text("처음부터 시작")'); await page.waitForSelector('textarea'); await w('자막 받아쓰기');
+  await page.click('button:has-text("처음부터 시작")'); await page.waitForSelector('.plist'); await w('구간 미리 보기');
+  await page.check('.ptog input'); await w('구간 미리 보기(영어 가리기)');
+  await page.click('button:has-text("받아쓰기 시작")'); await page.waitForSelector('textarea'); await w('자막 받아쓰기');
   eq(errors, [], '페이지 오류 없음');
   await browser.close();
   done();
