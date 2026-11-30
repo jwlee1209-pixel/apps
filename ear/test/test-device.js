@@ -30,7 +30,7 @@ const INIT = `if (!localStorage.getItem('gwi-teugi.v1')) localStorage.setItem('g
   eq(await page.title(), '영어 귀 트기', '제목');
   eq(await page.textContent('.ladder__num'), '0.95×', '빠르기 0.95×');
   const modes = await page.$$eval('.mode', bs => bs.filter(b => !b.hidden).map(b => b.querySelector('b').textContent));
-  eq(modes, ['받아쓰기', '소리 구별', '통으로 듣기', '복습', '기록', '설정'], 'Claude 기능이 없으면 새 지문 만들기는 숨김');
+  eq(modes, ['받아쓰기', '소리 구별', '통으로 듣기', '자막으로 연습', '복습', '기록', '설정'], 'Claude 기능이 없으면 새 지문 만들기는 숨김');
   ok((await page.textContent('.foot')).includes('이 브라우저에 저장'), '기록은 이 브라우저에');
   await shot(page, 'home-390');
 

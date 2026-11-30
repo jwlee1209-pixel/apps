@@ -30,7 +30,9 @@ const STUB = `(() => {
     onState: h => { dl.state.add(h); return () => dl.state.delete(h); },
   });
   window.__prompts = [];
-  const sample = async () => ({ text: '' });
+  const sample = async (prompt, opts) => { window.__prompts.push({ prompt, opts, kind: 'text' }); await new Promise(r => setTimeout(r, 30));
+    if (window.__sampleErr) throw { code: window.__sampleErr, message: 'x' };
+    return { text: '뜻: 연습용 문장입니다.\\n소리: 디스 이즈가 이어집니다.' }; };
   sample.json = async (prompt, opts) => { window.__prompts.push({ prompt, opts }); await new Promise(r => setTimeout(r, 50));
     if (window.__sampleErr) throw { code: window.__sampleErr, message: 'x' };
     return window.__sampleReply; };
@@ -184,6 +186,26 @@ const seedDb = st => `if (!localStorage.getItem('__fakedb')) localStorage.setIte
   await page.click('.mode:has-text("받아쓰기")');
   ok(await page.isVisible('.tag:has-text("내가 만든 지문")'), '지문 목록에 내가 만든 지문');
   await page.click('.x');
+
+  console.log('자막 풀이(Claude)');
+  const srtPath = require('path').join(require('./common').SHOTS, 'small.srt');
+  require('fs').writeFileSync(srtPath, '1\n00:00:01,000 --> 00:00:02,500\nWe should get going before it rains.\n\n2\n00:00:03,000 --> 00:00:04,500\nGrab your umbrella just in case.\n');
+  await page.click('.mode:has-text("자막으로 연습")');
+  await page.setInputFiles('input[type=file] >> nth=0', srtPath);
+  await page.click('button:has-text("처음부터 시작")');
+  await page.waitForSelector('textarea');
+  await sleep(30);
+  t = await page.evaluate(() => window.__tts[window.__tts.length - 1]);
+  eq(t.lines[0].text, 'We should get going before it rains.', '영상 없이 Claude 목소리로 자막 읽기');
+  await page.fill('textarea', 'we should get going before it rains');
+  await page.press('textarea', 'Enter');
+  await page.click('button:has-text("Claude 풀이")');
+  await page.waitForSelector('.note:has-text("뜻:")');
+  const ep = await page.evaluate(() => window.__prompts.filter(x => x.kind === 'text').pop());
+  ok(ep.prompt.includes('Line: "We should get going before it rains."') && ep.prompt.includes('Next line: "Grab your umbrella just in case."'), '풀이 부탁에 그 줄과 다음 줄');
+  ok((await page.textContent('.note')).includes('소리:'), '풀이를 보여 줌');
+  await shot(page, 'claude-subs-explain-390');
+  await page.click('.x'); await page.click('.x');
 
   console.log('저장소에 쓰기');
   await sleep(1600);
