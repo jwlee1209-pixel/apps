@@ -1,0 +1,38 @@
+{
+  "id": "/apps/baduk/",
+  "name": "바둑 배움터",
+  "short_name": "바둑 배움터",
+  "description": "AI와 두고(9·13·19줄, 힌트·형세·복기), 규칙을 단계별로 배우고, 따내기·축·사활 문제를 푸는 바둑 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E6EAE4",
+  "theme_color": "#2F5D50",
+  "categories": [
+    "games",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

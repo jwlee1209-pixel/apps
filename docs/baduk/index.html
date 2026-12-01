@@ -1,0 +1,2696 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="AI와 두고(9·13·19줄, 힌트·형세·복기), 규칙을 단계별로 배우고, 따내기·축·사활 문제를 푸는 바둑 앱">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22k%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23DCB06A%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23C99749%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url(%23k)%22%2F%3E%3Cg%20transform%3D%22translate(-40%20-40)%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3CradialGradient%20id%3D%22b%22%20cx%3D%2235%25%22%20cy%3D%2230%25%22%20r%3D%2270%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23707070%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23252525%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23050505%22%2F%3E%3C%2FradialGradient%3E%0A%20%20%20%20%3CradialGradient%20id%3D%22w%22%20cx%3D%2235%25%22%20cy%3D%2230%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23efede6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c6c1b4%22%2F%3E%3C%2FradialGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Cg%20stroke%3D%22%232B1D0E%22%20stroke-width%3D%2211%22%20stroke-linecap%3D%22square%22%3E%3Cline%20x1%3D%22126%22%20y1%3D%22126%22%20x2%3D%22512%22%20y2%3D%22126%22%2F%3E%3Cline%20x1%3D%22126%22%20y1%3D%22126%22%20x2%3D%22126%22%20y2%3D%22512%22%2F%3E%3Cline%20x1%3D%22126%22%20y1%3D%22213%22%20x2%3D%22512%22%20y2%3D%22213%22%2F%3E%3Cline%20x1%3D%22213%22%20y1%3D%22126%22%20x2%3D%22213%22%20y2%3D%22512%22%2F%3E%3Cline%20x1%3D%22126%22%20y1%3D%22300%22%20x2%3D%22512%22%20y2%3D%22300%22%2F%3E%3Cline%20x1%3D%22300%22%20y1%3D%22126%22%20x2%3D%22300%22%20y2%3D%22512%22%2F%3E%3Cline%20x1%3D%22126%22%20y1%3D%22387%22%20x2%3D%22512%22%20y2%3D%22387%22%2F%3E%3Cline%20x1%3D%22387%22%20y1%3D%22126%22%20x2%3D%22387%22%20y2%3D%22512%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ccircle%20cx%3D%22213%22%20cy%3D%22213%22%20r%3D%2213%22%20fill%3D%22%232B1D0E%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22306%22%20cy%3D%22309%22%20r%3D%2280%22%20fill%3D%22rgba(40%2C25%2C5%2C.35)%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22300%22%20r%3D%2280%22%20fill%3D%22url(%23b)%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22393%22%20cy%3D%22222%22%20r%3D%2280%22%20fill%3D%22rgba(40%2C25%2C5%2C.35)%22%2F%3E%3Ccircle%20cx%3D%22387%22%20cy%3D%22213%22%20r%3D%2280%22%20fill%3D%22url(%23w)%22%20stroke%3D%22rgba(0%2C0%2C0%2C.25)%22%20stroke-width%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2F5D50">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>바둑 배움터</title>
+<meta name="color-scheme" content="light dark">
+<style>
+/* 바둑 배움터 — 나무 바둑판이 주인공. 둘레는 청자빛 옅은 회녹색(밝을 때)·먹빛(어두울 때), 단추는 솔잎 초록, 마지막 수는 인주빛 */
+:root {
+  --bg: #E6EAE4; --surface: #FBFCFA; --surface-2: #F0F3EF; --ink: #17201B; --ink-2: #4F5B54; --ink-3: #75817A; --line: #CBD3CD;
+  --accent: #2F5D50; --accent-ink: #FFFFFF; --accent-soft: #DCE8E2;
+  --wood: #DCB06A; --wood-2: #CB9A4E; --grid: #2B1D0E; --mark: #C8372D;
+  --good: #2D7A4C; --bad: #B4432F; --warn: #9A6A12;
+  --stone-b: #1A1A1A; --stone-w: #F6F5F1;
+  --radius: 14px; --shadow: 0 1px 2px rgba(23, 32, 27, .08), 0 6px 18px rgba(23, 32, 27, .07);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1412; --surface: #161D1A; --surface-2: #1D2622; --ink: #E4EBE6; --ink-2: #A3AFA8; --ink-3: #7C8983; --line: #29352F;
+    --accent: #86C2AC; --accent-ink: #0F1412; --accent-soft: #23332D;
+    --wood: #C99B55; --wood-2: #B78843; --grid: #2A1C0D; --mark: #E0543F;
+    --good: #6CC293; --bad: #F08A73; --warn: #E2B45C;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1412; --surface: #161D1A; --surface-2: #1D2622; --ink: #E4EBE6; --ink-2: #A3AFA8; --ink-3: #7C8983; --line: #29352F;
+  --accent: #86C2AC; --accent-ink: #0F1412; --accent-soft: #23332D;
+  --wood: #C99B55; --wood-2: #B78843; --grid: #2A1C0D; --mark: #E0543F;
+  --good: #6CC293; --bad: #F08A73; --warn: #E2B45C;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #E2A93B; outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+#app { max-width: 640px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+.screen { flex: 1; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 54px; padding: 6px max(8px, env(safe-area-inset-left)) 6px max(8px, env(safe-area-inset-right)); background: var(--bg); }
+.top h1 { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .sub { font-size: 13px; font-weight: 600; color: var(--ink-3); margin-left: 4px; }
+.iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); }
+.iconbtn:active { background: var(--surface-2); }
+.iconbtn svg { width: 24px; height: 24px; }
+.body { flex: 1; padding: 4px 16px 24px; }
+
+/* 단추 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; }
+.btn:active { transform: translateY(1px); }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn--ghost { background: transparent; }
+.btn--block { width: 100%; }
+.btn[disabled] { opacity: .45; cursor: default; transform: none; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > .btn { flex: 1 1 0; min-width: 120px; }
+
+/* 첫 화면 */
+.home-hero { margin: 8px 0 18px; }
+.home-hero h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em; }
+.home-hero p { margin: 6px 0 0; color: var(--ink-2); }
+.cont { display: grid; grid-template-columns: 86px 1fr; gap: 14px; align-items: center; width: 100%; margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); text-align: left; }
+.cont b { display: block; font-size: 17px; }
+.cont span { display: block; font-size: 14px; color: var(--ink-2); }
+.cont svg { width: 86px; height: 86px; border-radius: 8px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 132px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-align: left; box-shadow: var(--shadow); }
+.tile:active { transform: translateY(1px); }
+.tile b { font-size: 18px; line-height: 1.25; }
+.tile small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--ink-2); font-weight: 500; }
+.tile .glyph { width: 40px; height: 40px; }
+.tile--main { grid-column: 1 / -1; min-height: 120px; flex-direction: row; align-items: center; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tile--main small { color: inherit; opacity: .85; }
+.tile--main .glyph { width: 56px; height: 56px; flex: none; }
+.tile--wide { grid-column: 1 / -1; min-height: 84px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+.meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.foot { margin: 22px 2px 0; font-size: 13px; color: var(--ink-3); }
+
+/* 바둑판 */
+.boardwrap { position: relative; width: 100%; max-width: 560px; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.board { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 10px 24px rgba(60, 40, 10, .22); }
+.board .cell { cursor: pointer; }
+
+/* 대국 화면 */
+.players { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.pl { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; }
+.pl--right { flex-direction: row-reverse; text-align: right; }
+.pl.on { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+.pl .st { width: 22px; height: 22px; border-radius: 50%; flex: none; }
+.pl .st--b { background: radial-gradient(circle at 35% 30%, #5a5a5a, #111 60%); }
+.pl .st--w { background: radial-gradient(circle at 35% 30%, #fff, #d8d6cf 70%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.pl b { display: block; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.vs { font-size: 12px; color: var(--ink-3); text-align: center; }
+.wrbar { position: relative; height: 18px; margin: 0 0 10px; border-radius: 9px; background: var(--stone-w); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; font-size: 11.5px; font-weight: 800; line-height: 18px; }
+.wrbar i { display: block; height: 100%; background: var(--stone-b); transition: width .4s; }
+.wrbar span { position: absolute; top: 0; padding: 0 8px; }
+.wrbar .wb { left: 0; color: #F6F5F1; mix-blend-mode: normal; }
+.wrbar .ww { right: 0; color: #1A1A1A; }
+.msg { min-height: 48px; margin: 10px 2px 0; font-size: 15px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+.msg b { color: var(--ink); }
+.msg--good { color: var(--good); }
+.msg--bad { color: var(--bad); }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } .wrbar i { transition: none; } }
+.actions { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px max(10px, env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right)); background: var(--bg); }
+.act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; }
+.act svg { width: 24px; height: 24px; }
+.act[disabled] { opacity: .4; }
+.act--on { background: var(--accent-soft); border-color: var(--accent); }
+.confirm { display: flex; gap: 10px; margin-top: 10px; }
+.confirm .btn { flex: 1; }
+
+/* 아래 칸(설정·메뉴) */
+.sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(10, 14, 12, .45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); }
+.sheet h2 { margin: 0 0 14px; font-size: 20px; }
+.field { margin: 0 0 16px; }
+.field > label, .field > .lab { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.seg { display: flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.seg button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; font-weight: 700; color: var(--ink-2); font-size: 15px; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.hint { margin: 6px 2px 0; font-size: 13px; color: var(--ink-3); }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: 22px; font-weight: 700; }
+.stepper output { min-width: 70px; text-align: center; font-weight: 800; font-size: 17px; }
+.menu { display: grid; gap: 8px; }
+.menu button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); font-weight: 700; text-align: left; }
+.menu button svg { width: 22px; height: 22px; flex: none; color: var(--ink-2); }
+.menu button.danger { color: var(--bad); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.switch span { flex: 1; }
+.switch small { display: block; color: var(--ink-3); font-size: 13px; }
+.switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* 계가 */
+.score { margin: 12px 0 0; padding: 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.score h3 { margin: 0 0 8px; font-size: 22px; }
+.score table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.score td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.score td:last-child { text-align: right; font-weight: 700; }
+.score tr:last-child td { border-bottom: 0; font-size: 17px; }
+
+/* 복기 */
+.graph { display: block; width: 100%; height: 120px; margin: 10px 0 6px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); touch-action: pan-y; }
+.nav5 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.nav5 .btn { min-height: 48px; padding: 6px; }
+.note { margin: 10px 2px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; }
+.note b { font-weight: 800; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 800; vertical-align: 1px; }
+.tag--bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.tag--good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.progress { height: 6px; margin: 6px 0 0; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+
+/* 배우기·문제 */
+.list { display: grid; gap: 10px; }
+.item { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: left; color: var(--ink); }
+.item .no { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); font-weight: 800; color: var(--ink-2); }
+.item.done .no { background: var(--accent); color: var(--accent-ink); }
+.item b { display: block; font-size: 16px; }
+.item small { display: block; font-size: 13.5px; color: var(--ink-2); }
+.item .st { font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.cat { margin: 18px 2px 8px; font-size: 14px; font-weight: 800; color: var(--ink-3); }
+.lesson-text { margin: 4px 2px 12px; font-size: 16.5px; line-height: 1.6; }
+.feedback { min-height: 26px; margin: 12px 2px 0; font-weight: 700; font-size: 15.5px; }
+.feedback--ok { color: var(--good); }
+.feedback--no { color: var(--bad); }
+.dots { display: flex; gap: 6px; justify-content: center; margin: 4px 0 10px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--accent); width: 22px; border-radius: 4px; }
+.choices { display: grid; gap: 8px; margin-top: 12px; }
+.stars { color: var(--warn); letter-spacing: 1px; font-size: 13px; }
+.lessonboard { max-width: 420px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 40; max-width: calc(100% - 32px); transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+@media (min-width: 700px) { .body { padding: 8px 24px 32px; } .home-hero h1 { font-size: 36px; } }
+</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+<script>
+(() => {
+'use strict';
+const APP_VER = "1.0";
+const ENGINE_SRC = "// ── src/engine/10-pos.js\n// ───────────────────────── 바둑판(규칙) ─────────────────────────\n// 화면과 AI(작업자)가 함께 쓰는 빠른 판. 둘레를 한 줄 더 둔 (n+2)×(n+2) 배열에 돌을 두고, 이어진 돌(사슬)마다\n// 가짜 활로(돌과 빈 점이 맞닿은 수)와 그 번호의 합·제곱 합을 들고 다닌다 — 활로가 하나뿐인지(단수)를 바로 안다\n// (가짜 활로 수 × 제곱 합 = 합² 이면 모든 가짜 활로가 같은 점).\n//  · 자충수(둘 곳에 활로가 없고 따내지도 못하는 수)는 둘 수 없고, 패는 바로 되따낼 수 없다(한 점 따낸 한 점이 단수일 때).\n//  · 점 번호 p = (y+1)·(n+2) + (x+1), x 는 왼쪽부터, y 는 위부터(0부터). 한 수 쉼은 PASS(0 — 판 밖 점).\nconst EMPTY = 0, BLACK = 1, WHITE = 2, EDGE = 3, PASS = 0;\n\nclass Pos {\n  constructor(n) {\n    this.n = n;\n    const W = this.W = n + 2, S = this.S = W * W;\n    this.col = new Uint8Array(S);\n    this.head = new Int16Array(S);\n    this.next = new Int16Array(S);\n    this.size = new Int16Array(S);\n    this.libs = new Int16Array(S);\n    this.lsum = new Int32Array(S);\n    this.lsq = new Int32Array(S);\n    this.empt = new Int16Array(n * n);\n    this.epos = new Int16Array(S);\n    this.mark = new Int32Array(S);   // 겹치지 않게 세기용 도장\n    this.stamp = 1;\n    this.ne = 0;\n    this.ko = 0; this.toPlay = BLACK; this.passes = 0; this.last = 0; this.last2 = 0; this.moves = 0;\n    this.cap = [0, 0, 0];             // 색마다 따낸 돌 수\n    this.alist = [];                  // 단수일 수 있는 사슬의 돌(둘 때 곁의 사슬만 새로 단수가 된다 — 플레이아웃이 판 전체 단수를 본다)\n    for (let i = 0; i < S; i++) {\n      const x = i % W, y = (i / W) | 0;\n      this.col[i] = x === 0 || y === 0 || x === W - 1 || y === W - 1 ? EDGE : EMPTY;\n    }\n    for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) { const p = y * W + x; this.epos[p] = this.ne; this.empt[this.ne++] = p; }\n  }\n  copyFrom(o) {\n    this.col.set(o.col); this.head.set(o.head); this.next.set(o.next); this.size.set(o.size);\n    this.libs.set(o.libs); this.lsum.set(o.lsum); this.lsq.set(o.lsq); this.empt.set(o.empt); this.epos.set(o.epos);\n    this.ne = o.ne; this.ko = o.ko; this.toPlay = o.toPlay; this.passes = o.passes; this.last = o.last; this.last2 = o.last2; this.moves = o.moves;\n    this.cap[1] = o.cap[1]; this.cap[2] = o.cap[2];\n    this.alist = o.alist.slice();\n    return this;\n  }\n  clone() { return new Pos(this.n).copyFrom(this); }\n  pt(x, y) { return (y + 1) * this.W + (x + 1); }\n  xy(p) { return [p % this.W - 1, ((p / this.W) | 0) - 1]; }\n  onBoard(p) { return p > 0 && p < this.S && this.col[p] !== EDGE; }\n\n  // 사슬 h(대표점)가 단수면 그 활로, 아니면 0\n  atariLib(h) {\n    const l = this.libs[h];\n    if (l <= 0) return 0;\n    const s = this.lsum[h];\n    return l * this.lsq[h] === s * s ? s / l : 0;\n  }\n  addLib(h, p) { this.libs[h]++; this.lsum[h] += p; this.lsq[h] += p * p; }\n  remLib(h, p) { this.libs[h]--; this.lsum[h] -= p; this.lsq[h] -= p * p; }\n\n  // 사슬 h 의 참 활로 수(겹치지 않게). max 까지만 센다\n  libCount(h, max = 999) {\n    const st = ++this.stamp, W = this.W, col = this.col, mark = this.mark;\n    let k = 0, s = h;\n    do {\n      for (let d = 0; d < 4; d++) {\n        const q = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;\n        if (col[q] === EMPTY && mark[q] !== st) { mark[q] = st; if (++k >= max) return k; }\n      }\n      s = this.next[s];\n    } while (s !== h);\n    return k;\n  }\n  // 사슬 h 의 활로 목록\n  libList(h) {\n    const st = ++this.stamp, W = this.W, col = this.col, mark = this.mark, out = [];\n    let s = h;\n    do {\n      for (let d = 0; d < 4; d++) {\n        const q = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;\n        if (col[q] === EMPTY && mark[q] !== st) { mark[q] = st; out.push(q); }\n      }\n      s = this.next[s];\n    } while (s !== h);\n    return out;\n  }\n  // 사슬 h 의 돌 목록\n  stones(h) { const out = []; let s = h; do { out.push(s); s = this.next[s]; } while (s !== h); return out; }\n\n  // 둘 수 있나: 빈 점·패 자리 아님·자충수 아님(따내는 수는 된다)\n  legal(p, c) {\n    if (p === PASS) return true;\n    if (this.col[p] !== EMPTY || p === this.ko) return false;\n    const W = this.W, col = this.col;\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      const k = col[q];\n      if (k === EMPTY) return true;\n      if (k === EDGE) continue;\n      const a = this.atariLib(this.head[q]);\n      if (k === c) { if (a !== p) return true; } else if (a === p) return true;\n    }\n    return false;\n  }\n\n  removeEmpty(p) { const i = this.epos[p], l = this.empt[--this.ne]; this.empt[i] = l; this.epos[l] = i; }\n  addEmpty(p) { this.epos[p] = this.ne; this.empt[this.ne++] = p; }\n\n  // 둔다(둘 수 있는 수라고 본다). 따낸 돌 수\n  play(p, c = this.toPlay) {\n    if (p === PASS) { this.pass(); return 0; }\n    const W = this.W, col = this.col, head = this.head, o = 3 - c;\n    this.removeEmpty(p);\n    col[p] = c; head[p] = p; this.next[p] = p; this.size[p] = 1; this.libs[p] = 0; this.lsum[p] = 0; this.lsq[p] = 0;\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      const k = col[q];\n      if (k === EMPTY) this.addLib(p, q);\n      else if (k !== EDGE) this.remLib(head[q], p);\n    }\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      if (col[q] === c) { const a = head[q], b = head[p]; if (a !== b) this.merge(a, b); }\n    }\n    let capN = 0, capP = 0;\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      if (col[q] === o) { const h = head[q]; if (this.libs[h] === 0) { capN += this.size[h]; capP = q; this.capture(h); } }\n    }\n    const hp = head[p];\n    this.ko = capN === 1 && this.size[hp] === 1 && this.libs[hp] === 1 ? capP : 0;\n    // 새로 단수가 된 사슬(둔 돌의 사슬과 곁의 상대 사슬)\n    this.noteAtari(p);\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      if (col[q] === o) this.noteAtari(q);\n    }\n    this.cap[c] += capN;\n    this.last2 = this.last; this.last = p; this.passes = 0; this.moves++; this.toPlay = o;\n    return capN;\n  }\n  noteAtari(q) {\n    const h = this.head[q];\n    if (!this.atariLib(h)) return;\n    const L = this.alist;\n    for (let i = 0; i < L.length; i++) if (this.head[L[i]] === h && this.col[L[i]] === this.col[q]) return;\n    L.push(q);\n  }\n  // 지금 단수인 사슬의 돌 목록(지난 것은 지운다)\n  ataris() {\n    const L = this.alist, col = this.col;\n    let k = 0;\n    for (let i = 0; i < L.length; i++) {\n      const q = L[i], c = col[q];\n      if ((c === BLACK || c === WHITE) && this.atariLib(this.head[q])) {\n        let dup = false;\n        for (let j = 0; j < k; j++) if (this.head[L[j]] === this.head[q]) { dup = true; break; }\n        if (!dup) L[k++] = q;\n      }\n    }\n    L.length = k;\n    return L;\n  }\n  pass() { this.ko = 0; this.passes++; this.last2 = this.last; this.last = PASS; this.moves++; this.toPlay = 3 - this.toPlay; }\n  merge(a, b) {\n    if (this.size[a] < this.size[b]) { const t = a; a = b; b = t; }\n    let s = b;\n    do { this.head[s] = a; s = this.next[s]; } while (s !== b);\n    const na = this.next[a]; this.next[a] = this.next[b]; this.next[b] = na;\n    this.size[a] += this.size[b]; this.libs[a] += this.libs[b]; this.lsum[a] += this.lsum[b]; this.lsq[a] += this.lsq[b];\n  }\n  capture(h) {\n    const W = this.W, col = this.col;\n    let s = h;\n    do { col[s] = EMPTY; this.addEmpty(s); s = this.next[s]; } while (s !== h);\n    s = h;\n    do {\n      for (let d = 0; d < 4; d++) {\n        const q = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;\n        const k = col[q];\n        if (k === BLACK || k === WHITE) this.addLib(this.head[q], s);\n      }\n      s = this.next[s];\n    } while (s !== h);\n  }\n  // 놓기만(접바둑·문제 놓기): 둘 차례·수 번호는 그대로\n  put(p, c) { const t = this.toPlay, m = this.moves, l = this.last, l2 = this.last2, cp = this.cap[c]; this.play(p, c); this.toPlay = t; this.moves = m; this.last = l; this.last2 = l2; this.cap[c] = cp; this.ko = 0; }\n\n  // c 의 눈 같은 곳: 네 이웃이 c 나 판 밖, 대각선의 상대 돌이 가장자리면 0개·안쪽이면 1개까지\n  isEye(p, c) {\n    const W = this.W, col = this.col;\n    if (col[p] !== EMPTY) return false;\n    for (let d = 0; d < 4; d++) {\n      const k = col[d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W];\n      if (k !== c && k !== EDGE) return false;\n    }\n    let bad = 0, edge = 0;\n    for (let d = 0; d < 4; d++) {\n      const k = col[d === 0 ? p + W + 1 : d === 1 ? p + W - 1 : d === 2 ? p - W + 1 : p - W - 1];\n      if (k === EDGE) edge = 1; else if (k === 3 - c) bad++;\n    }\n    return bad + edge < 2;\n  }\n  // c 가 p 에 두면 그 사슬이 단수(활로 하나)가 되나 — 따내는 수는 아니다. 단수가 되면 그 사슬 돌 수, 아니면 0\n  // (플레이아웃에서 많이 불러 메모리를 새로 잡지 않는다)\n  selfAtari(p, c) {\n    const W = this.W, col = this.col, mark = this.mark, head = this.head;\n    const st = ++this.stamp;\n    let libs = 0, size = 1, h0 = 0, h1 = 0, h2 = 0;\n    mark[p] = st;      // p 자체는 활로가 아니다\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      const k = col[q];\n      if (k === EMPTY) { if (mark[q] !== st) { mark[q] = st; if (++libs >= 2) return 0; } }\n      else if (k === 3 - c) { if (this.atariLib(head[q]) === p) return 0; }      // 따낸다\n    }\n    for (let d = 0; d < 4; d++) {\n      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;\n      if (col[q] !== c) continue;\n      const h = head[q];\n      if (h === h0 || h === h1 || h === h2) continue;\n      if (!h0) h0 = h; else if (!h1) h1 = h; else h2 = h;\n      // 활로가 둘 넘게 다른 사슬이면 p 를 막아도 하나는 남는다 — 그래도 겹치지 않게 세어야 하므로 돌을 돈다\n      size += this.size[h];\n      let s = h;\n      do {\n        for (let e = 0; e < 4; e++) {\n          const r = e === 0 ? s + 1 : e === 1 ? s - 1 : e === 2 ? s + W : s - W;\n          if (col[r] === EMPTY && mark[r] !== st) { mark[r] = st; if (++libs >= 2) return 0; }\n        }\n        s = this.next[s];\n      } while (s !== h);\n    }\n    return libs <= 1 ? size : 0;\n  }\n\n  // 집(면적) 세기: 돌 + 한 색으로만 둘러싸인 빈 곳. 흑 − 백(덤 빼기 전)\n  areaScore(owner) {\n    const n = this.n, W = this.W, col = this.col;\n    let b = 0, w = 0;\n    for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) {\n      const p = y * W + x, k = col[p];\n      let o = 0;\n      if (k === BLACK) o = 1; else if (k === WHITE) o = 2;\n      else {\n        let sb = 0, sw = 0;\n        for (let d = 0; d < 4; d++) { const c = col[d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W]; if (c === BLACK) sb = 1; else if (c === WHITE) sw = 1; }\n        o = sb && !sw ? 1 : sw && !sb ? 2 : 0;\n      }\n      if (o === 1) b++; else if (o === 2) w++;\n      if (owner) owner[p] = o;\n    }\n    return b - w;\n  }\n  // 판 그림(시험·디버깅): X 흑, O 백, . 빈 점\n  toString() {\n    const rows = [];\n    for (let y = 1; y <= this.n; y++) { let r = ''; for (let x = 1; x <= this.n; x++) r += '.XO'[this.col[y * this.W + x]] + (x < this.n ? ' ' : ''); rows.push(r); }\n    return rows.join('\\n');\n  }\n  // 그림에서 판 만들기: X 흑, O 백, 그 밖(. , + 등)은 빈 점. 줄마다 빈칸은 무시\n  static from(rows, toPlay = BLACK) {\n    const g = rows.map(r => r.replace(/\\s+/g, ''));\n    const n = g.length, pos = new Pos(n);\n    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {\n      const ch = g[y][x];\n      if (ch === 'X') pos.put(pos.pt(x, y), BLACK); else if (ch === 'O') pos.put(pos.pt(x, y), WHITE);\n    }\n    pos.toPlay = toPlay;\n    return pos;\n  }\n}\n\n// 좌표 이름: 가로는 A~T(I 없음), 세로는 아래에서부터 1~n(바둑 프로그램이 흔히 쓰는 꼴)\nconst COLS = 'ABCDEFGHJKLMNOPQRST';\nfunction ptName(pos, p) {\n  if (p === PASS) return '한 수 쉼';\n  const [x, y] = pos.xy(p);\n  return COLS[x] + (pos.n - y);\n}\nfunction nameToPt(pos, s) {\n  const m = /^([A-HJ-T])(\\d{1,2})$/i.exec(String(s).trim());\n  if (!m) return -1;\n  const x = COLS.indexOf(m[1].toUpperCase()), y = pos.n - +m[2];\n  return x >= 0 && x < pos.n && y >= 0 && y < pos.n ? pos.pt(x, y) : -1;\n}\n\n;\n// ── src/engine/15-score.js\n// ───────────────────────── 계가·삶 판정 ─────────────────────────\n// 계가(우리나라 규칙과 같은 집 세기): 죽은 돌을 들어낸 뒤 한 색으로만 둘러싸인 빈 곳이 그 색의 집.\n// 집 + 잡은 돌(따낸 돌 + 죽은 돌) — 백은 덤을 더한다. 두 색이 함께 닿은 빈 곳(공배·빅)은 누구 집도 아니다.\nfunction territoryScore(pos, dead, komi = 6.5) {\n  const W = pos.W, S = pos.S, col = pos.col.slice();\n  let deadB = 0, deadW = 0;\n  for (const p of dead || []) { if (col[p] === BLACK) { deadB++; col[p] = EMPTY; } else if (col[p] === WHITE) { deadW++; col[p] = EMPTY; } }\n  const terr = new Uint8Array(S), seen = new Uint8Array(S);\n  let tb = 0, tw = 0;\n  for (let p = 0; p < S; p++) {\n    if (col[p] !== EMPTY || seen[p]) continue;\n    const reg = [p];\n    seen[p] = 1;\n    let sb = 0, sw = 0;\n    for (let i = 0; i < reg.length; i++) {\n      const q = reg[i];\n      for (let d = 0; d < 4; d++) {\n        const r = d === 0 ? q + 1 : d === 1 ? q - 1 : d === 2 ? q + W : q - W;\n        const k = col[r];\n        if (k === EMPTY) { if (!seen[r]) { seen[r] = 1; reg.push(r); } }\n        else if (k === BLACK) sb = 1; else if (k === WHITE) sw = 1;\n      }\n    }\n    const o = sb && !sw ? BLACK : sw && !sb ? WHITE : 0;\n    if (o) for (const q of reg) terr[q] = o;\n    if (o === BLACK) tb += reg.length; else if (o === WHITE) tw += reg.length;\n  }\n  const capB = pos.cap[BLACK] + deadW, capW = pos.cap[WHITE] + deadB;\n  const black = tb + capB, white = tw + capW + komi;\n  return { tb, tw, capB, capW, deadB, deadW, black, white, diff: black - white, terr };\n}\n// 결과 글: ‘흑 3.5집 승’, ‘백 0.5집 승’\nfunction resultText(diff) {\n  if (diff === 0) return '비김';\n  const v = Math.abs(diff);\n  return `${diff > 0 ? '흑' : '백'} ${Number.isInteger(v) ? v : v.toFixed(1)}집 승`;\n}\n\n// 무조건 삶(Benson 1976): 색 c 의 사슬 가운데 상대가 몇 수를 두든(우리가 한 수도 안 두어도) 잡히지 않는 것들 → 대표점 Set.\n// c 가 아닌 점(빈 점·상대 돌)이 이어진 곳(영역)마다, 그 빈 점이 모두 어떤 사슬의 활로면 그 사슬의 ‘살아 있는 영역’.\n// 살아 있는 영역이 둘 미만인 사슬을 빼고, 빠진 사슬에 닿은 영역을 빼기를 더 바뀌지 않을 때까지\nfunction bensonAlive(pos, c) {\n  const W = pos.W, S = pos.S, col = pos.col;\n  const regOf = new Int32Array(S).fill(-1), regs = [];\n  for (let p = 0; p < S; p++) {\n    if (col[p] === EDGE || col[p] === c || regOf[p] >= 0) continue;\n    const id = regs.length, pts = [p], nb = new Set();\n    regOf[p] = id;\n    for (let i = 0; i < pts.length; i++) {\n      const q = pts[i];\n      for (let d = 0; d < 4; d++) {\n        const r = d === 0 ? q + 1 : d === 1 ? q - 1 : d === 2 ? q + W : q - W;\n        const k = col[r];\n        if (k === EDGE) continue;\n        if (k === c) nb.add(pos.head[r]);\n        else if (regOf[r] < 0) { regOf[r] = id; pts.push(r); }\n      }\n    }\n    regs.push({ pts, empty: pts.filter(q => col[q] === EMPTY), nb, live: true });\n  }\n  const chains = new Set();\n  for (let p = 0; p < S; p++) if (col[p] === c) chains.add(pos.head[p]);\n  // 영역 r 이 사슬 h 에 살아 있는가: r 의 빈 점이 모두 h 에 맞닿음\n  const touches = (h, q) => {\n    for (let d = 0; d < 4; d++) { const r = d === 0 ? q + 1 : d === 1 ? q - 1 : d === 2 ? q + W : q - W; if (col[r] === c && pos.head[r] === h) return true; }\n    return false;\n  };\n  const vitalTo = regs.map(r => new Set([...r.nb].filter(h => r.empty.every(q => touches(h, q)))));\n  for (;;) {\n    let changed = false;\n    for (const h of [...chains]) {\n      let v = 0;\n      regs.forEach((r, i) => { if (r.live && vitalTo[i].has(h)) v++; });\n      if (v < 2) { chains.delete(h); changed = true; }\n    }\n    regs.forEach(r => { if (r.live && [...r.nb].some(h => !chains.has(h))) { r.live = false; changed = true; } });\n    if (!changed) break;\n  }\n  return chains;\n}\n\n;\n// ── src/engine/20-pat3.js\n// ───────────────────────── 3×3 모양 ─────────────────────────\n// 바둑 프로그램이 무작위 대국(플레이아웃)에서 흔히 쓰는 3×3 모양(MoGo·Pachi 계열, michi 의 목록과 같은 꼴):\n// 젖힘(hane)·끊음(kiri)·나감(de)·가장자리 수. 가운데는 빈 점이고, 8 이웃(왼위·위·오른위·왼·오른·왼아래·아래·오른아래)을\n// 2비트씩(0 빈 점·1 흑·2 백·3 판 밖) 묶은 16비트 번호로 표를 찾는다. 돌리기·뒤집기·색 바꾸기를 모두 넣는다.\n//   X·O 돌, . 빈 점, # 판 밖, ? 아무것, x 는 X 가 아닌 것, o 는 O 가 아닌 것\nconst PAT3_SRC = [\n  ['XOX', '...', '???'],   // 젖힘 — 감싸는 젖힘\n  ['XO.', '...', '?.?'],   // 젖힘 — 끊기지 않는 젖힘\n  ['XO?', 'X..', 'x.?'],   // 젖힘 — 꼬부림\n  ['.O.', 'X..', '...'],   // 붙임·마늘모 붙임\n  ['XO?', 'O.o', '?o?'],   // 끊음 — 지키지 않은 끊음\n  ['XO?', 'O.X', '???'],   // 끊음 — 들여다본 끊음\n  ['?X?', 'O.O', 'ooo'],   // 나감\n  ['OX?', 'o.O', '???'],   // 날일자 끊음\n  ['X.?', 'O.?', '##?'],   // 가장자리 — 몰기\n  ['OX?', 'X.O', '###'],   // 가장자리 — 옆 끊음 막기\n  ['?X?', 'x.O', '###'],   // 가장자리 — 옆 이음 막기\n  ['?XO', 'x.x', '###'],   // 가장자리 — 내려섬\n  ['?OX', 'X.O', '###'],   // 가장자리 — 끊음\n];\nconst PAT3 = (() => {\n  const T = new Uint8Array(65536);\n  const rot = p => [p[2][0] + p[1][0] + p[0][0], p[2][1] + p[1][1] + p[0][1], p[2][2] + p[1][2] + p[0][2]];\n  const vflip = p => [p[2], p[1], p[0]];\n  const hflip = p => p.map(r => r.split('').reverse().join(''));\n  const swap = p => p.map(r => r.replace(/[XOxo]/g, ch => ({ X: 'O', O: 'X', x: 'o', o: 'x' }[ch])));\n  const opts = { X: [1], O: [2], '.': [0], '#': [3], '?': [0, 1, 2, 3], x: [0, 2, 3], o: [0, 1, 3] };\n  const ORDER = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]];    // 8 이웃(가운데 [1,1] 빼고)\n  const add = p => {\n    if (p[1][1] !== '.') return;\n    const each = (i, code) => {\n      if (i === 8) { T[code] = 1; return; }\n      const [r, c] = ORDER[i];\n      for (const v of opts[p[r][c]]) each(i + 1, code | (v << (2 * i)));\n    };\n    each(0, 0);\n  };\n  for (const src of PAT3_SRC) {\n    let vs = [src, rot(src)];\n    vs = vs.flatMap(p => [p, vflip(p)]);\n    vs = vs.flatMap(p => [p, hflip(p)]);\n    vs = vs.flatMap(p => [p, swap(p)]);\n    vs.forEach(add);\n  }\n  return T;\n})();\n// p 둘레 8 이웃 번호\nfunction pat3Code(pos, p) {\n  const W = pos.W, c = pos.col;\n  return c[p - W - 1] | (c[p - W] << 2) | (c[p - W + 1] << 4) | (c[p - 1] << 6) | (c[p + 1] << 8) | (c[p + W - 1] << 10) | (c[p + W] << 12) | (c[p + W + 1] << 14);\n}\nconst pat3Match = (pos, p) => pos.col[p] === EMPTY && PAT3[pat3Code(pos, p)] === 1;\n\n;\n// ── src/engine/30-mcts.js\n// ───────────────────────── AI: 몬테카를로 트리 탐색(MCTS) ─────────────────────────\n// 신경망 이전의 바둑 프로그램(MoGo·Pachi·michi)이 쓰던 방식. 지금 판에서 끝까지 빠르게 두어 보는 대국(플레이아웃)을\n// 수천 번 하고, 이기는 쪽으로 많이 이어진 수를 고른다.\n//  · 플레이아웃: 판 전체에서 단수인 돌 따내기·달아나기(90%), 마지막 수 곁의 3×3 모양(95%), 아니면 무작위(자기 눈은 메우지 않고,\n//    큰 사슬을 단수로 모는 수는 피한다). 끝나면 면적(돌 + 한 색으로만 둘러싸인 빈 점)으로 센다.\n//  · 나무: UCT-RAVE(같은 수를 나중에 둔 대국의 결과도 섞어 본다 — RAVE_EQUIV), 펼칠 때 수마다 앞선 지식(prior)을 준다:\n//    따내기·달아나기, 3×3 모양, 마지막 수에서 가까움(사슬로 이은 거리), 빈 곳의 1·2선은 낮게·3선은 높게, 자충수는 낮게.\n//  · 결과 값은 이김(0.7) + 집 차이(0.3 — 지금까지의 평균 집 차이보다 얼마나 더 버는지, tanh). 크게 이기거나 지고 있어도\n//    집을 버리는 느슨한 수를 덜 둔다(배우는 사람이 보기에 이상한 수). 승률로 보여 줄 때는 이김만 센 값(x)을 쓴다.\n//  · 판 전체의 ‘누구 집이 될지’(ownership)를 대국마다 모아 형세 판단·죽은 돌 찾기에 쓴다.\nclass Rng {\n  constructor(seed = 0x9e3779b9) { this.s = (seed >>> 0) || 1; }\n  next() { let x = this.s; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s; }\n  int(n) { return this.next() % n; }\n  float() { return this.next() / 4294967296; }\n}\nconst MC = { RAVE_EQUIV: 3500, EXPAND: 8, PRIOR_EVEN: 10, PRIOR_SELFATARI: 10, PRIOR_CAP1: 15, PRIOR_CAPN: 30, PRIOR_PAT3: 10, PRIOR_CFG: [24, 22, 8], PRIOR_EMPTY: 10 };\n\n// 단수 처리 후보: 상대 사슬이 단수면 따내는 자리, 우리 사슬이 단수면 달아나는 자리(활로에 이어 활로가 늘거나, 이웃 상대 단수를 따냄)\nfunction atariMoves(pos, q, c, out) {\n  const k = pos.col[q];\n  if (k !== BLACK && k !== WHITE) return;\n  const h = pos.head[q], a = pos.atariLib(h);\n  if (!a) return;\n  if (k !== c) { out.push(a, pos.size[h]); return; }\n  const W = pos.W, col = pos.col;\n  let s = h;\n  do {\n    for (let d = 0; d < 4; d++) {\n      const r = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;\n      if (col[r] === 3 - c) { const b = pos.atariLib(pos.head[r]); if (b) out.push(b, pos.size[h]); }\n    }\n    s = pos.next[s];\n  } while (s !== h);\n  if (pos.legal(a, c) && pos.selfAtari(a, c) === 0) out.push(a, pos.size[h]);\n}\n\nclass Playout {\n  constructor(n, seed) {\n    this.rng = new Rng(seed);\n    this.buf = [];\n    this.n = n;\n  }\n  // 플레이아웃 한 수\n  move(pos) {\n    const c = pos.toPlay, rng = this.rng, W = pos.W, col = pos.col, buf = this.buf;\n    // 1) 단수 처리(판 전체의 단수 사슬 — 따내기·달아나기)\n    if (rng.float() < 0.9) {\n      buf.length = 0;\n      const L = pos.ataris();\n      for (let i = 0; i < L.length; i++) atariMoves(pos, L[i], c, buf);\n      for (let k = buf.length >> 1; k > 0; k--) {\n        const i = rng.int(k) * 2, p = buf[i];\n        buf[i] = buf[(k - 1) * 2]; buf[i + 1] = buf[(k - 1) * 2 + 1];\n        if (pos.legal(p, c) && !(rng.float() < 0.9 && pos.selfAtari(p, c) > 1)) return p;\n      }\n    }\n    // 2) 3×3 모양(마지막 수 곁)\n    const m = pos.last;\n    if (m && rng.float() < 0.95) {\n      buf.length = 0;\n      for (let d = 0; d < 9; d++) { if (d === 4) continue; const q = m + (d % 3 - 1) + ((d / 3 | 0) - 1) * W; if (col[q] === EMPTY && PAT3[pat3Code(pos, q)]) buf.push(q); }\n      for (let k = buf.length; k > 0; k--) {\n        const i = rng.int(k), p = buf[i];\n        buf[i] = buf[k - 1];\n        if (pos.legal(p, c) && !pos.isEye(p, c) && !(rng.float() < 0.9 && pos.selfAtari(p, c) > 1)) return p;\n      }\n    }\n    // 3) 무작위: 빈 점 목록을 아무 데서나 시작해 한 바퀴\n    const ne = pos.ne;\n    if (!ne) return PASS;\n    const st = rng.int(ne);\n    for (let i = 0; i < ne; i++) {\n      const p = pos.empt[(st + i) % ne];\n      if (pos.isEye(p, c) || !pos.legal(p, c)) continue;\n      if (rng.float() < 0.5 && pos.selfAtari(p, c) > 1) continue;\n      return p;\n    }\n    return PASS;\n  }\n  // 끝까지 두고 면적 차(흑 − 백). amaf: 점마다 처음 둔 색, owner: 끝난 판의 주인(0·1·2)\n  run(pos, amaf, owner) {\n    const max = pos.moves + pos.n * pos.n * 3;\n    let passes = 0;\n    while (passes < 2 && pos.moves < max) {\n      const c = pos.toPlay, p = this.move(pos);\n      if (p === PASS) { pos.pass(); passes++; continue; }\n      if (amaf && !amaf[p]) amaf[p] = c;\n      pos.play(p, c);\n      passes = 0;\n    }\n    return pos.areaScore(owner);\n  }\n}\n\nclass Node {\n  constructor(mv, c) { this.mv = mv; this.c = c; this.n = 0; this.w = 0; this.x = 0; this.pn = MC.PRIOR_EVEN; this.pw = MC.PRIOR_EVEN / 2; this.an = 0; this.aw = 0; this.kids = null; }\n  // 고를 값: 결과(앞선 지식 포함)와 RAVE 를 섞는다\n  urgency() {\n    const v = this.n + this.pn, ex = (this.w + this.pw) / v;\n    if (this.an === 0) return ex;\n    const b = this.an / (this.an + v + v * this.an / MC.RAVE_EQUIV);\n    return b * (this.aw / this.an) + (1 - b) * ex;\n  }\n}\n\n// 마지막 수에서 사슬로 이은 거리(같은 사슬은 한 칸) — 3 까지\nfunction cfgDist(pos, from) {\n  const W = pos.W, S = pos.S, col = pos.col, dist = new Int8Array(S).fill(-1);\n  if (!from || col[from] === EDGE) return dist;\n  let cur = [];\n  const visit = (p, d) => {\n    if (dist[p] >= 0 || col[p] === EDGE) return;\n    if (col[p] === EMPTY) { dist[p] = d; cur.push(p); return; }\n    const h = pos.head[p];\n    let s = h;\n    do { dist[s] = d; cur.push(s); s = pos.next[s]; } while (s !== h);\n  };\n  visit(from, 0);\n  for (let d = 1; d <= 3 && cur.length; d++) {\n    const prev = cur; cur = [];\n    for (const p of prev) for (let k = 0; k < 4; k++) visit(k === 0 ? p + 1 : k === 1 ? p - 1 : k === 2 ? p + W : p - W, d);\n  }\n  return dist;\n}\n// p 둘레(맨해튼 거리 3 안)에 돌이 하나도 없나\nfunction emptyArea(pos, p, r = 3) {\n  const [x, y] = pos.xy(p), n = pos.n;\n  for (let dy = -r; dy <= r; dy++) for (let dx = -r + Math.abs(dy); dx <= r - Math.abs(dy); dx++) {\n    const xx = x + dx, yy = y + dy;\n    if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;\n    const k = pos.col[pos.pt(xx, yy)];\n    if (k === BLACK || k === WHITE) return false;\n  }\n  return true;\n}\n// p 가 q 의 8 이웃인가\nconst near8 = (p, q, W) => { const d = p - q; return d === 1 || d === -1 || d === W || d === -W || d === W + 1 || d === W - 1 || d === -W + 1 || d === -W - 1; };\n// 선(가장자리에서 몇 번째 줄인지, 0부터)\nconst lineOf = (pos, p) => { const [x, y] = pos.xy(p), n = pos.n; return Math.min(x, y, n - 1 - x, n - 1 - y); };\n\nclass Search {\n  constructor(pos, { komi = 6.5, seed = 1 } = {}) {\n    this.root0 = pos.clone();\n    this.komi = komi;\n    this.po = new Playout(pos.n, seed);\n    this.scratch = pos.clone();\n    this.amaf = new Uint8Array(pos.S);\n    this.own = new Uint8Array(pos.S);\n    this.ownSum = new Float64Array(pos.S);    // 흑 +1, 백 −1 을 더한 것\n    this.ownN = 0;\n    this.scoreSum = 0;\n    this.root = new Node(pos.last, 3 - pos.toPlay);\n    this.playouts = 0;\n    this.expand(this.root, this.root0);\n  }\n  // 펼치기: 둘 수 있는 모든 수(자기 눈 빼고)를 아이로, 앞선 지식으로 처음 값을 준다\n  expand(node, pos) {\n    const c = pos.toPlay, W = pos.W, kids = [], byPt = new Map();\n    for (let i = 0; i < pos.ne; i++) {\n      const p = pos.empt[i];\n      if (pos.isEye(p, c) || !pos.legal(p, c)) continue;\n      const k = new Node(p, c);\n      kids.push(k); byPt.set(p, k);\n    }\n    // 단수 처리: 판 전체의 단수 사슬\n    const buf = [], seen = new Set();\n    for (let p = 0; p < pos.S; p++) {\n      const k = pos.col[p];\n      if ((k === BLACK || k === WHITE) && !seen.has(pos.head[p])) { seen.add(pos.head[p]); atariMoves(pos, p, c, buf); }\n    }\n    for (let i = 0; i < buf.length; i += 2) { const k = byPt.get(buf[i]); if (k) { const v = buf[i + 1] > 1 ? MC.PRIOR_CAPN : MC.PRIOR_CAP1; k.pn += v; k.pw += v; } }\n    const cfg = pos.last ? cfgDist(pos, pos.last) : null;\n    for (const k of kids) {\n      const p = k.mv;\n      if (pos.last && near8(p, pos.last, W) && pat3Match(pos, p)) { k.pn += MC.PRIOR_PAT3; k.pw += MC.PRIOR_PAT3; }\n      if (cfg && cfg[p] >= 1 && cfg[p] <= 3) { const v = MC.PRIOR_CFG[cfg[p] - 1]; k.pn += v; k.pw += v; }\n      const h = lineOf(pos, p);\n      if (h <= 2 && pos.n >= 9 && emptyArea(pos, p)) { k.pn += MC.PRIOR_EMPTY; if (h === 2) k.pw += MC.PRIOR_EMPTY; }\n      if (pos.selfAtari(p, c) > 0) k.pn += MC.PRIOR_SELFATARI;\n    }\n    if (!kids.length) kids.push(new Node(PASS, c));\n    node.kids = kids;\n  }\n  // 고르기(같은 값이면 무작위)\n  select(node) {\n    const ks = node.kids, L = ks.length, st = this.po.rng.int(L);\n    let best = null, bv = -1;\n    for (let i = 0; i < L; i++) { const k = ks[(st + i) % L], v = k.urgency(); if (v > bv) { bv = v; best = k; } }\n    return best;\n  }\n  // 플레이아웃 한 번\n  step() {\n    const pos = this.scratch.copyFrom(this.root0), amaf = this.amaf;\n    amaf.fill(0);\n    const path = [this.root];\n    let node = this.root, passes = 0;\n    while (node.kids && passes < 2) {\n      const k = this.select(node);\n      path.push(k);\n      if (k.mv === PASS) { pos.pass(); passes++; }\n      else { if (!amaf[k.mv]) amaf[k.mv] = k.c; pos.play(k.mv, k.c); passes = 0; }\n      node = k;\n      if (!node.kids && node.n >= MC.EXPAND && passes < 2) this.expand(node, pos);\n    }\n    const score = this.po.run(pos, amaf, this.own) - this.komi;\n    const win = score > 0 ? BLACK : WHITE;\n    const ref = this.ownN ? this.scoreSum / this.ownN : 0;\n    const vB = (score > 0 ? 0.7 : 0) + 0.3 * (0.5 + 0.5 * Math.tanh((score - ref) / pos.n)), vW = 1 - vB;     // 흑에게 값\n    for (let i = path.length - 1; i >= 0; i--) {\n      const nd = path[i];\n      nd.n++;\n      nd.w += nd.c === BLACK ? vB : vW;\n      if (nd.c === win) nd.x++;\n      if (nd.kids) for (const k of nd.kids) if (k.mv !== PASS && amaf[k.mv] === k.c) { k.an++; k.aw += k.c === BLACK ? vB : vW; }\n    }\n    // 집 주인 모으기(판 전체)\n    const own = this.own, sum = this.ownSum;\n    for (let p = 0; p < own.length; p++) { const o = own[p]; if (o === 1) sum[p] += 1; else if (o === 2) sum[p] -= 1; }\n    this.ownN++;\n    this.scoreSum += score;\n    this.playouts++;\n  }\n  // 플레이아웃 n 번(또는 시간 ms 까지, 또는 shouldStop() 이 참일 때까지)\n  run(n, ms = 1e9, shouldStop = null) {\n    const t0 = Date.now();\n    for (let i = 0; i < n; i++) {\n      this.step();\n      if ((i & 63) === 63) {\n        if (Date.now() - t0 > ms) break;\n        if (shouldStop && shouldStop(this, n - i - 1)) break;\n      }\n    }\n    return this;\n  }\n  // 가장 많이 가 본 수(아이들을 많이 간 차례로)\n  ranked() {\n    return this.root.kids.slice().sort((a, b) => b.n - a.n || b.x / Math.max(1, b.n) - a.x / Math.max(1, a.n));\n  }\n  best() { const r = this.ranked(); return r.length ? r[0] : null; }\n  // 둘 차례에서 본 승률(0~1)\n  winrate(k = this.best()) { return k && k.n ? k.x / k.n : 0.5; }\n  // 점마다 흑 집이 될 가능성(−1 백 ~ +1 흑)\n  owner() { const o = new Float32Array(this.root0.S); if (this.ownN) for (let p = 0; p < o.length; p++) o[p] = this.ownSum[p] / this.ownN; return o; }\n  // 평균 면적 차(흑 − 백 − 덤)\n  meanScore() { return this.ownN ? this.scoreSum / this.ownN : 0; }\n  // 더 해 봐도 1등이 바뀌지 않으면 그만(남은 횟수를 2등이 다 가져도 못 따라옴)\n  static settled(s, left) {\n    const r = s.root.kids;\n    if (r.length < 2) return true;\n    let a = 0, b = 0;\n    for (const k of r) { if (k.n > a) { b = a; a = k.n; } else if (k.n > b) b = k.n; }\n    return a - b > left;\n  }\n}\n\n;\n// ── src/engine/40-ai.js\n// ───────────────────────── AI 두기·힌트·형세·죽은 돌·복기 ─────────────────────────\n// 판 상태 { n, setup:[[점, 색]…](접바둑 돌·문제), moves:[점…](PASS=0) } 에서 판을 다시 만들어 찾는다.\n// 찾기는 조금씩(BATCH 번) 나누어 하고 사이마다 yieldFn 을 기다린다 — 작업자(worker)에서는 ‘그만’ 메시지를 받고,\n// 화면에서 직접 돌릴 때는 화면이 멈추지 않게.\nconst AI_LEVELS = {\n  1: { name: '입문', po: { 9: 150, 13: 120, 19: 100 }, ms: 1500, pick: true, resign: false },\n  2: { name: '초급', po: { 9: 1000, 13: 800, 19: 700 }, ms: 3000, pick: false, resign: false },\n  3: { name: '중급', po: { 9: 5000, 13: 3500, 19: 3000 }, ms: 6000, pick: false, resign: true },\n  4: { name: '상급', po: { 9: 30000, 13: 20000, 19: 15000 }, ms: 10000, pick: false, resign: true },\n};\nconst BATCH = 256;\n\nfunction buildPos(st) {\n  const pos = new Pos(st.n);\n  for (const [p, c] of st.setup || []) pos.put(p, c);\n  pos.toPlay = st.first || BLACK;\n  for (const m of st.moves || []) { if (m === PASS) pos.pass(); else pos.play(m, pos.toPlay); }\n  return pos;\n}\n// 정해진 횟수·시간까지 나누어 찾기\nasync function runSearch(s, playouts, ms, { onProgress, shouldStop, yieldFn } = {}) {\n  const t0 = Date.now();\n  let lastP = t0;\n  while (s.playouts < playouts && Date.now() - t0 < ms) {\n    s.run(Math.min(BATCH, playouts - s.playouts));\n    if (shouldStop && shouldStop()) break;\n    if (Search.settled(s, playouts - s.playouts) && s.playouts > playouts * 0.3) break;     // 1등이 굳었다\n    if (onProgress && Date.now() - lastP > 250) { lastP = Date.now(); onProgress(s); }\n    if (yieldFn) await yieldFn();\n  }\n  return s;\n}\n// 위에서부터 k 수: [{ mv, n, wr(둘 차례 승률) }]\nfunction topMoves(s, k = 3) {\n  return s.ranked().filter(x => x.n > 0).slice(0, k).map(x => ({ mv: x.mv, n: x.n, wr: x.x / x.n }));\n}\n// 아직 누구 집인지 정해지지 않은 빈 점 수(눈 빼고, 주인 쪽으로 th 미만 기운 곳)\nfunction unsettled(pos, owner, th = 0.85) {\n  let k = 0;\n  for (let i = 0; i < pos.ne; i++) {\n    const p = pos.empt[i];\n    if (pos.isEye(p, BLACK) || pos.isEye(p, WHITE)) continue;\n    if (Math.abs(owner[p]) < th) k++;\n  }\n  return k;\n}\nconst settledBoard = (pos, owner) => unsettled(pos, owner) === 0;\n// 죽은 돌: 사슬마다 돌 자리의 주인 평균이 상대 쪽으로 0.5 넘게 기울면\nfunction deadFromOwner(pos, owner, th = 0.5) {\n  const dead = new Set(), seen = new Set();\n  for (let p = 0; p < pos.S; p++) {\n    const k = pos.col[p];\n    if (k !== BLACK && k !== WHITE) continue;\n    const h = pos.head[p];\n    if (seen.has(h)) continue;\n    seen.add(h);\n    const st = pos.stones(h);\n    const m = st.reduce((a, q) => a + owner[q], 0) / st.length * (k === BLACK ? 1 : -1);\n    if (m < -th) st.forEach(q => dead.add(q));\n  }\n  return dead;\n}\n// AI 한 수: { move, wr, top, owner, playouts, resign, pass, why }\nasync function aiMove(st, opt = {}, hooks = {}) {\n  const pos = buildPos(st), lv = AI_LEVELS[opt.level || 2], n = pos.n;\n  const komi = st.komi != null ? st.komi : 6.5;\n  const s = new Search(pos, { komi, seed: opt.seed || (Date.now() & 0x7fffffff) });\n  const po = opt.playouts || lv.po[n] || lv.po[19];\n  await runSearch(s, po, opt.ms || lv.ms, hooks);\n  const me = pos.toPlay, owner = s.owner(), top = topMoves(s, 5);\n  const best = s.best();\n  const res = { move: best ? best.mv : PASS, wr: s.winrate(best), top: top.slice(0, 3), owner: Array.from(owner), playouts: s.playouts, resign: false, pass: false, why: '' };\n  // 상대가 쉬었고 지금 세어 이기면 쉰다\n  if (pos.last === PASS && pos.moves > 0) {\n    const dead = deadFromOwner(pos, owner);\n    const sc = territoryScore(pos, dead, komi);\n    if ((sc.diff > 0) === (me === BLACK)) { res.move = PASS; res.pass = true; res.why = 'win-count'; return res; }\n  }\n  // 더 둘 곳이 없으면(남은 곳이 다 정해짐) 쉰다 — 자기 집을 메우면 집이 준다(우리나라 계가)\n  const loose = pos.moves > n * 2 ? unsettled(pos, owner) : 99;\n  if (loose === 0) { res.move = PASS; res.pass = true; res.why = 'settled'; return res; }\n  // 끝내기 막바지(정해지지 않은 곳이 둘 이하)에 가장 좋은 수가 이미 굳은 집 안(자기 집 메우기·상대 집에 죽을 돌)이면 쉰다\n  if (best && best.mv !== PASS && loose <= 2 && Math.abs(owner[best.mv]) > 0.9 && !pos.ataris().length) {\n    res.move = PASS; res.pass = true; res.why = 'territory'; return res;\n  }\n  if (lv.resign && pos.moves > n * n / 3 && res.wr < 0.04 && s.playouts >= po * 0.5) { res.resign = true; res.why = 'hopeless'; return res; }\n  // 입문: 위 몇 수 가운데 가 본 횟수에 비례해 고른다(가끔 덜 좋은 수)\n  if (lv.pick && top.length > 1) {\n    const cand = top.filter(x => x.n >= 3), tot = cand.reduce((a, x) => a + x.n, 0);\n    let r = (opt.rand != null ? opt.rand : Math.random()) * tot;\n    for (const x of cand) { r -= x.n; if (r <= 0) { res.move = x.mv; res.wr = x.wr; break; } }\n  }\n  return res;\n}\n// 힌트: 위 세 수와 승률(둘 차례), 형세\nasync function aiHint(st, opt = {}, hooks = {}) {\n  const pos = buildPos(st), komi = st.komi != null ? st.komi : 6.5;\n  const s = new Search(pos, { komi, seed: opt.seed || 7 });\n  await runSearch(s, opt.playouts || { 9: 4000, 13: 3000, 19: 2500 }[pos.n] || 2500, opt.ms || 5000, hooks);\n  return { top: topMoves(s, 3), wr: s.winrate(), owner: Array.from(s.owner()), score: s.meanScore(), playouts: s.playouts };\n}\n// 형세 판단: 점마다 주인, 죽은 돌, 그것으로 센 집(흑 − 백)\nasync function aiEstimate(st, opt = {}, hooks = {}) {\n  const pos = buildPos(st), komi = st.komi != null ? st.komi : 6.5;\n  const s = new Search(pos, { komi, seed: opt.seed || 11 });\n  await runSearch(s, opt.playouts || { 9: 2500, 13: 2000, 19: 1500 }[pos.n] || 1500, opt.ms || 4000, hooks);\n  const owner = s.owner(), dead = deadFromOwner(pos, owner);\n  const sc = territoryScore(pos, dead, komi);\n  // 아직 정해지지 않은 빈 곳은 주인 쪽으로 기운 만큼(0.5 넘으면) 그 집으로 친다\n  let tb = 0, tw = 0;\n  for (let p = 0; p < pos.S; p++) {\n    if (pos.col[p] === EDGE) continue;\n    const empty = pos.col[p] === EMPTY || dead.has(p);\n    if (!empty) continue;\n    if (owner[p] > 0.5) tb++; else if (owner[p] < -0.5) tw++;\n  }\n  const diff = tb + sc.capB - (tw + sc.capW + komi);\n  return { owner: Array.from(owner), dead: [...dead], diff, wr: s.winrate(), playouts: s.playouts };\n}\n// 끝난 판의 죽은 돌 짐작\nasync function aiDead(st, opt = {}, hooks = {}) {\n  const pos = buildPos(st), komi = st.komi != null ? st.komi : 6.5;\n  const s = new Search(pos, { komi, seed: opt.seed || 13 });\n  await runSearch(s, opt.playouts || { 9: 3000, 13: 2500, 19: 2000 }[pos.n] || 2000, opt.ms || 5000, hooks);\n  const owner = s.owner();\n  return { dead: [...deadFromOwner(pos, owner)], owner: Array.from(owner) };\n}\n// 복기: 수마다 그 수를 두기 전 판을 찾아 둔 사람 쪽 승률이 얼마나 떨어졌나·더 좋은 수.\n// onItem(i, { before(흑 승률), best, bestWr }) 로 하나씩 알린다\nasync function aiReview(st, opt = {}, hooks = {}) {\n  const moves = st.moves || [], out = [];\n  const po = opt.playouts || { 9: 1500, 13: 1000, 19: 700 }[st.n] || 700;\n  for (let i = 0; i <= moves.length; i++) {\n    if (hooks.shouldStop && hooks.shouldStop()) break;\n    const sub = { ...st, moves: moves.slice(0, i) };\n    const pos = buildPos(sub);\n    if (pos.passes >= 2) break;\n    const s = new Search(pos, { komi: st.komi != null ? st.komi : 6.5, seed: 100 + i });\n    await runSearch(s, po, opt.ms || 4000, { yieldFn: hooks.yieldFn, shouldStop: hooks.shouldStop });\n    const b = s.best(), wr = s.winrate(b);\n    const item = { i, toPlay: pos.toPlay, black: pos.toPlay === BLACK ? wr : 1 - wr, best: b ? b.mv : PASS, bestWr: wr, top: topMoves(s, 3) };\n    out.push(item);\n    if (hooks.onItem) hooks.onItem(item);\n  }\n  return out;\n}\n\n;\n// ── src/engine/50-solver.js\n// ───────────────────────── 수읽기(문제·배우기용) ─────────────────────────\n// 1) 잡기(capSearch): 공격하는 쪽(A)이 목표 사슬을 따낼 수 있나. 공격은 목표의 활로와 그 둘레(장문·축), 막는 쪽은 활로로\n//    늘기·목표에 붙은 공격 돌 가운데 단수인 것 따내기. 활로가 넷이 되면 달아난 것으로 본다. 축·장문·환격·촉촉수를 읽는다.\n// 2) 사활(ldSearch): 정한 영역(region) 안에서만 두며(+ 한 수 쉼), 목표 사슬이 따내지면 죽음, 무조건 삶(Benson)이면 삶,\n//    둘 다 쉬면 남은 것은 삶(빅 포함). 같은 판은 다시 읽지 않는다(그 판 + 둘 차례 + 쉰 수로 기억). 읽는 길에 같은 판이\n//    다시 나오는 수(패의 되풀이)는 두지 않는다. 문제는 패 없이 만든다.\n// 둘 다 node 예산(budget)을 넘으면 SolverLimit 를 던진다 — 시험에서 문제가 너무 크지 않은지 본다.\nclass SolverLimit extends Error {}\nconst NB4 = (p, W) => [p + 1, p - 1, p + W, p - W];\n\n// 잡기 ── pos.toPlay 가 둘 차례. A 가 이기면(목표를 따냄) true. am: 공격이 둘 수 있는 남은 수(문제의 ‘몇 수 안에’)\nfunction capSearch(pos, t, A, ctx, am) {\n  if (pos.col[t] !== 3 - A) return true;\n  if (--ctx.budget < 0) throw new SolverLimit('capture');\n  const D = 3 - A, h = pos.head[t], L = pos.libCount(h, ctx.esc);\n  if (L >= ctx.esc) return false;\n  const toA = pos.toPlay === A;\n  if (toA && am <= 0) return false;\n  const key = posKey(pos, 0) + '|' + am;\n  const hit = ctx.tt.get(key);\n  if (hit !== undefined) return hit;\n  const moves = toA ? capAttacks(pos, h, A, ctx.net) : capDefends(pos, h, D);\n  let res;\n  if (!moves.length) {\n    if (toA) res = false;\n    else { const c = pos.clone(); c.pass(); res = capSearch(c, t, A, ctx, am); if (ctx.top === pos) ctx.best = PASS; }\n  } else {\n    res = !toA;\n    for (const m of moves) {\n      const c = pos.clone(); c.play(m, pos.toPlay);\n      const r = capSearch(c, t, A, ctx, toA ? am - 1 : am);\n      if (toA && r) { res = true; if (ctx.top === pos) ctx.best = m; break; }\n      if (!toA && !r) { res = false; if (ctx.top === pos) ctx.best = m; break; }\n    }\n    if (ctx.top === pos && ctx.best === PASS) ctx.best = moves[0];\n  }\n  ctx.tt.set(key, res);\n  return res;\n}\n// 공격 후보: 목표에 붙은 우리 사슬이 단수면 살리기, 목표 활로(두어서 자충이 아닌 것 먼저),\n// net 이면 활로가 둘일 때 그 활로의 이웃·대각선 빈 점(장문)\nfunction capAttacks(pos, h, A, net) {\n  const W = pos.W, libs = pos.libList(h), out = [], seen = new Set();\n  const add = p => { if (!seen.has(p) && pos.legal(p, A)) { seen.add(p); out.push(p); } };\n  const own = new Set();\n  for (const s of pos.stones(h)) for (const q of NB4(s, W)) if (pos.col[q] === A) own.add(pos.head[q]);\n  for (const g of own) if (pos.atariLib(g)) { const buf = []; atariMoves(pos, g, A, buf); for (let i = 0; i < buf.length; i += 2) add(buf[i]); }\n  const scored = libs.map(p => ({ p, sa: pos.selfAtari(p, A) })).sort((a, b) => (a.sa > 0) - (b.sa > 0));\n  for (const x of scored) add(x.p);\n  if (net && libs.length === 2) {\n    for (const l of libs) for (const q of [l + 1, l - 1, l + W, l - W, l + W + 1, l + W - 1, l - W + 1, l - W - 1]) if (pos.col[q] === EMPTY) add(q);\n  }\n  return out;\n}\n// 막기 후보: 목표에 붙은 공격 사슬 중 단수인 것 따내기, 활로로 늘기(늘어서 활로가 많아지는 차례, 둘 이상일 때만)\nfunction capDefends(pos, h, D) {\n  const W = pos.W, out = [], seen = new Set();\n  const add = p => { if (!seen.has(p) && pos.legal(p, D)) { seen.add(p); out.push(p); } };\n  const opp = new Set();\n  for (const s of pos.stones(h)) for (const q of NB4(s, W)) if (pos.col[q] === 3 - D) opp.add(pos.head[q]);\n  for (const g of opp) { const a = pos.atariLib(g); if (a) add(a); }\n  const libs = pos.libList(h).map(p => {\n    if (!pos.legal(p, D)) return { p, n: 0 };\n    const c = pos.clone(); c.play(p, D);\n    return { p, n: c.col[p] === D ? c.libCount(c.head[p], 6) : 0 };\n  }).sort((a, b) => b.n - a.n);\n  for (const x of libs) if (x.n >= 2) add(x.p);\n  return out;\n}\n// 잡기 문제 풀기: { aWins(공격이 n 수 안에 따냄), best(둘 차례의 수) }. esc: 활로가 이만큼이면 달아난 것, n: 공격 수, net: 장문 수도 읽기\nfunction solveCapture(pos, t, A, { budget = 200000, esc = 3, n = 8, net = false } = {}) {\n  const ctx = { budget, esc, net, tt: new Map(), best: PASS, top: pos };\n  const aWins = capSearch(pos, t, A, ctx, n);\n  return { aWins, best: ctx.best, nodes: budget - ctx.budget };\n}\n\n// 사활 ── 판 열쇠(돌 + 둘 차례 + 패 + 쉰 수)\nfunction posKey(pos, passes) {\n  let s = '';\n  const n = pos.n, W = pos.W;\n  for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) s += pos.col[y * W + x];\n  return s + '|' + pos.toPlay + '|' + pos.ko + '|' + passes;\n}\nfunction ldAlive(pos, t, D) {\n  if (pos.col[t] !== D) return false;\n  return bensonAlive(pos, D).has(pos.head[t]);\n}\n// A(죽이는 쪽)가 이기면 true\nfunction ldSearch(pos, ctx, passes, path) {\n  const { t, A, region } = ctx, D = 3 - A;\n  if (pos.col[t] !== D) return true;\n  if (ldAlive(pos, t, D)) return false;\n  if (passes >= 2) return false;\n  const key = posKey(pos, passes);\n  const hit = ctx.tt.get(key);\n  if (hit !== undefined) return hit;\n  if (--ctx.budget < 0) throw new SolverLimit('life');\n  const toA = pos.toPlay === A, c0 = pos.toPlay;\n  const moves = ldMoves(pos, ctx);\n  let res = !toA;      // 공격 차례면 이기는 수가 없을 때 짐(false), 막는 차례면 살릴 수가 없을 때 공격이 이김(true)\n  const bare = posKey(pos, 0).replace(/\\|\\d+$/, '');\n  path.add(bare);\n  for (const m of moves) {\n    const c = pos.clone();\n    if (m === PASS) c.pass(); else c.play(m, c0);\n    if (m !== PASS && path.has(posKey(c, 0).replace(/\\|\\d+$/, ''))) continue;      // 같은 판 되풀이\n    const r = ldSearch(c, ctx, m === PASS ? passes + 1 : 0, path);\n    if (toA && r) { res = true; if (ctx.top === pos) ctx.best = m; break; }\n    if (!toA && !r) { res = false; if (ctx.top === pos) ctx.best = m; break; }\n  }\n  path.delete(bare);\n  ctx.tt.set(key, res);\n  return res;\n}\n// 영역 안의 둘 수 있는 수(따내기·단수 먼저, 그다음 영역 안 빈 이웃이 많은 곳 — 눈 모양의 급소), 마지막에 한 수 쉼\nfunction ldMoves(pos, ctx) {\n  const c = pos.toPlay, W = pos.W, out = [];\n  for (const p of ctx.region) {\n    if (pos.col[p] !== EMPTY || !pos.legal(p, c)) continue;\n    let sc = 0;\n    for (const q of NB4(p, W)) {\n      const k = pos.col[q];\n      if (k === EMPTY && ctx.inRegion[q]) sc += 1;\n      else if (k === 3 - c) { const a = pos.atariLib(pos.head[q]); if (a === p) sc += 10; }\n      else if (k === c) { if (pos.atariLib(pos.head[q]) === p) sc += 6; }\n    }\n    if (pos.selfAtari(p, c) > 1) sc -= 5;\n    out.push({ p, sc });\n  }\n  out.sort((a, b) => b.sc - a.sc);\n  const r = out.map(x => x.p);\n  r.push(PASS);\n  return r;\n}\n// 사활 문제 풀기: A(죽이는 쪽)가 이기나, 둘 차례의 가장 좋은 수\nfunction solveLife(pos, t, A, region, { budget = 400000 } = {}) {\n  const inRegion = new Uint8Array(pos.S);\n  for (const p of region) inRegion[p] = 1;\n  const ctx = { t, A, region, inRegion, tt: new Map(), budget, best: PASS, top: pos };\n  const aWins = ldSearch(pos, ctx, pos.passes > 0 ? 1 : 0, new Set());\n  return { aWins, best: ctx.best, nodes: budget - ctx.budget };\n}\n// 둘 차례에서 이기는 수 모두(문제 검사·다른 정답 인정용). kind: 'cap' | 'life'\nfunction winningMoves(pos, prob) {\n  const me = pos.toPlay, out = [];\n  const meWins = r => (me === prob.A ? r.aWins : !r.aWins);\n  const cand = prob.kind === 'life' ? prob.region.filter(p => pos.col[p] === EMPTY) : allEmpty(pos);\n  for (const m of cand) {\n    if (!pos.legal(m, me)) continue;\n    const c = pos.clone(); c.play(m, me);\n    const r = prob.kind === 'life' ? solveLife(c, prob.t, prob.A, prob.region) : solveCapture(c, prob.t, prob.A, capOpts(prob, me === prob.A ? 1 : 0));\n    if (meWins(r)) out.push(m);\n  }\n  return out;\n}\n// 문제의 잡기 설정. used: 공격이 이미 둔 수\nfunction capOpts(prob, used = 0) { return { esc: prob.esc || 3, n: (prob.n || 8) - used, net: !!prob.net }; }\nfunction allEmpty(pos) { const out = []; for (let i = 0; i < pos.ne; i++) out.push(pos.empt[i]); return out.sort((a, b) => a - b); }\n\n;\n// ── src/engine/60-problem.js\n// ───────────────────────── 문제 판 읽기 ─────────────────────────\n// 그림(X 흑·O 백·x o 영역 안 돌·‘,’ 영역 안 빈 점·그 밖 빈 점) → { pos, region(영역 점 목록) }\nfunction parseBoard(rows, size) {\n  const g = rows.map(r => r.replace(/\\s+/g, ''));\n  const n = size || g.length, pos = new Pos(n), region = [];\n  for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) {\n    const ch = g[y][x], p = pos.pt(x, y);\n    if (ch === 'X' || ch === 'x') pos.put(p, BLACK);\n    else if (ch === 'O' || ch === 'o') pos.put(p, WHITE);\n    if (ch === ',' || ch === 'x' || ch === 'o') region.push(p);\n  }\n  return { pos, region };\n}\nconst colorOf = s => (s === 'W' ? WHITE : BLACK);\n// 문제(또는 배우기의 solve 단계) → 풀이에 쓸 것: { pos, kind, A(잡는 쪽), t(목표 돌), region, me(둘 차례) }\nfunction probSpec(item) {\n  const { pos, region } = parseBoard(item.board, item.size);\n  pos.toPlay = colorOf(item.toPlay);\n  const t = nameToPt(pos, item.target), me = pos.toPlay;\n  let A;\n  if (item.kind === 'life') A = item.want === 'live' ? 3 - me : me;\n  else A = item.defend ? 3 - me : me;\n  return { pos, kind: item.kind, A, t, region, me, esc: item.esc, n: item.n, net: item.net };\n}\n// 이 판에서 둘 차례가 목표를 이루나. used: 공격이 이미 둔 수(잡기 문제의 ‘몇 수 안에’)\nfunction probWins(pos, spec, used = 0) {\n  const r = spec.kind === 'life' ? solveLife(pos, spec.t, spec.A, spec.region) : solveCapture(pos, spec.t, spec.A, capOpts(spec, used));\n  return { meWins: pos.toPlay === spec.A ? r.aWins : !r.aWins, best: r.best, aWins: r.aWins };\n}\n// 목표를 이미 이루었나: 잡기는 목표가 따내짐, 사활은 따내짐(잡기) 또는 무조건 삶(살기)\nfunction probDone(pos, spec) {\n  const D = 3 - spec.A;\n  if (pos.col[spec.t] !== D) return spec.A;               // 잡는 쪽이 이김\n  if (spec.kind === 'life' && bensonAlive(pos, D).has(pos.head[spec.t])) return D;\n  if (spec.kind === 'cap' && pos.libCount(pos.head[spec.t], 6) >= (spec.esc || 3)) return D;\n  return 0;\n}\n\n;\n// ── src/engine/90-worker.js\n// ───────────────────────── AI 작업자(worker) ─────────────────────────\n// 화면과 따로 도는 작업자에서 AI 를 찾는다. 받는 것: { id, cmd: move|hint|estimate|dead|review, st, opt } 또는 { cmd: 'stop', id }.\n// 보내는 것: { id, type: progress|item|done|error, … }. 찾기 사이사이 MessageChannel 로 한 번씩 쉬어 ‘그만’을 받는다.\nconst AI_CMDS = { move: aiMove, hint: aiHint, estimate: aiEstimate, dead: aiDead, review: aiReview };\nconst stopped = new Set();\nconst tick = (() => {\n  const ch = new MessageChannel(), q = [];\n  ch.port1.onmessage = () => { const r = q.shift(); if (r) r(); };\n  return () => new Promise(r => { q.push(r); ch.port2.postMessage(0); });\n})();\nself.onmessage = async e => {\n  const m = e.data || {};\n  if (m.cmd === 'stop') { stopped.add(m.id); return; }\n  const fn = AI_CMDS[m.cmd];\n  if (!fn) { self.postMessage({ id: m.id, type: 'error', message: 'unknown ' + m.cmd }); return; }\n  const hooks = {\n    yieldFn: tick,\n    shouldStop: () => stopped.has(m.id),\n    onProgress: s => self.postMessage({ id: m.id, type: 'progress', playouts: s.playouts, top: topMoves(s, 3), wr: s.winrate() }),\n    onItem: it => self.postMessage({ id: m.id, type: 'item', item: it }),\n  };\n  try {\n    const r = await fn(m.st, m.opt || {}, hooks);\n    self.postMessage({ id: m.id, type: 'done', result: r, stopped: stopped.has(m.id) });\n  } catch (err) {\n    self.postMessage({ id: m.id, type: 'error', message: String((err && err.message) || err) });\n  }\n  stopped.delete(m.id);\n};\n";
+// ── src/engine/10-pos.js
+// ───────────────────────── 바둑판(규칙) ─────────────────────────
+// 화면과 AI(작업자)가 함께 쓰는 빠른 판. 둘레를 한 줄 더 둔 (n+2)×(n+2) 배열에 돌을 두고, 이어진 돌(사슬)마다
+// 가짜 활로(돌과 빈 점이 맞닿은 수)와 그 번호의 합·제곱 합을 들고 다닌다 — 활로가 하나뿐인지(단수)를 바로 안다
+// (가짜 활로 수 × 제곱 합 = 합² 이면 모든 가짜 활로가 같은 점).
+//  · 자충수(둘 곳에 활로가 없고 따내지도 못하는 수)는 둘 수 없고, 패는 바로 되따낼 수 없다(한 점 따낸 한 점이 단수일 때).
+//  · 점 번호 p = (y+1)·(n+2) + (x+1), x 는 왼쪽부터, y 는 위부터(0부터). 한 수 쉼은 PASS(0 — 판 밖 점).
+const EMPTY = 0, BLACK = 1, WHITE = 2, EDGE = 3, PASS = 0;
+
+class Pos {
+  constructor(n) {
+    this.n = n;
+    const W = this.W = n + 2, S = this.S = W * W;
+    this.col = new Uint8Array(S);
+    this.head = new Int16Array(S);
+    this.next = new Int16Array(S);
+    this.size = new Int16Array(S);
+    this.libs = new Int16Array(S);
+    this.lsum = new Int32Array(S);
+    this.lsq = new Int32Array(S);
+    this.empt = new Int16Array(n * n);
+    this.epos = new Int16Array(S);
+    this.mark = new Int32Array(S);   // 겹치지 않게 세기용 도장
+    this.stamp = 1;
+    this.ne = 0;
+    this.ko = 0; this.toPlay = BLACK; this.passes = 0; this.last = 0; this.last2 = 0; this.moves = 0;
+    this.cap = [0, 0, 0];             // 색마다 따낸 돌 수
+    this.alist = [];                  // 단수일 수 있는 사슬의 돌(둘 때 곁의 사슬만 새로 단수가 된다 — 플레이아웃이 판 전체 단수를 본다)
+    for (let i = 0; i < S; i++) {
+      const x = i % W, y = (i / W) | 0;
+      this.col[i] = x === 0 || y === 0 || x === W - 1 || y === W - 1 ? EDGE : EMPTY;
+    }
+    for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) { const p = y * W + x; this.epos[p] = this.ne; this.empt[this.ne++] = p; }
+  }
+  copyFrom(o) {
+    this.col.set(o.col); this.head.set(o.head); this.next.set(o.next); this.size.set(o.size);
+    this.libs.set(o.libs); this.lsum.set(o.lsum); this.lsq.set(o.lsq); this.empt.set(o.empt); this.epos.set(o.epos);
+    this.ne = o.ne; this.ko = o.ko; this.toPlay = o.toPlay; this.passes = o.passes; this.last = o.last; this.last2 = o.last2; this.moves = o.moves;
+    this.cap[1] = o.cap[1]; this.cap[2] = o.cap[2];
+    this.alist = o.alist.slice();
+    return this;
+  }
+  clone() { return new Pos(this.n).copyFrom(this); }
+  pt(x, y) { return (y + 1) * this.W + (x + 1); }
+  xy(p) { return [p % this.W - 1, ((p / this.W) | 0) - 1]; }
+  onBoard(p) { return p > 0 && p < this.S && this.col[p] !== EDGE; }
+
+  // 사슬 h(대표점)가 단수면 그 활로, 아니면 0
+  atariLib(h) {
+    const l = this.libs[h];
+    if (l <= 0) return 0;
+    const s = this.lsum[h];
+    return l * this.lsq[h] === s * s ? s / l : 0;
+  }
+  addLib(h, p) { this.libs[h]++; this.lsum[h] += p; this.lsq[h] += p * p; }
+  remLib(h, p) { this.libs[h]--; this.lsum[h] -= p; this.lsq[h] -= p * p; }
+
+  // 사슬 h 의 참 활로 수(겹치지 않게). max 까지만 센다
+  libCount(h, max = 999) {
+    const st = ++this.stamp, W = this.W, col = this.col, mark = this.mark;
+    let k = 0, s = h;
+    do {
+      for (let d = 0; d < 4; d++) {
+        const q = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;
+        if (col[q] === EMPTY && mark[q] !== st) { mark[q] = st; if (++k >= max) return k; }
+      }
+      s = this.next[s];
+    } while (s !== h);
+    return k;
+  }
+  // 사슬 h 의 활로 목록
+  libList(h) {
+    const st = ++this.stamp, W = this.W, col = this.col, mark = this.mark, out = [];
+    let s = h;
+    do {
+      for (let d = 0; d < 4; d++) {
+        const q = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;
+        if (col[q] === EMPTY && mark[q] !== st) { mark[q] = st; out.push(q); }
+      }
+      s = this.next[s];
+    } while (s !== h);
+    return out;
+  }
+  // 사슬 h 의 돌 목록
+  stones(h) { const out = []; let s = h; do { out.push(s); s = this.next[s]; } while (s !== h); return out; }
+
+  // 둘 수 있나: 빈 점·패 자리 아님·자충수 아님(따내는 수는 된다)
+  legal(p, c) {
+    if (p === PASS) return true;
+    if (this.col[p] !== EMPTY || p === this.ko) return false;
+    const W = this.W, col = this.col;
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      const k = col[q];
+      if (k === EMPTY) return true;
+      if (k === EDGE) continue;
+      const a = this.atariLib(this.head[q]);
+      if (k === c) { if (a !== p) return true; } else if (a === p) return true;
+    }
+    return false;
+  }
+
+  removeEmpty(p) { const i = this.epos[p], l = this.empt[--this.ne]; this.empt[i] = l; this.epos[l] = i; }
+  addEmpty(p) { this.epos[p] = this.ne; this.empt[this.ne++] = p; }
+
+  // 둔다(둘 수 있는 수라고 본다). 따낸 돌 수
+  play(p, c = this.toPlay) {
+    if (p === PASS) { this.pass(); return 0; }
+    const W = this.W, col = this.col, head = this.head, o = 3 - c;
+    this.removeEmpty(p);
+    col[p] = c; head[p] = p; this.next[p] = p; this.size[p] = 1; this.libs[p] = 0; this.lsum[p] = 0; this.lsq[p] = 0;
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      const k = col[q];
+      if (k === EMPTY) this.addLib(p, q);
+      else if (k !== EDGE) this.remLib(head[q], p);
+    }
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      if (col[q] === c) { const a = head[q], b = head[p]; if (a !== b) this.merge(a, b); }
+    }
+    let capN = 0, capP = 0;
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      if (col[q] === o) { const h = head[q]; if (this.libs[h] === 0) { capN += this.size[h]; capP = q; this.capture(h); } }
+    }
+    const hp = head[p];
+    this.ko = capN === 1 && this.size[hp] === 1 && this.libs[hp] === 1 ? capP : 0;
+    // 새로 단수가 된 사슬(둔 돌의 사슬과 곁의 상대 사슬)
+    this.noteAtari(p);
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      if (col[q] === o) this.noteAtari(q);
+    }
+    this.cap[c] += capN;
+    this.last2 = this.last; this.last = p; this.passes = 0; this.moves++; this.toPlay = o;
+    return capN;
+  }
+  noteAtari(q) {
+    const h = this.head[q];
+    if (!this.atariLib(h)) return;
+    const L = this.alist;
+    for (let i = 0; i < L.length; i++) if (this.head[L[i]] === h && this.col[L[i]] === this.col[q]) return;
+    L.push(q);
+  }
+  // 지금 단수인 사슬의 돌 목록(지난 것은 지운다)
+  ataris() {
+    const L = this.alist, col = this.col;
+    let k = 0;
+    for (let i = 0; i < L.length; i++) {
+      const q = L[i], c = col[q];
+      if ((c === BLACK || c === WHITE) && this.atariLib(this.head[q])) {
+        let dup = false;
+        for (let j = 0; j < k; j++) if (this.head[L[j]] === this.head[q]) { dup = true; break; }
+        if (!dup) L[k++] = q;
+      }
+    }
+    L.length = k;
+    return L;
+  }
+  pass() { this.ko = 0; this.passes++; this.last2 = this.last; this.last = PASS; this.moves++; this.toPlay = 3 - this.toPlay; }
+  merge(a, b) {
+    if (this.size[a] < this.size[b]) { const t = a; a = b; b = t; }
+    let s = b;
+    do { this.head[s] = a; s = this.next[s]; } while (s !== b);
+    const na = this.next[a]; this.next[a] = this.next[b]; this.next[b] = na;
+    this.size[a] += this.size[b]; this.libs[a] += this.libs[b]; this.lsum[a] += this.lsum[b]; this.lsq[a] += this.lsq[b];
+  }
+  capture(h) {
+    const W = this.W, col = this.col;
+    let s = h;
+    do { col[s] = EMPTY; this.addEmpty(s); s = this.next[s]; } while (s !== h);
+    s = h;
+    do {
+      for (let d = 0; d < 4; d++) {
+        const q = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;
+        const k = col[q];
+        if (k === BLACK || k === WHITE) this.addLib(this.head[q], s);
+      }
+      s = this.next[s];
+    } while (s !== h);
+  }
+  // 놓기만(접바둑·문제 놓기): 둘 차례·수 번호는 그대로
+  put(p, c) { const t = this.toPlay, m = this.moves, l = this.last, l2 = this.last2, cp = this.cap[c]; this.play(p, c); this.toPlay = t; this.moves = m; this.last = l; this.last2 = l2; this.cap[c] = cp; this.ko = 0; }
+
+  // c 의 눈 같은 곳: 네 이웃이 c 나 판 밖, 대각선의 상대 돌이 가장자리면 0개·안쪽이면 1개까지
+  isEye(p, c) {
+    const W = this.W, col = this.col;
+    if (col[p] !== EMPTY) return false;
+    for (let d = 0; d < 4; d++) {
+      const k = col[d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W];
+      if (k !== c && k !== EDGE) return false;
+    }
+    let bad = 0, edge = 0;
+    for (let d = 0; d < 4; d++) {
+      const k = col[d === 0 ? p + W + 1 : d === 1 ? p + W - 1 : d === 2 ? p - W + 1 : p - W - 1];
+      if (k === EDGE) edge = 1; else if (k === 3 - c) bad++;
+    }
+    return bad + edge < 2;
+  }
+  // c 가 p 에 두면 그 사슬이 단수(활로 하나)가 되나 — 따내는 수는 아니다. 단수가 되면 그 사슬 돌 수, 아니면 0
+  // (플레이아웃에서 많이 불러 메모리를 새로 잡지 않는다)
+  selfAtari(p, c) {
+    const W = this.W, col = this.col, mark = this.mark, head = this.head;
+    const st = ++this.stamp;
+    let libs = 0, size = 1, h0 = 0, h1 = 0, h2 = 0;
+    mark[p] = st;      // p 자체는 활로가 아니다
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      const k = col[q];
+      if (k === EMPTY) { if (mark[q] !== st) { mark[q] = st; if (++libs >= 2) return 0; } }
+      else if (k === 3 - c) { if (this.atariLib(head[q]) === p) return 0; }      // 따낸다
+    }
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W;
+      if (col[q] !== c) continue;
+      const h = head[q];
+      if (h === h0 || h === h1 || h === h2) continue;
+      if (!h0) h0 = h; else if (!h1) h1 = h; else h2 = h;
+      // 활로가 둘 넘게 다른 사슬이면 p 를 막아도 하나는 남는다 — 그래도 겹치지 않게 세어야 하므로 돌을 돈다
+      size += this.size[h];
+      let s = h;
+      do {
+        for (let e = 0; e < 4; e++) {
+          const r = e === 0 ? s + 1 : e === 1 ? s - 1 : e === 2 ? s + W : s - W;
+          if (col[r] === EMPTY && mark[r] !== st) { mark[r] = st; if (++libs >= 2) return 0; }
+        }
+        s = this.next[s];
+      } while (s !== h);
+    }
+    return libs <= 1 ? size : 0;
+  }
+
+  // 집(면적) 세기: 돌 + 한 색으로만 둘러싸인 빈 곳. 흑 − 백(덤 빼기 전)
+  areaScore(owner) {
+    const n = this.n, W = this.W, col = this.col;
+    let b = 0, w = 0;
+    for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) {
+      const p = y * W + x, k = col[p];
+      let o = 0;
+      if (k === BLACK) o = 1; else if (k === WHITE) o = 2;
+      else {
+        let sb = 0, sw = 0;
+        for (let d = 0; d < 4; d++) { const c = col[d === 0 ? p + 1 : d === 1 ? p - 1 : d === 2 ? p + W : p - W]; if (c === BLACK) sb = 1; else if (c === WHITE) sw = 1; }
+        o = sb && !sw ? 1 : sw && !sb ? 2 : 0;
+      }
+      if (o === 1) b++; else if (o === 2) w++;
+      if (owner) owner[p] = o;
+    }
+    return b - w;
+  }
+  // 판 그림(시험·디버깅): X 흑, O 백, . 빈 점
+  toString() {
+    const rows = [];
+    for (let y = 1; y <= this.n; y++) { let r = ''; for (let x = 1; x <= this.n; x++) r += '.XO'[this.col[y * this.W + x]] + (x < this.n ? ' ' : ''); rows.push(r); }
+    return rows.join('\n');
+  }
+  // 그림에서 판 만들기: X 흑, O 백, 그 밖(. , + 등)은 빈 점. 줄마다 빈칸은 무시
+  static from(rows, toPlay = BLACK) {
+    const g = rows.map(r => r.replace(/\s+/g, ''));
+    const n = g.length, pos = new Pos(n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const ch = g[y][x];
+      if (ch === 'X') pos.put(pos.pt(x, y), BLACK); else if (ch === 'O') pos.put(pos.pt(x, y), WHITE);
+    }
+    pos.toPlay = toPlay;
+    return pos;
+  }
+}
+
+// 좌표 이름: 가로는 A~T(I 없음), 세로는 아래에서부터 1~n(바둑 프로그램이 흔히 쓰는 꼴)
+const COLS = 'ABCDEFGHJKLMNOPQRST';
+function ptName(pos, p) {
+  if (p === PASS) return '한 수 쉼';
+  const [x, y] = pos.xy(p);
+  return COLS[x] + (pos.n - y);
+}
+function nameToPt(pos, s) {
+  const m = /^([A-HJ-T])(\d{1,2})$/i.exec(String(s).trim());
+  if (!m) return -1;
+  const x = COLS.indexOf(m[1].toUpperCase()), y = pos.n - +m[2];
+  return x >= 0 && x < pos.n && y >= 0 && y < pos.n ? pos.pt(x, y) : -1;
+}
+
+;
+// ── src/engine/15-score.js
+// ───────────────────────── 계가·삶 판정 ─────────────────────────
+// 계가(우리나라 규칙과 같은 집 세기): 죽은 돌을 들어낸 뒤 한 색으로만 둘러싸인 빈 곳이 그 색의 집.
+// 집 + 잡은 돌(따낸 돌 + 죽은 돌) — 백은 덤을 더한다. 두 색이 함께 닿은 빈 곳(공배·빅)은 누구 집도 아니다.
+function territoryScore(pos, dead, komi = 6.5) {
+  const W = pos.W, S = pos.S, col = pos.col.slice();
+  let deadB = 0, deadW = 0;
+  for (const p of dead || []) { if (col[p] === BLACK) { deadB++; col[p] = EMPTY; } else if (col[p] === WHITE) { deadW++; col[p] = EMPTY; } }
+  const terr = new Uint8Array(S), seen = new Uint8Array(S);
+  let tb = 0, tw = 0;
+  for (let p = 0; p < S; p++) {
+    if (col[p] !== EMPTY || seen[p]) continue;
+    const reg = [p];
+    seen[p] = 1;
+    let sb = 0, sw = 0;
+    for (let i = 0; i < reg.length; i++) {
+      const q = reg[i];
+      for (let d = 0; d < 4; d++) {
+        const r = d === 0 ? q + 1 : d === 1 ? q - 1 : d === 2 ? q + W : q - W;
+        const k = col[r];
+        if (k === EMPTY) { if (!seen[r]) { seen[r] = 1; reg.push(r); } }
+        else if (k === BLACK) sb = 1; else if (k === WHITE) sw = 1;
+      }
+    }
+    const o = sb && !sw ? BLACK : sw && !sb ? WHITE : 0;
+    if (o) for (const q of reg) terr[q] = o;
+    if (o === BLACK) tb += reg.length; else if (o === WHITE) tw += reg.length;
+  }
+  const capB = pos.cap[BLACK] + deadW, capW = pos.cap[WHITE] + deadB;
+  const black = tb + capB, white = tw + capW + komi;
+  return { tb, tw, capB, capW, deadB, deadW, black, white, diff: black - white, terr };
+}
+// 결과 글: ‘흑 3.5집 승’, ‘백 0.5집 승’
+function resultText(diff) {
+  if (diff === 0) return '비김';
+  const v = Math.abs(diff);
+  return `${diff > 0 ? '흑' : '백'} ${Number.isInteger(v) ? v : v.toFixed(1)}집 승`;
+}
+
+// 무조건 삶(Benson 1976): 색 c 의 사슬 가운데 상대가 몇 수를 두든(우리가 한 수도 안 두어도) 잡히지 않는 것들 → 대표점 Set.
+// c 가 아닌 점(빈 점·상대 돌)이 이어진 곳(영역)마다, 그 빈 점이 모두 어떤 사슬의 활로면 그 사슬의 ‘살아 있는 영역’.
+// 살아 있는 영역이 둘 미만인 사슬을 빼고, 빠진 사슬에 닿은 영역을 빼기를 더 바뀌지 않을 때까지
+function bensonAlive(pos, c) {
+  const W = pos.W, S = pos.S, col = pos.col;
+  const regOf = new Int32Array(S).fill(-1), regs = [];
+  for (let p = 0; p < S; p++) {
+    if (col[p] === EDGE || col[p] === c || regOf[p] >= 0) continue;
+    const id = regs.length, pts = [p], nb = new Set();
+    regOf[p] = id;
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i];
+      for (let d = 0; d < 4; d++) {
+        const r = d === 0 ? q + 1 : d === 1 ? q - 1 : d === 2 ? q + W : q - W;
+        const k = col[r];
+        if (k === EDGE) continue;
+        if (k === c) nb.add(pos.head[r]);
+        else if (regOf[r] < 0) { regOf[r] = id; pts.push(r); }
+      }
+    }
+    regs.push({ pts, empty: pts.filter(q => col[q] === EMPTY), nb, live: true });
+  }
+  const chains = new Set();
+  for (let p = 0; p < S; p++) if (col[p] === c) chains.add(pos.head[p]);
+  // 영역 r 이 사슬 h 에 살아 있는가: r 의 빈 점이 모두 h 에 맞닿음
+  const touches = (h, q) => {
+    for (let d = 0; d < 4; d++) { const r = d === 0 ? q + 1 : d === 1 ? q - 1 : d === 2 ? q + W : q - W; if (col[r] === c && pos.head[r] === h) return true; }
+    return false;
+  };
+  const vitalTo = regs.map(r => new Set([...r.nb].filter(h => r.empty.every(q => touches(h, q)))));
+  for (;;) {
+    let changed = false;
+    for (const h of [...chains]) {
+      let v = 0;
+      regs.forEach((r, i) => { if (r.live && vitalTo[i].has(h)) v++; });
+      if (v < 2) { chains.delete(h); changed = true; }
+    }
+    regs.forEach(r => { if (r.live && [...r.nb].some(h => !chains.has(h))) { r.live = false; changed = true; } });
+    if (!changed) break;
+  }
+  return chains;
+}
+
+;
+// ── src/engine/20-pat3.js
+// ───────────────────────── 3×3 모양 ─────────────────────────
+// 바둑 프로그램이 무작위 대국(플레이아웃)에서 흔히 쓰는 3×3 모양(MoGo·Pachi 계열, michi 의 목록과 같은 꼴):
+// 젖힘(hane)·끊음(kiri)·나감(de)·가장자리 수. 가운데는 빈 점이고, 8 이웃(왼위·위·오른위·왼·오른·왼아래·아래·오른아래)을
+// 2비트씩(0 빈 점·1 흑·2 백·3 판 밖) 묶은 16비트 번호로 표를 찾는다. 돌리기·뒤집기·색 바꾸기를 모두 넣는다.
+//   X·O 돌, . 빈 점, # 판 밖, ? 아무것, x 는 X 가 아닌 것, o 는 O 가 아닌 것
+const PAT3_SRC = [
+  ['XOX', '...', '???'],   // 젖힘 — 감싸는 젖힘
+  ['XO.', '...', '?.?'],   // 젖힘 — 끊기지 않는 젖힘
+  ['XO?', 'X..', 'x.?'],   // 젖힘 — 꼬부림
+  ['.O.', 'X..', '...'],   // 붙임·마늘모 붙임
+  ['XO?', 'O.o', '?o?'],   // 끊음 — 지키지 않은 끊음
+  ['XO?', 'O.X', '???'],   // 끊음 — 들여다본 끊음
+  ['?X?', 'O.O', 'ooo'],   // 나감
+  ['OX?', 'o.O', '???'],   // 날일자 끊음
+  ['X.?', 'O.?', '##?'],   // 가장자리 — 몰기
+  ['OX?', 'X.O', '###'],   // 가장자리 — 옆 끊음 막기
+  ['?X?', 'x.O', '###'],   // 가장자리 — 옆 이음 막기
+  ['?XO', 'x.x', '###'],   // 가장자리 — 내려섬
+  ['?OX', 'X.O', '###'],   // 가장자리 — 끊음
+];
+const PAT3 = (() => {
+  const T = new Uint8Array(65536);
+  const rot = p => [p[2][0] + p[1][0] + p[0][0], p[2][1] + p[1][1] + p[0][1], p[2][2] + p[1][2] + p[0][2]];
+  const vflip = p => [p[2], p[1], p[0]];
+  const hflip = p => p.map(r => r.split('').reverse().join(''));
+  const swap = p => p.map(r => r.replace(/[XOxo]/g, ch => ({ X: 'O', O: 'X', x: 'o', o: 'x' }[ch])));
+  const opts = { X: [1], O: [2], '.': [0], '#': [3], '?': [0, 1, 2, 3], x: [0, 2, 3], o: [0, 1, 3] };
+  const ORDER = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]];    // 8 이웃(가운데 [1,1] 빼고)
+  const add = p => {
+    if (p[1][1] !== '.') return;
+    const each = (i, code) => {
+      if (i === 8) { T[code] = 1; return; }
+      const [r, c] = ORDER[i];
+      for (const v of opts[p[r][c]]) each(i + 1, code | (v << (2 * i)));
+    };
+    each(0, 0);
+  };
+  for (const src of PAT3_SRC) {
+    let vs = [src, rot(src)];
+    vs = vs.flatMap(p => [p, vflip(p)]);
+    vs = vs.flatMap(p => [p, hflip(p)]);
+    vs = vs.flatMap(p => [p, swap(p)]);
+    vs.forEach(add);
+  }
+  return T;
+})();
+// p 둘레 8 이웃 번호
+function pat3Code(pos, p) {
+  const W = pos.W, c = pos.col;
+  return c[p - W - 1] | (c[p - W] << 2) | (c[p - W + 1] << 4) | (c[p - 1] << 6) | (c[p + 1] << 8) | (c[p + W - 1] << 10) | (c[p + W] << 12) | (c[p + W + 1] << 14);
+}
+const pat3Match = (pos, p) => pos.col[p] === EMPTY && PAT3[pat3Code(pos, p)] === 1;
+
+;
+// ── src/engine/30-mcts.js
+// ───────────────────────── AI: 몬테카를로 트리 탐색(MCTS) ─────────────────────────
+// 신경망 이전의 바둑 프로그램(MoGo·Pachi·michi)이 쓰던 방식. 지금 판에서 끝까지 빠르게 두어 보는 대국(플레이아웃)을
+// 수천 번 하고, 이기는 쪽으로 많이 이어진 수를 고른다.
+//  · 플레이아웃: 판 전체에서 단수인 돌 따내기·달아나기(90%), 마지막 수 곁의 3×3 모양(95%), 아니면 무작위(자기 눈은 메우지 않고,
+//    큰 사슬을 단수로 모는 수는 피한다). 끝나면 면적(돌 + 한 색으로만 둘러싸인 빈 점)으로 센다.
+//  · 나무: UCT-RAVE(같은 수를 나중에 둔 대국의 결과도 섞어 본다 — RAVE_EQUIV), 펼칠 때 수마다 앞선 지식(prior)을 준다:
+//    따내기·달아나기, 3×3 모양, 마지막 수에서 가까움(사슬로 이은 거리), 빈 곳의 1·2선은 낮게·3선은 높게, 자충수는 낮게.
+//  · 결과 값은 이김(0.7) + 집 차이(0.3 — 지금까지의 평균 집 차이보다 얼마나 더 버는지, tanh). 크게 이기거나 지고 있어도
+//    집을 버리는 느슨한 수를 덜 둔다(배우는 사람이 보기에 이상한 수). 승률로 보여 줄 때는 이김만 센 값(x)을 쓴다.
+//  · 판 전체의 ‘누구 집이 될지’(ownership)를 대국마다 모아 형세 판단·죽은 돌 찾기에 쓴다.
+class Rng {
+  constructor(seed = 0x9e3779b9) { this.s = (seed >>> 0) || 1; }
+  next() { let x = this.s; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s; }
+  int(n) { return this.next() % n; }
+  float() { return this.next() / 4294967296; }
+}
+const MC = { RAVE_EQUIV: 3500, EXPAND: 8, PRIOR_EVEN: 10, PRIOR_SELFATARI: 10, PRIOR_CAP1: 15, PRIOR_CAPN: 30, PRIOR_PAT3: 10, PRIOR_CFG: [24, 22, 8], PRIOR_EMPTY: 10 };
+
+// 단수 처리 후보: 상대 사슬이 단수면 따내는 자리, 우리 사슬이 단수면 달아나는 자리(활로에 이어 활로가 늘거나, 이웃 상대 단수를 따냄)
+function atariMoves(pos, q, c, out) {
+  const k = pos.col[q];
+  if (k !== BLACK && k !== WHITE) return;
+  const h = pos.head[q], a = pos.atariLib(h);
+  if (!a) return;
+  if (k !== c) { out.push(a, pos.size[h]); return; }
+  const W = pos.W, col = pos.col;
+  let s = h;
+  do {
+    for (let d = 0; d < 4; d++) {
+      const r = d === 0 ? s + 1 : d === 1 ? s - 1 : d === 2 ? s + W : s - W;
+      if (col[r] === 3 - c) { const b = pos.atariLib(pos.head[r]); if (b) out.push(b, pos.size[h]); }
+    }
+    s = pos.next[s];
+  } while (s !== h);
+  if (pos.legal(a, c) && pos.selfAtari(a, c) === 0) out.push(a, pos.size[h]);
+}
+
+class Playout {
+  constructor(n, seed) {
+    this.rng = new Rng(seed);
+    this.buf = [];
+    this.n = n;
+  }
+  // 플레이아웃 한 수
+  move(pos) {
+    const c = pos.toPlay, rng = this.rng, W = pos.W, col = pos.col, buf = this.buf;
+    // 1) 단수 처리(판 전체의 단수 사슬 — 따내기·달아나기)
+    if (rng.float() < 0.9) {
+      buf.length = 0;
+      const L = pos.ataris();
+      for (let i = 0; i < L.length; i++) atariMoves(pos, L[i], c, buf);
+      for (let k = buf.length >> 1; k > 0; k--) {
+        const i = rng.int(k) * 2, p = buf[i];
+        buf[i] = buf[(k - 1) * 2]; buf[i + 1] = buf[(k - 1) * 2 + 1];
+        if (pos.legal(p, c) && !(rng.float() < 0.9 && pos.selfAtari(p, c) > 1)) return p;
+      }
+    }
+    // 2) 3×3 모양(마지막 수 곁)
+    const m = pos.last;
+    if (m && rng.float() < 0.95) {
+      buf.length = 0;
+      for (let d = 0; d < 9; d++) { if (d === 4) continue; const q = m + (d % 3 - 1) + ((d / 3 | 0) - 1) * W; if (col[q] === EMPTY && PAT3[pat3Code(pos, q)]) buf.push(q); }
+      for (let k = buf.length; k > 0; k--) {
+        const i = rng.int(k), p = buf[i];
+        buf[i] = buf[k - 1];
+        if (pos.legal(p, c) && !pos.isEye(p, c) && !(rng.float() < 0.9 && pos.selfAtari(p, c) > 1)) return p;
+      }
+    }
+    // 3) 무작위: 빈 점 목록을 아무 데서나 시작해 한 바퀴
+    const ne = pos.ne;
+    if (!ne) return PASS;
+    const st = rng.int(ne);
+    for (let i = 0; i < ne; i++) {
+      const p = pos.empt[(st + i) % ne];
+      if (pos.isEye(p, c) || !pos.legal(p, c)) continue;
+      if (rng.float() < 0.5 && pos.selfAtari(p, c) > 1) continue;
+      return p;
+    }
+    return PASS;
+  }
+  // 끝까지 두고 면적 차(흑 − 백). amaf: 점마다 처음 둔 색, owner: 끝난 판의 주인(0·1·2)
+  run(pos, amaf, owner) {
+    const max = pos.moves + pos.n * pos.n * 3;
+    let passes = 0;
+    while (passes < 2 && pos.moves < max) {
+      const c = pos.toPlay, p = this.move(pos);
+      if (p === PASS) { pos.pass(); passes++; continue; }
+      if (amaf && !amaf[p]) amaf[p] = c;
+      pos.play(p, c);
+      passes = 0;
+    }
+    return pos.areaScore(owner);
+  }
+}
+
+class Node {
+  constructor(mv, c) { this.mv = mv; this.c = c; this.n = 0; this.w = 0; this.x = 0; this.pn = MC.PRIOR_EVEN; this.pw = MC.PRIOR_EVEN / 2; this.an = 0; this.aw = 0; this.kids = null; }
+  // 고를 값: 결과(앞선 지식 포함)와 RAVE 를 섞는다
+  urgency() {
+    const v = this.n + this.pn, ex = (this.w + this.pw) / v;
+    if (this.an === 0) return ex;
+    const b = this.an / (this.an + v + v * this.an / MC.RAVE_EQUIV);
+    return b * (this.aw / this.an) + (1 - b) * ex;
+  }
+}
+
+// 마지막 수에서 사슬로 이은 거리(같은 사슬은 한 칸) — 3 까지
+function cfgDist(pos, from) {
+  const W = pos.W, S = pos.S, col = pos.col, dist = new Int8Array(S).fill(-1);
+  if (!from || col[from] === EDGE) return dist;
+  let cur = [];
+  const visit = (p, d) => {
+    if (dist[p] >= 0 || col[p] === EDGE) return;
+    if (col[p] === EMPTY) { dist[p] = d; cur.push(p); return; }
+    const h = pos.head[p];
+    let s = h;
+    do { dist[s] = d; cur.push(s); s = pos.next[s]; } while (s !== h);
+  };
+  visit(from, 0);
+  for (let d = 1; d <= 3 && cur.length; d++) {
+    const prev = cur; cur = [];
+    for (const p of prev) for (let k = 0; k < 4; k++) visit(k === 0 ? p + 1 : k === 1 ? p - 1 : k === 2 ? p + W : p - W, d);
+  }
+  return dist;
+}
+// p 둘레(맨해튼 거리 3 안)에 돌이 하나도 없나
+function emptyArea(pos, p, r = 3) {
+  const [x, y] = pos.xy(p), n = pos.n;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r + Math.abs(dy); dx <= r - Math.abs(dy); dx++) {
+    const xx = x + dx, yy = y + dy;
+    if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+    const k = pos.col[pos.pt(xx, yy)];
+    if (k === BLACK || k === WHITE) return false;
+  }
+  return true;
+}
+// p 가 q 의 8 이웃인가
+const near8 = (p, q, W) => { const d = p - q; return d === 1 || d === -1 || d === W || d === -W || d === W + 1 || d === W - 1 || d === -W + 1 || d === -W - 1; };
+// 선(가장자리에서 몇 번째 줄인지, 0부터)
+const lineOf = (pos, p) => { const [x, y] = pos.xy(p), n = pos.n; return Math.min(x, y, n - 1 - x, n - 1 - y); };
+
+class Search {
+  constructor(pos, { komi = 6.5, seed = 1 } = {}) {
+    this.root0 = pos.clone();
+    this.komi = komi;
+    this.po = new Playout(pos.n, seed);
+    this.scratch = pos.clone();
+    this.amaf = new Uint8Array(pos.S);
+    this.own = new Uint8Array(pos.S);
+    this.ownSum = new Float64Array(pos.S);    // 흑 +1, 백 −1 을 더한 것
+    this.ownN = 0;
+    this.scoreSum = 0;
+    this.root = new Node(pos.last, 3 - pos.toPlay);
+    this.playouts = 0;
+    this.expand(this.root, this.root0);
+  }
+  // 펼치기: 둘 수 있는 모든 수(자기 눈 빼고)를 아이로, 앞선 지식으로 처음 값을 준다
+  expand(node, pos) {
+    const c = pos.toPlay, W = pos.W, kids = [], byPt = new Map();
+    for (let i = 0; i < pos.ne; i++) {
+      const p = pos.empt[i];
+      if (pos.isEye(p, c) || !pos.legal(p, c)) continue;
+      const k = new Node(p, c);
+      kids.push(k); byPt.set(p, k);
+    }
+    // 단수 처리: 판 전체의 단수 사슬
+    const buf = [], seen = new Set();
+    for (let p = 0; p < pos.S; p++) {
+      const k = pos.col[p];
+      if ((k === BLACK || k === WHITE) && !seen.has(pos.head[p])) { seen.add(pos.head[p]); atariMoves(pos, p, c, buf); }
+    }
+    for (let i = 0; i < buf.length; i += 2) { const k = byPt.get(buf[i]); if (k) { const v = buf[i + 1] > 1 ? MC.PRIOR_CAPN : MC.PRIOR_CAP1; k.pn += v; k.pw += v; } }
+    const cfg = pos.last ? cfgDist(pos, pos.last) : null;
+    for (const k of kids) {
+      const p = k.mv;
+      if (pos.last && near8(p, pos.last, W) && pat3Match(pos, p)) { k.pn += MC.PRIOR_PAT3; k.pw += MC.PRIOR_PAT3; }
+      if (cfg && cfg[p] >= 1 && cfg[p] <= 3) { const v = MC.PRIOR_CFG[cfg[p] - 1]; k.pn += v; k.pw += v; }
+      const h = lineOf(pos, p);
+      if (h <= 2 && pos.n >= 9 && emptyArea(pos, p)) { k.pn += MC.PRIOR_EMPTY; if (h === 2) k.pw += MC.PRIOR_EMPTY; }
+      if (pos.selfAtari(p, c) > 0) k.pn += MC.PRIOR_SELFATARI;
+    }
+    if (!kids.length) kids.push(new Node(PASS, c));
+    node.kids = kids;
+  }
+  // 고르기(같은 값이면 무작위)
+  select(node) {
+    const ks = node.kids, L = ks.length, st = this.po.rng.int(L);
+    let best = null, bv = -1;
+    for (let i = 0; i < L; i++) { const k = ks[(st + i) % L], v = k.urgency(); if (v > bv) { bv = v; best = k; } }
+    return best;
+  }
+  // 플레이아웃 한 번
+  step() {
+    const pos = this.scratch.copyFrom(this.root0), amaf = this.amaf;
+    amaf.fill(0);
+    const path = [this.root];
+    let node = this.root, passes = 0;
+    while (node.kids && passes < 2) {
+      const k = this.select(node);
+      path.push(k);
+      if (k.mv === PASS) { pos.pass(); passes++; }
+      else { if (!amaf[k.mv]) amaf[k.mv] = k.c; pos.play(k.mv, k.c); passes = 0; }
+      node = k;
+      if (!node.kids && node.n >= MC.EXPAND && passes < 2) this.expand(node, pos);
+    }
+    const score = this.po.run(pos, amaf, this.own) - this.komi;
+    const win = score > 0 ? BLACK : WHITE;
+    const ref = this.ownN ? this.scoreSum / this.ownN : 0;
+    const vB = (score > 0 ? 0.7 : 0) + 0.3 * (0.5 + 0.5 * Math.tanh((score - ref) / pos.n)), vW = 1 - vB;     // 흑에게 값
+    for (let i = path.length - 1; i >= 0; i--) {
+      const nd = path[i];
+      nd.n++;
+      nd.w += nd.c === BLACK ? vB : vW;
+      if (nd.c === win) nd.x++;
+      if (nd.kids) for (const k of nd.kids) if (k.mv !== PASS && amaf[k.mv] === k.c) { k.an++; k.aw += k.c === BLACK ? vB : vW; }
+    }
+    // 집 주인 모으기(판 전체)
+    const own = this.own, sum = this.ownSum;
+    for (let p = 0; p < own.length; p++) { const o = own[p]; if (o === 1) sum[p] += 1; else if (o === 2) sum[p] -= 1; }
+    this.ownN++;
+    this.scoreSum += score;
+    this.playouts++;
+  }
+  // 플레이아웃 n 번(또는 시간 ms 까지, 또는 shouldStop() 이 참일 때까지)
+  run(n, ms = 1e9, shouldStop = null) {
+    const t0 = Date.now();
+    for (let i = 0; i < n; i++) {
+      this.step();
+      if ((i & 63) === 63) {
+        if (Date.now() - t0 > ms) break;
+        if (shouldStop && shouldStop(this, n - i - 1)) break;
+      }
+    }
+    return this;
+  }
+  // 가장 많이 가 본 수(아이들을 많이 간 차례로)
+  ranked() {
+    return this.root.kids.slice().sort((a, b) => b.n - a.n || b.x / Math.max(1, b.n) - a.x / Math.max(1, a.n));
+  }
+  best() { const r = this.ranked(); return r.length ? r[0] : null; }
+  // 둘 차례에서 본 승률(0~1)
+  winrate(k = this.best()) { return k && k.n ? k.x / k.n : 0.5; }
+  // 점마다 흑 집이 될 가능성(−1 백 ~ +1 흑)
+  owner() { const o = new Float32Array(this.root0.S); if (this.ownN) for (let p = 0; p < o.length; p++) o[p] = this.ownSum[p] / this.ownN; return o; }
+  // 평균 면적 차(흑 − 백 − 덤)
+  meanScore() { return this.ownN ? this.scoreSum / this.ownN : 0; }
+  // 더 해 봐도 1등이 바뀌지 않으면 그만(남은 횟수를 2등이 다 가져도 못 따라옴)
+  static settled(s, left) {
+    const r = s.root.kids;
+    if (r.length < 2) return true;
+    let a = 0, b = 0;
+    for (const k of r) { if (k.n > a) { b = a; a = k.n; } else if (k.n > b) b = k.n; }
+    return a - b > left;
+  }
+}
+
+;
+// ── src/engine/40-ai.js
+// ───────────────────────── AI 두기·힌트·형세·죽은 돌·복기 ─────────────────────────
+// 판 상태 { n, setup:[[점, 색]…](접바둑 돌·문제), moves:[점…](PASS=0) } 에서 판을 다시 만들어 찾는다.
+// 찾기는 조금씩(BATCH 번) 나누어 하고 사이마다 yieldFn 을 기다린다 — 작업자(worker)에서는 ‘그만’ 메시지를 받고,
+// 화면에서 직접 돌릴 때는 화면이 멈추지 않게.
+const AI_LEVELS = {
+  1: { name: '입문', po: { 9: 150, 13: 120, 19: 100 }, ms: 1500, pick: true, resign: false },
+  2: { name: '초급', po: { 9: 1000, 13: 800, 19: 700 }, ms: 3000, pick: false, resign: false },
+  3: { name: '중급', po: { 9: 5000, 13: 3500, 19: 3000 }, ms: 6000, pick: false, resign: true },
+  4: { name: '상급', po: { 9: 30000, 13: 20000, 19: 15000 }, ms: 10000, pick: false, resign: true },
+};
+const BATCH = 256;
+
+function buildPos(st) {
+  const pos = new Pos(st.n);
+  for (const [p, c] of st.setup || []) pos.put(p, c);
+  pos.toPlay = st.first || BLACK;
+  for (const m of st.moves || []) { if (m === PASS) pos.pass(); else pos.play(m, pos.toPlay); }
+  return pos;
+}
+// 정해진 횟수·시간까지 나누어 찾기
+async function runSearch(s, playouts, ms, { onProgress, shouldStop, yieldFn } = {}) {
+  const t0 = Date.now();
+  let lastP = t0;
+  while (s.playouts < playouts && Date.now() - t0 < ms) {
+    s.run(Math.min(BATCH, playouts - s.playouts));
+    if (shouldStop && shouldStop()) break;
+    if (Search.settled(s, playouts - s.playouts) && s.playouts > playouts * 0.3) break;     // 1등이 굳었다
+    if (onProgress && Date.now() - lastP > 250) { lastP = Date.now(); onProgress(s); }
+    if (yieldFn) await yieldFn();
+  }
+  return s;
+}
+// 위에서부터 k 수: [{ mv, n, wr(둘 차례 승률) }]
+function topMoves(s, k = 3) {
+  return s.ranked().filter(x => x.n > 0).slice(0, k).map(x => ({ mv: x.mv, n: x.n, wr: x.x / x.n }));
+}
+// 아직 누구 집인지 정해지지 않은 빈 점 수(눈 빼고, 주인 쪽으로 th 미만 기운 곳)
+function unsettled(pos, owner, th = 0.85) {
+  let k = 0;
+  for (let i = 0; i < pos.ne; i++) {
+    const p = pos.empt[i];
+    if (pos.isEye(p, BLACK) || pos.isEye(p, WHITE)) continue;
+    if (Math.abs(owner[p]) < th) k++;
+  }
+  return k;
+}
+const settledBoard = (pos, owner) => unsettled(pos, owner) === 0;
+// 죽은 돌: 사슬마다 돌 자리의 주인 평균이 상대 쪽으로 0.5 넘게 기울면
+function deadFromOwner(pos, owner, th = 0.5) {
+  const dead = new Set(), seen = new Set();
+  for (let p = 0; p < pos.S; p++) {
+    const k = pos.col[p];
+    if (k !== BLACK && k !== WHITE) continue;
+    const h = pos.head[p];
+    if (seen.has(h)) continue;
+    seen.add(h);
+    const st = pos.stones(h);
+    const m = st.reduce((a, q) => a + owner[q], 0) / st.length * (k === BLACK ? 1 : -1);
+    if (m < -th) st.forEach(q => dead.add(q));
+  }
+  return dead;
+}
+// AI 한 수: { move, wr, top, owner, playouts, resign, pass, why }
+async function aiMove(st, opt = {}, hooks = {}) {
+  const pos = buildPos(st), lv = AI_LEVELS[opt.level || 2], n = pos.n;
+  const komi = st.komi != null ? st.komi : 6.5;
+  const s = new Search(pos, { komi, seed: opt.seed || (Date.now() & 0x7fffffff) });
+  const po = opt.playouts || lv.po[n] || lv.po[19];
+  await runSearch(s, po, opt.ms || lv.ms, hooks);
+  const me = pos.toPlay, owner = s.owner(), top = topMoves(s, 5);
+  const best = s.best();
+  const res = { move: best ? best.mv : PASS, wr: s.winrate(best), top: top.slice(0, 3), owner: Array.from(owner), playouts: s.playouts, resign: false, pass: false, why: '' };
+  // 상대가 쉬었고 지금 세어 이기면 쉰다
+  if (pos.last === PASS && pos.moves > 0) {
+    const dead = deadFromOwner(pos, owner);
+    const sc = territoryScore(pos, dead, komi);
+    if ((sc.diff > 0) === (me === BLACK)) { res.move = PASS; res.pass = true; res.why = 'win-count'; return res; }
+  }
+  // 더 둘 곳이 없으면(남은 곳이 다 정해짐) 쉰다 — 자기 집을 메우면 집이 준다(우리나라 계가)
+  const loose = pos.moves > n * 2 ? unsettled(pos, owner) : 99;
+  if (loose === 0) { res.move = PASS; res.pass = true; res.why = 'settled'; return res; }
+  // 끝내기 막바지(정해지지 않은 곳이 둘 이하)에 가장 좋은 수가 이미 굳은 집 안(자기 집 메우기·상대 집에 죽을 돌)이면 쉰다
+  if (best && best.mv !== PASS && loose <= 2 && Math.abs(owner[best.mv]) > 0.9 && !pos.ataris().length) {
+    res.move = PASS; res.pass = true; res.why = 'territory'; return res;
+  }
+  if (lv.resign && pos.moves > n * n / 3 && res.wr < 0.04 && s.playouts >= po * 0.5) { res.resign = true; res.why = 'hopeless'; return res; }
+  // 입문: 위 몇 수 가운데 가 본 횟수에 비례해 고른다(가끔 덜 좋은 수)
+  if (lv.pick && top.length > 1) {
+    const cand = top.filter(x => x.n >= 3), tot = cand.reduce((a, x) => a + x.n, 0);
+    let r = (opt.rand != null ? opt.rand : Math.random()) * tot;
+    for (const x of cand) { r -= x.n; if (r <= 0) { res.move = x.mv; res.wr = x.wr; break; } }
+  }
+  return res;
+}
+// 힌트: 위 세 수와 승률(둘 차례), 형세
+async function aiHint(st, opt = {}, hooks = {}) {
+  const pos = buildPos(st), komi = st.komi != null ? st.komi : 6.5;
+  const s = new Search(pos, { komi, seed: opt.seed || 7 });
+  await runSearch(s, opt.playouts || { 9: 4000, 13: 3000, 19: 2500 }[pos.n] || 2500, opt.ms || 5000, hooks);
+  return { top: topMoves(s, 3), wr: s.winrate(), owner: Array.from(s.owner()), score: s.meanScore(), playouts: s.playouts };
+}
+// 형세 판단: 점마다 주인, 죽은 돌, 그것으로 센 집(흑 − 백)
+async function aiEstimate(st, opt = {}, hooks = {}) {
+  const pos = buildPos(st), komi = st.komi != null ? st.komi : 6.5;
+  const s = new Search(pos, { komi, seed: opt.seed || 11 });
+  await runSearch(s, opt.playouts || { 9: 2500, 13: 2000, 19: 1500 }[pos.n] || 1500, opt.ms || 4000, hooks);
+  const owner = s.owner(), dead = deadFromOwner(pos, owner);
+  const sc = territoryScore(pos, dead, komi);
+  // 아직 정해지지 않은 빈 곳은 주인 쪽으로 기운 만큼(0.5 넘으면) 그 집으로 친다
+  let tb = 0, tw = 0;
+  for (let p = 0; p < pos.S; p++) {
+    if (pos.col[p] === EDGE) continue;
+    const empty = pos.col[p] === EMPTY || dead.has(p);
+    if (!empty) continue;
+    if (owner[p] > 0.5) tb++; else if (owner[p] < -0.5) tw++;
+  }
+  const diff = tb + sc.capB - (tw + sc.capW + komi);
+  return { owner: Array.from(owner), dead: [...dead], diff, wr: s.winrate(), playouts: s.playouts };
+}
+// 끝난 판의 죽은 돌 짐작
+async function aiDead(st, opt = {}, hooks = {}) {
+  const pos = buildPos(st), komi = st.komi != null ? st.komi : 6.5;
+  const s = new Search(pos, { komi, seed: opt.seed || 13 });
+  await runSearch(s, opt.playouts || { 9: 3000, 13: 2500, 19: 2000 }[pos.n] || 2000, opt.ms || 5000, hooks);
+  const owner = s.owner();
+  return { dead: [...deadFromOwner(pos, owner)], owner: Array.from(owner) };
+}
+// 복기: 수마다 그 수를 두기 전 판을 찾아 둔 사람 쪽 승률이 얼마나 떨어졌나·더 좋은 수.
+// onItem(i, { before(흑 승률), best, bestWr }) 로 하나씩 알린다
+async function aiReview(st, opt = {}, hooks = {}) {
+  const moves = st.moves || [], out = [];
+  const po = opt.playouts || { 9: 1500, 13: 1000, 19: 700 }[st.n] || 700;
+  for (let i = 0; i <= moves.length; i++) {
+    if (hooks.shouldStop && hooks.shouldStop()) break;
+    const sub = { ...st, moves: moves.slice(0, i) };
+    const pos = buildPos(sub);
+    if (pos.passes >= 2) break;
+    const s = new Search(pos, { komi: st.komi != null ? st.komi : 6.5, seed: 100 + i });
+    await runSearch(s, po, opt.ms || 4000, { yieldFn: hooks.yieldFn, shouldStop: hooks.shouldStop });
+    const b = s.best(), wr = s.winrate(b);
+    const item = { i, toPlay: pos.toPlay, black: pos.toPlay === BLACK ? wr : 1 - wr, best: b ? b.mv : PASS, bestWr: wr, top: topMoves(s, 3) };
+    out.push(item);
+    if (hooks.onItem) hooks.onItem(item);
+  }
+  return out;
+}
+
+;
+// ── src/engine/50-solver.js
+// ───────────────────────── 수읽기(문제·배우기용) ─────────────────────────
+// 1) 잡기(capSearch): 공격하는 쪽(A)이 목표 사슬을 따낼 수 있나. 공격은 목표의 활로와 그 둘레(장문·축), 막는 쪽은 활로로
+//    늘기·목표에 붙은 공격 돌 가운데 단수인 것 따내기. 활로가 넷이 되면 달아난 것으로 본다. 축·장문·환격·촉촉수를 읽는다.
+// 2) 사활(ldSearch): 정한 영역(region) 안에서만 두며(+ 한 수 쉼), 목표 사슬이 따내지면 죽음, 무조건 삶(Benson)이면 삶,
+//    둘 다 쉬면 남은 것은 삶(빅 포함). 같은 판은 다시 읽지 않는다(그 판 + 둘 차례 + 쉰 수로 기억). 읽는 길에 같은 판이
+//    다시 나오는 수(패의 되풀이)는 두지 않는다. 문제는 패 없이 만든다.
+// 둘 다 node 예산(budget)을 넘으면 SolverLimit 를 던진다 — 시험에서 문제가 너무 크지 않은지 본다.
+class SolverLimit extends Error {}
+const NB4 = (p, W) => [p + 1, p - 1, p + W, p - W];
+
+// 잡기 ── pos.toPlay 가 둘 차례. A 가 이기면(목표를 따냄) true. am: 공격이 둘 수 있는 남은 수(문제의 ‘몇 수 안에’)
+function capSearch(pos, t, A, ctx, am) {
+  if (pos.col[t] !== 3 - A) return true;
+  if (--ctx.budget < 0) throw new SolverLimit('capture');
+  const D = 3 - A, h = pos.head[t], L = pos.libCount(h, ctx.esc);
+  if (L >= ctx.esc) return false;
+  const toA = pos.toPlay === A;
+  if (toA && am <= 0) return false;
+  const key = posKey(pos, 0) + '|' + am;
+  const hit = ctx.tt.get(key);
+  if (hit !== undefined) return hit;
+  const moves = toA ? capAttacks(pos, h, A, ctx.net) : capDefends(pos, h, D);
+  let res;
+  if (!moves.length) {
+    if (toA) res = false;
+    else { const c = pos.clone(); c.pass(); res = capSearch(c, t, A, ctx, am); if (ctx.top === pos) ctx.best = PASS; }
+  } else {
+    res = !toA;
+    for (const m of moves) {
+      const c = pos.clone(); c.play(m, pos.toPlay);
+      const r = capSearch(c, t, A, ctx, toA ? am - 1 : am);
+      if (toA && r) { res = true; if (ctx.top === pos) ctx.best = m; break; }
+      if (!toA && !r) { res = false; if (ctx.top === pos) ctx.best = m; break; }
+    }
+    if (ctx.top === pos && ctx.best === PASS) ctx.best = moves[0];
+  }
+  ctx.tt.set(key, res);
+  return res;
+}
+// 공격 후보: 목표에 붙은 우리 사슬이 단수면 살리기, 목표 활로(두어서 자충이 아닌 것 먼저),
+// net 이면 활로가 둘일 때 그 활로의 이웃·대각선 빈 점(장문)
+function capAttacks(pos, h, A, net) {
+  const W = pos.W, libs = pos.libList(h), out = [], seen = new Set();
+  const add = p => { if (!seen.has(p) && pos.legal(p, A)) { seen.add(p); out.push(p); } };
+  const own = new Set();
+  for (const s of pos.stones(h)) for (const q of NB4(s, W)) if (pos.col[q] === A) own.add(pos.head[q]);
+  for (const g of own) if (pos.atariLib(g)) { const buf = []; atariMoves(pos, g, A, buf); for (let i = 0; i < buf.length; i += 2) add(buf[i]); }
+  const scored = libs.map(p => ({ p, sa: pos.selfAtari(p, A) })).sort((a, b) => (a.sa > 0) - (b.sa > 0));
+  for (const x of scored) add(x.p);
+  if (net && libs.length === 2) {
+    for (const l of libs) for (const q of [l + 1, l - 1, l + W, l - W, l + W + 1, l + W - 1, l - W + 1, l - W - 1]) if (pos.col[q] === EMPTY) add(q);
+  }
+  return out;
+}
+// 막기 후보: 목표에 붙은 공격 사슬 중 단수인 것 따내기, 활로로 늘기(늘어서 활로가 많아지는 차례, 둘 이상일 때만)
+function capDefends(pos, h, D) {
+  const W = pos.W, out = [], seen = new Set();
+  const add = p => { if (!seen.has(p) && pos.legal(p, D)) { seen.add(p); out.push(p); } };
+  const opp = new Set();
+  for (const s of pos.stones(h)) for (const q of NB4(s, W)) if (pos.col[q] === 3 - D) opp.add(pos.head[q]);
+  for (const g of opp) { const a = pos.atariLib(g); if (a) add(a); }
+  const libs = pos.libList(h).map(p => {
+    if (!pos.legal(p, D)) return { p, n: 0 };
+    const c = pos.clone(); c.play(p, D);
+    return { p, n: c.col[p] === D ? c.libCount(c.head[p], 6) : 0 };
+  }).sort((a, b) => b.n - a.n);
+  for (const x of libs) if (x.n >= 2) add(x.p);
+  return out;
+}
+// 잡기 문제 풀기: { aWins(공격이 n 수 안에 따냄), best(둘 차례의 수) }. esc: 활로가 이만큼이면 달아난 것, n: 공격 수, net: 장문 수도 읽기
+function solveCapture(pos, t, A, { budget = 200000, esc = 3, n = 8, net = false } = {}) {
+  const ctx = { budget, esc, net, tt: new Map(), best: PASS, top: pos };
+  const aWins = capSearch(pos, t, A, ctx, n);
+  return { aWins, best: ctx.best, nodes: budget - ctx.budget };
+}
+
+// 사활 ── 판 열쇠(돌 + 둘 차례 + 패 + 쉰 수)
+function posKey(pos, passes) {
+  let s = '';
+  const n = pos.n, W = pos.W;
+  for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) s += pos.col[y * W + x];
+  return s + '|' + pos.toPlay + '|' + pos.ko + '|' + passes;
+}
+function ldAlive(pos, t, D) {
+  if (pos.col[t] !== D) return false;
+  return bensonAlive(pos, D).has(pos.head[t]);
+}
+// A(죽이는 쪽)가 이기면 true
+function ldSearch(pos, ctx, passes, path) {
+  const { t, A, region } = ctx, D = 3 - A;
+  if (pos.col[t] !== D) return true;
+  if (ldAlive(pos, t, D)) return false;
+  if (passes >= 2) return false;
+  const key = posKey(pos, passes);
+  const hit = ctx.tt.get(key);
+  if (hit !== undefined) return hit;
+  if (--ctx.budget < 0) throw new SolverLimit('life');
+  const toA = pos.toPlay === A, c0 = pos.toPlay;
+  const moves = ldMoves(pos, ctx);
+  let res = !toA;      // 공격 차례면 이기는 수가 없을 때 짐(false), 막는 차례면 살릴 수가 없을 때 공격이 이김(true)
+  const bare = posKey(pos, 0).replace(/\|\d+$/, '');
+  path.add(bare);
+  for (const m of moves) {
+    const c = pos.clone();
+    if (m === PASS) c.pass(); else c.play(m, c0);
+    if (m !== PASS && path.has(posKey(c, 0).replace(/\|\d+$/, ''))) continue;      // 같은 판 되풀이
+    const r = ldSearch(c, ctx, m === PASS ? passes + 1 : 0, path);
+    if (toA && r) { res = true; if (ctx.top === pos) ctx.best = m; break; }
+    if (!toA && !r) { res = false; if (ctx.top === pos) ctx.best = m; break; }
+  }
+  path.delete(bare);
+  ctx.tt.set(key, res);
+  return res;
+}
+// 영역 안의 둘 수 있는 수(따내기·단수 먼저, 그다음 영역 안 빈 이웃이 많은 곳 — 눈 모양의 급소), 마지막에 한 수 쉼
+function ldMoves(pos, ctx) {
+  const c = pos.toPlay, W = pos.W, out = [];
+  for (const p of ctx.region) {
+    if (pos.col[p] !== EMPTY || !pos.legal(p, c)) continue;
+    let sc = 0;
+    for (const q of NB4(p, W)) {
+      const k = pos.col[q];
+      if (k === EMPTY && ctx.inRegion[q]) sc += 1;
+      else if (k === 3 - c) { const a = pos.atariLib(pos.head[q]); if (a === p) sc += 10; }
+      else if (k === c) { if (pos.atariLib(pos.head[q]) === p) sc += 6; }
+    }
+    if (pos.selfAtari(p, c) > 1) sc -= 5;
+    out.push({ p, sc });
+  }
+  out.sort((a, b) => b.sc - a.sc);
+  const r = out.map(x => x.p);
+  r.push(PASS);
+  return r;
+}
+// 사활 문제 풀기: A(죽이는 쪽)가 이기나, 둘 차례의 가장 좋은 수
+function solveLife(pos, t, A, region, { budget = 400000 } = {}) {
+  const inRegion = new Uint8Array(pos.S);
+  for (const p of region) inRegion[p] = 1;
+  const ctx = { t, A, region, inRegion, tt: new Map(), budget, best: PASS, top: pos };
+  const aWins = ldSearch(pos, ctx, pos.passes > 0 ? 1 : 0, new Set());
+  return { aWins, best: ctx.best, nodes: budget - ctx.budget };
+}
+// 둘 차례에서 이기는 수 모두(문제 검사·다른 정답 인정용). kind: 'cap' | 'life'
+function winningMoves(pos, prob) {
+  const me = pos.toPlay, out = [];
+  const meWins = r => (me === prob.A ? r.aWins : !r.aWins);
+  const cand = prob.kind === 'life' ? prob.region.filter(p => pos.col[p] === EMPTY) : allEmpty(pos);
+  for (const m of cand) {
+    if (!pos.legal(m, me)) continue;
+    const c = pos.clone(); c.play(m, me);
+    const r = prob.kind === 'life' ? solveLife(c, prob.t, prob.A, prob.region) : solveCapture(c, prob.t, prob.A, capOpts(prob, me === prob.A ? 1 : 0));
+    if (meWins(r)) out.push(m);
+  }
+  return out;
+}
+// 문제의 잡기 설정. used: 공격이 이미 둔 수
+function capOpts(prob, used = 0) { return { esc: prob.esc || 3, n: (prob.n || 8) - used, net: !!prob.net }; }
+function allEmpty(pos) { const out = []; for (let i = 0; i < pos.ne; i++) out.push(pos.empt[i]); return out.sort((a, b) => a - b); }
+
+;
+// ── src/engine/60-problem.js
+// ───────────────────────── 문제 판 읽기 ─────────────────────────
+// 그림(X 흑·O 백·x o 영역 안 돌·‘,’ 영역 안 빈 점·그 밖 빈 점) → { pos, region(영역 점 목록) }
+function parseBoard(rows, size) {
+  const g = rows.map(r => r.replace(/\s+/g, ''));
+  const n = size || g.length, pos = new Pos(n), region = [];
+  for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) {
+    const ch = g[y][x], p = pos.pt(x, y);
+    if (ch === 'X' || ch === 'x') pos.put(p, BLACK);
+    else if (ch === 'O' || ch === 'o') pos.put(p, WHITE);
+    if (ch === ',' || ch === 'x' || ch === 'o') region.push(p);
+  }
+  return { pos, region };
+}
+const colorOf = s => (s === 'W' ? WHITE : BLACK);
+// 문제(또는 배우기의 solve 단계) → 풀이에 쓸 것: { pos, kind, A(잡는 쪽), t(목표 돌), region, me(둘 차례) }
+function probSpec(item) {
+  const { pos, region } = parseBoard(item.board, item.size);
+  pos.toPlay = colorOf(item.toPlay);
+  const t = nameToPt(pos, item.target), me = pos.toPlay;
+  let A;
+  if (item.kind === 'life') A = item.want === 'live' ? 3 - me : me;
+  else A = item.defend ? 3 - me : me;
+  return { pos, kind: item.kind, A, t, region, me, esc: item.esc, n: item.n, net: item.net };
+}
+// 이 판에서 둘 차례가 목표를 이루나. used: 공격이 이미 둔 수(잡기 문제의 ‘몇 수 안에’)
+function probWins(pos, spec, used = 0) {
+  const r = spec.kind === 'life' ? solveLife(pos, spec.t, spec.A, spec.region) : solveCapture(pos, spec.t, spec.A, capOpts(spec, used));
+  return { meWins: pos.toPlay === spec.A ? r.aWins : !r.aWins, best: r.best, aWins: r.aWins };
+}
+// 목표를 이미 이루었나: 잡기는 목표가 따내짐, 사활은 따내짐(잡기) 또는 무조건 삶(살기)
+function probDone(pos, spec) {
+  const D = 3 - spec.A;
+  if (pos.col[spec.t] !== D) return spec.A;               // 잡는 쪽이 이김
+  if (spec.kind === 'life' && bensonAlive(pos, D).has(pos.head[spec.t])) return D;
+  if (spec.kind === 'cap' && pos.libCount(pos.head[spec.t], 6) >= (spec.esc || 3)) return D;
+  return 0;
+}
+
+;
+// ── src/js/00-util.js
+// ───────────────────────── 화면 도우미 ─────────────────────────
+const $ = (s, el = document) => el.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'html') el.innerHTML = v;              // 앱 안에서 만든 고정 SVG 문자열만
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c.nodeType ? c : String(c)); }
+  return el;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const k in attrs) if (attrs[k] != null) el.setAttribute(k, attrs[k]);
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+// 그림(선 그림, 24×24)
+const IC = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+  map: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/><path d="M6.5 6.5h3v3h-3z" fill="currentColor" stroke="none"/><path d="M14.5 14.5h3v3h-3z" fill="currentColor" stroke="none"/>',
+  pass: '<path d="M5 12h11"/><path d="m12 7 5 5-5 5"/><path d="M20 5v14"/>',
+  more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
+  first: '<path d="M6 5v14M18 6l-8 6 8 6"/>',
+  last: '<path d="M18 5v14M6 6l8 6-8 6"/>',
+  prev: '<path d="M15 6l-6 6 6 6"/>',
+  next: '<path d="M9 6l6 6-6 6"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  puzzle: '<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  coord: '<path d="M4 20V4M4 20h16"/><path d="M8 8h.01M12 12h.01M16 16h.01"/>',
+  trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  retry: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+};
+const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+// 저장(이 브라우저). 못 쓰면(비공개 창 등) 메모리에만
+const STORE_KEY = 'baduk.v1';
+const store = (() => {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; }
+  d = d && typeof d === 'object' ? d : {};
+  d.settings = Object.assign({ size: 9, color: 'B', level: 2, handicap: 0, confirm: 'auto', coords: true, sound: true, wrbar: true, numbers: false, theme: 'auto' }, d.settings || {});
+  d.games = Array.isArray(d.games) ? d.games : [];
+  d.lessons = d.lessons || {};
+  d.probs = d.probs || {};
+  return d;
+})();
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 꽉 차면 그만 */ } }
+
+let toastT = 0;
+function toast(msg, ms = 2400) {
+  let el = $('.toast');
+  if (!el) { el = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(el); }
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+// 돌 놓는 소리: 짧은 나무 소리(합성)
+let actx = null;
+function clack() {
+  if (!store.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.setValueAtTime(950, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.05);
+    f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(f).connect(g).connect(actx.destination);
+    o.start(t); o.stop(t + 0.1);
+  } catch (e) { /* 소리 없이 */ }
+}
+
+// 아래에서 올라오는 칸
+function sheet(title, build, { onClose } = {}) {
+  const layer = $('#layer');
+  const close = () => { bg.remove(); if (onClose) onClose(); };
+  const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, title ? h('h2', { text: title }) : null);
+  const bg = h('div', { class: 'sheet-bg', onclick: e => { if (e.target === bg) close(); } }, box);
+  build(box, close);
+  layer.append(bg);
+  const f = box.querySelector('button, input, select');
+  if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  bg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  return close;
+}
+function ask(text, { ok = '확인', cancel = '취소', danger = false } = {}) {
+  return new Promise(res => {
+    sheet('', (box, close) => {
+      box.append(h('p', { style: 'margin:0 0 16px;font-size:17px;font-weight:700', text }),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn', type: 'button', onclick: () => { res(false); close(); }, text: cancel }),
+          h('button', { class: 'btn btn--primary', type: 'button', style: danger ? 'background:var(--bad);border-color:var(--bad)' : null, onclick: () => { res(true); close(); }, text: ok })));
+    }, { onClose: () => res(false) });
+  });
+}
+function seg(options, value, onChange, label) {
+  const box = h('div', { class: 'seg', role: 'group', 'aria-label': label || '' });
+  const draw = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+  for (const [v, t] of options) box.append(h('button', { type: 'button', dataset: { v: String(v) }, text: t, onclick: () => { draw(v); onChange(v); } }));
+  draw(value);
+  return box;
+}
+const fmtDate = ts => { const d = new Date(ts); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const colorName = c => (c === BLACK ? '흑' : '백');
+const pct = v => `${Math.round(v * 100)}%`;
+
+;
+// ── src/js/10-board.js
+// ───────────────────────── 바둑판 그림(SVG) ─────────────────────────
+// 나무 바탕·줄·화점·좌표(위 A~, 왼쪽 숫자), 돌(빛을 넣은 둥근 돌과 그림자), 마지막 수(인주빛 점), 수 번호,
+// 덧그림: 집 주인(작은 네모), 죽은 돌(흐리게 + ×), 추천 수(A·B·C 동그라미), 놓을 자리 미리 보기, 배우기 표시(○ △ × 글자).
+// 손가락: 누른 곳에서 가장 가까운 교차점(판 밖 반 칸까지). 키보드: 화살표로 옮기고 Enter·Space 로 둔다.
+const HINT_COLORS = ['#2F6FDE', '#1E9A57', '#D9822B'];
+function starPoints(n) {
+  if (n === 19) return [3, 9, 15].flatMap(y => [3, 9, 15].map(x => [x, y]));
+  if (n === 13) return [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]];
+  if (n === 9) return [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]];
+  if (n === 7) return [[3, 3]];
+  return [];
+}
+let boardSeq = 0;
+class BoardView {
+  constructor({ n, coords = true, onTap = null, label = '바둑판' }) {
+    this.n = n; this.coords = coords; this.onTap = onTap;
+    // 왼쪽·위는 좌표 자리, 오른쪽·아래는 돌 반지름만큼
+    this.U = 40; this.M = coords ? 46 : 26; this.E = 26;
+    this.S = (n - 1) * this.U + this.M + this.E;
+    this.id = 'bd' + (++boardSeq);
+    this.cursor = null; this.hoverColor = 0; this.pos = null; this.opts = {};
+    const S = this.S;
+    this.svg = s('svg', { class: 'board', viewBox: `0 0 ${S} ${S}`, role: 'img', 'aria-label': label });
+    const defs = s('defs', null,
+      s('radialGradient', { id: this.id + 'b', cx: '35%', cy: '30%', r: '70%' }, s('stop', { offset: '0', 'stop-color': '#6a6a6a' }), s('stop', { offset: '.45', 'stop-color': '#262626' }), s('stop', { offset: '1', 'stop-color': '#050505' })),
+      s('radialGradient', { id: this.id + 'w', cx: '35%', cy: '30%', r: '75%' }, s('stop', { offset: '0', 'stop-color': '#ffffff' }), s('stop', { offset: '.6', 'stop-color': '#efede6' }), s('stop', { offset: '1', 'stop-color': '#c9c5ba' })),
+      s('linearGradient', { id: this.id + 'k', x1: '0', y1: '0', x2: '1', y2: '1' }, s('stop', { offset: '0', 'stop-color': 'var(--wood)' }), s('stop', { offset: '1', 'stop-color': 'var(--wood-2)' })));
+    const bg = s('rect', { x: 0, y: 0, width: S, height: S, rx: 10, fill: `url(#${this.id}k)` });
+    const grid = s('g', { stroke: 'var(--grid)', 'stroke-width': 1.3, 'stroke-linecap': 'square' });
+    const a = this.M, b = this.M + (n - 1) * this.U;
+    for (let i = 0; i < n; i++) {
+      const v = this.M + i * this.U, edge = i === 0 || i === n - 1;
+      grid.append(s('line', { x1: a, y1: v, x2: b, y2: v, 'stroke-width': edge ? 2.2 : 1.3 }), s('line', { x1: v, y1: a, x2: v, y2: b, 'stroke-width': edge ? 2.2 : 1.3 }));
+    }
+    for (const [x, y] of starPoints(n)) grid.append(s('circle', { cx: this.M + x * this.U, cy: this.M + y * this.U, r: 4.6, fill: 'var(--grid)', stroke: 'none' }));
+    const lab = s('g', { fill: 'var(--grid)', 'font-size': 17, 'font-weight': 700, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif', opacity: '.78' });
+    if (coords) for (let i = 0; i < n; i++) {
+      const v = this.M + i * this.U;
+      lab.append(s('text', { x: v, y: this.M - 22 }, COLS[i]), s('text', { x: this.M - 26, y: v + 6 }, String(n - i)));
+    }
+    this.gStones = s('g'); this.gOver = s('g'); this.gTop = s('g', { 'pointer-events': 'none' });
+    this.svg.append(defs, bg, grid, lab, this.gStones, this.gOver, this.gTop);
+    this.el = h('div', { class: 'boardwrap', tabindex: '0' });
+    this.el.append(this.svg);
+    // 누르기
+    let down = null;
+    this.svg.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+    this.svg.addEventListener('pointerup', e => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      down = null;
+      if (moved > 14) return;
+      const p = this.pointAt(e.clientX, e.clientY);
+      if (p > 0 && this.onTap) this.onTap(p);
+    });
+    this.svg.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || !this.hoverColor) return;
+      const p = this.pointAt(e.clientX, e.clientY);
+      if (p !== this.hoverP) { this.hoverP = p; this.drawTop(); }
+    });
+    this.svg.addEventListener('pointerleave', () => { if (this.hoverP) { this.hoverP = 0; this.drawTop(); } });
+    this.el.addEventListener('keydown', e => {
+      const k = e.key;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' '].includes(k)) return;
+      e.preventDefault();
+      const P = this.pos || new Pos(n);
+      if (!this.cursor) this.cursor = P.pt((n / 2) | 0, (n / 2) | 0);
+      let [x, y] = P.xy(this.cursor);
+      if (k === 'ArrowLeft') x = Math.max(0, x - 1); else if (k === 'ArrowRight') x = Math.min(n - 1, x + 1);
+      else if (k === 'ArrowUp') y = Math.max(0, y - 1); else if (k === 'ArrowDown') y = Math.min(n - 1, y + 1);
+      else { if (this.onTap) this.onTap(this.cursor); return; }
+      this.cursor = P.pt(x, y);
+      this.drawTop();
+    });
+    this.el.addEventListener('blur', () => { this.cursor = null; this.drawTop(); });
+  }
+  xyOf(p) { const W = this.n + 2; return [this.M + (p % W - 1) * this.U, this.M + (((p / W) | 0) - 1) * this.U]; }
+  pointAt(cx, cy) {
+    const r = this.svg.getBoundingClientRect(), k = this.S / r.width;
+    const x = Math.round(((cx - r.left) * k - this.M) / this.U), y = Math.round(((cy - r.top) * k - this.M) / this.U);
+    if (x < 0 || y < 0 || x >= this.n || y >= this.n) return 0;
+    return (y + 1) * (this.n + 2) + (x + 1);
+  }
+  stone(p, c, extra = {}) {
+    const [x, y] = this.xyOf(p), r = this.U * 0.48;
+    return s('g', { opacity: extra.opacity },
+      s('circle', { cx: x + 1.6, cy: y + 2.4, r, fill: 'rgba(40,25,5,.35)' }),
+      s('circle', { cx: x, cy: y, r, fill: `url(#${this.id}${c === BLACK ? 'b' : 'w'})`, stroke: c === WHITE ? 'rgba(0,0,0,.28)' : 'none', 'stroke-width': 1 }));
+  }
+  // opts: last, numbers(Map 점→번호), owner(배열 −1~1), dead(Set), hints([{p,label}]), marks([{p,t,color}]), ghost({p,c}), better(점)
+  draw(pos, opts = {}) {
+    this.pos = pos; this.opts = opts;
+    const { gStones, gOver } = this;
+    gStones.textContent = ''; gOver.textContent = '';
+    const n = this.n, W = n + 2, U = this.U, dead = opts.dead || new Set();
+    for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) {
+      const p = y * W + x, c = pos.col[p];
+      if (c === BLACK || c === WHITE) gStones.append(this.stone(p, c, { opacity: dead.has(p) ? 0.42 : null }));
+    }
+    // 집 주인
+    if (opts.owner) {
+      for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) {
+        const p = y * W + x, o = opts.owner[p], c = pos.col[p];
+        if (Math.abs(o) < 0.22) continue;
+        const own = o > 0 ? BLACK : WHITE;
+        if ((c === BLACK || c === WHITE) && c === own && !dead.has(p)) continue;
+        // 확실할수록 크고 진하게
+        const [cx, cy] = this.xyOf(p), a = U * (0.16 + 0.22 * Math.min(1, Math.abs(o)));
+        gOver.append(s('rect', { x: cx - a / 2, y: cy - a / 2, width: a, height: a, rx: 2, fill: own === BLACK ? '#151515' : '#FBFAF6', stroke: own === WHITE ? 'rgba(0,0,0,.35)' : 'none', opacity: Math.min(0.95, 0.4 + Math.abs(o) * 0.55) }));
+      }
+    }
+    for (const p of dead) {
+      const [cx, cy] = this.xyOf(p), a = U * 0.17, col = pos.col[p] === BLACK ? '#F6F5F1' : '#1A1A1A';
+      gOver.append(s('path', { d: `M${cx - a} ${cy - a}L${cx + a} ${cy + a}M${cx + a} ${cy - a}L${cx - a} ${cy + a}`, stroke: col, 'stroke-width': 3.2, 'stroke-linecap': 'round' }));
+    }
+    // 수 번호
+    if (opts.numbers) for (const [p, k] of opts.numbers) {
+      const c = pos.col[p];
+      if (c !== BLACK && c !== WHITE) continue;
+      const [cx, cy] = this.xyOf(p);
+      gOver.append(s('text', { x: cx, y: cy + 6.5, 'text-anchor': 'middle', 'font-size': k >= 100 ? 15 : 18, 'font-weight': 800, 'font-family': 'system-ui, sans-serif', fill: c === BLACK ? '#F6F5F1' : '#1A1A1A' }, String(k)));
+    }
+    // 마지막 수
+    if (opts.last && !opts.numbers && (pos.col[opts.last] === BLACK || pos.col[opts.last] === WHITE)) {
+      const [cx, cy] = this.xyOf(opts.last);
+      gOver.append(s('circle', { cx, cy, r: U * 0.17, fill: 'var(--mark)', stroke: pos.col[opts.last] === BLACK ? '#F6F5F1' : 'none', 'stroke-width': 1.5 }));
+    }
+    // 더 좋았던 수(복기)
+    if (opts.better) {
+      const [cx, cy] = this.xyOf(opts.better);
+      gOver.append(s('circle', { cx, cy, r: U * 0.44, fill: 'none', stroke: '#1E9A57', 'stroke-width': 4, 'stroke-dasharray': '6 4' }));
+    }
+    // 추천 수
+    (opts.hints || []).forEach((hn, i) => {
+      if (!hn.p) return;
+      const [cx, cy] = this.xyOf(hn.p), col = HINT_COLORS[i % 3];
+      gOver.append(s('circle', { cx, cy, r: U * 0.44, fill: col, opacity: 0.88 }),
+        s('text', { x: cx, y: cy + 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 900, 'font-family': 'system-ui, sans-serif', fill: '#fff' }, hn.label));
+    });
+    // 배우기 표시
+    for (const m of opts.marks || []) {
+      const [cx, cy] = this.xyOf(m.p), c = pos.col[m.p], col = m.color || (c === BLACK ? '#F6F5F1' : c === WHITE ? '#1A1A1A' : 'var(--accent)');
+      const r = U * 0.26;
+      if (m.t === '○') gOver.append(s('circle', { cx, cy, r, fill: 'none', stroke: col, 'stroke-width': 3.4 }));
+      else if (m.t === '△') gOver.append(s('path', { d: `M${cx} ${cy - r}L${cx + r * 0.95} ${cy + r * 0.7}L${cx - r * 0.95} ${cy + r * 0.7}Z`, fill: 'none', stroke: col, 'stroke-width': 3.2, 'stroke-linejoin': 'round' }));
+      else if (m.t === '×') gOver.append(s('path', { d: `M${cx - r} ${cy - r}L${cx + r} ${cy + r}M${cx + r} ${cy - r}L${cx - r} ${cy + r}`, stroke: col, 'stroke-width': 3.4, 'stroke-linecap': 'round' }));
+      else if (m.t === '□') gOver.append(s('rect', { x: cx - r, y: cy - r, width: 2 * r, height: 2 * r, fill: 'none', stroke: col, 'stroke-width': 3.2 }));
+      else gOver.append(s('text', { x: cx, y: cy + 7, 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 900, fill: col, 'font-family': 'system-ui, sans-serif' }, m.t));
+    }
+    this.drawTop();
+  }
+  // 미리 보기 돌·키보드 자리
+  drawTop() {
+    const g = this.gTop;
+    g.textContent = '';
+    const o = this.opts || {};
+    const ghost = o.ghost || (this.hoverP && this.hoverColor && this.pos && this.pos.col[this.hoverP] === EMPTY ? { p: this.hoverP, c: this.hoverColor } : null);
+    if (ghost && ghost.p) g.append(this.stone(ghost.p, ghost.c, { opacity: 0.55 }));
+    if (this.cursor) {
+      const [cx, cy] = this.xyOf(this.cursor), a = this.U * 0.5;
+      g.append(s('rect', { x: cx - a, y: cy - a, width: 2 * a, height: 2 * a, rx: 6, fill: 'none', stroke: '#E2A93B', 'stroke-width': 3.5 }));
+    }
+  }
+}
+// 작은 판 그림(첫 화면의 이어 두기·지난 대국 목록): 돌만
+function miniBoard(n, setup, moves, size = 86) {
+  const pos = buildPos({ n, setup, moves });
+  const U = 10, M = 6, S = (n - 1) * U + 2 * M;
+  const g = s('svg', { viewBox: `0 0 ${S} ${S}`, width: size, height: size, 'aria-hidden': 'true' });
+  g.append(s('rect', { width: S, height: S, fill: 'var(--wood)' }));
+  for (let i = 0; i < n; i++) { const v = M + i * U; g.append(s('line', { x1: M, y1: v, x2: S - M, y2: v, stroke: 'var(--grid)', 'stroke-width': 0.6 }), s('line', { x1: v, y1: M, x2: v, y2: S - M, stroke: 'var(--grid)', 'stroke-width': 0.6 })); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const c = pos.col[pos.pt(x, y)];
+    if (c === BLACK || c === WHITE) g.append(s('circle', { cx: M + x * U, cy: M + y * U, r: U * 0.47, fill: c === BLACK ? '#151515' : '#F6F5F1', stroke: c === WHITE ? '#777' : 'none', 'stroke-width': 0.6 }));
+  }
+  return g;
+}
+
+;
+// ── src/js/20-ai.js
+// ───────────────────────── AI 부르기 ─────────────────────────
+// 작업자(Worker — 같은 엔진 소스를 Blob 으로)에서 찾고, 작업자를 못 쓰면(막힌 곳) 화면에서 조금씩 나누어 찾는다.
+// run(cmd, st, opt, { onProgress, onItem }) → { id, done(Promise) }, stop(id)
+class AIClient {
+  constructor() {
+    this.seq = 0; this.jobs = new Map(); this.w = null; this.broken = false;
+    try {
+      if (typeof ENGINE_SRC === 'string' && typeof Worker !== 'undefined') {
+        this.w = new Worker(URL.createObjectURL(new Blob([ENGINE_SRC], { type: 'text/javascript' })));
+        this.w.onmessage = e => this.onMsg(e.data);
+        this.w.onerror = () => this.toLocal();
+      }
+    } catch (e) { this.w = null; }
+  }
+  // 작업자가 쓰러지면 남은 일을 화면에서
+  toLocal() {
+    if (this.broken) return;
+    this.broken = true;
+    try { this.w && this.w.terminate(); } catch (e) { /* 무시 */ }
+    this.w = null;
+    for (const [id, j] of this.jobs) if (!j.localRun) this.local(id);
+  }
+  run(cmd, st, opt = {}, hooks = {}) {
+    const id = ++this.seq;
+    let resolve, reject;
+    const done = new Promise((a, b) => { resolve = a; reject = b; });
+    this.jobs.set(id, { cmd, st, opt, hooks, resolve, reject, stopped: false });
+    if (this.w) this.w.postMessage({ id, cmd, st, opt });
+    else this.local(id);
+    return { id, done };
+  }
+  stop(id) {
+    const j = this.jobs.get(id);
+    if (!j) return;
+    j.stopped = true;
+    if (this.w && !j.localRun) this.w.postMessage({ cmd: 'stop', id });
+  }
+  stopAll() { for (const id of this.jobs.keys()) this.stop(id); }
+  onMsg(m) {
+    const j = this.jobs.get(m.id);
+    if (!j) return;
+    if (m.type === 'progress') { if (j.hooks.onProgress) j.hooks.onProgress(m); return; }
+    if (m.type === 'item') { if (j.hooks.onItem) j.hooks.onItem(m.item); return; }
+    this.jobs.delete(m.id);
+    if (m.type === 'done') j.resolve(Object.assign(m.result || {}, { stopped: j.stopped || m.stopped }));
+    else j.reject(new Error(m.message || 'AI 오류'));
+  }
+  async local(id) {
+    const j = this.jobs.get(id);
+    if (!j) return;
+    j.localRun = true;
+    const fn = { move: aiMove, hint: aiHint, estimate: aiEstimate, dead: aiDead, review: aiReview }[j.cmd];
+    const hooks = {
+      yieldFn: () => new Promise(r => setTimeout(r, 0)),
+      shouldStop: () => j.stopped,
+      onProgress: s2 => j.hooks.onProgress && j.hooks.onProgress({ playouts: s2.playouts, top: topMoves(s2, 3), wr: s2.winrate() }),
+      onItem: it => j.hooks.onItem && j.hooks.onItem(it),
+    };
+    try { const r = await fn(j.st, j.opt, hooks); this.jobs.delete(id); j.resolve(Object.assign(r, { stopped: j.stopped })); }
+    catch (e) { this.jobs.delete(id); j.reject(e); }
+  }
+}
+let ai = null;
+const getAI = () => (ai = ai || new AIClient());
+
+;
+// ── src/js/30-game.js
+// ───────────────────────── AI와 대국 ─────────────────────────
+// 대국 G = { id, n, komi, handicap, setup:[[점,색]], first, moves:[점…](PASS=0), human(흑·백, 0이면 둘이 두기), level, undos, hints,
+//           result:{ by:count|resign, winner, diff, text, black, white }, dead:[점…], created, updated }
+// 저장: store.cur(두는 중), 끝나면 store.games 맨 앞(40판까지)
+const LEVEL_NAMES = { 0: '둘이 두기', 1: '입문', 2: '초급', 3: '중급', 4: '상급' };
+const GS = { board: null, pending: 0, job: null, thinking: false, hint: null, est: null, scoring: null, aiWr: null, lastMsg: '', busy: false };
+
+// 접바둑 돌 자리(화점): 2 오른위·왼아래, 3 + 오른아래, 4 + 왼위, 5 + 가운데, 6 + 왼·오른 변, 7 + 가운데, 8 + 위·아래 변, 9 + 가운데
+function handicapPoints(n, k) {
+  const a = n >= 13 ? 3 : 2, b = n - 1 - a, m = (n - 1) / 2;
+  const P = { tr: [b, a], bl: [a, b], br: [b, b], tl: [a, a], c: [m, m], l: [a, m], r: [b, m], t: [m, a], d: [m, b] };
+  const order = { 2: ['tr', 'bl'], 3: ['tr', 'bl', 'br'], 4: ['tr', 'bl', 'br', 'tl'], 5: ['tr', 'bl', 'br', 'tl', 'c'], 6: ['tr', 'bl', 'br', 'tl', 'l', 'r'],
+    7: ['tr', 'bl', 'br', 'tl', 'l', 'r', 'c'], 8: ['tr', 'bl', 'br', 'tl', 'l', 'r', 't', 'd'], 9: ['tr', 'bl', 'br', 'tl', 'l', 'r', 't', 'd', 'c'] }[k] || [];
+  const pos = new Pos(n);
+  return order.map(k2 => pos.pt(P[k2][0], P[k2][1]));
+}
+const maxHandicap = n => (n === 9 ? 5 : 9);
+const gState = g => ({ n: g.n, komi: g.komi, setup: g.setup, first: g.first, moves: g.moves });
+const gPos = g => buildPos(gState(g));
+const aiColor = g => (g.human ? 3 - g.human : 0);
+const humanTurn = (g, pos) => !g.result && !GS.scoring && (!g.human || pos.toPlay === g.human);
+
+function newGameSheet() {
+  const st = store.settings;
+  const o = { size: st.size, color: st.color, level: st.level, handicap: st.handicap };
+  sheet('새 대국', (box, close) => {
+    const hc = h('output', { class: 'num' });
+    const hcNote = h('p', { class: 'hint' });
+    const drawHc = () => {
+      o.handicap = Math.min(o.handicap, maxHandicap(o.size));
+      hc.textContent = o.handicap ? `${o.handicap}점` : '없음';
+      hcNote.textContent = o.handicap ? `흑이 화점에 ${o.handicap}점을 먼저 놓고 백이 먼저 둡니다. 덤 0.5집.` : '맞바둑: 흑이 먼저 두고 백이 덤 6.5집을 받습니다.';
+    };
+    box.append(
+      h('div', { class: 'field' }, h('div', { class: 'lab', text: '바둑판' }), seg([[9, '9줄'], [13, '13줄'], [19, '19줄']], o.size, v => { o.size = +v; drawHc(); }, '바둑판 크기'),
+        h('p', { class: 'hint', text: '처음에는 9줄이 좋습니다. 한 판이 짧고 AI도 더 셉니다.' })),
+      h('div', { class: 'field' }, h('div', { class: 'lab', text: '내 돌' }), seg([['B', '흑(먼저)'], ['W', '백'], ['R', '아무거나']], o.color, v => { o.color = v; }, '내 돌')),
+      h('div', { class: 'field' }, h('div', { class: 'lab', text: '상대' }), seg([[1, '입문'], [2, '초급'], [3, '중급'], [4, '상급'], [0, '둘이']], o.level, v => { o.level = +v; }, 'AI 수준'),
+        h('p', { class: 'hint', text: '입문은 가끔 실수하고, 상급은 한 수에 10초까지 생각합니다. ‘둘이’는 한 기기로 두 사람이 번갈아 둡니다.' })),
+      h('div', { class: 'field' }, h('div', { class: 'lab', text: '접바둑(흑이 먼저 놓는 돌)' }),
+        h('div', { class: 'stepper' },
+          h('button', { type: 'button', 'aria-label': '줄이기', onclick: () => { o.handicap = o.handicap <= 2 ? 0 : o.handicap - 1; drawHc(); }, text: '−' }), hc,
+          h('button', { type: 'button', 'aria-label': '늘리기', onclick: () => { o.handicap = o.handicap === 0 ? 2 : Math.min(maxHandicap(o.size), o.handicap + 1); drawHc(); }, text: '+' })),
+        hcNote),
+      h('button', { class: 'btn btn--primary btn--block', type: 'button', id: 'startGame', onclick: () => { Object.assign(store.settings, o); save(); close(); startGame(o); } }, h('span', { html: ic('play', 20) }), '대국 시작'));
+    drawHc();
+  });
+}
+function startGame(o) {
+  const n = o.size, hcp = o.handicap >= 2 ? Math.min(o.handicap, maxHandicap(n)) : 0;
+  let human = o.color === 'W' ? WHITE : o.color === 'R' ? (Math.random() < 0.5 ? BLACK : WHITE) : BLACK;
+  if (+o.level === 0) human = 0;
+  const g = {
+    id: 'g' + Date.now().toString(36), n, komi: hcp ? 0.5 : 6.5, handicap: hcp, setup: handicapPoints(n, hcp).map(p => [p, BLACK]),
+    first: hcp ? WHITE : BLACK, moves: [], human, level: +o.level, undos: 0, hints: 0, result: null, dead: [], created: Date.now(), updated: Date.now(),
+  };
+  store.cur = g; save();
+  GS.aiWr = null;
+  showGame();
+  if (o.color === 'R' && human) toast(`${colorName(human)}을 잡았습니다`);
+}
+function saveCur() { if (store.cur) { store.cur.updated = Date.now(); save(); } }
+
+// 대국 화면
+function showGame() {
+  const g = store.cur;
+  if (!g) { go('home'); return; }
+  stopAI();
+  GS.pending = 0; GS.hint = null; GS.est = null; GS.scoring = null; GS.thinking = false;
+  const sub = `${g.n}줄 · ${LEVEL_NAMES[g.level]}${g.handicap ? ` · ${g.handicap}점` : ''}`;
+  const app = $('#app');
+  app.textContent = '';
+  GS.board = new BoardView({ n: g.n, coords: store.settings.coords, onTap: onBoardTap, label: `${g.n}줄 바둑판` });
+  const scr = h('section', { class: 'screen', id: 'game' },
+    h('header', { class: 'top' },
+      h('button', { class: 'iconbtn', type: 'button', 'aria-label': '처음 화면', onclick: () => { stopAI(); go('home'); }, html: ic('back') }),
+      h('h1', null, '대국', h('span', { class: 'sub', text: sub })),
+      h('button', { class: 'iconbtn', type: 'button', 'aria-label': '메뉴', id: 'gMenu', onclick: gameMenu, html: ic('more') })),
+    h('div', { class: 'body' },
+      h('div', { class: 'players', id: 'gPlayers' }),
+      h('div', { class: 'wrbar', id: 'gWr', title: 'AI 가 본 승률', hidden: true }, h('i', { style: 'width:50%' }), h('span', { class: 'wb num' }), h('span', { class: 'ww num' })),
+      GS.board.el,
+      h('div', { class: 'confirm', id: 'gConfirm', hidden: true },
+        h('button', { class: 'btn', type: 'button', onclick: () => { GS.pending = 0; renderGame(); }, text: '취소' }),
+        h('button', { class: 'btn btn--primary', type: 'button', id: 'gPlace', onclick: () => { const p = GS.pending; GS.pending = 0; humanPlay(p); }, text: '여기에 두기' })),
+      h('div', { class: 'msg', id: 'gMsg', role: 'status', 'aria-live': 'polite' }),
+      h('div', { id: 'gExtra' })),
+    h('nav', { class: 'actions', id: 'gActs' }));
+  app.append(scr);
+  renderGame();
+  continueTurn();
+}
+const needConfirm = g => (store.settings.confirm === 'on' ? true : store.settings.confirm === 'off' ? false : g.n >= 13 && matchMedia('(pointer: coarse)').matches);
+
+function renderGame() {
+  const g = store.cur;
+  if (!g || !$('#game')) return;
+  const pos = gPos(g), lastMv = g.moves.length ? g.moves[g.moves.length - 1] : 0;
+  // 대국자 줄
+  const pl = (c, right) => {
+    const who = !g.human ? '' : g.human === c ? '나' : `AI · ${LEVEL_NAMES[g.level]}`;
+    const cap = pos.cap[c];
+    const on = !g.result && !GS.scoring && pos.toPlay === c;
+    return h('div', { class: 'pl' + (right ? ' pl--right' : '') + (on ? ' on' : ''), 'aria-current': on ? 'true' : null },
+      h('span', { class: 'st st--' + (c === BLACK ? 'b' : 'w') }),
+      h('div', { style: 'min-width:0' }, h('b', { text: `${colorName(c)}${who ? ' ' + who : ''}` }), h('small', { class: 'num', text: `잡은 돌 ${cap}${c === WHITE ? ` · 덤 ${g.komi}` : ''}` })));
+  };
+  $('#gPlayers').replaceChildren(pl(BLACK, false), h('div', { class: 'vs num', text: `${g.moves.length}수` }), pl(WHITE, true));
+  // 승률 막대
+  const bar = $('#gWr');
+  bar.hidden = !(store.settings.wrbar && GS.aiWr != null && g.human);
+  if (!bar.hidden) {
+    bar.firstChild.style.width = pct(GS.aiWr);
+    bar.querySelector('.wb').textContent = GS.aiWr >= 0.12 ? `흑 ${pct(GS.aiWr)}` : '';
+    bar.querySelector('.ww').textContent = GS.aiWr <= 0.88 ? `백 ${pct(1 - GS.aiWr)}` : '';
+  }
+  // 판
+  const opts = { last: lastMv };
+  if (store.settings.numbers) { const nums = new Map(); g.moves.forEach((m, i) => { if (m) nums.set(m, i + 1); }); opts.numbers = nums; }
+  if (GS.hint && GS.hint.at === g.moves.length) opts.hints = GS.hint.top.map((t, i) => ({ p: t.mv, label: 'ABC'[i] }));
+  if (GS.est && GS.est.at === g.moves.length) { opts.owner = GS.est.owner; opts.dead = new Set(GS.est.dead); }
+  if (GS.scoring) { opts.owner = GS.scoring.terrOwner; opts.dead = GS.scoring.dead; opts.last = 0; }
+  if (GS.pending) opts.ghost = { p: GS.pending, c: pos.toPlay };
+  GS.board.hoverColor = humanTurn(g, pos) && !GS.thinking ? pos.toPlay : 0;
+  GS.board.draw(pos, opts);
+  $('#gConfirm').hidden = !GS.pending;
+  // 알림 줄
+  const msg = $('#gMsg');
+  msg.className = 'msg';
+  msg.textContent = '';
+  if (GS.thinking) msg.append(h('span', { class: 'spin' }), h('span', { text: GS.thinkText || 'AI가 생각하는 중…' }));
+  else if (g.result) { msg.className = 'msg ' + (g.human && g.result.winner === g.human ? 'msg--good' : g.human ? 'msg--bad' : ''); msg.append(h('b', { text: resultLine(g) })); }
+  else if (GS.scoring) msg.append(h('span', { text: '계가: 죽은 돌이 맞지 않으면 그 돌을 눌러 고치세요.' }));
+  else if (GS.hint && GS.hint.at === g.moves.length) msg.append(h('span', { text: '추천 수 ' + GS.hint.top.map((t, i) => `${'ABC'[i]} ${ptName(pos, t.mv)} ${pct(t.wr)}`).join(' · ') + ` (${colorName(pos.toPlay)} 승률)` }));
+  else if (GS.est && GS.est.at === g.moves.length) msg.append(h('span', { text: '형세: ' + estLine(GS.est.diff) + ' — 작은 네모가 그 색의 집이 될 곳, ×는 잡힐 돌입니다.' }));
+  else if (GS.lastMsg) msg.append(h('span', { text: GS.lastMsg }));
+  else msg.append(h('span', { text: !g.human ? `${colorName(pos.toPlay)} 차례입니다.` : pos.toPlay === g.human ? `${colorName(g.human)} 차례입니다. 둘 곳을 누르세요${needConfirm(g) ? '(두 번 누르면 놓입니다)' : ''}.` : '' }));
+  // 아래 단추
+  const acts = $('#gActs');
+  acts.textContent = '';
+  const extra = $('#gExtra');
+  extra.textContent = '';
+  if (GS.scoring) {
+    const sc = GS.scoring.score;
+    if (sc) extra.append(scoreCard(g, sc, false));
+    acts.style.gridTemplateColumns = '1fr 1fr';
+    acts.append(
+      h('button', { class: 'act', type: 'button', onclick: resumePlay }, h('span', { html: ic('undo') }), '이어 두기'),
+      h('button', { class: 'act act--on', type: 'button', id: 'gConfirmScore', onclick: confirmScore, disabled: sc ? null : true }, h('span', { html: ic('check') }), '계가 확정'));
+    return;
+  }
+  if (g.result) {
+    if (g.result.by === 'count' && g.result.score) extra.append(scoreCard(g, g.result.score, true));
+    acts.style.gridTemplateColumns = '1fr 1fr 1fr';
+    acts.append(
+      h('button', { class: 'act', type: 'button', onclick: () => openReview(g) }, h('span', { html: ic('eye') }), 'AI 복기'),
+      h('button', { class: 'act', type: 'button', onclick: newGameSheet }, h('span', { html: ic('plus') }), '새 대국'),
+      h('button', { class: 'act', type: 'button', onclick: () => go('home') }, h('span', { html: ic('back') }), '처음으로'));
+    return;
+  }
+  acts.style.gridTemplateColumns = '';
+  const myTurn = humanTurn(g, pos);
+  const A = (id, icon, label, fn, on, dis) => h('button', { class: 'act' + (on ? ' act--on' : ''), type: 'button', id, onclick: fn, disabled: dis || null, 'aria-pressed': on ? 'true' : null }, h('span', { html: ic(icon) }), label);
+  acts.append(
+    A('gUndo', 'undo', '무르기', undoMove, false, !g.moves.length),
+    A('gHint', 'bulb', '힌트', toggleHint, GS.hint && GS.hint.at === g.moves.length, !myTurn || GS.thinking),
+    A('gEst', 'map', '형세', toggleEst, GS.est && GS.est.at === g.moves.length, GS.thinking),
+    A('gPass', 'pass', '한 수 쉼', humanPass, false, !myTurn || GS.thinking),
+    A('gMore', 'more', '더보기', gameMenu, false, false));
+}
+const estLine = d => (Math.abs(d) < 1 ? '비슷합니다' : `${d > 0 ? '흑' : '백'} 약 ${Math.round(Math.abs(d))}집 우세`);
+function resultLine(g) {
+  const r = g.result;
+  if (!r) return '';
+  if (r.by === 'resign') return `${colorName(r.winner)} 불계승 — ${colorName(3 - r.winner)}${g.human === 3 - r.winner ? '(내가)' : g.human ? '(AI가)' : ''} 기권했습니다.`;
+  const me = g.human ? (r.winner === g.human ? ' 이겼습니다!' : ' 졌습니다.') : '';
+  return `${r.text}.${me}`;
+}
+function scoreCard(g, sc, done) {
+  const row = (a, b) => h('tr', null, h('td', { text: a }), h('td', { class: 'num', text: b }));
+  const f = v => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  return h('div', { class: 'score', id: 'gScore' },
+    h('h3', { text: done ? resultText(sc.diff) : `지금 세면 ${resultText(sc.diff)}` }),
+    h('table', null,
+      row('흑 집', `${sc.tb}`), row('흑이 잡은 돌(따낸 돌 + 죽은 백)', `${sc.capB}`),
+      row('백 집', `${sc.tw}`), row('백이 잡은 돌(따낸 돌 + 죽은 흑)', `${sc.capW}`), row('덤', `${g.komi}`),
+      row('합계', `흑 ${f(sc.black)} : 백 ${f(sc.white)}`)));
+}
+
+function continueTurn() {
+  const g = store.cur;
+  if (!g || g.result || GS.scoring || GS.thinking) return;
+  const pos = gPos(g);
+  const n = g.moves.length;
+  if (n >= 2 && g.moves[n - 1] === PASS && g.moves[n - 2] === PASS) { startScoring(); return; }
+  if (g.human && pos.toPlay !== g.human) aiTurn();
+}
+function stopAI() {
+  if (GS.job) { getAI().stop(GS.job.id); GS.job = null; }
+  GS.thinking = false;
+}
+async function aiTurn() {
+  const g = store.cur;
+  if (!g) return;
+  GS.thinking = true; GS.thinkText = 'AI가 생각하는 중…'; GS.lastMsg = '';
+  renderGame();
+  const t0 = Date.now();
+  const job = GS.job = getAI().run('move', gState(g), { level: g.level }, {
+    onProgress: m => { if (GS.job === job) { GS.thinkText = `AI가 생각하는 중… ${m.playouts.toLocaleString('ko-KR')}판 읽음`; const el = $('#gMsg span:last-child'); if (el && GS.thinking) el.textContent = GS.thinkText; } },
+  });
+  let r;
+  try { r = await job.done; } catch (e) { if (GS.job === job) { GS.job = null; GS.thinking = false; GS.lastMsg = 'AI 가 수를 찾지 못했습니다: ' + e.message; renderGame(); } return; }
+  if (GS.job !== job || store.cur !== g || r.stopped) return;
+  const wait = 450 - (Date.now() - t0);
+  if (wait > 0) await new Promise(res => setTimeout(res, wait));
+  if (GS.job !== job || store.cur !== g) return;
+  GS.job = null; GS.thinking = false;
+  const me = aiColor(g);
+  GS.aiWr = me === BLACK ? r.wr : 1 - r.wr;
+  if (r.resign) { finishGame({ by: 'resign', winner: g.human }); return; }
+  g.moves.push(r.move);
+  saveCur();
+  const pos = gPos(g);
+  if (r.move === PASS) {
+    GS.lastMsg = g.moves.length >= 2 && g.moves[g.moves.length - 2] === PASS ? '' : 'AI가 한 수 쉬었습니다. 더 둘 곳이 없으면 나도 ‘한 수 쉼’을 누르세요. 둘이 이어 쉬면 계가합니다.';
+  } else {
+    clack();
+    GS.lastMsg = `AI: ${ptName(pos, r.move)}${pos.cap[me] > gPos({ ...g, moves: g.moves.slice(0, -1) }).cap[me] ? ' — 돌을 따냈습니다' : ''}`;
+  }
+  renderGame();
+  continueTurn();
+}
+function illegalReason(pos, p, c) {
+  if (pos.col[p] !== EMPTY) return '이미 돌이 있습니다.';
+  if (p === pos.ko) return '패: 방금 따낸 자리는 바로 되따낼 수 없습니다. 다른 곳에 한 수 두세요.';
+  return '자충수: 활로가 없는 곳에는 둘 수 없습니다.';
+}
+function onBoardTap(p) {
+  const g = store.cur;
+  if (!g) return;
+  const pos = gPos(g);
+  if (GS.scoring) { toggleDead(p); return; }
+  if (g.result) return;
+  if (GS.thinking) { toast('AI 차례입니다'); return; }
+  if (!humanTurn(g, pos)) return;
+  if (!pos.legal(p, pos.toPlay)) { toast(illegalReason(pos, p, pos.toPlay)); GS.pending = 0; renderGame(); return; }
+  if (needConfirm(g) && GS.pending !== p) { GS.pending = p; renderGame(); return; }
+  GS.pending = 0;
+  humanPlay(p);
+}
+function humanPlay(p) {
+  const g = store.cur, pos = gPos(g);
+  if (!pos.legal(p, pos.toPlay)) return;
+  const before = pos.cap[pos.toPlay];
+  pos.play(p, pos.toPlay);
+  g.moves.push(p);
+  clack();
+  GS.hint = null; GS.est = null;
+  GS.lastMsg = pos.cap[3 - pos.toPlay] > before ? `${pos.cap[3 - pos.toPlay] - before}점을 따냈습니다.` : '';
+  saveCur();
+  renderGame();
+  continueTurn();
+}
+function humanPass() {
+  const g = store.cur;
+  if (!g || GS.thinking) return;
+  g.moves.push(PASS);
+  GS.hint = null; GS.est = null; GS.lastMsg = '';
+  saveCur();
+  renderGame();
+  continueTurn();
+}
+function undoMove() {
+  const g = store.cur;
+  if (!g || !g.moves.length) return;
+  if (GS.thinking) stopAI();
+  // 둘이 두기는 한 수, AI 와는 내 차례가 될 때까지(내 마지막 수까지)
+  if (!g.human) g.moves.pop();
+  else do { g.moves.pop(); } while (g.moves.length && gPos(g).toPlay !== g.human);
+  g.undos++;
+  GS.hint = null; GS.est = null; GS.lastMsg = '한 수 물렀습니다.'; GS.pending = 0;
+  saveCur();
+  renderGame();
+  continueTurn();
+}
+async function toggleHint() {
+  const g = store.cur;
+  if (!g || GS.busy) return;
+  if (GS.hint && GS.hint.at === g.moves.length) { GS.hint = null; renderGame(); return; }
+  GS.busy = true; GS.est = null;
+  const msg = $('#gMsg');
+  msg.replaceChildren(h('span', { class: 'spin' }), h('span', { text: 'AI가 좋은 수를 찾는 중…' }));
+  try {
+    const at = g.moves.length;
+    const r = await getAI().run('hint', gState(g), {}).done;
+    if (store.cur === g && g.moves.length === at) { GS.hint = { at, top: r.top }; g.hints++; saveCur(); }
+  } catch (e) { toast('힌트를 찾지 못했습니다'); }
+  GS.busy = false;
+  renderGame();
+}
+async function toggleEst() {
+  const g = store.cur;
+  if (!g || GS.busy) return;
+  if (GS.est && GS.est.at === g.moves.length) { GS.est = null; renderGame(); return; }
+  GS.busy = true; GS.hint = null;
+  const msg = $('#gMsg');
+  msg.replaceChildren(h('span', { class: 'spin' }), h('span', { text: '형세를 보는 중…' }));
+  try {
+    const at = g.moves.length;
+    const r = await getAI().run('estimate', gState(g), {}).done;
+    if (store.cur === g && g.moves.length === at) GS.est = { at, owner: r.owner, dead: r.dead, diff: r.diff };
+  } catch (e) { toast('형세를 보지 못했습니다'); }
+  GS.busy = false;
+  renderGame();
+}
+function gameMenu() {
+  const g = store.cur;
+  sheet('대국 메뉴', (box, close) => {
+    const M = (icon, text, fn, cls) => h('button', { type: 'button', class: cls || null, onclick: () => { close(); fn(); } }, h('span', { html: ic(icon) }), text);
+    const menu = h('div', { class: 'menu' });
+    if (g && !g.result) menu.append(M('flag', '기권하기', resignGame, 'danger'));
+    menu.append(M('plus', '새 대국', newGameSheet),
+      M('coord', store.settings.coords ? '좌표 숨기기' : '좌표 보이기', () => { store.settings.coords = !store.settings.coords; save(); showGame(); }),
+      M('list', store.settings.numbers ? '수 번호 숨기기' : '수 번호 보기', () => { store.settings.numbers = !store.settings.numbers; save(); renderGame(); }),
+      M('save', '기보 저장(SGF)', () => downloadSgf(g)),
+      M('gear', '설정', settingsSheet));
+    box.append(menu);
+  });
+}
+async function resignGame() {
+  const g = store.cur;
+  if (!g || g.result) return;
+  if (!(await ask('기권할까요? 이 대국은 상대의 불계승으로 끝납니다.', { ok: '기권', danger: true }))) return;
+  stopAI();
+  const pos = gPos(g);
+  finishGame({ by: 'resign', winner: g.human ? 3 - g.human : 3 - pos.toPlay });
+}
+
+// 계가
+async function startScoring() {
+  const g = store.cur;
+  GS.scoring = { dead: new Set(), score: null, terrOwner: null, wait: true };
+  renderGame();
+  const msg = $('#gMsg');
+  msg.replaceChildren(h('span', { class: 'spin' }), h('span', { text: '둘 다 쉬었습니다. 죽은 돌을 찾는 중…' }));
+  let dead = [];
+  try { dead = (await getAI().run('dead', gState(g), {}).done).dead || []; } catch (e) { dead = []; }
+  if (store.cur !== g || !GS.scoring) return;
+  GS.scoring.dead = new Set(dead);
+  rescore();
+  renderGame();
+}
+function rescore() {
+  const g = store.cur, pos = gPos(g), sc = territoryScore(pos, GS.scoring.dead, g.komi);
+  const own = new Float32Array(pos.S);
+  for (let p = 0; p < pos.S; p++) own[p] = sc.terr[p] === BLACK ? 1 : sc.terr[p] === WHITE ? -1 : 0;
+  GS.scoring.score = sc; GS.scoring.terrOwner = own;
+}
+function toggleDead(p) {
+  const g = store.cur, pos = gPos(g), c = pos.col[p];
+  if (c !== BLACK && c !== WHITE) return;
+  const st = pos.stones(pos.head[p]), d = GS.scoring.dead, on = !d.has(p);
+  for (const q of st) { if (on) d.add(q); else d.delete(q); }
+  rescore();
+  renderGame();
+}
+function resumePlay() {
+  const g = store.cur;
+  // 마지막 쉼을 거두고 이어 둔다(쉰 사람이 다시 둔다)
+  while (g.moves.length && g.moves[g.moves.length - 1] === PASS) g.moves.pop();
+  GS.scoring = null; GS.lastMsg = '이어 둡니다. 더 둘 곳을 마저 두세요.';
+  saveCur();
+  renderGame();
+  continueTurn();
+}
+function confirmScore() {
+  const g = store.cur, sc = GS.scoring && GS.scoring.score;
+  if (!sc) return;
+  g.dead = [...GS.scoring.dead];
+  const score = { tb: sc.tb, tw: sc.tw, capB: sc.capB, capW: sc.capW, black: sc.black, white: sc.white, diff: sc.diff };
+  GS.scoring = null;
+  finishGame({ by: 'count', winner: sc.diff > 0 ? BLACK : WHITE, diff: sc.diff, text: resultText(sc.diff), score });
+}
+function finishGame(result) {
+  const g = store.cur;
+  if (!g) return;
+  g.result = result; g.updated = Date.now();
+  store.games = [g, ...store.games.filter(x => x.id !== g.id)].slice(0, 40);
+  save();
+  GS.hint = null; GS.est = null; GS.lastMsg = '';
+  renderGame();
+}
+
+// SGF 기보(다른 바둑 프로그램에서 열 수 있다)
+function toSgf(g) {
+  const pos = new Pos(g.n), a = p => { const [x, y] = pos.xy(p); return String.fromCharCode(97 + x) + String.fromCharCode(97 + y); };
+  let s2 = `(;GM[1]FF[4]CA[UTF-8]AP[바둑배움터]SZ[${g.n}]KM[${g.komi}]`;
+  if (g.handicap) s2 += `HA[${g.handicap}]AB` + g.setup.map(([p]) => `[${a(p)}]`).join('');
+  s2 += `PB[${g.human === BLACK ? '나' : g.human ? 'AI' : '흑'}]PW[${g.human === WHITE ? '나' : g.human ? 'AI' : '백'}]DT[${new Date(g.created).toISOString().slice(0, 10)}]`;
+  if (g.result) s2 += `RE[${g.result.by === 'resign' ? (g.result.winner === BLACK ? 'B' : 'W') + '+R' : (g.result.diff > 0 ? 'B+' : 'W+') + Math.abs(g.result.diff)}]`;
+  let c = g.first;
+  for (const m of g.moves) { s2 += `;${c === BLACK ? 'B' : 'W'}[${m === PASS ? '' : a(m)}]`; c = 3 - c; }
+  return s2 + ')';
+}
+function downloadSgf(g) {
+  if (!g) return;
+  const blob = new Blob([toSgf(g)], { type: 'application/x-go-sgf' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `바둑_${new Date(g.created).toISOString().slice(0, 10)}_${g.n}줄.sgf` });
+  document.body.append(a); a.click(); a.remove();
+  toast('기보 파일(SGF)을 저장했습니다');
+}
+
+;
+// ── src/js/35-review.js
+// ───────────────────────── 복기 ─────────────────────────
+// 끝난 대국을 한 수씩 다시 본다. AI 가 수마다 그 수를 두기 전 판을 읽어 흑 승률을 매기고(차례로, 다 읽으면 대국에 저장),
+// 둔 사람 쪽 승률이 15%p 넘게 떨어진 수는 ‘실수’(30%p 넘으면 ‘큰 실수’)로 표시하고 AI 가 고른 수를 초록 점선으로 보여 준다.
+const RV = { g: null, k: 0, board: null, job: null };
+const reviewItems = g => (g.review && g.review.items) || [];
+function openReview(g) {
+  stopAI();
+  RV.g = g; RV.k = 0;
+  const app = $('#app');
+  app.textContent = '';
+  RV.board = new BoardView({ n: g.n, coords: store.settings.coords, onTap: () => {}, label: '복기 바둑판' });
+  const sub = `${g.n}줄 · ${LEVEL_NAMES[g.level]}${g.result ? ' · ' + (g.result.by === 'resign' ? `${colorName(g.result.winner)} 불계승` : g.result.text) : ''}`;
+  app.append(h('section', { class: 'screen', id: 'review' },
+    h('header', { class: 'top' },
+      h('button', { class: 'iconbtn', type: 'button', 'aria-label': '뒤로', onclick: () => { stopReview(); go(store.cur === g ? 'game' : 'records'); }, html: ic('back') }),
+      h('h1', null, '복기', h('span', { class: 'sub', text: sub })),
+      h('button', { class: 'iconbtn', type: 'button', 'aria-label': '기보 저장', onclick: () => downloadSgf(g), html: ic('save') })),
+    h('div', { class: 'body' },
+      RV.board.el,
+      s('svg', { class: 'graph', id: 'rvGraph', viewBox: '0 0 600 120', role: 'img', 'aria-label': '흑 승률 그래프' }),
+      h('div', { class: 'progress', id: 'rvProg', hidden: true }, h('i', { style: 'width:0' })),
+      h('div', { class: 'nav5' },
+        h('button', { class: 'btn', type: 'button', 'aria-label': '처음', onclick: () => rvGo(0), html: ic('first') }),
+        h('button', { class: 'btn', type: 'button', 'aria-label': '앞 수', id: 'rvPrev', onclick: () => rvGo(RV.k - 1), html: ic('prev') }),
+        h('button', { class: 'btn', type: 'button', 'aria-label': '다음 수', id: 'rvNext', onclick: () => rvGo(RV.k + 1), html: ic('next') }),
+        h('button', { class: 'btn', type: 'button', 'aria-label': '끝', onclick: () => rvGo(g.moves.length), html: ic('last') })),
+      h('div', { class: 'note', id: 'rvNote', role: 'status', 'aria-live': 'polite' }),
+      h('div', { class: 'cat', text: '실수한 수' }),
+      h('div', { class: 'list', id: 'rvList' }))));
+  const graph = $('#rvGraph');
+  const pick = e => { const r = graph.getBoundingClientRect(); rvGo(Math.round((e.clientX - r.left) / r.width * g.moves.length)); };
+  graph.addEventListener('pointerdown', e => { pick(e); graph.setPointerCapture(e.pointerId); });
+  graph.addEventListener('pointermove', e => { if (e.buttons) pick(e); });
+  RV.board.el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' && e.shiftKey) rvGo(RV.k - 1); });
+  rvGo(0);
+  if (reviewItems(g).length < g.moves.length + 1 && !(g.review && g.review.complete)) runReview();
+}
+function stopReview() { if (RV.job) { getAI().stop(RV.job.id); RV.job = null; } }
+async function runReview() {
+  const g = RV.g;
+  const items = reviewItems(g).slice();
+  const prog = $('#rvProg');
+  prog.hidden = false;
+  const total = g.moves.length + 1;
+  const job = RV.job = getAI().run('review', gState(g), {}, {
+    onItem: it => {
+      if (RV.g !== g) return;
+      items[it.i] = it;
+      g.review = { items, complete: false };
+      prog.firstChild.style.width = pct(items.filter(Boolean).length / total);
+      rvDraw();
+    },
+  });
+  try { await job.done; } catch (e) { toast('복기 분석을 마치지 못했습니다'); }
+  if (RV.job !== job) return;
+  RV.job = null;
+  g.review = { items, complete: true };
+  save();
+  prog.hidden = true;
+  rvDraw();
+}
+// 수 i(0부터)의 평가: 둔 사람, 두기 전·뒤 그 사람 승률, 떨어진 정도, AI 수
+function moveEval(g, i) {
+  const items = reviewItems(g), a = items[i], b = items[i + 1];
+  if (!a || !b) return null;
+  const mover = a.toPlay, before = mover === BLACK ? a.black : 1 - a.black, after = mover === BLACK ? b.black : 1 - b.black;
+  const loss = before - after;
+  return { mover, before, after, loss, best: a.best, bad: loss >= 0.3 ? 2 : loss >= 0.15 ? 1 : 0 };
+}
+function rvGo(k) {
+  const g = RV.g;
+  RV.k = Math.max(0, Math.min(g.moves.length, k));
+  rvDraw();
+}
+function rvDraw() {
+  const g = RV.g, k = RV.k;
+  if (!$('#review')) return;
+  const pos = buildPos({ ...gState(g), moves: g.moves.slice(0, k) });
+  const ev = k > 0 ? moveEval(g, k - 1) : null;
+  const opts = { last: k > 0 ? g.moves[k - 1] : 0 };
+  if (ev && ev.bad && ev.best && ev.best !== g.moves[k - 1]) opts.better = ev.best;
+  if (store.settings.numbers) { const nums = new Map(); g.moves.slice(0, k).forEach((m, i) => { if (m) nums.set(m, i + 1); }); opts.numbers = nums; }
+  if (k === g.moves.length && g.result && g.result.by === 'count') opts.dead = new Set(g.dead || []);
+  RV.board.draw(pos, opts);
+  $('#rvPrev').disabled = k === 0; $('#rvNext').disabled = k === g.moves.length;
+  // 알림
+  const note = $('#rvNote');
+  note.textContent = '';
+  if (k === 0) note.append(`처음 판입니다. ‘다음 수’로 한 수씩 보세요. 모두 ${g.moves.length}수.`);
+  else {
+    const m = g.moves[k - 1], mover = colorName(buildPos({ ...gState(g), moves: g.moves.slice(0, k - 1) }).toPlay);
+    note.append(h('b', { class: 'num', text: `${k}수 ${mover} ${m === PASS ? '한 수 쉼' : ptName(pos, m)}` }));
+    if (ev) {
+      note.append(` — ${mover} 승률 ${pct(ev.before)} → ${pct(ev.after)} `);
+      if (ev.bad) note.append(h('span', { class: 'tag tag--bad', text: ev.bad === 2 ? '큰 실수' : '실수' }), ` AI 는 ${ev.best ? ptName(pos, ev.best) : '한 수 쉼'}(초록 점선)를 골랐습니다.`);
+      else if (ev.loss <= 0.02) note.append(h('span', { class: 'tag tag--good', text: '좋은 수' }));
+    } else if (RV.job) note.append(' — AI 가 살피는 중…');
+  }
+  rvGraph();
+  // 실수 목록(둘이 두기면 둘 다, 아니면 내 수만)
+  const list = $('#rvList');
+  list.textContent = '';
+  const p0 = new Pos(g.n);
+  for (let i = 0; i < g.moves.length; i++) {
+    const e = moveEval(g, i);
+    if (!e || !e.bad || (g.human && e.mover !== g.human)) continue;
+    list.append(h('button', { class: 'item', type: 'button', onclick: () => rvGo(i + 1) },
+      h('span', { class: 'no num', text: String(i + 1) }),
+      h('span', null, h('b', { text: `${colorName(e.mover)} ${g.moves[i] === PASS ? '한 수 쉼' : ptName(p0, g.moves[i])} → AI ${e.best ? ptName(p0, e.best) : '쉼'}` }), h('small', { class: 'num', text: `승률 ${pct(e.before)} → ${pct(e.after)}` })),
+      h('span', { class: 'tag tag--bad', text: e.bad === 2 ? '큰 실수' : '실수' })));
+  }
+  if (!list.children.length) list.append(h('p', { class: 'hint', text: reviewItems(g).filter(Boolean).length > g.moves.length ? '크게 떨어진 수가 없습니다. 잘 두었습니다!' : 'AI 가 살핀 수부터 나타납니다.' }));
+}
+function rvGraph() {
+  const g = RV.g, svg = $('#rvGraph'), items = reviewItems(g), N = Math.max(1, g.moves.length);
+  // 화면 너비대로 그린다(늘이면 점·글자가 찌그러진다)
+  const Wd = Math.max(240, Math.round(svg.getBoundingClientRect().width) || 600);
+  svg.setAttribute('viewBox', `0 0 ${Wd} 120`);
+  svg.textContent = '';
+  const X = i => 4 + (i / N) * (Wd - 8), Y = v => 112 - v * 104;
+  svg.append(s('rect', { x: 0, y: 0, width: Wd, height: 120, fill: 'var(--surface)' }), s('line', { x1: 0, y1: Y(0.5), x2: Wd, y2: Y(0.5), stroke: 'var(--line)', 'stroke-dasharray': '4 4' }));
+  const pts = items.map((it, i) => (it ? `${X(i).toFixed(1)},${Y(it.black).toFixed(1)}` : null)).filter(Boolean);
+  if (pts.length > 1) {
+    svg.append(s('polyline', { points: `0,${Y(0)} ${pts.join(' ')} ${X(items.length - 1).toFixed(1)},${Y(0)}`, fill: 'rgba(20,20,20,.12)', stroke: 'none' }),
+      s('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }));
+  }
+  for (let i = 0; i < g.moves.length; i++) {
+    const e = moveEval(g, i);
+    if (e && e.bad && (!g.human || e.mover === g.human)) svg.append(s('circle', { cx: X(i + 1), cy: Y(items[i + 1].black), r: e.bad === 2 ? 5 : 3.5, fill: 'var(--bad)' }));
+  }
+  svg.append(s('line', { x1: X(RV.k), y1: 0, x2: X(RV.k), y2: 120, stroke: 'var(--accent)', 'stroke-width': 2 }),
+    s('text', { x: 6, y: 16, 'font-size': 13, fill: 'var(--ink-3)' }, '흑 승률'));
+}
+
+;
+// ── src/js/40-learn.js
+// ───────────────────────── 배우기·문제 ─────────────────────────
+// 문제 풀기(Session): 내가 두면 수읽기(50-solver)로 그 수가 목표를 이룰 수 있는지 보고, 컴퓨터가 응수한다 —
+// 맞는 수면 가장 오래 버티는 수(첫 후보), 틀린 수면 그 수를 깨는 수. 목표를 이루면(따냄·무조건 삶) 정답.
+class Session {
+  constructor(item) {
+    this.item = item;
+    this.spec = probSpec(item);
+    this.start = this.spec.pos.clone();
+    this.reset();
+  }
+  reset() { this.pos = this.start.clone(); this.used = 0; this.state = 'play'; this.last = 0; this.trail = []; }
+  get me() { return this.spec.me; }
+  // 목표가 이루어졌나: 'win' | 'lose' | ''
+  verdict() {
+    const d = probDone(this.pos, this.spec);
+    if (!d) return '';
+    return d === this.me ? 'win' : 'lose';
+  }
+  // 컴퓨터의 수: 풀이가 고른 수, 없으면(진 쪽이 쉰다고 나오면) 영역 안 첫 후보
+  reply() {
+    const { spec } = this;
+    let r;
+    try { r = probWins(this.pos, spec, this.used); }
+    catch (e) { return { mv: PASS, win: null }; }
+    let mv = r.best;
+    if (mv === PASS) {
+      const c = this.pos.toPlay;
+      const cand = spec.kind === 'life' ? ldMoves(this.pos, { region: spec.region, inRegion: (() => { const a = new Uint8Array(this.pos.S); spec.region.forEach(p => { a[p] = 1; }); return a; })() }).filter(p => p !== PASS)
+        : (spec.A === c ? capAttacks(this.pos, this.pos.head[spec.t], c, spec.net) : capDefends(this.pos, this.pos.head[spec.t], c));
+      if (cand.length) mv = cand[0];
+    }
+    return { mv, win: r.meWins };
+  }
+  // 내 수 → { ok(맞는 수였나), reply(컴퓨터 수), result('win'|'lose'|'') }
+  play(p) {
+    const me = this.me;
+    this.pos.play(p, me);
+    this.trail.push(p);
+    if (me === this.spec.A) this.used++;
+    let v = this.verdict();
+    if (v) { this.state = v; return { ok: v === 'win', reply: 0, result: v }; }
+    const r = this.reply();
+    const ok = r.win === false || r.win === null;           // 컴퓨터가 못 이기면 내 수가 맞다
+    // 사활은 맞는 수를 두면 거기서 정답(수읽기로 결과가 정해졌다 — 백이 두 집을 못 내거나, 두 집이 난다)
+    if (ok && this.spec.kind === 'life' && r.win === false) { this.state = 'win'; return { ok: true, reply: 0, result: 'win', proven: true }; }
+    if (r.mv !== PASS && this.pos.legal(r.mv, this.pos.toPlay)) { this.pos.play(r.mv, this.pos.toPlay); this.trail.push(r.mv); }
+    else this.pos.pass();
+    if (this.spec.A !== me && this.spec.kind === 'cap') this.used++;
+    v = this.verdict();
+    if (v) this.state = v;
+    else if (!ok) this.state = 'lose';
+    return { ok, reply: r.mv, result: this.state === 'play' ? '' : this.state };
+  }
+  // 처음 판에서 이기는 첫 수
+  answers() { try { return winningMoves(this.start, this.spec); } catch (e) { return (this.item.answer || []).map(a => nameToPt(this.start, a)); } }
+}
+
+// ── 배우기 목록 ──
+function showLessons() {
+  const app = $('#app');
+  app.textContent = '';
+  const done = LESSONS.filter(l => store.lessons[l.id]).length;
+  app.append(h('section', { class: 'screen', id: 'lessons' },
+    h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '처음 화면', onclick: () => go('home'), html: ic('back') }), h('h1', null, '규칙 배우기', h('span', { class: 'sub num', text: `${done}/${LESSONS.length}` }))),
+    h('div', { class: 'body' },
+      h('p', { class: 'hint', style: 'margin:0 2px 12px', text: '차례대로 직접 두어 보며 익힙니다. 한 과는 1~3분입니다.' }),
+      h('div', { class: 'list' }, ...LESSONS.map((L, i) => h('button', { class: 'item' + (store.lessons[L.id] ? ' done' : ''), type: 'button', onclick: () => openLesson(i) },
+        h('span', { class: 'no num', text: store.lessons[L.id] ? '✓' : String(i + 1) }),
+        h('span', null, h('b', { text: L.title }), h('small', { text: L.sum })),
+        h('span', { class: 'st', text: `${L.steps.length}단계` })))))));
+}
+// ── 한 과 ──
+const LS = { i: 0, k: 0, board: null, pos: null, st: null, sess: null, ok: false, fb: '', fbOk: false };
+function openLesson(i, k = 0) {
+  LS.i = i; LS.k = k;
+  const L = LESSONS[i];
+  const app = $('#app');
+  app.textContent = '';
+  app.append(h('section', { class: 'screen', id: 'lesson' },
+    h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '배우기 목록', onclick: showLessons, html: ic('back') }), h('h1', null, `${i + 1}. ${L.title}`)),
+    h('div', { class: 'body' },
+      h('div', { class: 'dots', id: 'lsDots' }),
+      h('p', { class: 'lesson-text', id: 'lsText' }),
+      h('div', { id: 'lsBoard', class: 'lessonboard', style: 'margin:0 auto' }),
+      h('div', { class: 'choices', id: 'lsChoices' }),
+      h('p', { class: 'feedback', id: 'lsFb', role: 'status', 'aria-live': 'polite' }),
+      h('div', { class: 'row', style: 'margin-top:8px' },
+        h('button', { class: 'btn', type: 'button', id: 'lsRetry', onclick: () => openStep(), html: ic('retry', 20) + '<span>다시</span>' }),
+        h('button', { class: 'btn btn--primary', type: 'button', id: 'lsNext', onclick: nextStep, text: '다음' })))));
+  openStep();
+}
+function openStep() {
+  const L = LESSONS[LS.i], st = L.steps[LS.k];
+  LS.st = st; LS.ok = st.task === 'info'; LS.fb = ''; LS.fbOk = false; LS.sess = null;
+  const rows = st.board.length ? st.board : Array(st.size).fill('.'.repeat(st.size));
+  const { pos } = parseBoard(rows, st.size);
+  pos.toPlay = colorOf(st.toPlay || 'B');
+  if (st.after) { pos.toPlay = colorOf(st.after.color); pos.play(nameToPt(pos, st.after.play), pos.toPlay); }
+  LS.pos = pos;
+  LS.lastMv = st.after ? nameToPt(pos, st.after.play) : 0;
+  if (st.task === 'solve') LS.sess = new Session({ ...st });
+  LS.board = new BoardView({ n: st.size, coords: true, onTap: lessonTap, label: '배우기 바둑판' });
+  $('#lsBoard').replaceChildren(LS.board.el);
+  $('#lsDots').replaceChildren(...L.steps.map((_, j) => h('i', { class: j === LS.k ? 'on' : null })));
+  $('#lsText').textContent = st.text;
+  const ch = $('#lsChoices');
+  ch.textContent = '';
+  if (st.task === 'quiz') st.choices.forEach((c, j) => ch.append(h('button', { class: 'btn btn--block', type: 'button', text: c, onclick: () => { if (j === st.answer) { LS.ok = true; feedback(st.ok, true); } else feedback(st.no || '다시 생각해 보세요.', false); } })));
+  drawLesson();
+}
+function drawLesson() {
+  const st = LS.st, pos = LS.sess ? LS.sess.pos : LS.pos;
+  const marks = (st.marks || []).map(m => ({ p: nameToPt(pos, m.at), t: m.t }));
+  LS.board.hoverColor = ['info', 'quiz'].includes(st.task) || LS.ok ? 0 : pos.toPlay;
+  LS.board.draw(pos, { marks, last: LS.sess ? LS.sess.trail[LS.sess.trail.length - 1] || 0 : LS.lastMv });
+  const fb = $('#lsFb');
+  fb.textContent = LS.fb; fb.className = 'feedback' + (LS.fb ? (LS.fbOk ? ' feedback--ok' : ' feedback--no') : '');
+  const nx = $('#lsNext');
+  nx.disabled = !LS.ok;
+  nx.textContent = LS.k === LESSONS[LS.i].steps.length - 1 ? '배우기 마침' : '다음';
+  $('#lsRetry').hidden = ['info', 'quiz'].includes(st.task);
+}
+function feedback(text, ok) { LS.fb = text; LS.fbOk = ok; if (ok) clack(); drawLesson(); }
+function lessonTap(p) {
+  const st = LS.st;
+  if (LS.ok || st.task === 'info' || st.task === 'quiz') return;
+  const pos = LS.sess ? LS.sess.pos : LS.pos, me = pos.toPlay;
+  if (st.task === 'illegal') {
+    if (pos.legal(p, me)) { feedback(st.no || '그곳에는 둘 수 있습니다.', false); return; }
+    if (pos.col[p] !== EMPTY) { feedback('돌이 없는 빈 곳 가운데에서 찾아보세요.', false); return; }
+    LS.ok = true; feedback(st.ok, true); return;
+  }
+  if (!pos.legal(p, me)) { feedback(illegalReason(pos, p, me), false); return; }
+  if (st.task === 'solve') {
+    if (LS.sess.state !== 'play') return;
+    const r = LS.sess.play(p);
+    clack();
+    if (r.result === 'win') { LS.ok = true; feedback(st.ok, true); return; }
+    if (!r.ok || r.result === 'lose') { feedback('틀렸습니다. 상대가 막았습니다. ‘다시’를 눌러 다른 곳을 찾아보세요.', false); return; }
+    feedback('좋습니다. 상대가 응수했습니다. 계속 두세요.', true); LS.fbOk = true;
+    return;
+  }
+  const c = pos.clone();
+  c.play(p, me);
+  const P = s2 => nameToPt(pos, s2);
+  let ok = false;
+  if (st.task === 'any') ok = true;
+  else if (st.task === 'pts') ok = st.answer.some(a => P(a) === p);
+  else if (st.task === 'capture') ok = c.col[P(st.target)] === EMPTY;
+  else if (st.task === 'atari') ok = c.col[P(st.target)] !== EMPTY && c.libCount(c.head[P(st.target)]) === 1;
+  else if (st.task === 'escape') ok = c.libCount(c.head[P(st.target)]) >= 3;
+  else if (st.task === 'connect') ok = c.head[P(st.a)] === c.head[P(st.b)];
+  if (ok) { LS.pos = c; LS.lastMv = p; LS.ok = true; feedback(st.ok || '잘했습니다.', true); }
+  else { LS.pos = c; LS.lastMv = p; drawLesson(); setTimeout(() => { if (LS.st === st && !LS.ok) { openStep(); feedback(st.no || '다시 해 보세요.', false); } }, 650); }
+}
+function nextStep() {
+  const L = LESSONS[LS.i];
+  if (LS.k < L.steps.length - 1) { LS.k++; openStep(); return; }
+  store.lessons[L.id] = Date.now(); save();
+  toast(`‘${L.title}’를 마쳤습니다`);
+  if (LS.i < LESSONS.length - 1) openLesson(LS.i + 1); else showLessons();
+}
+
+// ── 문제 목록 ──
+const PROB_STATE = { solved: '맞힘', tried: '다시 풀기' };
+function showProblems() {
+  const app = $('#app');
+  app.textContent = '';
+  const solved = PROBLEMS.filter(p => store.probs[p.id] === 'solved').length;
+  const body = h('div', { class: 'body' }, h('p', { class: 'hint', style: 'margin:0 2px 4px', text: '틀리면 상대가 왜 안 되는지 응수해 보여 줍니다. 별이 많을수록 어렵습니다.' }));
+  const cats = [...new Set(PROBLEMS.map(p => p.cat))];
+  for (const cat of cats) {
+    body.append(h('div', { class: 'cat', text: cat }), h('div', { class: 'list' }, ...PROBLEMS.filter(p => p.cat === cat).map(p => {
+      const st = store.probs[p.id];
+      return h('button', { class: 'item' + (st === 'solved' ? ' done' : ''), type: 'button', onclick: () => openProblem(PROBLEMS.indexOf(p)) },
+        h('span', { class: 'no num', text: st === 'solved' ? '✓' : p.id.slice(1) }),
+        h('span', null, h('b', { text: p.title }), h('small', null, `${colorName(colorOf(p.toPlay))} 차례 · `, h('span', { class: 'stars', text: '★'.repeat(p.lv) + '☆'.repeat(3 - p.lv) }))),
+        h('span', { class: 'st', text: PROB_STATE[st] || '' }));
+    })));
+  }
+  app.append(h('section', { class: 'screen', id: 'problems' },
+    h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '처음 화면', onclick: () => go('home'), html: ic('back') }), h('h1', null, '문제 풀기', h('span', { class: 'sub num', text: `${solved}/${PROBLEMS.length}` }))),
+    body));
+}
+// ── 문제 하나 ──
+const PS = { i: 0, sess: null, board: null, fb: '', fbOk: false, show: null, busy: false };
+function openProblem(i) {
+  PS.i = i; PS.fb = ''; PS.show = null;
+  const p = PROBLEMS[i];
+  PS.sess = new Session(p);
+  const goalText = p.kind === 'cap' ? `${colorName(PS.sess.me)} 차례: 표시한 ${colorName(3 - PS.sess.me)} 돌을 잡으세요.`
+    : p.want === 'kill' ? `${colorName(PS.sess.me)} 차례: ${colorName(3 - PS.sess.me)}을 잡으세요(두 집을 못 내게).` : `${colorName(PS.sess.me)} 차례: ${colorName(PS.sess.me)}을 살리세요(두 집).`;
+  const app = $('#app');
+  app.textContent = '';
+  PS.board = new BoardView({ n: p.size, coords: true, onTap: probTap, label: '문제 바둑판' });
+  app.append(h('section', { class: 'screen', id: 'problem' },
+    h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '문제 목록', onclick: showProblems, html: ic('back') }),
+      h('h1', null, p.title, h('span', { class: 'sub' }, `${p.cat} `, h('span', { class: 'stars', text: '★'.repeat(p.lv) })))),
+    h('div', { class: 'body' },
+      h('p', { class: 'lesson-text', id: 'pbGoal', text: goalText }),
+      h('div', { class: 'lessonboard', style: 'margin:0 auto' }, PS.board.el),
+      h('p', { class: 'feedback', id: 'pbFb', role: 'status', 'aria-live': 'polite' }),
+      h('div', { class: 'row', style: 'margin-top:8px' },
+        h('button', { class: 'btn', type: 'button', id: 'pbRetry', onclick: () => { PS.sess.reset(); PS.fb = ''; PS.show = null; drawProblem(); }, html: ic('retry', 20) + '<span>다시</span>' }),
+        h('button', { class: 'btn', type: 'button', id: 'pbTip', onclick: () => { PS.fb = '도움말: ' + p.tip; PS.fbOk = true; drawProblem(); }, text: '도움말' }),
+        h('button', { class: 'btn', type: 'button', id: 'pbAns', onclick: showAnswer, text: '정답 보기' })),
+      h('button', { class: 'btn btn--primary btn--block', type: 'button', id: 'pbNext', style: 'margin-top:10px', onclick: () => openProblem((PS.i + 1) % PROBLEMS.length), text: '다음 문제' }))));
+  drawProblem();
+}
+function drawProblem() {
+  const s0 = PS.sess, pos = s0.pos;
+  const marks = [];
+  if (s0.spec.kind === 'cap' && pos.col[s0.spec.t] === 3 - s0.spec.A) marks.push({ p: s0.spec.t, t: '△' });
+  if (PS.show) PS.show.forEach((p, i) => marks.push({ p, t: '○', color: '#1E9A57' }));
+  PS.board.hoverColor = s0.state === 'play' ? pos.toPlay : 0;
+  PS.board.draw(pos, { marks, last: s0.trail[s0.trail.length - 1] || 0 });
+  const fb = $('#pbFb');
+  fb.textContent = PS.fb; fb.className = 'feedback' + (PS.fb ? (PS.fbOk ? ' feedback--ok' : ' feedback--no') : '');
+}
+function probTap(p) {
+  const s0 = PS.sess, pos = s0.pos;
+  if (s0.state !== 'play' || PS.busy) return;
+  if (!pos.legal(p, pos.toPlay)) { PS.fb = illegalReason(pos, p, pos.toPlay); PS.fbOk = false; drawProblem(); return; }
+  PS.show = null;
+  // 내 수를 먼저 보이고, 조금 뒤 상대 응수
+  const before = s0.pos.clone();
+  const shown = before.clone(); shown.play(p, before.toPlay);
+  clack();
+  PS.busy = true;
+  PS.board.draw(shown, { last: p });
+  setTimeout(() => {
+    const r = s0.play(p);
+    PS.busy = false;
+    const id = PROBLEMS[PS.i].id;
+    if (r.result === 'win') {
+      const p0 = PROBLEMS[PS.i];
+      PS.fb = '정답입니다! ' + (r.proven ? (p0.want === 'kill' ? `이제 ${colorName(3 - s0.me)}은 두 집을 낼 수 없습니다.` : '두 집이 나서 살았습니다.') : `${colorName(3 - s0.me)} 돌을 잡았습니다.`);
+      PS.fbOk = true; store.probs[id] = 'solved'; save();
+    }
+    else if (r.result === 'lose' || !r.ok) { PS.fb = `틀렸습니다. ${colorName(3 - s0.me)}이 ${r.reply ? ptName(pos, r.reply) + '에 두어 ' : ''}막았습니다. ‘다시’로 다른 수를 찾아보세요.`; PS.fbOk = false; if (store.probs[id] !== 'solved') { store.probs[id] = 'tried'; save(); } }
+    else { PS.fb = `좋습니다. ${colorName(3 - s0.me)}이 ${r.reply ? ptName(pos, r.reply) : '한 수 쉼'}으로 버팁니다. 계속 두세요.`; PS.fbOk = true; }
+    if (r.reply) clack();
+    drawProblem();
+  }, 380);
+}
+function showAnswer() {
+  PS.sess.reset();
+  PS.show = PS.sess.answers();
+  PS.fb = PS.show.length ? `정답: ${PS.show.map(p => ptName(PS.sess.pos, p)).join(' 또는 ')}(초록 동그라미)부터 두어 보세요.` : '정답을 찾지 못했습니다.';
+  PS.fbOk = true;
+  drawProblem();
+}
+
+;
+// ── src/js/50-content.js
+// ───────────────────────── 배우기·문제 자료 ─────────────────────────
+// 판 그림: X 흑, O 백, . 빈 점, ‘,’ 사활 문제의 영역 안 빈 점(그 안에서만 읽는다), x·o 영역 안의 돌.
+// 좌표는 바둑 프로그램 꼴(가로 A~, I 없음 / 세로 아래부터 1~).
+// 배우기 단계(task):
+//   info     글과 그림만(다음)
+//   any      아무 데나 한 수
+//   pts      정한 점(answer) 가운데 하나
+//   capture  한 수로 목표(target) 돌을 따냄
+//   atari    목표 사슬을 단수로(활로 하나)
+//   escape   목표 사슬의 활로를 셋 이상으로(달아나기)
+//   connect  a·b 두 돌을 한 사슬로
+//   illegal  둘 수 없는 곳(자충수·패)을 누르기
+//   solve    수읽기 문제처럼 끝까지(kind cap·life, want kill·live)
+//   quiz     고르기(choices, answer 번호)
+// marks: 판 위 표시 [{ at:'D4', t:'△'|'○'|'×'|글자 }]
+const LESSONS = [
+  {
+    id: 'l1', title: '바둑판과 돌', sum: '줄이 만나는 곳에 번갈아 둡니다',
+    steps: [
+      { task: 'info', size: 9, board: [], text: '바둑은 흑과 백이 번갈아 한 수씩, 줄과 줄이 만나는 곳(교차점)에 돌을 놓는 놀이입니다. 흑이 먼저 둡니다. 놓은 돌은 움직이지 않습니다.' },
+      { task: 'any', size: 9, board: [], toPlay: 'B', text: '흑 차례입니다. 아무 교차점이나 눌러 흑돌을 놓아 보세요.', ok: '잘했습니다. 판의 점(화점)은 자리를 찾기 쉽게 찍어 둔 표시입니다.' },
+      { task: 'info', size: 9, board: ['.........', '.........', '..X...O..', '.........', '....X....', '.........', '..O...X..', '.........', '.........'], text: '서로 번갈아 두며 자기 돌로 빈 곳을 둘러쌉니다. 끝났을 때 둘러싼 빈 곳(집)과 잡은 돌을 더해 많은 쪽이 이깁니다. 백은 나중에 두는 만큼 덤(6.5집)을 받습니다.' },
+    ],
+  },
+  {
+    id: 'l2', title: '활로(숨구멍)', sum: '돌과 줄로 이어진 빈 점',
+    steps: [
+      { task: 'info', size: 7, board: ['.......', '.......', '.......', '...O...', '.......', '.......', '.......'], marks: [{ at: 'D5', t: '○' }, { at: 'C4', t: '○' }, { at: 'E4', t: '○' }, { at: 'D3', t: '○' }],
+        text: '돌에 줄로 바로 이어진 빈 점을 ‘활로’라고 합니다. 가운데 있는 돌은 활로가 4개(○)입니다. 변에 있으면 3개, 귀에 있으면 2개뿐입니다.' },
+      { task: 'pts', size: 7, board: ['.......', '.......', '.......', '...O...', '.......', '.......', '.......'], toPlay: 'B', answer: ['D5', 'C4', 'E4', 'D3'],
+        text: '흑을 백 돌의 활로 하나에 놓아 활로를 막아 보세요.', ok: '백의 활로가 3개로 줄었습니다.', no: '그곳은 백 돌과 줄로 바로 이어지지 않았습니다. 백 돌 위·아래·왼쪽·오른쪽 바로 옆입니다.' },
+      { task: 'info', size: 7, board: ['.......', '.......', '.......', '..OO...', '.......', '.......', '.......'],
+        marks: [{ at: 'C5', t: '○' }, { at: 'D5', t: '○' }, { at: 'B4', t: '○' }, { at: 'E4', t: '○' }, { at: 'C3', t: '○' }, { at: 'D3', t: '○' }],
+        text: '줄로 이어진 돌은 한 덩어리(사슬)로 활로를 함께 씁니다. 백 두 점의 활로는 모두 6개입니다.' },
+    ],
+  },
+  {
+    id: 'l3', title: '따내기', sum: '활로를 모두 막으면 잡힙니다',
+    steps: [
+      { task: 'capture', size: 7, board: ['.......', '.......', '...X...', '..XOX..', '.......', '.......', '.......'], toPlay: 'B', target: 'D4',
+        text: '백 돌의 활로가 하나 남았습니다. 마지막 활로를 막으면 그 돌을 따내어(들어내어) 잡은 돌이 됩니다. 백 한 점을 따내세요.', ok: '따냈습니다! 잡은 돌은 끝에 집으로 셉니다.' },
+      { task: 'capture', size: 7, board: ['...OX..', '...X...', '.......', '.......', '.......', '.......', '.......'], toPlay: 'B', target: 'D7',
+        text: '변의 돌은 활로가 3개뿐이라 잡기 쉽습니다. 백 한 점을 따내세요.', ok: '맞습니다. 변과 귀의 돌은 활로가 적습니다.' },
+      { task: 'capture', size: 7, board: ['.......', '..XX...', '.XOOX..', '..X....', '.......', '.......', '.......'], toPlay: 'B', target: 'C5',
+        text: '이어진 백 두 점은 활로를 함께 씁니다. 남은 활로를 막아 두 점을 한꺼번에 따내세요.', ok: '두 점을 따냈습니다.' },
+    ],
+  },
+  {
+    id: 'l4', title: '단수와 달아나기', sum: '활로가 하나 남으면 단수',
+    steps: [
+      { task: 'atari', size: 7, board: ['.......', '.......', '...X...', '...OX..', '.......', '.......', '.......'], toPlay: 'B', target: 'D4',
+        text: '활로가 하나만 남은 상태를 ‘단수’라고 합니다. 백 돌을 단수로 만드세요.', ok: '단수입니다. 백이 달아나지 않으면 다음에 따낼 수 있습니다.' },
+      { task: 'escape', size: 7, board: ['.......', '.......', '...O...', '..OXO..', '.......', '.......', '.......'], toPlay: 'B', target: 'D4',
+        text: '이번에는 흑이 단수를 당했습니다. 활로 쪽으로 늘어서 활로를 늘리세요(달아나기).', ok: '활로가 3개가 되어 바로 잡히지 않습니다.' },
+      { task: 'capture', size: 7, board: ['.......', '.......', '..XO...', '.XOX...', '.......', '.......', '.......'], toPlay: 'B', target: 'C4',
+        text: '단수인 돌은 따낼 수 있습니다. 어느 백 돌이 단수인지 찾아 따내세요.', ok: '맞습니다. 단수인 돌을 먼저 찾는 것이 수읽기의 시작입니다.' },
+    ],
+  },
+  {
+    id: 'l5', title: '잇기와 끊기', sum: '끊기면 약해집니다',
+    steps: [
+      { task: 'connect', size: 7, board: ['.......', '.......', '..X....', '..OX...', '.......', '.......', '.......'], toPlay: 'B', a: 'C5', b: 'D4',
+        text: '흑 두 점이 비스듬히 놓였고 백이 한쪽을 끊으려 합니다. 흑 두 점을 이으세요.', ok: '이었습니다. 이어진 돌은 활로를 함께 써서 튼튼합니다.' },
+      { task: 'pts', size: 7, board: ['.......', '.......', '..O....', '...O...', '..X....', '.......', '.......'], toPlay: 'B', answer: ['D5'],
+        text: '백 두 점이 비스듬히 놓였습니다. 흑 한 수로 백을 끊어 보세요(백 두 점 사이 빈 점 가운데 흑이 이미 막지 않은 쪽).', ok: '끊었습니다. 끊긴 돌은 따로따로 살아야 해서 약합니다.', no: '백 두 점 사이 빈 곳 가운데 하나입니다.' },
+    ],
+  },
+  {
+    id: 'l6', title: '둘 수 없는 곳', sum: '자충수는 금지, 따낼 수 있으면 됨',
+    steps: [
+      { task: 'illegal', size: 7, board: ['.O.....', 'O......', '.......', '.......', '.......', '.......', '.......'], toPlay: 'B', answer: ['A7'],
+        text: '활로가 하나도 없는 곳에는 돌을 놓을 수 없습니다(자충수). 흑이 둘 수 없는 곳을 눌러 보세요.', ok: '맞습니다. A7 에 흑을 놓으면 활로가 없어 둘 수 없습니다.', no: '그곳에는 둘 수 있습니다. 백 돌로 둘러싸인 귀의 빈 점을 찾아보세요.' },
+      { task: 'capture', size: 7, board: ['.OX....', 'OX.....', 'X......', '.......', '.......', '.......', '.......'], toPlay: 'B', target: 'B7',
+        text: '그러나 놓는 순간 상대 돌을 따낼 수 있으면 둘 수 있습니다. A7 에 두어 백 두 점을 따내세요.', ok: '백 두 점을 따내면서 흑 돌에 활로가 생겼습니다.' },
+    ],
+  },
+  {
+    id: 'l7', title: '패', sum: '바로 되따낼 수 없습니다',
+    steps: [
+      { task: 'capture', size: 7, board: ['.......', '..XO...', '.XO.O..', '..XO...', '.......', '.......', '.......'], toPlay: 'B', target: 'C5',
+        text: '서로 한 점씩 따낼 수 있는 모양을 ‘패’라고 합니다. 흑이 백 한 점을 따내 보세요.', ok: '따냈습니다. 이제 백은 곧바로 되따낼 수 없습니다.' },
+      { task: 'illegal', size: 7, board: ['.......', '..XO...', '.XO.O..', '..XO...', '.......', '.......', '.......'], toPlay: 'W', after: { play: 'D5', color: 'B' }, answer: ['C5'],
+        text: '백 차례입니다. 흑이 방금 패를 따냈습니다. 백이 바로 되따낼 수 없는 곳을 눌러 보세요.', ok: '맞습니다. 다른 곳에 한 수(팻감)를 둔 다음에야 되따낼 수 있습니다. 같은 모양이 끝없이 되풀이되지 않게 하는 규칙입니다.', no: '흑이 방금 따낸 돌 바로 옆, 백이 되따내려는 자리입니다.' },
+    ],
+  },
+  {
+    id: 'l8', title: '집과 계가', sum: '둘러싼 빈 곳이 집',
+    steps: [
+      { task: 'info', size: 7, board: ['..XO...', '..XO...', '.XXOO..', '.X..O..', 'XX.OO..', '.XXO...', '..XO...'],
+        text: '대국이 끝나면 각자 둘러싼 빈 점(집)을 셉니다. 잡은 돌은 상대 집을 메우는 데 씁니다. 백은 덤을 더합니다. 이 판에서 흑 집은 왼쪽, 백 집은 오른쪽입니다.' },
+      { task: 'quiz', size: 7, board: ['..XO...', '..XO...', '.XXOO..', '.X..O..', 'XX.OO..', '.XXO...', '..XO...'], choices: ['흑 집이 더 많다', '백 집이 더 많다'], answer: 1,
+        text: '덤 없이 집만 세어 보면 어느 쪽이 많을까요?', ok: '맞습니다. 흑 집은 9, 백 집은 18입니다(가운데 세 점은 어느 쪽 집도 아닌 공배).', no: '다시 세어 보세요. 흑 집은 9, 백 집은 18입니다.' },
+    ],
+  },
+  {
+    id: 'l9', title: '삶과 죽음(두 집)', sum: '집이 둘이면 잡히지 않습니다',
+    steps: [
+      { task: 'info', size: 7, board: ['.X.XO..', 'XXXXO..', 'OOOOO..', '.......', '.......', '.......', '.......'],
+        text: '흑 돌 안에 따로 떨어진 집이 두 개 있습니다(A7·C7). 백은 두 곳에 한꺼번에 둘 수 없고, 한 곳에 두면 자충수라 둘 수도 없습니다. 그래서 두 집이 있으면 영원히 잡히지 않습니다(삶).' },
+      { task: 'solve', kind: 'life', want: 'live', size: 7, board: [',,,OX..', 'OOOOX..', 'XXXXX..', '.......', '.......', '.......', '.......'], toPlay: 'W', target: 'D7',
+        text: '백 차례입니다. 백의 빈 곳이 세 점 일렬입니다. 한 수로 두 집을 만들어 살리세요.', ok: '가운데에 두면 집이 둘로 나뉘어 삽니다.' },
+      { task: 'solve', kind: 'life', want: 'kill', size: 7, board: [',,,OX..', 'OOOOX..', 'XXXXX..', '.......', '.......', '.......', '.......'], toPlay: 'B', target: 'D7',
+        text: '같은 모양에서 흑 차례입니다. 백이 두 집을 내지 못하게 잡으세요.', ok: '급소(가운데)를 차지하면 백은 집이 하나뿐이라 죽습니다.' },
+    ],
+  },
+  {
+    id: 'l10', title: '축', sum: '계속 단수로 몰아 잡기',
+    steps: [
+      { task: 'solve', kind: 'cap', n: 12, size: 9, board: ['.........', '.........', '.XX......', 'XO.......', '.........', '.........', '.........', '.........', '.........'], toPlay: 'B', target: 'B6',
+        text: '백 한 점의 활로는 둘입니다. 알맞은 쪽에서 단수를 치면 백이 늘어도 계속 단수가 이어집니다(축). 끝까지 몰아 잡으세요.', ok: '축으로 잡았습니다. 도망가는 길에 백 돌(축머리)이 있으면 축은 안 됩니다.' },
+    ],
+  },
+  {
+    id: 'l11', title: '장문', sum: '느슨하게 가두어 잡기',
+    steps: [
+      { task: 'solve', kind: 'cap', n: 6, esc: 4, net: true, answer: ['D5'], size: 9, board: ['.........', '.........', '..XX.....', '.XO......', '.........', '.........', '........O', '.......O.', '.........'], toPlay: 'B', target: 'C6',
+        text: '축은 오른쪽 아래 백 돌(축머리) 때문에 안 됩니다. 단수 대신 한 칸 떨어진 곳에 두어 백이 나오는 길을 막으세요(장문).', ok: '장문입니다. 백이 어느 쪽으로 나와도 잡힙니다.' },
+    ],
+  },
+  {
+    id: 'l12', title: '환격', sum: '한 점 버리고 되따내기',
+    steps: [
+      { task: 'solve', kind: 'cap', n: 2, size: 7, board: ['...XO..', '...XOOO', '...XXXX', '.......', '.......', '.......', '.......'], toPlay: 'B', target: 'E7',
+        text: '백 다섯 점의 활로는 둘입니다. 흑 한 점을 일부러 따내게 하면(먹여치기) 백은 그 자리 말고 활로가 없어져 거꾸로 모두 잡힙니다(환격).', ok: '환격입니다. 백이 흑 한 점을 따내도 곧바로 그 자리에 다시 두어 백을 모두 따냅니다.' },
+    ],
+  },
+];
+
+// 문제: kind cap(잡기 — 둘 차례가 목표 돌을 따냄) · life(사활 — want kill 잡기 / live 살기), target(목표 사슬의 돌)
+const PROBLEMS = [
+  // 따내기(n: 잡는 쪽이 몇 수 안에, esc: 활로가 이만큼 되면 달아난 것, net: 장문 수도 읽음)
+  { id: 'p1', answer: ['E3'], cat: '따내기', lv: 1, title: '한 점 따내기', size: 7, toPlay: 'B', kind: 'cap', target: 'E4', n: 1,
+    board: ['.......', '.......', '....X..', '...XOX.', '.......', '.......', '.......'], tip: '백 돌의 남은 활로는?' },
+  { id: 'p2', answer: ['D4'], cat: '따내기', lv: 1, title: '두 점 따내기', size: 7, toPlay: 'B', kind: 'cap', target: 'C5', n: 1,
+    board: ['.......', '..XX...', '.XOOX..', '..X....', '.......', '.......', '.......'], tip: '이어진 두 점은 활로를 함께 씁니다.' },
+  { id: 'p3', answer: ['A6'], cat: '따내기', lv: 1, title: '귀의 돌', size: 7, toPlay: 'B', kind: 'cap', target: 'A7', n: 1,
+    board: ['OX.....', '.......', '.......', '.......', '.......', '.......', '.......'], tip: '귀의 돌은 활로가 둘뿐입니다.' },
+  { id: 'p4', answer: ['E5'], cat: '따내기', lv: 1, title: '어느 돌이 단수?', size: 7, toPlay: 'B', kind: 'cap', target: 'D5', n: 1,
+    board: ['.......', '...X...', '..XO.X.', '...X.O.', '.....X.', '.......', '.......'], tip: '활로가 하나뿐인 백 돌부터.' },
+  // 단수 방향
+  { id: 'p5', answer: ['D3'], cat: '단수', lv: 2, title: '1선으로 몰기', size: 7, toPlay: 'B', kind: 'cap', target: 'D2', n: 3,
+    board: ['.......', '.......', '.......', '.......', '.......', '..XOX..', '.......'], tip: '단수를 쳐서 백을 1선(가장자리)으로 몰아 보세요.' },
+  { id: 'p6', answer: ['B3'], cat: '단수', lv: 2, title: '귀 쪽으로 몰기', size: 7, toPlay: 'B', kind: 'cap', target: 'B2', n: 3,
+    board: ['.......', '.......', '.......', '.......', '.......', '.OX....', '.X.....'], tip: '백이 귀 쪽으로 달아나게 단수를 칩니다.' },
+  // 축·장문
+  { id: 'p7', answer: ['B5'], cat: '축·장문', lv: 2, title: '축', size: 9, toPlay: 'B', kind: 'cap', target: 'B6', n: 12,
+    board: ['.........', '.........', '.XX......', 'XO.......', '.........', '.........', '.........', '.........', '.........'], tip: '어느 쪽에서 단수를 쳐야 계속 단수가 이어질까요?' },
+  { id: 'p8', cat: '축·장문', lv: 2, title: '장문', size: 9, toPlay: 'B', kind: 'cap', target: 'C6', n: 6, esc: 4, net: true, answer: ['D5'],
+    board: ['.........', '.........', '..XX.....', '.XO......', '.........', '.........', '........O', '.......O.', '.........'], tip: '축머리가 있으니 축은 안 됩니다. 느슨하게 가두세요.' },
+  { id: 'p9', cat: '축·장문', lv: 3, title: '두 점 장문', size: 9, toPlay: 'B', kind: 'cap', target: 'D6', n: 6, esc: 4, net: true, answer: ['E5'],
+    board: ['.........', '.........', '..XX.X...', '.XOO.....', '..X......', '.........', '........O', '.......O.', '.........'], tip: '백 두 점의 나가는 길을 한 수로 막습니다.' },
+  // 환격
+  { id: 'p10', answer: ['F7'], cat: '환격', lv: 2, title: '환격', size: 7, toPlay: 'B', kind: 'cap', target: 'E7', n: 2,
+    board: ['...XO..', '...XOOO', '...XXXX', '.......', '.......', '.......', '.......'], tip: '한 점을 먹여 따내게 해 보세요.' },
+  { id: 'p11', cat: '환격', lv: 2, title: '귀의 환격', size: 7, toPlay: 'B', kind: 'cap', target: 'C7', n: 2,
+    board: ['..OX...', 'OOOX...', 'XXXX...', '.......', '.......', '.......', '.......'], tip: '백의 빈 곳에 먼저 한 점을 넣으면?' },
+  // 사활
+  { id: 'p12', answer: ['B7'], cat: '사활', lv: 1, title: '일렬 세 집 — 살리기', size: 7, toPlay: 'W', kind: 'life', want: 'live', target: 'D7',
+    board: [',,,OX..', 'OOOOX..', 'XXXXX..', '.......', '.......', '.......', '.......'], tip: '두 집으로 나누는 곳.' },
+  { id: 'p13', answer: ['B7'], cat: '사활', lv: 1, title: '일렬 세 집 — 잡기', size: 7, toPlay: 'B', kind: 'life', want: 'kill', target: 'D7',
+    board: [',,,OX..', 'OOOOX..', 'XXXXX..', '.......', '.......', '.......', '.......'], tip: '백이 두고 싶은 곳이 흑이 두고 싶은 곳(급소)입니다.' },
+  { id: 'p14', answer: ['A7'], cat: '사활', lv: 2, title: '귀의 굽은 세 집 — 잡기', size: 7, toPlay: 'B', kind: 'life', want: 'kill', target: 'C7',
+    board: [',,OX...', ',OOX...', 'OOXX...', 'XXX....', '.......', '.......', '.......'], tip: '굽은 곳의 꺾인 점.' },
+  { id: 'p15', answer: ['A7'], cat: '사활', lv: 2, title: '귀의 굽은 세 집 — 살리기', size: 7, toPlay: 'W', kind: 'life', want: 'live', target: 'C7',
+    board: [',,OX...', ',OOX...', 'OOXX...', 'XXX....', '.......', '.......', '.......'], tip: '두 집이 나뉘는 곳.' },
+  { id: 'p16', answer: ['B7'], cat: '사활', lv: 2, title: 'ㅗ 모양 네 집 — 잡기', size: 7, toPlay: 'B', kind: 'life', want: 'kill', target: 'D7',
+    board: [',,,OX..', 'O,OOX..', 'OOOXX..', 'XXXX...', '.......', '.......', '.......'], tip: '세 점과 모두 맞닿은 가운데 점.' },
+  { id: 'p17', answer: ['B7'], cat: '사활', lv: 2, title: 'ㅗ 모양 네 집 — 살리기', size: 7, toPlay: 'W', kind: 'life', want: 'live', target: 'D7',
+    board: [',,,OX..', 'O,OOX..', 'OOOXX..', 'XXXX...', '.......', '.......', '.......'], tip: '가운데를 차지하면 집이 셋으로 나뉩니다.' },
+  { id: 'p18', cat: '사활', lv: 3, title: '매화 다섯 집 — 잡기', size: 7, toPlay: 'B', kind: 'life', want: 'kill', target: 'D7',
+    board: [',,,OX..', ',,OOX..', 'OOOXX..', 'XXXX...', '.......', '.......', '.......'], tip: '네모 안쪽의 급소.' },
+];
+
+;
+// ── src/js/60-home.js
+// ───────────────────────── 첫 화면·지난 대국·설정·화면 옮기기 ─────────────────────────
+function go(name, push = true) {
+  stopAI();
+  if (name !== 'review') stopReview();
+  if (push) { try { history.pushState({ s: name }, ''); } catch (e) { /* 무시 */ } }
+  if (name === 'home') showHome();
+  else if (name === 'game') showGame();
+  else if (name === 'lessons') showLessons();
+  else if (name === 'problems') showProblems();
+  else if (name === 'records') showRecords();
+  window.scrollTo(0, 0);
+}
+function glyph(kind) {
+  // 첫 화면 칸의 작은 그림: 판 위 돌 몇 개(그 칸이 하는 일을 보여 준다)
+  const g = s('svg', { class: 'glyph', viewBox: '0 0 40 40', 'aria-hidden': 'true' });
+  g.append(s('rect', { x: 1, y: 1, width: 38, height: 38, rx: 6, fill: 'var(--wood)' }));
+  for (let i = 0; i < 4; i++) { const v = 8 + i * 8; g.append(s('line', { x1: 8, y1: v, x2: 32, y2: v, stroke: 'var(--grid)', 'stroke-width': 0.9 }), s('line', { x1: v, y1: 8, x2: v, y2: 32, stroke: 'var(--grid)', 'stroke-width': 0.9 })); }
+  const st = (x, y, c) => g.append(s('circle', { cx: 8 + x * 8, cy: 8 + y * 8, r: 3.7, fill: c ? '#151515' : '#F6F5F1', stroke: c ? 'none' : '#777', 'stroke-width': 0.6 }));
+  if (kind === 'play') { st(1, 1, 1); st(2, 1, 0); st(2, 2, 1); st(1, 2, 0); }
+  else if (kind === 'learn') { st(1, 1, 0); st(0, 1, 1); st(1, 0, 1); st(2, 1, 1); g.append(s('circle', { cx: 16, cy: 24, r: 3.4, fill: 'none', stroke: 'var(--mark)', 'stroke-width': 1.6 })); }
+  else if (kind === 'prob') { st(0, 0, 0); st(1, 0, 0); st(0, 1, 0); st(2, 0, 1); st(1, 1, 1); st(0, 2, 1); g.append(s('path', { d: 'M28 28l4 4M32 28l-4 4', stroke: 'var(--mark)', 'stroke-width': 1.8 })); }
+  else { st(1, 1, 1); st(2, 2, 0); st(3, 1, 1); g.append(s('polyline', { points: '8,30 16,22 24,26 32,12', fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2 })); }
+  return g;
+}
+function showHome() {
+  const app = $('#app');
+  app.textContent = '';
+  const cur = store.cur && !store.cur.result ? store.cur : null;
+  const ld = LESSONS.filter(l => store.lessons[l.id]).length, pd = PROBLEMS.filter(p => store.probs[p.id] === 'solved').length;
+  const tile = (cls, kind, title, sub, fn, meter) => h('button', { class: 'tile ' + (cls || ''), type: 'button', onclick: fn },
+    glyph(kind), h('span', null, h('b', { text: title }), h('small', { text: sub }), meter != null ? h('span', { class: 'meter', style: 'display:block;margin-top:8px' }, h('i', { style: `width:${Math.round(meter * 100)}%` })) : null));
+  app.append(h('section', { class: 'screen', id: 'home' },
+    h('header', { class: 'top' }, h('span', { style: 'flex:1' }), h('button', { class: 'iconbtn', type: 'button', 'aria-label': '설정', id: 'btnSettings', onclick: settingsSheet, html: ic('gear') })),
+    h('div', { class: 'body' },
+      h('div', { class: 'home-hero' }, h('h1', { text: '바둑 배움터' }), h('p', { text: 'AI와 두고, 규칙과 수읽기를 하나씩 익힙니다.' })),
+      cur ? h('button', { class: 'cont', type: 'button', id: 'btnContinue', onclick: () => go('game') }, miniBoard(cur.n, cur.setup, cur.moves),
+        h('span', null, h('b', { text: '두던 대국 이어 두기' }), h('span', { class: 'num', text: `${cur.n}줄 · ${LEVEL_NAMES[cur.level]} · ${cur.moves.length}수 · ${fmtDate(cur.updated)}` }))) : null,
+      h('div', { class: 'tiles' },
+        tile('tile--main', 'play', 'AI와 대국', '9·13·19줄 · 입문부터 상급까지 · 힌트와 복기', () => newGameSheet()),
+        tile('', 'learn', '규칙 배우기', `${ld}/${LESSONS.length}과 마침`, () => go('lessons'), ld / LESSONS.length),
+        tile('', 'prob', '문제 풀기', `${pd}/${PROBLEMS.length} 맞힘`, () => go('problems'), pd / PROBLEMS.length),
+        tile('tile--wide', 'rec', '지난 대국', store.games.length ? `${store.games.length}판 · AI 복기로 실수한 수 찾기` : '끝난 대국을 AI 복기로 다시 봅니다', () => go('records'))),
+      h('p', { class: 'foot', text: 'AI는 몬테카를로 트리 탐색(신경망 이전 방식)으로 둡니다. 기록은 이 기기의 브라우저에만 저장됩니다.' }))));
+}
+function showRecords() {
+  const app = $('#app');
+  app.textContent = '';
+  const list = h('div', { class: 'list' });
+  if (!store.games.length) list.append(h('p', { class: 'hint', text: '아직 끝난 대국이 없습니다. AI와 한 판 두어 보세요.' }));
+  for (const g of store.games) {
+    const res = g.result ? (g.result.by === 'resign' ? `${colorName(g.result.winner)} 불계승` : g.result.text) : '';
+    const win = g.human && g.result ? (g.result.winner === g.human ? '승' : '패') : '';
+    list.append(h('button', { class: 'item', type: 'button', style: 'grid-template-columns:56px 1fr auto', onclick: () => openReview(g) },
+      miniBoard(g.n, g.setup, g.moves, 52),
+      h('span', null, h('b', { text: `${g.n}줄 · ${LEVEL_NAMES[g.level]}${g.handicap ? ` · ${g.handicap}점` : ''} · ${res}` }), h('small', { class: 'num', text: `${fmtDate(g.created)} · ${g.moves.length}수${g.review && g.review.complete ? ' · 복기 끝' : ''}` })),
+      h('span', { class: 'tag ' + (win === '승' ? 'tag--good' : win ? 'tag--bad' : ''), text: win })));
+  }
+  app.append(h('section', { class: 'screen', id: 'records' },
+    h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '처음 화면', onclick: () => go('home'), html: ic('back') }), h('h1', { text: '지난 대국' })),
+    h('div', { class: 'body' }, list)));
+}
+function applyTheme() {
+  const t = store.settings.theme;
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+}
+function settingsSheet() {
+  const st = store.settings;
+  sheet('설정', (box, close) => {
+    const sw = (key, title, sub) => h('label', { class: 'switch' }, h('span', null, title, sub ? h('small', { text: sub }) : null),
+      h('input', { type: 'checkbox', checked: st[key] ? true : null, onchange: e => { st[key] = e.target.checked; save(); if (store.cur && $('#game')) renderGame(); } }));
+    box.append(
+      sw('sound', '돌 놓는 소리'),
+      sw('coords', '좌표 보이기', '판 위에 A~·1~ 좌표(다시 열면 바뀝니다)'),
+      sw('wrbar', '승률 막대', '대국 중 AI 가 본 흑 승률'),
+      sw('numbers', '수 번호', '돌 위에 둔 차례'),
+      h('div', { class: 'field', style: 'margin-top:14px' }, h('div', { class: 'lab', text: '두 번 눌러 두기' }),
+        seg([['auto', '13·19줄만'], ['on', '늘'], ['off', '안 함']], st.confirm, v => { st.confirm = v; save(); }, '두 번 눌러 두기'),
+        h('p', { class: 'hint', text: '처음 누르면 흐린 돌이 보이고, 같은 곳을 한 번 더 누르면 놓입니다. 작은 화면에서 잘못 두는 일을 줄입니다.' })),
+      h('div', { class: 'field' }, h('div', { class: 'lab', text: '화면' }), seg([['auto', '기기 설정'], ['light', '밝게'], ['dark', '어둡게']], st.theme, v => { st.theme = v; save(); applyTheme(); }, '화면 밝기')),
+      h('div', { class: 'menu', style: 'margin-top:6px' },
+        h('button', { type: 'button', class: 'danger', onclick: async () => {
+          close();
+          if (await ask('지난 대국·배우기·문제 기록을 모두 지울까요?', { ok: '모두 지우기', danger: true })) { store.games = []; store.lessons = {}; store.probs = {}; store.cur = null; save(); go('home'); toast('기록을 지웠습니다'); }
+        } }, h('span', { html: ic('trash') }), '기록 모두 지우기')));
+  });
+}
+
+;
+// ── src/js/90-main.js
+// ───────────────────────── 시작 ─────────────────────────
+applyTheme();
+window.addEventListener('popstate', () => {
+  // 휴대폰 뒤로 가기: 열린 칸이 있으면 닫고, 아니면 첫 화면으로
+  const bg = $('.sheet-bg');
+  if (bg) { bg.remove(); try { history.pushState({ s: 'x' }, ''); } catch (e) { /* 무시 */ } return; }
+  if (!$('#home')) go('home', false);
+});
+try { history.replaceState({ s: 'home' }, ''); } catch (e) { /* 무시 */ }
+go('home', false);
+// 시험·디버깅용
+window.__baduk = { store, go, startGame, getAI, gPos, PROBLEMS, LESSONS, openProblem, openLesson, openReview, newGameSheet, renderGame, GS, PS, LS, RV, ptName, nameToPt, Pos, probWins, winningMoves, PASS };
+if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+})();
+</script>
+</body>
+</html>
