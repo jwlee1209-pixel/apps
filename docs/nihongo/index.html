@@ -294,6 +294,27 @@ rt { font-size: .5em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; 
 .switch small { display: block; color: var(--ink-3); font-size: 13px; }
 .switch input { width: 22px; height: 22px; accent-color: var(--ai); }
 .hint { margin: 6px 2px 0; font-size: 13px; color: var(--ink-3); }
+.hint.bad { color: var(--bad); }
+.vnow { margin: 0 2px 10px; font-weight: 700; }
+.inp { flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); font-size: 16px; }
+.keyrow { display: flex; gap: 8px; }
+.keyrow .btn { flex: none; }
+.vlist { display: grid; gap: 6px; margin: 8px 0 4px; }
+.vrow { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px 24px; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.vrow.on { border-color: color-mix(in srgb, var(--ai) 50%, var(--line)); background: var(--ai-soft); }
+.vname { min-width: 0; cursor: pointer; }
+.vname b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vname small { display: block; font-size: 12.5px; color: var(--ink-3); }
+.vnum { font-weight: 800; color: var(--ai); text-align: center; }
+.vrow input { width: 22px; height: 22px; margin: 0; accent-color: var(--ai); }
+.vgroup { margin: 16px 2px 4px; font-size: 14px; font-weight: 800; color: var(--ink-2); }
+.vlead { margin-top: 12px; }
+details.vmore, details.help { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+details.vmore summary, details.help summary { min-height: 28px; font-weight: 700; cursor: pointer; }
+details.help p, details.help li { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
+details.help ol { margin: 6px 0 0; padding-left: 20px; }
+.gcuse { margin-top: 14px; padding: 12px; }
+.gcuse p { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
 textarea.io { width: 100%; min-height: 120px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); font: 12px/1.4 ui-monospace, monospace; }
 .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 40; max-width: calc(100% - 32px); transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
 @media (min-width: 700px) { .body { padding: 8px 24px 32px; } .hero .lead { font-size: 30px; } }
@@ -307,7 +328,7 @@ textarea.io { width: 100%; min-height: 120px; padding: 10px; border: 1px solid v
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.1";
+const APP_VER = "1.2";
 // ── src/core/00-kana.js
 // ───────────────────────── 가나: 표·한글 소리·히라가나↔가타카나 ─────────────────────────
 // 한글 소리는 처음 배우는 사람이 소리 내기 쉽게 적는다.
@@ -724,6 +745,78 @@ function pitfallNote(c) {
   if (c.jp === 'を' && /^에$/.test(k)) return '風邪をひく(감기에 걸리다)처럼 통째로 외우는 말입니다.';
   return `우리말 ‘${k}’ 자리에 일본어는 ${c.jp}를 씁니다.`;
 }
+
+;
+// ── src/core/12-voice.js
+// ───────────────────────── 목소리 고르기: 기기 목소리 순위·구글 클라우드 목소리·말하는 사람 ─────────────────────────
+// 기기 목소리는 이름으로 품질을 가늠한다: 신경망 목소리(Natural·Neural·Premium·Enhanced·고품질·프리미엄) > 구글 > 애플 기본
+// > 옛 윈도 목소리 > 장난 목소리(Eddy·Grandma …). 여러 사람 목소리로 들려줄 때는 좋은 목소리 가운데 남녀를 엇갈려 고른다.
+const VOICE_NICE = /natural|neural|premium|enhanced|プレミアム|拡張|高品質|고품질|프리미엄|향상/i;
+const VOICE_FUN = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const VOICE_FEMALE = /female|女性|여성|kyoko|o-?ren|nanami|haruka|ayumi|sayaka|mizuki|shiori|\baoi\b|mayu|google/i;
+const VOICE_MALE = /\bmale\b|男性|남성|otoya|hattori|keita|ichiro|daichi|naoki|takumi/i;
+const isJaVoice = v => /^ja([-_]|$)/i.test(String((v && v.lang) || ''));
+function devVoiceScore(v) {
+  const n = String((v && v.name) || '');
+  let s = 0;
+  if (VOICE_NICE.test(n)) s += 60;
+  if (/google/i.test(n)) s += 35;
+  if (/siri/i.test(n)) s += 30;
+  if (/kyoko|o-?ren|otoya|hattori/i.test(n)) s += 20;
+  if (/nanami|keita/i.test(n)) s += 10;
+  if (/microsoft/i.test(n) && !VOICE_NICE.test(n)) s -= 10;   // 옛 윈도 목소리(Haruka·Ayumi·Ichiro·Sayaka)
+  if (/compact|espeak/i.test(n)) s -= 15;
+  if (VOICE_FUN.test(n)) s -= 50;
+  if (v && v.localService === false) s += 3;                  // 인터넷으로 만드는 목소리가 대개 더 좋다
+  if (v && v.default) s += 1;
+  return s;
+}
+const devVoiceGender = v => { const n = String((v && v.name) || ''); return VOICE_MALE.test(n) ? 'm' : VOICE_FEMALE.test(n) ? 'f' : ''; };
+// 일본어 목소리만, 좋은 것 먼저(같은 점수면 기기가 준 차례)
+function rankDevVoices(vs) {
+  return (vs || []).filter(isJaVoice).map((v, i) => ({ v, i, s: devVoiceScore(v) })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.v);
+}
+// 화면에 보일 이름: 'Microsoft Nanami Online (Natural) - Japanese (Japan)' → 'Nanami Online (Natural)'
+const devVoiceLabel = n => String(n || '').replace(/^Microsoft\s+/i, '').replace(/\s+-\s+(Japanese|日本語).*$/i, '').replace(/\s*[(（]\s*(日本語|Japanese|일본어)[^)）]*[)）]+\s*$/i, '').trim() || String(n || '');
+
+// 구글 클라우드 목소리 이름: ja-JP-Chirp3-HD-Kore · ja-JP-Neural2-B · ja-JP-Wavenet-A · ja-JP-Standard-A
+const GC_TIERS = [['Chirp3-HD', 'HD', 100], ['Chirp-HD', 'HD', 95], ['Neural2', 'Neural2', 80], ['Wavenet', 'WaveNet', 60], ['Standard', '표준', 30]];
+const GC_PREF = ['Kore', 'Charon', 'Aoede', 'Puck', 'Leda', 'Fenrir', 'Zephyr', 'Orus'];
+function gcVoiceInfo(v) {
+  const name = String((v && v.name) || '');
+  const t = GC_TIERS.find(x => name.includes('-' + x[0] + '-')) || ['', '기타', 10];
+  const short = name.slice(name.lastIndexOf('-') + 1);
+  const g = v && v.ssmlGender === 'FEMALE' ? 'f' : v && v.ssmlGender === 'MALE' ? 'm' : '';
+  const pi = GC_PREF.indexOf(short);
+  return { id: name, label: t[1] === 'HD' ? short : `${t[1]} ${short}`, tier: t[1], g, q: t[2], pref: pi < 0 ? 99 : pi };
+}
+// 좋은 갈래 먼저, 같은 갈래에서는 자주 쓰는 목소리 → 이름 차례
+const rankGcVoices = vs => (vs || []).filter(v => /^ja-JP-/.test(String((v && v.name) || ''))).map(gcVoiceInfo)
+  .sort((a, b) => b.q - a.q || a.pref - b.pref || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+// 쓸 목소리 차례. items 는 순위대로 [{ id, g(f·m), q(품질) }], chosen 은 사람이 고른 id 차례(비었으면 자동).
+// 자동: 가장 좋은 것과 크게 차이 나지 않는 목소리 가운데 남녀를 엇갈려 max 개
+function castPick(items, chosen, max = 4) {
+  if (chosen && chosen.length) {
+    const by = new Map(items.map(x => [x.id, x]));
+    const out = chosen.map(id => by.get(id)).filter(Boolean);
+    if (out.length) return out;
+  }
+  if (!items.length) return [];
+  const top = items[0].q, good = items.filter(x => x.q >= top - 45 && x.q > -20);
+  const out = [good[0] || items[0]];
+  while (out.length < max) {
+    const rest = good.filter(x => !out.includes(x));
+    if (!rest.length) break;
+    const g = out[out.length - 1].g, want = g === 'f' ? 'm' : g === 'm' ? 'f' : '';
+    out.push((want && rest.find(x => x.g === want)) || rest[0]);
+  }
+  return out;
+}
+// 기기 목소리가 하나뿐일 때 여러 사람처럼: 같은 목소리를 낮게·높게
+const pitchCast = c => (c.length === 1 ? [c[0], Object.assign({}, c[0], { id: c[0].id + '@lo', pitch: 0.8, alt: '낮게', g: '' }), Object.assign({}, c[0], { id: c[0].id + '@hi', pitch: 1.2, alt: '높게', g: '' })] : c);
+// 말하는 사람마다 목소리 하나(처음 나온 차례대로)
+function whoSlot(map, who, n) { if (!map.has(who)) map.set(who, map.size); return n ? map.get(who) % n : 0; }
 
 ;
 // ── src/core/20-words.js
@@ -1661,8 +1754,8 @@ function parseAss(txt) {
     const ts = v => { const x = String(v || '').trim().match(/^(\d+):(\d{2}):(\d{2})[.,](\d{1,3})$/); return x ? tsec(x[1], x[2], x[3], x[4]) : NaN; };
     const s = ts(parts[f.indexOf('start')]), e = ts(parts[f.indexOf('end')]);
     if (isNaN(s) || isNaN(e) || ti < 0) continue;
-    const style = String(parts[f.indexOf('style')] || '').trim();
-    out.push({ s, e: Math.max(e, s + 0.3), style, t: parts.slice(ti).join(',').replace(/\{[^}]*\}/g, '').replace(/\\[Nn]/g, '\n').replace(/\\h/g, ' ') });
+    const style = String(parts[f.indexOf('style')] || '').trim(), ni = f.indexOf('name');
+    out.push({ s, e: Math.max(e, s + 0.3), style, who: ni >= 0 && ni < ti ? String(parts[ni] || '').trim() : '', t: parts.slice(ti).join(',').replace(/\{[^}]*\}/g, '').replace(/\\[Nn]/g, '\n').replace(/\\h/g, ' ') });
   }
   return out.sort((a, b) => a.s - b.s);
 }
@@ -1689,13 +1782,21 @@ function cleanJa(t) {
     .replace(/[\s　]+/g, ' ').replace(/^[～〜 ]+|[～〜 ]+$/g, '').trim());
   return lines.filter(l => hasJa(l)).join(' ').trim();
 }
+// 말하는 사람: 줄 앞 화자 표시 （太郎）·(太郎)·【太郎】·［太郎］·太郎： (소리 설명 （笑い声）·（拍手）은 빼고)
+const SFX_RE = /[笑泣♪♫]|拍手|音楽|BGM|ため息|足音|物音|歓声|ざわ|チャイム|ノック|(声|音)$/;
+function speakerOf(t) {
+  const l = String(t || '').replace(/<[^>]*>/g, '').replace(/\{[^}]*\}/g, '').split('\n').map(x => x.trim()).find(Boolean) || '';
+  const m = l.match(/^[（(]([^（）()]{1,10})[）)]/) || l.match(/^[【［\[〔]([^】］\]〕]{1,10})[】］\]〕]/) || l.match(/^([^\s：:（）()「」『』、。！？!?]{1,8})[：:]/);
+  const w = m ? m[1].trim() : '';
+  return w && !SFX_RE.test(w) ? w : '';
+}
 const cleanKoLine = t => String(t).replace(/<[^>]*>/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/^\s*[-–—]+\s*/gm, '').replace(/\s+/g, ' ').trim();
 const isSong = t => /[♪♫〜～]{1,}\s*$|^\s*[♪♫]/m.test(t) || /[♪♫]/.test(t);
 function toCuesJa(raw) {
   const out = [];
   for (const c of raw) {
     const { ja, ko } = splitLangJa(c.t), j = cleanJa(ja.replace(/[♪♫]/g, ' '));
-    if (j) out.push({ s: c.s, e: c.e, ja: j, ko: cleanKoLine(ko), song: isSong(c.t) || /^(op|ed|song|insert)/i.test(c.style || '') });
+    if (j) out.push({ s: c.s, e: c.e, ja: j, ko: cleanKoLine(ko), song: isSong(c.t) || /^(op|ed|song|insert)/i.test(c.style || ''), who: c.who || speakerOf(ja) });
   }
   return out;
 }
@@ -1863,22 +1964,22 @@ function fallbackKnown(text) {
   }
   return ids;
 }
-// 예시 자막(이 앱을 위해 지은 대사 — 영상 없이 목소리로)
+// 예시 자막(이 앱을 위해 지은 대사 — 영상 없이 목소리로). [대사, 우리말, 말하는 사람 A·B]
 const SAMPLE_SUB = {
   name: '예시 자막 — 아침 등굣길',
   cues: [
-    ['おはよう！ 今日[きょう]は早[はや]いね。', '안녕! 오늘은 일찍 나왔네.'],
-    ['うん、学校[がっこう]で試験[しけん]があるんだ。', '응, 학교에서 시험이 있거든.'],
-    ['えっ、試験[しけん]？ 何[なん]の試験[しけん]？', '어, 시험? 무슨 시험?'],
-    ['日本語[にほんご]の試験[しけん]だよ。毎日[まいにち]勉強[べんきょう]してるんだ。', '일본어 시험이야. 날마다 공부하고 있어.'],
-    ['すごいね。私[わたし]も日本語[にほんご]を習[なら]いたい。', '대단하다. 나도 일본어를 배우고 싶어.'],
-    ['じゃあ、一緒[いっしょ]に勉強[べんきょう]しようよ。', '그럼 같이 공부하자.'],
-    ['本当[ほんとう]？ ありがとう！', '정말? 고마워!'],
-    ['あ、電車[でんしゃ]が来[き]た！ 急[いそ]いで！', '앗, 전철 왔다! 서둘러!'],
-    ['駅[えき]まで走[はし]ろう！', '역까지 뛰자!'],
-    ['待[ま]って！ かばんを忘[わす]れた！', '잠깐! 가방을 두고 왔어!'],
-    ['もう…早[はや]く家[いえ]に帰[かえ]って！', '정말… 얼른 집에 가 봐!'],
-    ['ごめん！ 先[さき]に学校[がっこう]へ行[い]ってて。', '미안! 먼저 학교에 가 있어.'],
+    ['おはよう！ 今日[きょう]は早[はや]いね。', '안녕! 오늘은 일찍 나왔네.', 'A'],
+    ['うん、学校[がっこう]で試験[しけん]があるんだ。', '응, 학교에서 시험이 있거든.', 'B'],
+    ['えっ、試験[しけん]？ 何[なん]の試験[しけん]？', '어, 시험? 무슨 시험?', 'A'],
+    ['日本語[にほんご]の試験[しけん]だよ。毎日[まいにち]勉強[べんきょう]してるんだ。', '일본어 시험이야. 날마다 공부하고 있어.', 'B'],
+    ['すごいね。私[わたし]も日本語[にほんご]を習[なら]いたい。', '대단하다. 나도 일본어를 배우고 싶어.', 'A'],
+    ['じゃあ、一緒[いっしょ]に勉強[べんきょう]しようよ。', '그럼 같이 공부하자.', 'B'],
+    ['本当[ほんとう]？ ありがとう！', '정말? 고마워!', 'A'],
+    ['あ、電車[でんしゃ]が来[き]た！ 急[いそ]いで！', '앗, 전철 왔다! 서둘러!', 'B'],
+    ['駅[えき]まで走[はし]ろう！', '역까지 뛰자!', 'B'],
+    ['待[ま]って！ かばんを忘[わす]れた！', '잠깐! 가방을 두고 왔어!', 'A'],
+    ['もう…早[はや]く家[いえ]に帰[かえ]って！', '정말… 얼른 집에 가 봐!', 'B'],
+    ['ごめん！ 先[さき]に学校[がっこう]へ行[い]ってて。', '미안! 먼저 학교에 가 있어.', 'A'],
   ],
 };
 
@@ -1922,7 +2023,10 @@ const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 const STORE_KEY = 'nihongo.v1';
 function freshStore(d) {
   d = d && typeof d === 'object' ? d : {};
-  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false }, d.settings || {});
+  // vSrc 소리 내는 곳('dev' 기기·'gc' 구글 클라우드), vMix 여러 목소리로 듣기, vDev·vGc 고른 목소리 차례(비면 자동)
+  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false, vSrc: 'dev', vMix: true, vDev: [], vGc: [] }, d.settings || {});
+  for (const k of ['vDev', 'vGc']) if (!Array.isArray(d.settings[k])) d.settings[k] = [];
+  if (d.settings.vSrc !== 'gc') d.settings.vSrc = 'dev';
   d.cards = d.cards && typeof d.cards === 'object' ? d.cards : {};   // 낱말 → { b 상자, d 다음 날, n 푼 수, w 틀린 수, l 마지막 날 }
   d.kana = d.kana && typeof d.kana === 'object' ? d.kana : {};       // 가나 → { b, d }
   d.next = d.next | 0;                                                // 다음에 배울 단원(0부터)
@@ -1991,44 +2095,277 @@ function applyTheme() {
 
 ;
 // ── src/js/10-tts.js
-// ───────────────────────── 일본어 소리(기기의 음성 합성) ─────────────────────────
-// 기기에 일본어 목소리가 있으면 그것으로 읽는다. 없으면 lang=ja-JP 만 맞추어 기기에 맡긴다.
+// ───────────────────────── 일본어 소리: 기기 목소리 + (고르면) 구글 클라우드 목소리 ─────────────────────────
+// · 기기 목소리: 기기에 깔린 일본어 목소리를 품질 순으로 매겨(12-voice.js) 가장 자연스러운 것을 쓴다.
+//   ‘여러 목소리로 듣기’를 켜면 낱말·문장마다 번갈아, 대화(자막·예시)는 말하는 사람마다 다른 목소리로 읽는다.
+//   기기에 목소리가 하나뿐이면 대화는 높낮이를 바꿔 다른 사람처럼 읽는다.
+// · 구글 클라우드 목소리(사용자 키): Chirp 3 HD 같은 사람 같은 목소리. 만든 소리는 이 기기(IndexedDB)에 두고 다시 쓴다.
+//   키·사용량은 이 브라우저에만 두고(기록 옮기기에도 넣지 않음), 읽을 일본어 글만 texttospeech.googleapis.com 으로 보낸다.
+//   안 되면(인터넷·키·사용량) 그 자리에서 기기 목소리로 읽는다.
+const TEST_LINE = 'こんにちは。今日も一緒に日本語を勉強しましょう。';
+const GC_API = 'https://texttospeech.googleapis.com/v1/';
+const GC_STORE = 'nihongo.gc';
+const GC = {
+  key: '', voices: [], use: {}, err: '', hold: 0, said: '',
+  load() {
+    try {
+      const x = JSON.parse(localStorage.getItem(GC_STORE) || 'null');
+      if (x && typeof x === 'object') {
+        this.key = String(x.key || '');
+        this.voices = Array.isArray(x.voices) ? x.voices : [];
+        this.use = x.use && typeof x.use === 'object' ? x.use : {};
+        this.err = String(x.err || '');
+      }
+    } catch (e) { /* 무시 */ }
+  },
+  keep() { try { localStorage.setItem(GC_STORE, JSON.stringify({ key: this.key, voices: this.voices, use: this.use, err: this.err })); } catch (e) { /* 무시 */ } },
+  ready() { return !!this.key && this.voices.length > 0; },
+  // 구글 목소리로 읽을 차례인가(키를 고칠 때까지 막힌 오류가 없으면)
+  on() { return store.settings.vSrc === 'gc' && this.ready() && !this.err; },
+  month() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; },
+  used() { return this.use[this.month()] || 0; },
+  async req(path, body, key) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 12000);
+    let r, j = null;
+    try {
+      const url = GC_API + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'key=' + encodeURIComponent(key || this.key);
+      const sig = ctl ? { signal: ctl.signal } : {};
+      r = await fetch(url, body ? Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(body) }, sig) : sig);
+      try { j = await r.json(); } catch (e) { j = null; }
+    } catch (e) { throw { net: true, hold: 10000, text: '인터넷에 닿지 않아 기기 목소리로 읽습니다.' }; }
+    finally { clearTimeout(timer); }
+    if (!r.ok) throw gcErr(r.status, j);
+    return j || {};
+  },
+  // 키 확인 = 일본어 목소리 목록 받기
+  async check(key) {
+    const j = await this.req('voices?languageCode=ja-JP', null, key);
+    const vs = (j.voices || []).filter(v => /^ja-JP-/.test(String(v.name || ''))).map(v => ({ name: String(v.name), ssmlGender: String(v.ssmlGender || '') }));
+    if (!vs.length) throw { text: '일본어 목소리를 찾지 못했습니다.' };
+    return vs;
+  },
+  // 한 마디를 MP3 로(빠르기는 틀 때 맞춘다 — 하나 만들어 두고 느리게·빠르게 다시 쓰게)
+  async synth(name, text) {
+    const j = await this.req('text:synthesize', { input: { text }, voice: { languageCode: 'ja-JP', name }, audioConfig: { audioEncoding: 'MP3' } });
+    if (!j.audioContent) throw { text: '구글 목소리를 만들지 못했습니다.' };
+    const bin = atob(j.audioContent), b = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    this.use[this.month()] = this.used() + text.length;
+    this.keep();
+    return b.buffer;
+  },
+  fail(e) {
+    const text = (e && e.text) || '구글 목소리를 만들지 못했습니다.';
+    if (e && e.fatal) { this.err = text; this.keep(); }
+    if (e && e.hold) this.hold = Date.now() + e.hold;
+    if (this.said !== text) { this.said = text; toast(e && e.fatal ? `${text} 그동안은 기기 목소리로 읽습니다(설정 → 목소리).` : text, 6000); }
+  },
+};
+// 구글이 준 오류 → 우리말 풀이(fatal: 키를 고칠 때까지 쓰지 않음, hold: 잠시 쉬었다 다시)
+function gcErr(status, j) {
+  const e = (j && j.error) || {}, msg = String(e.message || ''), why = `${e.status || ''} ${msg} ${JSON.stringify(e.details || '')}`;
+  const tail = msg ? ` — ${msg.slice(0, 140)}` : '';
+  if (/API_KEY_INVALID|API key not valid|API key expired/i.test(why)) return { fatal: true, text: '키가 올바르지 않습니다. 복사한 키를 다시 붙여 넣어 주세요.' };
+  if (/REFERRER|referer/i.test(why)) return { fatal: true, text: '키의 웹사이트 제한에 이 앱 주소가 없습니다. 키 설정의 웹사이트 제한에 https://jwlee1209-pixel.github.io/* 를 넣어 주세요(파일 판은 웹사이트 제한이 걸린 키를 쓸 수 없습니다).' };
+  if (/BILLING/i.test(why)) return { fatal: true, text: '프로젝트에 결제 계정이 연결되지 않았습니다. 무료 사용량 안에서도 결제 계정 연결이 필요합니다.' };
+  if (/SERVICE_DISABLED|has not been used|is disabled|SERVICE_BLOCKED/i.test(why)) return { fatal: true, text: 'Cloud Text-to-Speech API 가 꺼져 있거나 이 키로 쓸 수 없게 되어 있습니다. 콘솔에서 이 API 를 ‘사용’으로 켜고, 키 제한에 이 API 가 들어 있는지 보세요(켠 뒤 몇 분 걸릴 수 있음).' };
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(why)) return { hold: 60000, text: '요청이 몰려 1분 동안은 기기 목소리로 읽습니다.' };
+  if (status >= 500) return { hold: 30000, text: '구글 쪽이 잠시 답하지 않아 30초 동안은 기기 목소리로 읽습니다.' };
+  if (status === 401 || status === 403) return { fatal: true, text: `구글이 요청을 막았습니다(${status}). 키와 API 설정을 확인해 주세요.${tail}` };
+  return { text: `구글 목소리를 만들지 못했습니다(${status}).${tail}` };
+}
+
+// 만든 소리 보관(IndexedDB, 못 쓰면 메모리에만) — 열쇠는 '목소리|글'
+const CLIPS = {
+  db: null, mem: new Map(),
+  open() {
+    if (!this.db) this.db = new Promise(res => {
+      try {
+        const r = indexedDB.open('nihongo-voice', 1);
+        r.onupgradeneeded = () => { try { r.result.createObjectStore('clips'); } catch (e) { /* 이미 있음 */ } };
+        r.onsuccess = () => res(r.result);
+        r.onerror = r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return this.db;
+  },
+  remember(k, b) { this.mem.delete(k); this.mem.set(k, b); if (this.mem.size > 80) this.mem.delete(this.mem.keys().next().value); },
+  async get(k) {
+    if (this.mem.has(k)) return this.mem.get(k);
+    const db = await this.open();
+    if (!db) return null;
+    return new Promise(res => {
+      try {
+        const q = db.transaction('clips').objectStore('clips').get(k);
+        q.onsuccess = () => { const b = q.result && q.result.b; if (b) this.remember(k, b); res(b || null); };
+        q.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  },
+  async put(k, b) {
+    this.remember(k, b);
+    const db = await this.open();
+    if (db) try { db.transaction('clips', 'readwrite').objectStore('clips').put({ b, t: Date.now() }, k); } catch (e) { /* 꽉 차면 그만 */ }
+  },
+  async stat() {
+    const db = await this.open();
+    if (!db) return { n: this.mem.size, bytes: [...this.mem.values()].reduce((a, b) => a + b.byteLength, 0) };
+    return new Promise(res => {
+      let n = 0, bytes = 0;
+      try {
+        const q = db.transaction('clips').objectStore('clips').openCursor();
+        q.onsuccess = () => { const c = q.result; if (!c) { res({ n, bytes }); return; } n++; bytes += (c.value && c.value.b && c.value.b.byteLength) || 0; c.continue(); };
+        q.onerror = () => res({ n, bytes });
+      } catch (e) { res({ n, bytes }); }
+    });
+  },
+  async clear() {
+    this.mem.clear();
+    const db = await this.open();
+    if (db) await new Promise(res => { try { const t = db.transaction('clips', 'readwrite'); t.objectStore('clips').clear(); t.oncomplete = t.onerror = () => res(); } catch (e) { res(); } });
+  },
+};
+
+// 구글 목소리를 트는 오디오 하나. 아이폰은 처음 누를 때 한 번 소리 길을 열어 두면 그 뒤로는 코드에서 틀 수 있다
+const AUD = { el: null, url: '', open: false };
+function audEl() { if (!AUD.el && typeof Audio !== 'undefined') { AUD.el = new Audio(); AUD.el.preload = 'auto'; } return AUD.el; }
+function silentWav() {
+  const n = 800, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+  b.fill(128, 44);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  if (AUD.open || !GC.key || TTS.job) return;
+  const el = audEl();
+  if (!el) return;
+  AUD.open = true;
+  try {
+    el.onended = el.onerror = null;
+    el.src = silentWav();
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { AUD.open = false; });
+  } catch (e) { AUD.open = false; }
+}
+
 const TTS = {
-  ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
-  voice: null, checked: false, cur: null,
+  dev: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
+  get ok() { return this.dev || GC.on(); },
+  voice: null, voices: [], checked: false, sig: '', job: null, turn: 0, who: new Map(), last: null, watch: new Set(),
   pick() {
-    if (!this.ok) return;
-    const vs = speechSynthesis.getVoices() || [];
-    const ja = vs.filter(v => /^ja([-_]|$)/i.test(v.lang));
-    this.voice = ja.find(v => /google|kyoko|o-ren|nanami|haruka|ayumi/i.test(v.name)) || ja[0] || null;
+    if (!this.dev) return;
+    let vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch (e) { vs = []; }
+    this.voices = rankDevVoices(vs);
     this.checked = this.checked || vs.length > 0;
+    const c = this.devCast();
+    this.voice = c.length ? c[0].v : null;
+    const sig = this.voices.map(v => v.voiceURI || v.name).join('|');
+    if (sig !== this.sig) { this.sig = sig; for (const f of [...this.watch]) try { f(); } catch (e) { /* 무시 */ } }
   },
   init() {
     this.t0 = Date.now();
-    if (!this.ok) return;
+    GC.load();
+    if (typeof document !== 'undefined') { document.addEventListener('pointerdown', unlockAudio, true); document.addEventListener('keydown', unlockAudio, true); }
+    if (!this.dev) return;
     this.pick();
     try { speechSynthesis.addEventListener('voiceschanged', () => this.pick()); } catch (e) { /* 옛 브라우저 */ }
   },
-  // 일본어 목소리를 찾았나(목록을 아직 못 받았으면 null)
-  hasJa() { if (!this.ok) return false; this.pick(); return this.voice ? true : this.checked || Date.now() - (this.t0 || 0) > 2500 ? false : null; },
-  speak(text, { rate, onend } = {}) {
-    if (!this.ok || !text) { if (onend) onend(); return false; }
+  // 기기에 일본어 목소리가 있나(목록을 아직 못 받았으면 null)
+  hasJa() { if (!this.dev) return false; this.pick(); return this.voice ? true : this.checked || Date.now() - (this.t0 || 0) > 2500 ? false : null; },
+  devItems() { return this.voices.map(v => ({ id: v.voiceURI || v.name, v, label: devVoiceLabel(v.name), g: devVoiceGender(v), q: devVoiceScore(v), nice: VOICE_NICE.test(v.name) })); },
+  devCast(mix = store.settings.vMix) { const c = castPick(this.devItems(), store.settings.vDev); return mix ? pitchCast(c) : c.slice(0, 1); },
+  gcItems() { return rankGcVoices(GC.voices); },
+  gcCast(mix = store.settings.vMix) { const c = castPick(this.gcItems(), store.settings.vGc); return mix ? c : c.slice(0, 1); },
+  // 지금 쓰는 목소리 차례(k 번째, src 'gc'·'dev'). alt 는 같은 목소리의 높낮이만 바꾼 것
+  cast() { const gc = GC.on(); return (gc ? this.gcCast() : this.devCast()).map((x, k) => Object.assign({}, x, { k, src: gc ? 'gc' : 'dev' })); },
+  // 누구 목소리로 읽을까: 말하는 사람(who) → 사람마다 하나, 줄 번호(n) → 앞의 두 목소리를 줄마다 엇갈려, 아니면 번갈아
+  slot(o) {
+    const c = this.cast(), real = c.filter(x => !x.alt);
+    if (o.who && c.length > 1) return c[whoSlot(this.who, o.who, c.length)];
+    if (real.length < 2) return real[0] || c[0] || null;
+    if (o.n != null) return real[o.n % Math.min(2, real.length)];   // 누가 말하는지 모르는 줄: 두 사람이 주고받듯
+    return real[this.turn++ % real.length];
+  },
+  nowText() {
+    const c = this.cast(), real = c.filter(x => !x.alt);
+    if (!real.length) return this.dev ? '기기 목소리(일본어 목소리를 아직 찾지 못함)' : '쓸 수 있는 목소리가 없습니다';
+    return `${c[0].src === 'gc' ? '구글 클라우드' : '기기'} · ${real[0].label}${real.length > 1 ? ` 외 ${real.length - 1}` : ''}${c.length > real.length ? ' · 대화는 높낮이를 바꿔' : ''}`;
+  },
+  speak(text, o = {}) {
+    if (!text) { if (o.onend) o.onend(); return false; }
+    this.stop();
+    const job = { onend: o.onend, done: false };
+    this.job = job;
+    const sl = o.voice || this.slot(o);
+    if (sl && sl.src === 'gc') { this.gcSay(text, sl, o, job); return true; }
+    return this.devSay(text, sl, o, job);
+  },
+  end(job) {
+    if (!job || job.done) return;
+    job.done = true;
+    if (this.job === job) this.job = null;
+    if (job.onend) try { job.onend(); } catch (e) { /* 무시 */ }
+  },
+  // 구글 목소리 자리에 대신 쓸 기기 목소리(같은 차례)
+  devFor(sl) { const c = this.devCast(); return c.length ? Object.assign({}, c[((sl && sl.k) || 0) % c.length], { src: 'dev' }) : null; },
+  devSay(text, sl, o, job) {
+    if (!this.dev) { this.end(job); return false; }
     try {
-      speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ja-JP';
-      if (this.voice) u.voice = this.voice;
-      u.rate = rate || store.settings.rate || 0.9;
-      u.onend = u.onerror = () => { if (this.cur === u) this.cur = null; if (onend) onend(); };
-      this.cur = u;
+      const v = sl && sl.src === 'dev' ? sl.v : this.voice;
+      if (v) u.voice = v;
+      u.rate = o.rate || store.settings.rate || 0.9;
+      u.pitch = (sl && sl.src === 'dev' && sl.pitch) || 1;
+      u.onend = u.onerror = () => this.end(job);
+      this.last = { src: 'dev', name: v ? v.name : '', pitch: u.pitch, text };
       speechSynthesis.speak(u);
       return true;
-    } catch (e) { if (onend) onend(); return false; }
+    } catch (e) { this.end(job); return false; }
   },
-  stop() { if (this.ok) try { speechSynthesis.cancel(); } catch (e) { /* 무시 */ } },
+  async gcSay(text, sl, o, job) {
+    const key = sl.id + '|' + text;
+    let buf = await CLIPS.get(key);
+    if (job.done) return;
+    if (!buf) {
+      if (Date.now() < GC.hold) { this.devSay(text, this.devFor(sl), o, job); return; }
+      try { buf = await GC.synth(sl.id, text); CLIPS.put(key, buf); }
+      catch (e) { GC.fail(e); if (!job.done) this.devSay(text, this.devFor(sl), o, job); return; }
+      if (job.done) return;
+    }
+    this.play(buf, o.rate || store.settings.rate || 0.9, job, text, sl, o);
+  },
+  play(buf, rate, job, text, sl, o) {
+    const el = audEl();
+    const fallback = () => { if (!job.done && this.job === job) this.devSay(text, this.devFor(sl), o, job); };
+    if (!el) { fallback(); return; }
+    if (AUD.url) URL.revokeObjectURL(AUD.url);
+    AUD.url = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+    el.onended = () => this.end(job);
+    el.onerror = fallback;
+    el.src = AUD.url;
+    try { el.defaultPlaybackRate = rate; el.playbackRate = rate; } catch (e) { /* 무시 */ }
+    this.last = { src: 'gc', name: sl.id, text };
+    try {
+      const p = el.play();
+      if (p && p.catch) p.catch(fallback);
+    } catch (e) { fallback(); }
+  },
+  stop() {
+    const j = this.job;
+    this.job = null;
+    if (this.dev) try { speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+    const el = AUD.el;
+    if (el) { el.onended = el.onerror = null; try { el.pause(); } catch (e) { /* 무시 */ } }
+    if (j) this.end(j);
+  },
 };
-// 소리 내기: 낱말은 가나 읽기로(한자 읽기를 틀리지 않게), 문장은 표기 그대로
-const sayWord = w => TTS.speak(w.kana);
+// 소리 내기: 낱말은 가나 읽기로(기기 목소리가 한자 읽기를 틀리지 않게). 구글 목소리는 두 글자 이상 한자어를 한자로 보내 억양을 살린다.
+// 문장은 표기대로(읽기가 여럿인 말만 가나로)
+const sayWord = w => TTS.speak(GC.on() ? furiSpeak(w.ja) : w.kana);
 const saySent = s => TTS.speak(sentSpeak(s));
 const sayJa = markup => TTS.speak(furiSpeak(markup));
 // 소리 단추
@@ -2655,7 +2992,7 @@ const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, media: null, u
 let segTok = 0;
 const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); const mm = Math.floor(t / 60), ss = t % 60; return `${mm}:${String(ss).padStart(2, '0')}`; };
 function storeSub() {
-  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '']) })); return true; }
+  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '', c.who || '']) })); return true; }
   catch (e) { return false; }
 }
 function loadStoredSub() {
@@ -2664,14 +3001,18 @@ function loadStoredSub() {
     const x = JSON.parse(localStorage.getItem(SUBTXT_KEY) || 'null');
     if (x && Array.isArray(x.cues) && x.cues.length) {
       Object.assign(SUB, { key: x.key, name: x.name, sample: !!x.sample, mt: x.mt && typeof x.mt === 'object' ? x.mt : {} });
-      SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], ja: String(a[2]), ko: String(a[3] || ''), song: !!a[4], mk: String(a[5] || '') }));
+      SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], ja: String(a[2]), ko: String(a[3] || ''), song: !!a[4], mk: String(a[5] || ''), who: String(a[6] || '') }));
+      seedWho();
     }
   } catch (e) { /* 무시 */ }
 }
+// 말하는 사람 → 목소리: 자막에 처음 나온 차례대로(어느 줄부터 들어도 같은 사람은 같은 목소리)
+function seedWho() { TTS.who.clear(); for (const c of SUB.cues) if (c.who) whoSlot(TTS.who, c.who, 0); }
 function setSub(name, cues, sample = false) {
   stopMedia();
   Object.assign(SUB, { key: subKeyOf(name, cues), name, cues, mt: {}, sample, err: '' });
   SUB.tok.clear();
+  seedWho();
   storeSub();
   subRec();
   save();
@@ -2856,12 +3197,12 @@ function playRange(start, end, rate = 1, onTime) {
       .catch(() => { if (tok === segTok) toast('재생하지 못했습니다. 다시 눌러 주세요.'); res(false); });
   });
 }
-const speakP = (text, rate) => new Promise(res => { if (!TTS.speak(text, { rate, onend: () => res(true) })) res(false); });
-// 한 줄 듣기(영상이 있으면 그 장면, 없으면 기기 목소리)
+const speakP = (text, rate, o = {}) => new Promise(res => { if (!TTS.speak(text, Object.assign({ rate, onend: () => res(true) }, o))) res(false); });
+// 한 줄 듣기(영상이 있으면 그 장면, 없으면 목소리로 — 여러 목소리면 말하는 사람마다, 모르면 줄마다 다른 목소리)
 function playLine(c, rate) {
   if (SUB.media) { const off = subRec().off || 0; return playRange(c.s + off - LEAD, c.e + off + TAIL, rate || 1); }
   stopMedia();
-  return speakP(c.mk ? furiSpeak(c.mk) : c.ja, rate === 0.75 ? 0.7 : store.settings.rate);
+  return speakP(c.mk ? furiSpeak(c.mk) : c.ja, rate === 0.75 ? 0.7 : store.settings.rate, c.who ? { who: c.who } : { n: Math.max(0, SUB.cues.indexOf(c)) });
 }
 // 사람이 누른 듣기: 반복 듣기를 그치고 한 번
 const playLineNow = (c, rate) => { repTok++; return playLine(c, rate); };
@@ -2877,7 +3218,7 @@ async function playLineRep(c, n, gap = 900) {
 }
 function mediaBox() {
   const v = SUB.media;
-  if (!v) return h('p', { class: 'hint', style: 'margin:0 0 10px', text: SUB.sample ? '예시 자막은 기기 목소리로 읽어 드립니다.' : '영상 없이 자막을 기기 목소리로 읽어 드립니다. 영상·소리 파일을 열면 그 장면을 들려줍니다.' });
+  if (!v) return h('p', { class: 'hint', style: 'margin:0 0 10px', text: (SUB.sample ? (store.settings.vMix ? '예시 자막은 두 사람의 목소리로 읽어 드립니다.' : '예시 자막은 목소리로 읽어 드립니다.') : '영상 없이 자막을 목소리로 읽어 드립니다' + (store.settings.vMix ? '(말하는 사람 표시가 있으면 사람마다 다른 목소리). ' : '. ') + '영상·소리 파일을 열면 그 장면을 들려줍니다.') + ` 지금 목소리: ${TTS.nowText()}` });
   const rec = subRec(), val = h('b', { class: 'num', text: offTxt(rec.off) });
   const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = offTxt(rec.off); save(); };
   const row = h('div', { class: 'offrow' }, '자막 시간',
@@ -2949,7 +3290,7 @@ async function openKoFile(f) {
   showSubs();
 }
 function openSample() {
-  setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false })), true);
+  setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko, who], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false, who })), true);
   if (SUB.media) { stopMedia(); SUB.media = null; }
   showSubs();
 }
@@ -3291,7 +3632,7 @@ function showHome() {
         tile('tSents', '文', '문장', '덩이 차례대로 문장 만들기', () => go('sents')),
         tile('tKana', 'あア', '가나', `${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2)),
         tile('tSubs', '字幕', '애니 자막', '자막으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
-      h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 기기의 일본어 음성으로 냅니다.` }))));
+      h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 ${GC.on() ? '구글 클라우드 목소리' : '기기의 일본어 목소리'}로 냅니다(설정 → 목소리).` }))));
 }
 
 function settingsSheet() {
@@ -3304,12 +3645,18 @@ function settingsSheet() {
       switchRow('새 낱말 자동으로 읽기', '낱말 카드를 열면 바로 소리', S.auto, v => set('auto', v, false)),
       switchRow('가나도 함께 익히기', '오늘의 학습에 하루 한 묶음', S.kana, v => set('kana', v)),
       h('div', { class: 'field', style: 'margin-top:14px' }, h('span', { class: 'lab', text: '읽는 빠르기' }),
-        seg([[0.7, '느리게'], [0.9, '보통'], [1.1, '빠르게']], S.rate, v => { set('rate', v, false); TTS.speak('こんにちは。にほんごを べんきょうします。'); }, '읽는 빠르기')),
+        seg([[0.7, '느리게'], [0.9, '보통'], [1.1, '빠르게']], S.rate, v => { set('rate', v, false); TTS.speak(TEST_LINE); }, '읽는 빠르기')),
       h('div', { class: 'field' }, h('span', { class: 'lab', text: '화면' }), seg([['auto', '기기 따라'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => set('theme', v, false), '화면')));
     const ja = TTS.hasJa();
-    box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '소리' }),
-      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: '소리 시험', onclick: () => TTS.speak('こんにちは。にほんごを べんきょうします。') })),
-      h('p', { class: 'hint', text: !TTS.ok ? '이 브라우저는 음성 합성을 지원하지 않습니다.' : ja === false ? '이 기기에서 일본어 목소리를 찾지 못했습니다. 기기 설정의 ‘텍스트 음성 변환’에서 일본어 음성을 내려받으면 더 정확합니다.' : ja ? `일본어 목소리: ${TTS.voice.name}` : '일본어 목소리를 찾는 중입니다.' })));
+    box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '목소리' }),
+      h('p', { class: 'vnow', id: 'voiceNow', text: TTS.nowText() }),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', id: 'btnVoices', onclick: () => { close(); voiceSheet(); } }, h('span', { html: ic('sound', 20) }), '목소리 고르기'),
+        h('button', { class: 'btn', type: 'button', text: '소리 시험', onclick: () => TTS.speak(TEST_LINE) })),
+      h('p', { class: 'hint', text: GC.on() ? '구글 클라우드의 사람 같은 목소리로 읽습니다. 인터넷이 안 되면 기기 목소리로 읽습니다.'
+        : !TTS.dev ? '이 브라우저는 기기 목소리(음성 합성)를 지원하지 않습니다. ‘목소리 고르기’에서 구글 클라우드 목소리를 쓸 수 있습니다.'
+          : ja === false ? '이 기기에서 일본어 목소리를 찾지 못했습니다. ‘목소리 고르기’에서 좋은 목소리 받는 법을 보세요.'
+            : ja ? '여러 사람 목소리·더 자연스러운 목소리는 ‘목소리 고르기’에서 고릅니다.' : '일본어 목소리를 찾는 중입니다.' })));
     box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '기록' }),
       h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', id: 'btnExport', onclick: () => { close(); ioSheet(); } }, h('span', { html: ic('save', 20) }), '옮기기'),
@@ -3353,6 +3700,150 @@ function ioSheet() {
 }
 
 ;
+// ── src/js/75-voice.js
+// ───────────────────────── 목소리 고르기 칸 ─────────────────────────
+// 소리 내는 곳(기기 목소리 / 구글 클라우드), 여러 목소리로 듣기, 목소리마다 들어 보기·고르기(고른 차례 = 읽는 차례).
+// 고른 것이 없으면 좋은 목소리를 저절로 고른다(남녀 엇갈려).
+const togglePick = (cur, id, on) => (on ? (cur.includes(id) ? cur.slice() : cur.concat(id)) : cur.filter(x => x !== id));
+const appChars = () => WORDS.reduce((a, w) => a + furiSpeak(w.ja).length, 0) + SENTS.reduce((a, s) => a + sentSpeak(s).length, 0);
+const fmtN = n => Number(n || 0).toLocaleString('ko-KR');
+
+function voiceSheet() {
+  let draw = () => {};
+  sheet('목소리', (box, close) => {
+    const S = store.settings;
+    const body = h('div', { id: 'voiceBody' });
+    draw = () => {
+      if (!body.isConnected && body.dataset.on) { TTS.watch.delete(draw); return; }   // 뒤로 가기로 닫힌 칸
+      body.dataset.on = '1';
+      body.replaceChildren(
+        h('div', { class: 'field' }, h('span', { class: 'lab', text: '소리 내는 곳' }),
+          seg([['dev', '기기 목소리'], ['gc', '구글 클라우드']], S.vSrc, v => { S.vSrc = v; save(); TTS.pick(); draw(); }, '소리 내는 곳')),
+        switchRow('여러 목소리로 듣기', '낱말·문장마다 목소리를 바꾸고, 대화는 사람마다 다른 목소리로 읽습니다', S.vMix, v => { S.vMix = v; save(); TTS.pick(); draw(); }),
+        S.vSrc === 'gc' ? gcPane(draw) : devPane(draw));
+    };
+    TTS.watch.add(draw);
+    draw();
+    box.append(body, h('button', { class: 'btn btn--primary btn--block', type: 'button', text: '닫기', style: 'margin-top:16px', onclick: close }));
+  }, { onClose: () => { TTS.watch.delete(draw); TTS.stop(); if ($('#home')) showHome(); } });
+}
+// 목소리 한 줄: ▶ 들어 보기 · 이름(성별·특징) · 차례 번호 · 고르기
+function voiceRow(it, { num, tags, test, toggle }) {
+  const id = 'v' + Math.random().toString(36).slice(2, 8);
+  return h('div', { class: 'vrow' + (num ? ' on' : ''), role: 'listitem', dataset: { id: it.id } },
+    h('button', { class: 'say', type: 'button', 'aria-label': `${it.label} 들어 보기`, html: ic('sound'), onclick: e => { e.stopPropagation(); test(); } }),
+    h('label', { class: 'vname', for: id }, h('b', { text: it.label }), h('small', { text: tags.filter(Boolean).join(' · ') })),
+    h('span', { class: 'vnum num', 'aria-hidden': 'true', text: num ? String(num) : '' }),
+    h('input', { type: 'checkbox', id, checked: num ? true : null, 'aria-label': `${it.label} 쓰기`, onchange: e => toggle(e.target.checked) }));
+}
+const genderKo = g => (g === 'f' ? '여' : g === 'm' ? '남' : '');
+function castHint(chosen, mix) {
+  return (chosen.length ? '고른 차례대로 돌아가며 읽습니다. 1번이 기본 목소리입니다.' : '좋은 목소리를 저절로 골랐습니다. 직접 고르면 고른 차례대로 읽습니다.') + (mix ? '' : ' ‘여러 목소리로 듣기’를 끄면 1번만 씁니다.');
+}
+
+function devPane(draw) {
+  const S = store.settings, out = h('div', { id: 'devPane' });
+  if (!TTS.dev) { out.append(h('p', { class: 'hint', text: '이 브라우저는 기기 목소리(음성 합성)를 지원하지 않습니다. 위에서 구글 클라우드를 고르거나 다른 브라우저로 열어 보세요.' })); return out; }
+  const items = TTS.devItems();
+  if (!items.length) {
+    const st = TTS.hasJa();
+    out.append(h('p', { class: 'hint', text: st === null ? '기기 목소리를 찾는 중입니다…' : '이 기기에서 일본어 목소리를 찾지 못했습니다. 아래 방법으로 일본어 목소리를 내려받거나, 위에서 구글 클라우드를 고르세요.' }));
+  } else {
+    const cast = TTS.devCast(true), ids = cast.filter(x => !x.alt).map(x => x.id);
+    const list = h('div', { class: 'vlist', role: 'list', 'aria-label': '기기 목소리' });
+    items.forEach((it, i) => list.append(voiceRow(it, {
+      num: ids.indexOf(it.id) + 1,
+      tags: [genderKo(it.g), it.nice ? '자연스러움' : '', it.v.localService === false ? '인터넷' : '', i === 0 ? '추천' : ''],
+      test: () => TTS.speak(TEST_LINE, { voice: Object.assign({}, it, { src: 'dev', k: 0 }) }),
+      toggle: on => { S.vDev = togglePick(S.vDev.length ? S.vDev : ids, it.id, on); save(); TTS.pick(); draw(); },
+    })));
+    out.append(h('p', { class: 'hint vlead', text: `이 기기의 일본어 목소리 ${items.length}개(자연스러운 것부터). ` + castHint(S.vDev, S.vMix) }), list);
+    if (S.vMix && cast.some(x => x.alt)) out.append(h('p', { class: 'hint', text: '쓰는 목소리가 하나라서, 대화(애니 자막·예시)는 높낮이를 바꿔 다른 사람처럼 읽습니다.' }));
+  }
+  out.append(devTips());
+  return out;
+}
+function devTips() {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const and = /Android/.test(ua), mac = !ios && /Mac OS X/.test(ua), win = /Windows/.test(ua), edge = /Edg\//.test(ua);
+  const tips = [];
+  if (ios) tips.push('아이폰·아이패드: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 일본어에서 Kyoko·O-ren·Otoya 의 ‘고품질’이나 ‘프리미엄’ 음성을 내려받은 뒤 이 앱을 다시 여세요.');
+  if (and) tips.push('안드로이드: 설정 앱 검색창에 ‘텍스트 음성 변환’(갤럭시는 ‘글자 읽어주기’도)을 찾아 기본 엔진을 ‘Google 음성 인식 및 합성’으로 바꾸고, 엔진 옆 톱니바퀴 → 음성 데이터 설치에서 일본어를 내려받아 마음에 드는 목소리를 고르세요. 크롬은 기기의 기본 목소리를 씁니다.');
+  if (mac) tips.push('맥: 시스템 설정 → 손쉬운 사용 → 읽기 및 말하기 → 시스템 음성 → 음성 관리에서 일본어 Kyoko·O-ren(고품질·프리미엄)을 내려받으세요.');
+  if (win) tips.push(edge ? '윈도: 엣지에서는 ‘Nanami·Keita Online (Natural)’이 가장 자연스럽습니다(인터넷 필요).' : '윈도: 엣지(Edge) 브라우저로 열면 ‘Nanami·Keita Online (Natural)’ 같은 자연스러운 일본어 목소리를 쓸 수 있습니다. 크롬에서는 ‘Google 日本語’가 가장 낫습니다.');
+  if (!tips.length) tips.push('기기 설정의 ‘텍스트 음성 변환’에서 일본어 음성을 내려받으면 더 자연스럽습니다.');
+  tips.push('사람 같은 목소리가 필요하면 위에서 ‘구글 클라우드’를 고르세요. 애니 자막은 영상 파일을 함께 열면 성우 목소리 그대로 들을 수 있습니다.');
+  return h('details', { class: 'help', open: !TTS.voices.length || null }, h('summary', { text: '더 좋은 기기 목소리 받는 법' }), ...tips.map(t => h('p', { text: t })));
+}
+
+function gcPane(draw) {
+  const S = store.settings, out = h('div', { id: 'gcPane' });
+  const keyIn = h('input', { class: 'inp', id: 'gcKey', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'AIza 로 시작하는 키', 'aria-label': '구글 클라우드 API 키' });
+  keyIn.value = GC.key;
+  const msg = h('p', { class: 'hint' + (GC.err ? ' bad' : ''), id: 'gcMsg', role: 'status', text: GC.err || (GC.ready() ? `일본어 목소리 ${GC.voices.length}개를 쓸 수 있습니다.` : '키를 넣고 ‘확인’을 누르면 일본어 목소리를 불러옵니다.') });
+  const btn = h('button', { class: 'btn', type: 'button', id: 'gcCheck', text: GC.key ? '다시 확인' : '확인', onclick: async () => {
+    const k = keyIn.value.trim();
+    if (!k) { msg.textContent = '키를 붙여 넣어 주세요.'; keyIn.focus(); return; }
+    btn.disabled = true; msg.classList.remove('bad'); msg.textContent = '구글에 확인하는 중…';
+    try {
+      const vs = await GC.check(k);
+      Object.assign(GC, { key: k, voices: vs, err: '', hold: 0, said: '' });
+      GC.keep();
+      S.vSrc = 'gc'; save();
+      toast(`일본어 목소리 ${vs.length}개를 찾았습니다.`);
+      draw();
+    } catch (e) { btn.disabled = false; msg.classList.add('bad'); msg.textContent = (e && e.text) || '확인하지 못했습니다.'; }
+  } });
+  keyIn.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+  out.append(h('div', { class: 'field', style: 'margin-top:14px' }, h('span', { class: 'lab', text: 'API 키(Cloud Text-to-Speech)' }), h('div', { class: 'keyrow' }, keyIn, btn), msg));
+  if (GC.ready() && !GC.err) {
+    const items = TTS.gcItems(), ids = TTS.gcCast(true).map(x => x.id);
+    const row = it => voiceRow(it, {
+      num: ids.indexOf(it.id) + 1,
+      tags: [genderKo(it.g), it.tier === 'HD' ? '' : it.tier],
+      test: () => TTS.speak(TEST_LINE, { voice: Object.assign({}, it, { src: 'gc', k: 0 }) }),
+      toggle: on => { S.vGc = togglePick(S.vGc.length ? S.vGc : ids, it.id, on); save(); draw(); },
+    });
+    const hd = items.filter(x => x.tier === 'HD'), rest = items.filter(x => x.tier !== 'HD');
+    out.append(h('p', { class: 'hint vlead', text: castHint(S.vGc, S.vMix) }));
+    if (hd.length) out.append(h('h3', { class: 'vgroup', text: `HD 목소리 ${hd.length}개 — 가장 사람 같은 목소리(Chirp 3)` }), h('div', { class: 'vlist', role: 'list', 'aria-label': 'HD 목소리' }, hd.map(row)));
+    if (rest.length) {
+      const anyOn = rest.some(x => ids.includes(x.id));
+      out.append(h('details', { class: 'vmore', open: !hd.length || anyOn || null }, h('summary', { text: `다른 목소리(Neural2·WaveNet·표준) ${rest.length}` }), h('div', { class: 'vlist', role: 'list', 'aria-label': '다른 목소리' }, rest.map(row))));
+    }
+    const stat = h('span', { text: '저장한 소리를 세는 중…' });
+    CLIPS.stat().then(s => { stat.textContent = `이 기기에 저장한 소리 ${fmtN(s.n)}개 · ${(s.bytes / 1048576).toFixed(1)}MB`; });
+    out.append(h('div', { class: 'card gcuse' },
+      h('p', { id: 'gcUse', text: `이번 달 이 기기에서 보낸 글자 ${fmtN(GC.used())}자 — HD 목소리는 한 달 100만 자까지 무료입니다. 이 앱의 낱말·문장을 모두 한 번씩 들어도 약 ${fmtN(Math.round(appChars() / 1000) * 1000)}자입니다.` }),
+      h('p', null, stat),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', id: 'gcClear', text: '저장한 소리 지우기', onclick: async () => { await CLIPS.clear(); toast('저장한 소리를 지웠습니다.'); draw(); } }),
+        h('button', { class: 'btn', type: 'button', id: 'gcForget', style: 'color:var(--bad)', text: '키 지우기', onclick: async () => {
+          if (!(await ask('이 브라우저에서 구글 키를 지울까요? 기기 목소리로 돌아갑니다.', { ok: '키 지우기', danger: true }))) return;
+          Object.assign(GC, { key: '', voices: [], err: '', hold: 0, said: '' });
+          GC.keep(); S.vSrc = 'dev'; save(); TTS.pick(); draw();
+        } }))));
+  }
+  out.append(h('p', { class: 'hint', text: '구글 목소리를 쓰면 읽을 일본어 글(낱말·문장·자막 대사)만 구글(texttospeech.googleapis.com)로 갑니다. 키는 이 브라우저에만 두며 ‘기록 옮기기’에도 넣지 않습니다. 인터넷이 안 되거나 막히면 기기 목소리로 읽습니다.' }), gcHelp());
+  return out;
+}
+function gcHelp() {
+  const steps = [
+    'console.cloud.google.com 에 구글 계정으로 들어가 위쪽 프로젝트 고르기에서 ‘새 프로젝트’를 만듭니다.',
+    '왼쪽 메뉴 ‘결제’에서 결제 계정(카드)을 연결합니다. 무료 사용량 안에서는 돈이 나가지 않지만 연결은 꼭 해야 합니다. ‘예산 및 알림’에 작은 예산 알림을 걸어 두면 안심입니다.',
+    '‘API 및 서비스 → 라이브러리’에서 ‘Cloud Text-to-Speech API’를 찾아 ‘사용’을 누릅니다.',
+    '‘API 및 서비스 → 사용자 인증 정보 → 사용자 인증 정보 만들기 → API 키’로 키를 만듭니다.',
+    '만든 키를 눌러 ‘API 제한사항’을 ‘키 제한’으로 하고 Cloud Text-to-Speech API 하나만 고릅니다. 웹 판(설치형 앱)으로만 쓰면 ‘애플리케이션 제한사항’을 ‘웹사이트’로 하고 https://jwlee1209-pixel.github.io/* 를 넣으세요.',
+    'AIza 로 시작하는 키를 복사해 위 칸에 붙여 넣고 ‘확인’을 누릅니다.',
+  ];
+  return h('details', { class: 'help', open: !GC.key || null }, h('summary', { text: '구글 키 만드는 법(처음 한 번, 10분쯤)' }),
+    h('ol', null, steps.map(s => h('li', { text: s }))),
+    h('p', { text: '무료 사용량(한 달): HD(Chirp 3)·Neural2 100만 자, WaveNet·표준 400만 자. 넘으면 100만 자마다 HD 30달러·Neural2 16달러·WaveNet·표준 4달러(2026년 12월 구글 요금표). 만든 소리는 이 기기에 저장해 두어, 같은 목소리로 같은 말을 다시 보내지 않습니다.' }),
+    h('p', { text: '파일 판(.html)보다 웹 판(설치형 앱)에서 쓰기를 권합니다.' }));
+}
+
+;
 // ── src/js/90-main.js
 // ───────────────────────── 시작 ─────────────────────────
 applyTheme();
@@ -3360,7 +3851,7 @@ TTS.init();
 try { history.replaceState({ s: 'home' }, ''); } catch (e) { /* 무시 */ }
 go('home', false);
 // 시험·디버깅용
-window.__nihongo = { store, save, go, startSession, startPractice, SS, UNITS, WORDS, WORD, SENTS, PARTICLES, KANA_GROUPS, dayNo, planSession, particleQ, buildTiles, conjQ, furiText, chunkJa, parseSent, jaFormOf, kanaSound, TTS, SUB, KURO, loadKuro, lineModel, setSub, openSample };
+window.__nihongo = { store, save, go, startSession, startPractice, SS, UNITS, WORDS, WORD, SENTS, PARTICLES, KANA_GROUPS, dayNo, planSession, particleQ, buildTiles, conjQ, furiText, chunkJa, parseSent, jaFormOf, kanaSound, TTS, GC, CLIPS, voiceSheet, sayWord, saySent, SUB, KURO, loadKuro, lineModel, setSub, openSample };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

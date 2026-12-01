@@ -4,7 +4,7 @@
 // The optional reading dictionary for anime subtitles (kuromoji 0.1.2 from jsDelivr, ~18 MB) is kept in
 // its own cache once downloaded, so subtitle readings keep working offline; app updates never delete it.
 // Study records and subtitles live in the page's localStorage, never in this cache.
-const CACHE = 'nihongo-v1.1';
+const CACHE = 'nihongo-v1.2';
 const DICT = 'nihongo-dict-kuromoji-0.1.2';
 const DICT_URL = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/';
 const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];

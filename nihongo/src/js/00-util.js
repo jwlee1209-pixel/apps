@@ -36,7 +36,10 @@ const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 const STORE_KEY = 'nihongo.v1';
 function freshStore(d) {
   d = d && typeof d === 'object' ? d : {};
-  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false }, d.settings || {});
+  // vSrc 소리 내는 곳('dev' 기기·'gc' 구글 클라우드), vMix 여러 목소리로 듣기, vDev·vGc 고른 목소리 차례(비면 자동)
+  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false, vSrc: 'dev', vMix: true, vDev: [], vGc: [] }, d.settings || {});
+  for (const k of ['vDev', 'vGc']) if (!Array.isArray(d.settings[k])) d.settings[k] = [];
+  if (d.settings.vSrc !== 'gc') d.settings.vSrc = 'dev';
   d.cards = d.cards && typeof d.cards === 'object' ? d.cards : {};   // 낱말 → { b 상자, d 다음 날, n 푼 수, w 틀린 수, l 마지막 날 }
   d.kana = d.kana && typeof d.kana === 'object' ? d.kana : {};       // 가나 → { b, d }
   d.next = d.next | 0;                                                // 다음에 배울 단원(0부터)

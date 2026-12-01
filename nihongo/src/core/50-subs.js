@@ -68,8 +68,8 @@ function parseAss(txt) {
     const ts = v => { const x = String(v || '').trim().match(/^(\d+):(\d{2}):(\d{2})[.,](\d{1,3})$/); return x ? tsec(x[1], x[2], x[3], x[4]) : NaN; };
     const s = ts(parts[f.indexOf('start')]), e = ts(parts[f.indexOf('end')]);
     if (isNaN(s) || isNaN(e) || ti < 0) continue;
-    const style = String(parts[f.indexOf('style')] || '').trim();
-    out.push({ s, e: Math.max(e, s + 0.3), style, t: parts.slice(ti).join(',').replace(/\{[^}]*\}/g, '').replace(/\\[Nn]/g, '\n').replace(/\\h/g, ' ') });
+    const style = String(parts[f.indexOf('style')] || '').trim(), ni = f.indexOf('name');
+    out.push({ s, e: Math.max(e, s + 0.3), style, who: ni >= 0 && ni < ti ? String(parts[ni] || '').trim() : '', t: parts.slice(ti).join(',').replace(/\{[^}]*\}/g, '').replace(/\\[Nn]/g, '\n').replace(/\\h/g, ' ') });
   }
   return out.sort((a, b) => a.s - b.s);
 }
@@ -96,13 +96,21 @@ function cleanJa(t) {
     .replace(/[\s　]+/g, ' ').replace(/^[～〜 ]+|[～〜 ]+$/g, '').trim());
   return lines.filter(l => hasJa(l)).join(' ').trim();
 }
+// 말하는 사람: 줄 앞 화자 표시 （太郎）·(太郎)·【太郎】·［太郎］·太郎： (소리 설명 （笑い声）·（拍手）은 빼고)
+const SFX_RE = /[笑泣♪♫]|拍手|音楽|BGM|ため息|足音|物音|歓声|ざわ|チャイム|ノック|(声|音)$/;
+function speakerOf(t) {
+  const l = String(t || '').replace(/<[^>]*>/g, '').replace(/\{[^}]*\}/g, '').split('\n').map(x => x.trim()).find(Boolean) || '';
+  const m = l.match(/^[（(]([^（）()]{1,10})[）)]/) || l.match(/^[【［\[〔]([^】］\]〕]{1,10})[】］\]〕]/) || l.match(/^([^\s：:（）()「」『』、。！？!?]{1,8})[：:]/);
+  const w = m ? m[1].trim() : '';
+  return w && !SFX_RE.test(w) ? w : '';
+}
 const cleanKoLine = t => String(t).replace(/<[^>]*>/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/^\s*[-–—]+\s*/gm, '').replace(/\s+/g, ' ').trim();
 const isSong = t => /[♪♫〜～]{1,}\s*$|^\s*[♪♫]/m.test(t) || /[♪♫]/.test(t);
 function toCuesJa(raw) {
   const out = [];
   for (const c of raw) {
     const { ja, ko } = splitLangJa(c.t), j = cleanJa(ja.replace(/[♪♫]/g, ' '));
-    if (j) out.push({ s: c.s, e: c.e, ja: j, ko: cleanKoLine(ko), song: isSong(c.t) || /^(op|ed|song|insert)/i.test(c.style || '') });
+    if (j) out.push({ s: c.s, e: c.e, ja: j, ko: cleanKoLine(ko), song: isSong(c.t) || /^(op|ed|song|insert)/i.test(c.style || ''), who: c.who || speakerOf(ja) });
   }
   return out;
 }
@@ -270,21 +278,21 @@ function fallbackKnown(text) {
   }
   return ids;
 }
-// 예시 자막(이 앱을 위해 지은 대사 — 영상 없이 목소리로)
+// 예시 자막(이 앱을 위해 지은 대사 — 영상 없이 목소리로). [대사, 우리말, 말하는 사람 A·B]
 const SAMPLE_SUB = {
   name: '예시 자막 — 아침 등굣길',
   cues: [
-    ['おはよう！ 今日[きょう]は早[はや]いね。', '안녕! 오늘은 일찍 나왔네.'],
-    ['うん、学校[がっこう]で試験[しけん]があるんだ。', '응, 학교에서 시험이 있거든.'],
-    ['えっ、試験[しけん]？ 何[なん]の試験[しけん]？', '어, 시험? 무슨 시험?'],
-    ['日本語[にほんご]の試験[しけん]だよ。毎日[まいにち]勉強[べんきょう]してるんだ。', '일본어 시험이야. 날마다 공부하고 있어.'],
-    ['すごいね。私[わたし]も日本語[にほんご]を習[なら]いたい。', '대단하다. 나도 일본어를 배우고 싶어.'],
-    ['じゃあ、一緒[いっしょ]に勉強[べんきょう]しようよ。', '그럼 같이 공부하자.'],
-    ['本当[ほんとう]？ ありがとう！', '정말? 고마워!'],
-    ['あ、電車[でんしゃ]が来[き]た！ 急[いそ]いで！', '앗, 전철 왔다! 서둘러!'],
-    ['駅[えき]まで走[はし]ろう！', '역까지 뛰자!'],
-    ['待[ま]って！ かばんを忘[わす]れた！', '잠깐! 가방을 두고 왔어!'],
-    ['もう…早[はや]く家[いえ]に帰[かえ]って！', '정말… 얼른 집에 가 봐!'],
-    ['ごめん！ 先[さき]に学校[がっこう]へ行[い]ってて。', '미안! 먼저 학교에 가 있어.'],
+    ['おはよう！ 今日[きょう]は早[はや]いね。', '안녕! 오늘은 일찍 나왔네.', 'A'],
+    ['うん、学校[がっこう]で試験[しけん]があるんだ。', '응, 학교에서 시험이 있거든.', 'B'],
+    ['えっ、試験[しけん]？ 何[なん]の試験[しけん]？', '어, 시험? 무슨 시험?', 'A'],
+    ['日本語[にほんご]の試験[しけん]だよ。毎日[まいにち]勉強[べんきょう]してるんだ。', '일본어 시험이야. 날마다 공부하고 있어.', 'B'],
+    ['すごいね。私[わたし]も日本語[にほんご]を習[なら]いたい。', '대단하다. 나도 일본어를 배우고 싶어.', 'A'],
+    ['じゃあ、一緒[いっしょ]に勉強[べんきょう]しようよ。', '그럼 같이 공부하자.', 'B'],
+    ['本当[ほんとう]？ ありがとう！', '정말? 고마워!', 'A'],
+    ['あ、電車[でんしゃ]が来[き]た！ 急[いそ]いで！', '앗, 전철 왔다! 서둘러!', 'B'],
+    ['駅[えき]まで走[はし]ろう！', '역까지 뛰자!', 'B'],
+    ['待[ま]って！ かばんを忘[わす]れた！', '잠깐! 가방을 두고 왔어!', 'A'],
+    ['もう…早[はや]く家[いえ]に帰[かえ]って！', '정말… 얼른 집에 가 봐!', 'B'],
+    ['ごめん！ 先[さき]に学校[がっこう]へ行[い]ってて。', '미안! 먼저 학교에 가 있어.', 'A'],
   ],
 };

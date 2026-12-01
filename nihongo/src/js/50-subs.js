@@ -10,7 +10,7 @@ const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, media: null, u
 let segTok = 0;
 const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); const mm = Math.floor(t / 60), ss = t % 60; return `${mm}:${String(ss).padStart(2, '0')}`; };
 function storeSub() {
-  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '']) })); return true; }
+  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '', c.who || '']) })); return true; }
   catch (e) { return false; }
 }
 function loadStoredSub() {
@@ -19,14 +19,18 @@ function loadStoredSub() {
     const x = JSON.parse(localStorage.getItem(SUBTXT_KEY) || 'null');
     if (x && Array.isArray(x.cues) && x.cues.length) {
       Object.assign(SUB, { key: x.key, name: x.name, sample: !!x.sample, mt: x.mt && typeof x.mt === 'object' ? x.mt : {} });
-      SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], ja: String(a[2]), ko: String(a[3] || ''), song: !!a[4], mk: String(a[5] || '') }));
+      SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], ja: String(a[2]), ko: String(a[3] || ''), song: !!a[4], mk: String(a[5] || ''), who: String(a[6] || '') }));
+      seedWho();
     }
   } catch (e) { /* 무시 */ }
 }
+// 말하는 사람 → 목소리: 자막에 처음 나온 차례대로(어느 줄부터 들어도 같은 사람은 같은 목소리)
+function seedWho() { TTS.who.clear(); for (const c of SUB.cues) if (c.who) whoSlot(TTS.who, c.who, 0); }
 function setSub(name, cues, sample = false) {
   stopMedia();
   Object.assign(SUB, { key: subKeyOf(name, cues), name, cues, mt: {}, sample, err: '' });
   SUB.tok.clear();
+  seedWho();
   storeSub();
   subRec();
   save();
@@ -211,12 +215,12 @@ function playRange(start, end, rate = 1, onTime) {
       .catch(() => { if (tok === segTok) toast('재생하지 못했습니다. 다시 눌러 주세요.'); res(false); });
   });
 }
-const speakP = (text, rate) => new Promise(res => { if (!TTS.speak(text, { rate, onend: () => res(true) })) res(false); });
-// 한 줄 듣기(영상이 있으면 그 장면, 없으면 기기 목소리)
+const speakP = (text, rate, o = {}) => new Promise(res => { if (!TTS.speak(text, Object.assign({ rate, onend: () => res(true) }, o))) res(false); });
+// 한 줄 듣기(영상이 있으면 그 장면, 없으면 목소리로 — 여러 목소리면 말하는 사람마다, 모르면 줄마다 다른 목소리)
 function playLine(c, rate) {
   if (SUB.media) { const off = subRec().off || 0; return playRange(c.s + off - LEAD, c.e + off + TAIL, rate || 1); }
   stopMedia();
-  return speakP(c.mk ? furiSpeak(c.mk) : c.ja, rate === 0.75 ? 0.7 : store.settings.rate);
+  return speakP(c.mk ? furiSpeak(c.mk) : c.ja, rate === 0.75 ? 0.7 : store.settings.rate, c.who ? { who: c.who } : { n: Math.max(0, SUB.cues.indexOf(c)) });
 }
 // 사람이 누른 듣기: 반복 듣기를 그치고 한 번
 const playLineNow = (c, rate) => { repTok++; return playLine(c, rate); };
@@ -232,7 +236,7 @@ async function playLineRep(c, n, gap = 900) {
 }
 function mediaBox() {
   const v = SUB.media;
-  if (!v) return h('p', { class: 'hint', style: 'margin:0 0 10px', text: SUB.sample ? '예시 자막은 기기 목소리로 읽어 드립니다.' : '영상 없이 자막을 기기 목소리로 읽어 드립니다. 영상·소리 파일을 열면 그 장면을 들려줍니다.' });
+  if (!v) return h('p', { class: 'hint', style: 'margin:0 0 10px', text: (SUB.sample ? (store.settings.vMix ? '예시 자막은 두 사람의 목소리로 읽어 드립니다.' : '예시 자막은 목소리로 읽어 드립니다.') : '영상 없이 자막을 목소리로 읽어 드립니다' + (store.settings.vMix ? '(말하는 사람 표시가 있으면 사람마다 다른 목소리). ' : '. ') + '영상·소리 파일을 열면 그 장면을 들려줍니다.') + ` 지금 목소리: ${TTS.nowText()}` });
   const rec = subRec(), val = h('b', { class: 'num', text: offTxt(rec.off) });
   const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = offTxt(rec.off); save(); };
   const row = h('div', { class: 'offrow' }, '자막 시간',
@@ -304,7 +308,7 @@ async function openKoFile(f) {
   showSubs();
 }
 function openSample() {
-  setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false })), true);
+  setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko, who], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false, who })), true);
   if (SUB.media) { stopMedia(); SUB.media = null; }
   showSubs();
 }

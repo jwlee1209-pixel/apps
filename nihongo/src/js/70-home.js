@@ -91,7 +91,7 @@ function showHome() {
         tile('tSents', '文', '문장', '덩이 차례대로 문장 만들기', () => go('sents')),
         tile('tKana', 'あア', '가나', `${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2)),
         tile('tSubs', '字幕', '애니 자막', '자막으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
-      h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 기기의 일본어 음성으로 냅니다.` }))));
+      h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 ${GC.on() ? '구글 클라우드 목소리' : '기기의 일본어 목소리'}로 냅니다(설정 → 목소리).` }))));
 }
 
 function settingsSheet() {
@@ -104,12 +104,18 @@ function settingsSheet() {
       switchRow('새 낱말 자동으로 읽기', '낱말 카드를 열면 바로 소리', S.auto, v => set('auto', v, false)),
       switchRow('가나도 함께 익히기', '오늘의 학습에 하루 한 묶음', S.kana, v => set('kana', v)),
       h('div', { class: 'field', style: 'margin-top:14px' }, h('span', { class: 'lab', text: '읽는 빠르기' }),
-        seg([[0.7, '느리게'], [0.9, '보통'], [1.1, '빠르게']], S.rate, v => { set('rate', v, false); TTS.speak('こんにちは。にほんごを べんきょうします。'); }, '읽는 빠르기')),
+        seg([[0.7, '느리게'], [0.9, '보통'], [1.1, '빠르게']], S.rate, v => { set('rate', v, false); TTS.speak(TEST_LINE); }, '읽는 빠르기')),
       h('div', { class: 'field' }, h('span', { class: 'lab', text: '화면' }), seg([['auto', '기기 따라'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => set('theme', v, false), '화면')));
     const ja = TTS.hasJa();
-    box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '소리' }),
-      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: '소리 시험', onclick: () => TTS.speak('こんにちは。にほんごを べんきょうします。') })),
-      h('p', { class: 'hint', text: !TTS.ok ? '이 브라우저는 음성 합성을 지원하지 않습니다.' : ja === false ? '이 기기에서 일본어 목소리를 찾지 못했습니다. 기기 설정의 ‘텍스트 음성 변환’에서 일본어 음성을 내려받으면 더 정확합니다.' : ja ? `일본어 목소리: ${TTS.voice.name}` : '일본어 목소리를 찾는 중입니다.' })));
+    box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '목소리' }),
+      h('p', { class: 'vnow', id: 'voiceNow', text: TTS.nowText() }),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', id: 'btnVoices', onclick: () => { close(); voiceSheet(); } }, h('span', { html: ic('sound', 20) }), '목소리 고르기'),
+        h('button', { class: 'btn', type: 'button', text: '소리 시험', onclick: () => TTS.speak(TEST_LINE) })),
+      h('p', { class: 'hint', text: GC.on() ? '구글 클라우드의 사람 같은 목소리로 읽습니다. 인터넷이 안 되면 기기 목소리로 읽습니다.'
+        : !TTS.dev ? '이 브라우저는 기기 목소리(음성 합성)를 지원하지 않습니다. ‘목소리 고르기’에서 구글 클라우드 목소리를 쓸 수 있습니다.'
+          : ja === false ? '이 기기에서 일본어 목소리를 찾지 못했습니다. ‘목소리 고르기’에서 좋은 목소리 받는 법을 보세요.'
+            : ja ? '여러 사람 목소리·더 자연스러운 목소리는 ‘목소리 고르기’에서 고릅니다.' : '일본어 목소리를 찾는 중입니다.' })));
     box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '기록' }),
       h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', id: 'btnExport', onclick: () => { close(); ioSheet(); } }, h('span', { html: ic('save', 20) }), '옮기기'),
