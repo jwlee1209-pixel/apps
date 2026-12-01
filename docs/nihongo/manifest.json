@@ -1,0 +1,37 @@
+{
+  "id": "/apps/nihongo/",
+  "name": "나란히 일본어",
+  "short_name": "나란히 일본어",
+  "description": "우리말과 같은 어순을 살려 자주 쓰는 명사·중요 동사·조사를 하루 15분씩 익히는 일본어 학습 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EDF0F5",
+  "theme_color": "#2B4A8C",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
