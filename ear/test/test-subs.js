@@ -2,7 +2,8 @@
 // (앞뒤 여유·조금 앞부터·자막 시간 맞추기·영상 가리기), 우리말 해석(우리말 자막 → 브라우저 번역 → MyMemory),
 // 놓친 문장, 이어서 하기, 다시 열기(목소리로 읽기), 문장 정리 설정,
 // 구간 미리 보기(v1.4: 20문장의 자막·해석 한눈에, 문장마다·전체 듣기, 영어 가리기, 이어서·처음부터, 앞·다음 구간),
-// 이름·고유명사 미리 보이기(v1.5: 자막 전체로 판단, 문장 첫 낱말·호칭·소리친 말·모두 대문자 자막).
+// 이름·고유명사 미리 보이기(v1.5: 자막 전체로 판단, 문장 첫 낱말·호칭·소리친 말·모두 대문자 자막),
+// 연속 듣기(v1.10: 문장마다 기본 5번 잇달아, 사이 1초 쉼, 멈춤·횟수 바꾸기, 확인하면 그침).
 // 시험용 영상은 ffmpeg 로 만든다(VP8+Opus WebM, 30초). 시험 문장은 이 시험에서 지어낸 것.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { open, ok, eq, lastSpoken, sleep, shot, done, SHOTS } = require('./common');
@@ -94,6 +95,12 @@ const vtime = page => page.$eval('.media video', v => v.currentTime);
   await page.setInputFiles('input[type=file] >> nth=2', F.video);
   await page.waitForSelector('text=영상: clip.webm (0:30)');
   ok(true, '영상 파일(길이 0:30)');
+  const segState = lbl => page.$$eval(`[aria-label="${lbl}"] button`, bs => bs.map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')));
+  eq(await segState('연속 듣기 횟수'), ['한 번', '3번', '5번*', '10번'], '받아쓰기 때 연속 듣기: 기본 5번');
+  eq(await segState('연속 듣기 사이 쉼'), ['1초*', '2초', '3초', '5초'], '사이 쉼: 기본 1초');
+  await page.click('[aria-label="연속 듣기 사이 쉼"] button:has-text("2초")');
+  eq([await segState('연속 듣기 사이 쉼'), await page.evaluate(() => window.__ear.S.set.subGap)], [['1초', '2초*', '3초', '5초'], 2], '사이 쉼 바꾸기(기록에 남김)');
+  await page.click('[aria-label="연속 듣기 사이 쉼"] button:has-text("1초")');
   await shot(page, 'subs-setup-390');
 
   console.log('구간 미리 보기(영상·브라우저 번역)');
@@ -151,8 +158,16 @@ const vtime = page => page.$eval('.media video', v => v.currentTime);
   const t0 = await vtime(page);
   ok(t0 >= 0.7 && t0 < 2.05, `첫 문장(1.0~1.5초) 0.25초 앞부터 재생 중(${t0.toFixed(2)}초)`);
   await page.waitForFunction(() => document.querySelector('.media video').paused, null, { timeout: 5000 });
-  const t1 = await vtime(page);
+  const t1 = await vtime(page), pausedAt = Date.now();
   ok(t1 >= 1.95 && t1 <= 2.4, `문장 끝 + 0.5초에서 멈춤(${t1.toFixed(2)}초)`);
+  eq(await page.textContent('.ctrls > .chip:last-child'), '1번째 듣는 중', '연속 듣기: 기본 5번 중 1번째');
+  ok(await page.$eval('.btn.play', b => b.classList.contains('on')), '쉬는 동안에도 ‘멈춤’ 단추');
+  await page.waitForFunction(() => !document.querySelector('.media video').paused, null, { timeout: 3000 });
+  const gapMs = Date.now() - pausedAt, t1b = await vtime(page);
+  ok(gapMs >= 700 && gapMs < 1900 && t1b >= 0.7 && t1b < 2.05, `1초 쉬고 같은 문장을 다시 0.25초 앞부터(${gapMs}ms 뒤, ${t1b.toFixed(2)}초)`);
+  eq(await page.textContent('.ctrls > .chip:last-child'), '2번째 듣는 중', '2번째');
+  eq(await page.$eval('select[aria-label="연속 듣기 횟수"]', s => s.value), '5', '받아쓰는 화면의 연속 듣기 고르기');
+  await shot(page, 'subs-repeat-390');
   await page.fill('textarea', 'This is practice line number one for the clip');
   await page.press('textarea', 'Enter');
   eq(await page.textContent('.score'), '100%', '1번째 문장 100%');
@@ -160,6 +175,10 @@ const vtime = page => page.$eval('.media video', v => v.currentTime);
   eq(await page.textContent('.ko .mtsrc'), '브라우저 번역', '우리말 자막이 없으면 브라우저 번역(출처 표시)');
   eq(await page.evaluate(() => window.__trCount), 39, '미리 보기에서 번역한 것을 그대로(다시 번역하지 않음)');
   await shot(page, 'subs-mt-browser-390');
+  await page.waitForFunction(() => document.querySelector('.media video').paused, null, { timeout: 5000 });
+  await sleep(1600);
+  ok(await page.$eval('.media video', v => v.paused) && !(await page.$eval('.btn.play', b => b.classList.contains('on'))), '확인하면 연속 듣기는 그침(듣던 것만 끝까지)');
+  eq(await page.textContent('.ctrls > .chip:last-child'), '2번 들음', '들은 횟수');
   await page.keyboard.press('Enter');
   await page.waitForSelector('textarea:not([readonly])');
   await page.fill('textarea', 'This is practice');
@@ -267,11 +286,40 @@ const vtime = page => page.$eval('.media video', v => v.currentTime);
   await page.click('button:has-text("멈추기")');
   await page.evaluate(() => { window.__speechMs = 30; });
   ok(!(await page.$('.prow.now')), '멈추기');
+  await page.evaluate(() => { window.__ear.S.set.subGap = 0.2; });
+  const n3 = await page.evaluate(() => window.__speech.length);
+  const since = n => page.evaluate(n => window.__speech.slice(n).map(x => x.text), n);
   await page.click('button:has-text("이어서 받아쓰기(3번째 문장부터)")');
   await page.waitForSelector('textarea');
   eq(await lastSpoken(page), 'This is practice line number three for the clip.', '영상이 없으면 자막을 목소리로');
+  await page.waitForFunction(n => window.__speech.length >= n + 5, n3, { timeout: 5000 });
+  await sleep(700);
+  eq(await since(n3), Array(5).fill('This is practice line number three for the clip.'), '목소리로도 5번 잇달아(더는 없음)');
+  eq(await page.textContent('.ctrls > .chip:last-child'), '5번 들음', '다 들으면 들은 횟수');
+  ok(!(await page.$eval('.btn.play', b => b.classList.contains('on'))), '다 들으면 재생 단추로');
+  const n4 = await page.evaluate(() => window.__speech.length);
+  await page.click('.btn.play');
+  await page.waitForFunction(n => window.__speech.length > n && document.querySelector('.btn.play.on'), n4, { timeout: 3000 });
+  await page.click('.btn.play');
+  const n5 = await page.evaluate(() => window.__speech.length);
+  await sleep(700);
+  ok(n5 - n4 < 5 && (await page.evaluate(() => window.__speech.length)) === n5 && !(await page.$eval('.btn.play', b => b.classList.contains('on'))), `멈춤 단추: 연속 듣기를 그침(${n5 - n4}번에서)`);
+  await page.selectOption('select[aria-label="연속 듣기 횟수"]', '3');
+  eq(await page.evaluate(() => window.__ear.S.set.subRep), 3, '받아쓰는 화면에서 3번으로 바꿈(기록에 남김)');
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.tagName === 'TEXTAREA'), '바꾼 뒤 다시 받아쓰기 칸으로');
+  await page.click('button:has-text("천천히")');
+  await page.waitForFunction(n => window.__speech.length >= n + 3, n5, { timeout: 5000 });
+  await sleep(700);
+  eq((await page.evaluate(n => window.__speech.slice(n).map(x => x.rate), n5)).length, 3, '천천히도 3번 잇달아');
+  await page.evaluate(() => { window.__ear.S.set.subGap = 0.6; });
+  const n6 = await page.evaluate(() => window.__speech.length);
+  await page.click('.btn.play');
+  await page.waitForFunction(n => window.__speech.length > n, n6, { timeout: 3000 });
   await page.fill('textarea', 'this is practice line number 3 for the clip');
   await page.press('textarea', 'Enter');
+  await sleep(1300);
+  eq((await since(n6)).length, 1, '쉬는 사이에 확인하면 남은 횟수는 거름');
+  ok(!(await page.$eval('.btn.play', b => b.classList.contains('on'))), '확인하면 재생 단추로');
   eq(await page.textContent('.score'), '100%', '3 → three');
   eq(await page.textContent('.ko'), '연습 문장 3', '우리말 자막도 남아 있음');
   eq(await page.evaluate(() => window.__trCount || 0), 0, '이미 번역한 문장은 다시 번역하지 않음');
