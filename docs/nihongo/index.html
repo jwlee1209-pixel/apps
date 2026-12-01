@@ -238,6 +238,48 @@ rt { font-size: .5em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; 
 .h2 { margin: 6px 2px 12px; font-size: 24px; font-weight: 900; }
 .lead2 { margin: 0 2px 16px; color: var(--ink-2); }
 
+/* 애니 자막 */
+.nr-k--gl { color: var(--ink-3); font-size: 13px; border-top-style: dotted; }
+.nr--sm .nr-k--gl { font-size: 12.5px; }
+.sja { margin: 0; font-size: 19px; line-height: 1.6; font-weight: 600; }
+.sko { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.sko.big { font-size: 17px; color: var(--ink); font-weight: 700; }
+.sko.none { color: var(--ink-3); font-weight: 500; font-size: 14px; }
+.mtsrc { margin-left: 6px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
+.media { position: relative; margin: 0 0 8px; border-radius: 14px; overflow: hidden; background: #000; }
+.media video { display: block; width: 100%; max-height: 42vh; background: #000; }
+.media.hide video { filter: blur(22px) brightness(.7); }
+.mtog { position: absolute; right: 10px; bottom: 10px; min-height: 36px; padding: 7px 12px; border: 0; border-radius: 10px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 14px; }
+.offrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.offrow button { min-width: 44px; min-height: 36px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 17px; font-weight: 700; }
+.offrow b { min-width: 4.2em; text-align: center; color: var(--ink); }
+.offrow span { font-size: 13px; color: var(--ink-3); }
+.plist { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.srow { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.srow.now { border-color: var(--ai); box-shadow: 0 0 0 2px var(--ai-soft); }
+.srow.done .pmeta b { color: var(--good); }
+.srow .bar { display: flex; justify-content: flex-end; margin-top: 6px; }
+.pmeta { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: 12.5px; color: var(--ink-3); }
+.pmeta b { font-size: 13px; color: var(--ink-2); }
+.pja { min-width: 0; }
+.hide-ja .srow:not(.peek) .pja { filter: blur(7px); cursor: pointer; user-select: none; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.chips-k { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.chip { display: inline-flex; align-items: baseline; gap: 2px; min-height: 32px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--ai) 35%, var(--line)); border-radius: 999px; background: var(--ai-soft); color: var(--ai); font-size: 13.5px; font-weight: 700; }
+.chip b { font-size: 15px; }
+.star { min-height: 40px; padding: 6px 12px; font-size: 14.5px; }
+.star[aria-pressed="true"] { color: var(--shu); border-color: color-mix(in srgb, var(--shu) 40%, var(--line)); }
+.dict b { font-size: 16px; }
+.dict-row { display: flex; align-items: center; gap: 12px; margin: 0; }
+.dict-row b, .dict-row small { display: block; }
+.dict-row small { font-size: 13px; color: var(--ink-3); }
+.spin { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--ai); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+.subname { display: block; font-size: 17px; word-break: break-all; }
+.clip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.seg-row { grid-template-columns: 74px minmax(0, 1fr) 20px; }
+
 /* 아래 칸 */
 .sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(12, 16, 26, .45); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); }
@@ -265,7 +307,7 @@ textarea.io { width: 100%; min-height: 120px; padding: 10px; border: 1px solid v
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.0";
+const APP_VER = "1.1";
 // ── src/core/00-kana.js
 // ───────────────────────── 가나: 표·한글 소리·히라가나↔가타카나 ─────────────────────────
 // 한글 소리는 처음 배우는 사람이 소리 내기 쉽게 적는다.
@@ -651,7 +693,8 @@ const sentText = s => furiText(sentJa(s));                                      
 const sentKo = s => s.chunks.map(c => c.ko + (c.kp && c.kp[0] !== '(' ? c.kp : '')).join(' ').replace(/\s+/g, ' ').trim();
 // 덩이 한글 소리: 낱말 + 조사(は·へ 는 와·에)
 const TE_IRU = /([てで])(い[まるたなけ])/g;
-const chunkYomi = c => (kanaHangul(furiKana(c.ja, true).replace(TE_IRU, '$1+$2')) + (c.jp ? kanaHangul(c.jp, { particle: true }) : '')).trim();
+// 낱말과 조사를 이어서 읽되(っ·ん 받침이 조사 앞에서도 맞게) '+' 로 나눠 긴소리로 합치지 않는다. 조사 は·へ 는 わ·え 소리
+const chunkYomi = c => kanaHangul(furiKana(c.ja, true).replace(TE_IRU, '$1+$2') + (c.jp ? '+' + c.jp.replace(/は/g, 'わ').replace(/へ/g, 'え') : '')).trim();
 const sentSpeak = s => s.chunks.map(c => furiSpeak(c.ja) + c.jp).join('');
 
 // 일본어 조사 → 우리말 조사(흔한 짝). 여기에 없으면 '주의할 짝'
@@ -1547,6 +1590,299 @@ function kanaChoices(k, rand = Math.random) {
 }
 
 ;
+// ── src/core/50-subs.js
+// ───────────────────────── 애니 자막: 자막 파일 읽기·대사 다듬기·읽기 사전 결과를 나란히 덩이로 ─────────────────────────
+// 가지고 있는 일본어 자막(.srt·.vtt·.smi·.ass)을 이 기기 안에서 읽는다. 우리말 자막이 있으면 시간이 겹치는 줄에 붙인다.
+// 읽기 사전(kuromoji, IPADIC)이 낱말로 나누고 읽기를 주면: 한자 위 후리가나·한글 소리·조사 색·배운 낱말 뜻을 붙인다.
+const SUB_CHUNK = 20;
+const tsec = (hh, mm, ss, frac) => (+hh || 0) * 3600 + (+mm) * 60 + (+ss) + (frac ? +frac / Math.pow(10, String(frac).length) : 0);
+const reCount = (s, re) => (String(s).match(re) || []).length;
+const HIRA_G = /[ぁ-ゖ]/g, KATA_G = /[ァ-ヺ]/g, KANJI_G = /[㐀-䶿一-鿿々]/g, HANGUL_G = /[가-힣]/g;
+const KO_COMMON = /[이다는가고에요지하서도를을은의한게기어아나거로니리라해있그걸데]/g;   // 우리말 글에 흔한 글자(인코딩 가리기)
+const hasJa = s => /[ぁ-ゖァ-ヺ]/.test(s) || (reCount(s, KANJI_G) > 0 && !reCount(s, HANGUL_G));
+// 글자 꼴(인코딩): UTF-16(BOM) → UTF-8 → 일본 자막은 Shift_JIS(CP932)·EUC-JP, 우리나라 자막은 EUC-KR(CP949)이 흔하다
+function decodeSubBytes(b, lang = 'ja') {
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { /* 다른 꼴 */ }
+  let best = null;
+  for (const enc of ['shift_jis', 'euc-kr', 'euc-jp']) {
+    let t;
+    try { t = new TextDecoder(enc).decode(b); } catch (e) { continue; }
+    const bad = reCount(t, /�/g);
+    const score = (lang === 'ko' ? reCount(t, KO_COMMON) : reCount(t, HIRA_G) * 2 + reCount(t, KATA_G)) - bad * 10;
+    if (!best || score > best.score) best = { t, score };
+  }
+  return best ? best.t : new TextDecoder('windows-1252').decode(b);
+}
+function parseSrtVtt(txt) {
+  const out = [], T = /(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})/;
+  for (const block of txt.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/)) {
+    const lines = block.split('\n'), i = lines.findIndex(l => l.includes('-->'));
+    if (i < 0) continue;
+    const [a, b] = lines[i].split('-->'), ma = a.match(T), mb = b && b.match(T);
+    if (!ma || !mb) continue;
+    const s = tsec(ma[1], ma[2], ma[3], ma[4]), e = tsec(mb[1], mb[2], mb[3], mb[4]);
+    out.push({ s, e: Math.max(e, s + 0.3), t: lines.slice(i + 1).join('\n') });
+  }
+  return out;
+}
+function smiText(s) {
+  return s.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/gi, '&');
+}
+// SAMI(.smi): 언어마다 class(JPCC·KRCC …)가 따로. 다음 SYNC 가 그 줄의 끝(&nbsp; 줄은 지우기 신호)
+function parseSmi(txt) {
+  const by = {}, re = /<sync[^>]*?start\s*=\s*["']?(\d+)[^>]*>([\s\S]*?)(?=<sync|<\/body|$)/gi;
+  let m;
+  while ((m = re.exec(txt))) {
+    const s = +m[1] / 1000, parts = m[2].split(/<p\b/i);
+    for (const p of (parts.length > 1 ? parts.slice(1) : [' >' + parts[0]])) {
+      const cm = p.match(/^[^>]*class\s*=\s*["']?([\w-]+)/i), cls = cm ? cm[1].toUpperCase() : '_';
+      (by[cls] = by[cls] || []).push({ s, t: smiText(p.replace(/^[^>]*>/, '')) });
+    }
+  }
+  const tracks = {};
+  for (const [cls, arr] of Object.entries(by)) {
+    arr.sort((x, y) => x.s - y.s);
+    tracks[cls] = arr.map((x, i) => ({ s: x.s, e: Math.max(i + 1 < arr.length ? arr[i + 1].s : x.s + 4, x.s + 0.3), t: x.t })).filter(x => x.t.trim());
+  }
+  return tracks;
+}
+function parseAss(txt) {
+  const out = [];
+  let fmt = null;
+  for (const line of txt.replace(/\r\n?/g, '\n').split('\n')) {
+    if (/^format\s*:/i.test(line) && /\btext\b/i.test(line)) { fmt = line.slice(line.indexOf(':') + 1).split(',').map(x => x.trim().toLowerCase()); continue; }
+    if (!/^dialogue\s*:/i.test(line)) continue;
+    const f = fmt || ['layer', 'start', 'end', 'style', 'name', 'marginl', 'marginr', 'marginv', 'effect', 'text'];
+    const parts = line.slice(line.indexOf(':') + 1).split(','), ti = f.indexOf('text');
+    const ts = v => { const x = String(v || '').trim().match(/^(\d+):(\d{2}):(\d{2})[.,](\d{1,3})$/); return x ? tsec(x[1], x[2], x[3], x[4]) : NaN; };
+    const s = ts(parts[f.indexOf('start')]), e = ts(parts[f.indexOf('end')]);
+    if (isNaN(s) || isNaN(e) || ti < 0) continue;
+    const style = String(parts[f.indexOf('style')] || '').trim();
+    out.push({ s, e: Math.max(e, s + 0.3), style, t: parts.slice(ti).join(',').replace(/\{[^}]*\}/g, '').replace(/\\[Nn]/g, '\n').replace(/\\h/g, ' ') });
+  }
+  return out.sort((a, b) => a.s - b.s);
+}
+const isSmi = (nm, txt) => /\.(smi|sami)$/i.test(nm) || /<sync/i.test(txt.slice(0, 6000));
+const isAss = (nm, txt) => /\.(ass|ssa)$/i.test(nm) || /^\s*\[script info\]/i.test(txt);
+// 한 줄에 일본어·우리말이 같이 있는 통합 자막은 줄마다 글자로 나눈다
+function splitLangJa(t) {
+  const ja = [], ko = [];
+  for (const line of String(t).split('\n')) {
+    const l = line.trim();
+    if (!l) continue;
+    if (reCount(l, HANGUL_G) > reCount(l, HIRA_G) + reCount(l, KATA_G)) ko.push(l); else ja.push(l);
+  }
+  return { ja: ja.join('\n'), ko: ko.join(' ') };
+}
+// 대사만 남기기: 꾸밈 태그, 화자 표시((太郎)·【太郎】·太郎：), 소리 설명(（笑）·［音楽］), 화면 밖 목소리 표시(≪≫), 줄 앞 대시
+function cleanJa(t) {
+  const lines = String(t).replace(/<[^>]*>/g, '').replace(/\{[^}]*\}/g, '').split('\n').map(l => l
+    .replace(/[（(][^（）()]{0,14}[）)]/g, ' ')
+    .replace(/[【［\[〔][^】］\]〕]{0,16}[】］\]〕]/g, ' ')
+    .replace(/^\s*[^\s：:]{1,8}[：:]\s*/, '')
+    .replace(/[≪≫《》]/g, '')
+    .replace(/^\s*[-－―ー→]+\s*/, '')
+    .replace(/[\s　]+/g, ' ').replace(/^[～〜 ]+|[～〜 ]+$/g, '').trim());
+  return lines.filter(l => hasJa(l)).join(' ').trim();
+}
+const cleanKoLine = t => String(t).replace(/<[^>]*>/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/^\s*[-–—]+\s*/gm, '').replace(/\s+/g, ' ').trim();
+const isSong = t => /[♪♫〜～]{1,}\s*$|^\s*[♪♫]/m.test(t) || /[♪♫]/.test(t);
+function toCuesJa(raw) {
+  const out = [];
+  for (const c of raw) {
+    const { ja, ko } = splitLangJa(c.t), j = cleanJa(ja.replace(/[♪♫]/g, ' '));
+    if (j) out.push({ s: c.s, e: c.e, ja: j, ko: cleanKoLine(ko), song: isSong(c.t) || /^(op|ed|song|insert)/i.test(c.style || '') });
+  }
+  return out;
+}
+// 우리말 자막을 시간이 가장 많이 겹치는 일본어 줄에 붙인다
+function attachKo(cues, ko, force) {
+  let j = 0, n = 0;
+  for (const c of cues) {
+    while (j < ko.length && ko[j].e < c.s - 0.5) j++;
+    let best = null, bo = 0;
+    for (let k = j; k < ko.length && ko[k].s < c.e + 0.5; k++) { const o = Math.min(c.e, ko[k].e) - Math.max(c.s, ko[k].s); if (o > bo) { bo = o; best = ko[k]; } }
+    if (best && (force || !c.ko)) { c.ko = best.t; n++; }
+  }
+  return n;
+}
+// 자막 글 → 일본어 대사(우리말이 함께 있으면 붙여서)
+function parseSubText(txt, nm = '') {
+  let raw = [], koRaw = [];
+  if (isSmi(nm, txt)) {
+    const tr = parseSmi(txt), keys = Object.keys(tr);
+    const jaShare = k => { const all = tr[k].map(c => c.t).join(' '); const a = reCount(all, HIRA_G) + reCount(all, KATA_G); return a / Math.max(1, a + reCount(all, HANGUL_G)); };
+    const jaK = keys.find(k => /^J[AP]/.test(k)) || keys.slice().sort((a, b) => jaShare(b) - jaShare(a))[0];
+    const koK = keys.find(k => /^K[RO]/.test(k)) || keys.slice().sort((a, b) => jaShare(a) - jaShare(b))[0];
+    if (jaK) raw = tr[jaK];
+    if (koK && koK !== jaK) koRaw = tr[koK];
+  } else raw = isAss(nm, txt) ? parseAss(txt) : parseSrtVtt(txt);
+  const cues = toCuesJa(raw);
+  if (koRaw.length) attachKo(cues, koRaw.map(c => ({ s: c.s, e: c.e, t: cleanKoLine(c.t) })).filter(c => c.t), false);
+  const koOnly = !cues.length && raw.some(c => reCount(c.t, HANGUL_G) > 3);
+  return { cues, koOnly };
+}
+function parseKoText(txt, nm = '') {
+  let raw;
+  if (isSmi(nm, txt)) { const tr = parseSmi(txt), k = Object.keys(tr).find(x => /^K[RO]/.test(x)) || Object.keys(tr)[0]; raw = k ? tr[k] : []; }
+  else raw = isAss(nm, txt) ? parseAss(txt) : parseSrtVtt(txt);
+  return raw.map(c => ({ s: c.s, e: c.e, t: cleanKoLine(splitLangJa(c.t).ko || c.t) })).filter(c => c.t && reCount(c.t, HANGUL_G) > 0);
+}
+function subKeyOf(name, cues) {
+  let x = 5381;
+  const s = name + '|' + cues.length + '|' + (cues.length ? Math.round(cues[cues.length - 1].e) : 0);
+  for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0;
+  return 's' + x.toString(36);
+}
+// 공부할 줄: 노래 빼고(고를 수 있음), 일본어 글자 셋 이상
+const studyable = (c, songs = false) => (songs || !c.song) && reCount(c.ja, /[ぁ-ゖァ-ヺ㐀-鿿々]/g) >= 3;
+
+// ── 읽기 사전(kuromoji) 결과 → 나란히 덩이 ──
+// 한자 낱말의 읽기를 한자 덩이에만: 食べ(たべ) → 食[た]べ, 引っ越し(ひっこし) → 引[ひ]っ越[こ]し
+function alignFuri(surface, reading) {
+  const r = toHira(reading || '');
+  if (!r || !KANJI_RE.test(surface)) return surface;
+  const parts = surface.match(/[㐀-䶿一-鿿々〆ヶ]+|[^㐀-䶿一-鿿々〆ヶ]+/g);
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('^' + parts.map(p => (KANJI_RE.test(p[0]) ? '(.+?)' : esc(toHira(p)))).join('') + '$');
+  const m = r.match(re);
+  if (!m) return surface;
+  let k = 0;
+  return parts.map(p => (KANJI_RE.test(p[0]) ? `${p}[${m[++k]}]` : p)).join('');
+}
+// 배운 낱말 찾기: 사전 기본형·글자 그대로, 다른 표기(美味しい → おいしい), 가나로 쓴 것(わたし → 私)
+const ALT_SPELL = { 美味しい: 'おいしい', 鞄: 'かばん', 椅子: 'いす', 眼鏡: 'めがね', 綺麗: 'きれい', 優しい: 'やさしい', 易しい: 'やさしい', 賑やか: 'にぎやか',
+  解る: '分かる', 判る: '分かる', 分る: '分かる', 子ども: '子供', 友だち: '友達', 御飯: 'ご飯' };
+const KANA2WORD = (() => {
+  const m = {}, dup = new Set();
+  for (const w of WORDS) {
+    if (w.kana.length < 2 || w.cat === '인사') continue;
+    if (m[w.kana] && m[w.kana] !== w.id) dup.add(w.kana);
+    m[w.kana] = w.id;
+  }
+  for (const k of dup) delete m[k];
+  return m;
+})();
+// 사전 품사와 낱말 갈래가 맞을 때만(ある日 의 ある 는 ‘있다’가 아님)
+function posFits(w, t) {
+  if (w.kind === 'v') return t.pos === '動詞';
+  if (w.kind === 'i') return t.pos === '形容詞';
+  if (w.kind === 'na') return t.pos === '名詞' || t.pos === '形容動詞';
+  return t.pos === '名詞' || t.pos === '副詞' || t.pos === '感動詞';
+}
+function wordForToken(t) {
+  for (const k of [t.basic_form, t.surface_form]) {
+    if (!k || k === '*') continue;
+    for (const id of [k, ALT_SPELL[k], KANA2WORD[toHira(k)]]) if (id && WORD[id] && posFits(WORD[id], t)) return id;
+  }
+  return null;
+}
+// 낱말들을 덩이로: 내용어(명사·동사·형용사·부사…) 하나에 뒤따르는 조사·조동사·보조 동사·접미어를 붙인다
+const tokFunc = t => t.pos === '助詞' || t.pos === '助動詞' || ((t.pos === '動詞' || t.pos === '形容詞') && t.pos_detail_1 === '非自立')
+  || (t.pos === '名詞' && (t.pos_detail_1 === '非自立' || t.pos_detail_1 === '接尾')) || (t.pos === '動詞' && t.pos_detail_1 === '接尾');
+function tokensToSent(tokens) {
+  const groups = [];
+  let cur = null, prefix = false, prev = null;
+  for (const t of tokens) {
+    if (t.pos === '記号' && /空白/.test(t.pos_detail_1)) { prev = t; continue; }
+    const suru = prev && t.pos === '動詞' && /^(する|できる)$/.test(t.basic_form) && prev.pos === '名詞' && prev.pos_detail_1 === 'サ変接続';
+    if (t.pos === '記号') { if (cur && !/括弧開/.test(t.pos_detail_1)) cur.push(t); else { cur = [t]; groups.push(cur); } }
+    else if (cur && (prefix || suru || tokFunc(t)) && !cur.every(x => x.pos === '記号')) cur.push(t);
+    else if (cur && cur.every(x => x.pos === '記号') && /括弧開/.test(cur[cur.length - 1].pos_detail_1)) cur.push(t);   // 「 + 낱말
+    else { cur = [t]; groups.push(cur); }
+    prefix = t.pos === '接頭詞';
+    prev = t;
+  }
+  const mk = x => x.map(t => {
+    let m = alignFuri(t.surface_form, t.reading);
+    if (t.pos === '動詞' && t.conjugated_form === '基本形' && /う$/.test(m)) m = m.slice(0, -1) + '+う';   // 思う 오모우(긴소리 아님)
+    return m;
+  }).join('');
+  const chunks = [], known = [];
+  for (const g of groups) {
+    let end = g.length;
+    while (end > 0 && g[end - 1].pos === '記号') end--;
+    let pi = end;
+    while (pi > 0 && g[pi - 1].pos === '助詞') pi--;
+    if (pi === 0) pi = end;                                // 조사만 있는 덩이는 글 그대로
+    const ids = [];
+    for (let i = 0; i < end; i++) {
+      const t = g[i];
+      if (t.pos === '記号' || tokFunc(t)) continue;
+      let id = wordForToken(t);
+      const nx = g[i + 1];
+      if (t.pos === '名詞' && t.pos_detail_1 === 'サ変接続' && nx && nx.basic_form === 'する' && WORD[t.surface_form + 'する']) id = t.surface_form + 'する';   // 勉強 + する
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    ids.forEach(id => { if (!known.includes(id)) known.push(id); });
+    const body = g.slice(0, end);
+    if (!body.length) {                                    // 기호뿐(… 」)이면 앞 덩이에 붙인다
+      const tail = g.map(t => t.surface_form).join('');
+      if (chunks.length) chunks[chunks.length - 1].tail += tail; else chunks.push({ ja: tail, jp: '', tail: '', ko: '', kp: '', pred: false, ids: [], noun: false });
+      continue;
+    }
+    chunks.push({
+      ja: mk(g.slice(0, pi)), jp: g.slice(pi, end).map(t => t.surface_form).join(''), tail: g.slice(end).map(t => t.surface_form).join(''),
+      ko: ids.length ? WORD[ids[0]].head : '', kp: '', ids,
+      pred: body.some(t => (t.pos === '動詞' && t.pos_detail_1 !== '非自立') || t.pos === '形容詞' || t.pos === '助動詞'),
+      noun: g.slice(0, pi).some(t => t.pos === '名詞' && !/非自立|代名詞|数|接尾/.test(t.pos_detail_1)),
+    });
+  }
+  // 조사 고르기에 쓸 덩이: 명사 + 조사 하나(は·が·を·に·で·へ·と·も·の·から·まで·より·や)
+  const pq = chunks.map((c, i) => (c.noun && DRILL_P.includes(c.jp) ? i : -1)).filter(i => i >= 0);
+  return { chunks, known, pq };
+}
+// 사전 없이: 한자로 쓴 배운 낱말만 글자로 찾는다(긴 것부터, 한 글자 줄기는 바로 뒤가 가나일 때만)
+const FALLBACK_KEYS = (() => {
+  const out = [];
+  for (const w of WORDS) {
+    if (!KANJI_RE.test(w.id)) continue;
+    if (w.kind === 'n' || w.kind === 'na') out.push([w.id, w.id, false]);
+    else { const st = w.id.endsWith('する') ? w.id.slice(0, -2) : w.id.slice(0, -1); if (st) out.push([st, w.id, /^[㐀-鿿々]$/.test(st)]); }
+  }
+  return out.sort((a, b) => b[0].length - a[0].length);
+})();
+function fallbackKnown(text) {
+  const taken = new Array(text.length).fill(false), ids = [];
+  for (const [k, id, needKana] of FALLBACK_KEYS) {
+    let from = 0;
+    for (;;) {
+      const i = text.indexOf(k, from);
+      if (i < 0) break;
+      from = i + 1;
+      if (taken.slice(i, i + k.length).some(Boolean)) continue;
+      if (needKana && !/[ぁ-ゖ]/.test(text[i + k.length] || '')) continue;
+      if (k.length === 1 && WORD[id] && WORD[id].kind === 'n' && /[㐀-鿿々]/.test((text[i - 1] || '') + (text[i + 1] || ''))) continue;
+      for (let j = i; j < i + k.length; j++) taken[j] = true;
+      if (!ids.includes(id)) ids.push(id);
+    }
+  }
+  return ids;
+}
+// 예시 자막(이 앱을 위해 지은 대사 — 영상 없이 목소리로)
+const SAMPLE_SUB = {
+  name: '예시 자막 — 아침 등굣길',
+  cues: [
+    ['おはよう！ 今日[きょう]は早[はや]いね。', '안녕! 오늘은 일찍 나왔네.'],
+    ['うん、学校[がっこう]で試験[しけん]があるんだ。', '응, 학교에서 시험이 있거든.'],
+    ['えっ、試験[しけん]？ 何[なん]の試験[しけん]？', '어, 시험? 무슨 시험?'],
+    ['日本語[にほんご]の試験[しけん]だよ。毎日[まいにち]勉強[べんきょう]してるんだ。', '일본어 시험이야. 날마다 공부하고 있어.'],
+    ['すごいね。私[わたし]も日本語[にほんご]を習[なら]いたい。', '대단하다. 나도 일본어를 배우고 싶어.'],
+    ['じゃあ、一緒[いっしょ]に勉強[べんきょう]しようよ。', '그럼 같이 공부하자.'],
+    ['本当[ほんとう]？ ありがとう！', '정말? 고마워!'],
+    ['あ、電車[でんしゃ]が来[き]た！ 急[いそ]いで！', '앗, 전철 왔다! 서둘러!'],
+    ['駅[えき]まで走[はし]ろう！', '역까지 뛰자!'],
+    ['待[ま]って！ かばんを忘[わす]れた！', '잠깐! 가방을 두고 왔어!'],
+    ['もう…早[はや]く家[いえ]に帰[かえ]って！', '정말… 얼른 집에 가 봐!'],
+    ['ごめん！ 先[さき]に学校[がっこう]へ行[い]ってて。', '미안! 먼저 학교에 가 있어.'],
+  ],
+};
+
+;
 // ── src/js/00-util.js
 // ───────────────────────── 화면 도우미·저장 ─────────────────────────
 const $ = (q, el = document) => el.querySelector(q);
@@ -1586,7 +1922,7 @@ const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 const STORE_KEY = 'nihongo.v1';
 function freshStore(d) {
   d = d && typeof d === 'object' ? d : {};
-  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto' }, d.settings || {});
+  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false }, d.settings || {});
   d.cards = d.cards && typeof d.cards === 'object' ? d.cards : {};   // 낱말 → { b 상자, d 다음 날, n 푼 수, w 틀린 수, l 마지막 날 }
   d.kana = d.kana && typeof d.kana === 'object' ? d.kana : {};       // 가나 → { b, d }
   d.next = d.next | 0;                                                // 다음에 배울 단원(0부터)
@@ -1595,6 +1931,9 @@ function freshStore(d) {
   d.days = d.days || {};                                              // 날 → { n 푼 문제, ok 맞힌 문제, done 오늘 학습 마침 }
   d.streak = d.streak || { last: 0, n: 0 };
   d.ses = d.ses || null;                                              // 하던 학습(이어 하기)
+  d.subs = d.subs && typeof d.subs === 'object' ? d.subs : {};       // 애니 자막별 기록 → { name, at 마지막 줄, mk 줄 → 1 들음·2 다시, off 자막 시간, ts }
+  d.saved = Array.isArray(d.saved) ? d.saved : [];                    // 애니에서 모은 문장
+  d.kuro = !!d.kuro;                                                  // 읽기 사전을 내려받은 적 있음
   return d;
 }
 const store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();
@@ -1725,7 +2064,8 @@ function mixEl(text, tag = 'span', props = null) {
 }
 // 나란히 줄: 덩이마다 위 일본어(+ 한글 소리), 아래 우리말. 조사는 주홍, 서술어는 쪽빛
 //  blank: 조사를 가릴 덩이, reveal: 가린 조사 보이기, slots: 문장 만들기 빈자리(덩이별 요소)
-function nrEl(sent, { blank = -1, reveal = false, size = '', mark = -1, slots = null, yomi = store.settings.yomi, furi = store.settings.furi } = {}) {
+//  gloss: 아래 줄이 덩이 풀이가 아니라 배운 낱말 뜻(애니 자막), tail: 조사 뒤 기호(！…)
+function nrEl(sent, { blank = -1, reveal = false, size = '', mark = -1, slots = null, gloss = false, yomi = store.settings.yomi, furi = store.settings.furi } = {}) {
   const box = h('div', { class: 'nr' + (size ? ' nr--' + size : '') });
   sent.chunks.forEach((c, i) => {
     const isBlank = i === blank;
@@ -1733,10 +2073,10 @@ function nrEl(sent, { blank = -1, reveal = false, size = '', mark = -1, slots = 
     if (slots) col.append(slots[i]);
     else {
       col.append(h('div', { class: 'nr-j' }, jaEl(c.ja, furi),
-        c.jp ? h('b', { class: 'p' + (isBlank ? ' p--blank' : ''), lang: 'ja', text: isBlank && !reveal ? '？' : c.jp }) : null));
+        c.jp ? h('b', { class: 'p' + (isBlank ? ' p--blank' : ''), lang: 'ja', text: isBlank && !reveal ? '？' : c.jp }) : null, c.tail || null));
       if (yomi) col.append(h('div', { class: 'nr-y', text: isBlank && !reveal ? kanaHangul(furiKana(c.ja, true)) + ' ?' : chunkYomi(c) }));
     }
-    col.append(h('div', { class: 'nr-k' }, c.ko, c.kp ? h('b', { class: 'p' + (c.kp[0] === '(' ? ' p--faint' : ''), text: c.kp }) : null));
+    col.append(h('div', { class: 'nr-k' + (gloss ? ' nr-k--gl' : '') }, c.ko, c.kp ? h('b', { class: 'p' + (c.kp[0] === '(' ? ' p--faint' : ''), text: c.kp }) : null));
     box.append(col);
   });
   return box;
@@ -1825,14 +2165,14 @@ function startPractice(title, steps) {
 }
 function quitSession() {
   const s = SS.ses;
-  TTS.stop();
+  hush();
   if (!s || s.practice || s.i >= s.steps.length - 1 || s.n === 0) { SS.ses = null; history.length > 1 ? goBack() : go('home'); return; }
   ask('여기서 그만할까요? 지금까지 한 것은 저장되고, 오늘 안에 이어서 할 수 있습니다.', { ok: '그만하기', cancel: '계속하기' }).then(y => { if (y) { save(); SS.ses = null; go('home'); } });
 }
 function persist() { if (SS.ses && !SS.ses.practice) { store.ses = SS.ses; save(); } }
 function nextStep() {
   clearTimeout(SS.timer);
-  TTS.stop();
+  hush();
   const s = SS.ses;
   if (!s) return;
   s.i = Math.min(s.i + 1, s.steps.length - 1);
@@ -1886,7 +2226,7 @@ function renderSession() {
       h('span', { class: 'count num', text: step.t === 'done' ? '' : `${s.i + 1}/${total}` })),
     body));
   window.scrollTo(0, 0);
-  const fn = { tip: stepTip, learn: stepLearn, q: stepQuiz, part: stepParticle, build: stepBuild, conj: stepConj, klearn: stepKanaLearn, kq: stepKanaQuiz, done: stepDone }[step.t];
+  const fn = { tip: stepTip, learn: stepLearn, q: stepQuiz, part: stepParticle, build: stepBuild, conj: stepConj, klearn: stepKanaLearn, kq: stepKanaQuiz, sub: stepSub, done: stepDone }[step.t];
   fn(step, body);
 }
 // 아래 ‘다음’ 단추
@@ -1901,7 +2241,7 @@ function kicker(...parts) { return h('p', { class: 'kicker' }, ...parts); }
 function choiceList(items, render, onPick, { cls = '', grid2 = false } = {}) {
   const box = h('div', { class: 'choices' + (grid2 ? ' choices--2' : '') });
   const btns = items.map((it, i) => {
-    const b = h('button', { class: 'choice ' + cls, type: 'button', dataset: { i, k: String(it) } }, grid2 ? null : h('span', { class: 'no', text: String(i + 1) }), render(it));
+    const b = h('button', { class: 'choice ' + cls, type: 'button', dataset: { i, k: String(it) } }, grid2 ? null : h('span', { class: 'no', text: String(i + 1) }), render(it, i));
     b.addEventListener('click', () => pick(i));
     return b;
   });
@@ -2273,6 +2613,24 @@ function showSents() {
     const pool = SENTS.filter(s => s.unit <= Math.max(upto, 1) && s.chunks.length >= 3 && s.chunks.length <= 6);
     startPractice('문장 만들기 연습', shuffle(pool).slice(0, 5).map(s => ({ t: 'build', s: s.i })));
   } }));
+  // 애니 자막에서 모은 문장
+  if (store.saved.length) {
+    const box = h('details', { open: true, id: 'savedBox' }, h('summary', { class: 'unit-h', style: 'cursor:pointer' }, h('b', { text: '애니에서 모은 문장' }), h('small', { class: 'num', text: `${store.saved.length}개` })));
+    const card = h('div', { class: 'card' });
+    const draw = () => {
+      card.replaceChildren();
+      if (!store.saved.length) { card.append(h('p', { class: 'hint', style: 'margin:0', text: '모은 문장이 없습니다.' })); return; }
+      store.saved.forEach((x, i) => card.append(h('div', { class: 'sent-item' },
+        x.ch ? nrEl(savedSent(x), { size: 'sm', gloss: true }) : h('p', { class: 'sja', lang: 'ja', text: x.ja }),
+        x.ko ? h('p', { class: 'sko', text: x.ko }) : null,
+        h('div', { class: 'bar' }, h('span', { class: 'hint', style: 'margin:0 auto 0 0', text: x.from }),
+          h('button', { class: 'iconbtn', type: 'button', 'aria-label': '지우기', html: ic('trash'), onclick: () => { store.saved.splice(i, 1); save(); draw(); } }),
+          sayBtn(() => TTS.speak(x.ja))))));
+    };
+    draw();
+    box.append(card);
+    body.append(box);
+  }
   for (const U of UNITS) {
     const open = U.i <= Math.max(upto, 0) + (store.units[U.i] == null ? 0 : 1) && U.i >= Math.max(0, upto - 1);
     const d = h('details', { open: open || null }, h('summary', { class: 'unit-h', style: 'cursor:pointer' }, h('b', null, `${U.no}. ${U.title}`), h('small', { text: store.units[U.i] != null ? '배움' : '' })));
@@ -2281,6 +2639,519 @@ function showSents() {
     d.append(card);
     body.append(d);
   }
+}
+
+;
+// ── src/js/50-subs.js
+// ───────────────────────── 애니 자막으로 공부 ─────────────────────────
+// 가지고 있는 일본어 자막(+우리말 자막, +영상·소리)을 이 기기 안에서 열어 20줄씩 공부한다.
+//  · 구간 미리 보기: 줄마다 ▶ 장면 듣기, 나란히 덩이(후리가나·한글 소리·조사 색·배운 낱말 뜻), 우리말 해석, ☆ 모으기, 전체 듣기
+//  · 한 줄씩 공부: 장면을 (반복해서) 듣고 → 들린 조사 고르기(또는 들은 줄 고르기) → 풀이·배운 낱말
+//  · 우리말 해석: 우리말 자막 → 브라우저 내장 번역(기기 안) → MyMemory(번역을 켰을 때만, 일본어 줄만 보냄)
+//  · 읽기 사전(kuromoji·IPADIC, 약 18MB)은 처음 한 번 내려받는다(웹 판은 그 뒤 인터넷 없이도)
+// 자막 글은 이 브라우저에만 두고, 영상은 열 때마다 고른다. 파일은 어디에도 올리지 않는다.
+const SUBTXT_KEY = 'nihongo.sub';
+const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, media: null, url: '', mediaName: '', isVideo: false, err: '', tok: new Map() };
+let segTok = 0;
+const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); const mm = Math.floor(t / 60), ss = t % 60; return `${mm}:${String(ss).padStart(2, '0')}`; };
+function storeSub() {
+  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '']) })); return true; }
+  catch (e) { return false; }
+}
+function loadStoredSub() {
+  if (SUB.cues.length) return;
+  try {
+    const x = JSON.parse(localStorage.getItem(SUBTXT_KEY) || 'null');
+    if (x && Array.isArray(x.cues) && x.cues.length) {
+      Object.assign(SUB, { key: x.key, name: x.name, sample: !!x.sample, mt: x.mt && typeof x.mt === 'object' ? x.mt : {} });
+      SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], ja: String(a[2]), ko: String(a[3] || ''), song: !!a[4], mk: String(a[5] || '') }));
+    }
+  } catch (e) { /* 무시 */ }
+}
+function setSub(name, cues, sample = false) {
+  stopMedia();
+  Object.assign(SUB, { key: subKeyOf(name, cues), name, cues, mt: {}, sample, err: '' });
+  SUB.tok.clear();
+  storeSub();
+  subRec();
+  save();
+}
+function subRec() {
+  let r = store.subs[SUB.key];
+  if (!r) {
+    r = store.subs[SUB.key] = { name: SUB.name, at: -1, mk: {}, off: 0, ts: Date.now() };
+    const keys = Object.keys(store.subs).sort((a, b) => store.subs[b].ts - store.subs[a].ts);
+    for (const k of keys.slice(8)) delete store.subs[k];
+  }
+  return r;
+}
+const subItems = () => SUB.cues.map((c, i) => i).filter(i => studyable(SUB.cues[i], store.settings.subSong));
+async function readFileText(file, lang) { return decodeSubBytes(new Uint8Array(await file.arrayBuffer()), lang); }
+
+// ── 읽기 사전(kuromoji) ──
+const KURO_BASE = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/';
+const KURO = { st: 'none', tk: null, err: '', p: null, watch: new Set() };
+function kuroNotify() { for (const f of [...KURO.watch]) f(); }
+// kuromoji 는 사전 주소를 path.join 으로 이어 'https://' 를 'https:/' 로 줄여 버린다(https 화면에서는 같은 사이트 주소가 됨) — 되돌린다
+function fixKuroUrls() {
+  const P = XMLHttpRequest.prototype;
+  if (P.__nhKuro) return;
+  const open = P.open;
+  P.open = function (method, url, ...rest) {
+    if (typeof url === 'string' && url.indexOf('https:/cdn.jsdelivr.net/') === 0) url = 'https://' + url.slice(7);
+    return open.call(this, method, url, ...rest);
+  };
+  P.__nhKuro = true;
+}
+function loadKuro() {
+  if (KURO.st === 'ready' || KURO.st === 'loading') return KURO.p;
+  KURO.st = 'loading'; KURO.err = '';
+  kuroNotify();
+  KURO.p = new Promise(res => {
+    let done = false, timer = 0;
+    const onErr = e => { if (/file signature|compression method|invalid header|incorrect header/i.test(String(e && e.message))) fail('읽기 사전 파일을 풀지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); };
+    const end = () => { done = true; clearTimeout(timer); window.removeEventListener('error', onErr); };
+    const fail = msg => { if (done) return; end(); KURO.st = 'error'; KURO.err = msg; kuroNotify(); res(null); };
+    window.addEventListener('error', onErr);
+    timer = setTimeout(() => fail('읽기 사전을 여는 데 너무 오래 걸립니다. 인터넷을 확인하고 다시 눌러 주세요.'), 180000);
+    const build = () => {
+      try {
+        fixKuroUrls();
+        window.kuromoji.builder({ dicPath: KURO_BASE + 'dict/' }).build((err, tk) => {
+          if (done) return;
+          if (err || !tk) return fail('읽기 사전을 내려받지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.');
+          end();
+          KURO.tk = tk; KURO.st = 'ready'; SUB.tok.clear();
+          if (!store.kuro) { store.kuro = true; save(); }
+          kuroNotify(); res(tk);
+        });
+      } catch (e) { fail('읽기 사전을 열지 못했습니다.'); }
+    };
+    if (window.kuromoji) { build(); return; }
+    const s = document.createElement('script');
+    s.src = KURO_BASE + 'build/kuromoji.js'; s.crossOrigin = 'anonymous';
+    s.onload = build;
+    s.onerror = () => { s.remove(); fail('읽기 사전을 내려받지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.'); };
+    document.head.append(s);
+  });
+  return KURO.p;
+}
+// 한 줄의 덩이(사전이 있을 때). 예시 자막은 사전 없이도 후리가나 표기로
+function lineModel(c) {
+  if (KURO.tk) {
+    let m = SUB.tok.get(c.ja);
+    if (!m) { try { m = tokensToSent(KURO.tk.tokenize(c.ja)); } catch (e) { m = null; } SUB.tok.set(c.ja, m); }
+    if (m) return m;
+  }
+  if (c.mk) {
+    const S = parseSent(c.mk.split(/\s+/).map(x => x + '/').join(' · '));
+    S.chunks.forEach(ch => { ch.ko = ''; ch.tail = ''; });
+    return { chunks: S.chunks, known: fallbackKnown(c.ja), pq: [] };
+  }
+  return null;
+}
+const knownOf = c => { const m = lineModel(c); return m ? m.known : fallbackKnown(c.ja); };
+
+// ── 우리말 해석 ──
+const MT = { pending: new Set(), err: '', tr: undefined, mmOff: false, watch: new Set() };
+const MT_SRC = { sub: '우리말 자막', browser: '브라우저 번역', mymemory: '기계 번역(MyMemory)' };
+const koOf = c => (c.ko ? [c.ko, 'sub'] : SUB.mt[c.ja] || null);
+function mtNotify() { for (const f of [...MT.watch]) f(); }
+async function browserTranslator() {
+  if (MT.tr !== undefined) return MT.tr;
+  MT.tr = null;
+  try {
+    const T = self.Translator;
+    if (!T || typeof T.create !== 'function') return null;
+    const av = await T.availability({ sourceLanguage: 'ja', targetLanguage: 'ko' });
+    if (av === 'unavailable' || av === 'no') return null;
+    // 번역 모델을 내려받아야 하면 오래 걸리거나 허락이 필요할 수 있다 — 8초 안에 안 되면 다음 방법으로
+    MT.tr = await Promise.race([T.create({ sourceLanguage: 'ja', targetLanguage: 'ko' }), new Promise(r => setTimeout(() => r(null), 8000))]);
+  } catch (e) { MT.tr = null; }
+  return MT.tr;
+}
+async function myMemory(text) {
+  if (MT.mmOff) return null;
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=ja%7Cko&q=' + encodeURIComponent(text.slice(0, 480)));
+    const j = r.ok ? await r.json() : null;
+    const t = j && j.responseData && j.responseData.translatedText;
+    if (!t || +j.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(t)) {
+      MT.mmOff = true;
+      MT.err = /WARNING|quota/i.test(String(t) + (j && j.responseDetails)) ? '오늘 쓸 수 있는 무료 번역(MyMemory)을 다 썼습니다. 내일 다시 하거나 우리말 자막을 더해 보세요.' : '번역하지 못했습니다.';
+      return null;
+    }
+    return smiText(t).replace(/\s+/g, ' ').trim();
+  } catch (e) { MT.mmOff = true; MT.err = '번역 서버에 닿지 못했습니다. 인터넷을 확인하거나 우리말 자막을 더해 보세요.'; return null; }
+}
+async function translateRun(cs) {
+  if (!store.settings.subMT) return;
+  const need = cs.filter(c => !koOf(c) && !MT.pending.has(c.ja));
+  if (!need.length) return;
+  need.forEach(c => MT.pending.add(c.ja));
+  mtNotify();
+  const put = (c, t, src) => { t = String(t || '').trim(); if (t) { SUB.mt[c.ja] = [t.slice(0, 300), src]; mtNotify(); } };
+  try {
+    const tr = await browserTranslator();
+    if (tr) for (const c of need) { try { put(c, await tr.translate(c.ja), 'browser'); } catch (e) { break; } }
+    for (const c of need.filter(x => !koOf(x))) { const t = await myMemory(c.ja); if (t == null) break; put(c, t, 'mymemory'); await new Promise(r => setTimeout(r, 250)); }
+    if (need.some(c => !koOf(c)) && !MT.err) MT.err = '이 브라우저에서는 번역하지 못했습니다.';
+  } finally { need.forEach(c => MT.pending.delete(c.ja)); storeSub(); mtNotify(); }
+}
+// 해석 한 줄(번역이 오는 대로 채움)
+function koLineEl(c, cls = 'sko') {
+  const el = h('p', { class: cls });
+  const fill = () => {
+    if (!el.isConnected && el.dataset.on) { MT.watch.delete(fill); return; }
+    el.dataset.on = '1';
+    const k = koOf(c);
+    if (k) { el.replaceChildren(k[0], k[1] !== 'sub' ? h('span', { class: 'mtsrc', text: MT_SRC[k[1]] || '' }) : ''); el.classList.remove('none'); MT.watch.delete(fill); return; }
+    el.classList.add('none');
+    el.textContent = MT.pending.has(c.ja) ? '해석을 불러오는 중…' : !store.settings.subMT ? '우리말 자막을 더하면 해석이 보입니다.' : (MT.err || '해석 없음');
+  };
+  fill();
+  if (!koOf(c)) MT.watch.add(fill);
+  return el;
+}
+
+// ── 영상·소리 ──
+function setMedia(file) {
+  stopMedia();
+  if (SUB.url) URL.revokeObjectURL(SUB.url);
+  SUB.err = '';
+  SUB.isVideo = /^video\//.test(file.type) || /\.(mp4|m4v|mov|mkv|webm|ogv|avi)$/i.test(file.name);
+  const el = document.createElement(SUB.isVideo ? 'video' : 'audio');
+  el.preload = 'auto'; el.playsInline = true; el.setAttribute('playsinline', '');
+  el.addEventListener('error', () => {
+    if (SUB.media !== el) return;
+    SUB.media = null;
+    SUB.err = '이 파일을 재생할 수 없습니다. mp4·webm·mp3 같은 흔한 형식인지 확인해 주세요.';
+    toast(SUB.err, 6000);
+    if ($('#subs')) showSubs();
+  });
+  SUB.url = URL.createObjectURL(file);
+  el.src = SUB.url;
+  SUB.media = el; SUB.mediaName = file.name;
+}
+function stopMedia() { segTok++; const v = SUB.media; if (v && !v.paused) v.pause(); }
+let repTok = 0;   // 장면 반복 듣기(다른 것을 틀거나 화면을 옮기면 그친다)
+function hush() { repTok++; stopMedia(); TTS.stop(); }
+const LEAD = 0.25, TAIL = 0.45;
+// start~end 초 재생(멈추거나 다른 것을 틀면 끝). onTime(지금 시각)은 화면을 그릴 때마다
+function playRange(start, end, rate = 1, onTime) {
+  const v = SUB.media;
+  TTS.stop();
+  const tok = ++segTok;
+  return new Promise(res => {
+    let started = false;
+    const fin = () => { if (tok === segTok) v.pause(); res(true); };
+    const tick = () => {
+      if (tok !== segTok) return res(false);
+      if (onTime) onTime(v.currentTime);
+      if (v.currentTime >= end || v.ended || (started && v.paused)) return fin();
+      requestAnimationFrame(tick);
+    };
+    try { v.playbackRate = rate; v.currentTime = Math.max(0, start); } catch (e) { /* 아직 읽는 중 */ }
+    Promise.resolve(v.play()).then(() => { started = true; requestAnimationFrame(tick); })
+      .catch(() => { if (tok === segTok) toast('재생하지 못했습니다. 다시 눌러 주세요.'); res(false); });
+  });
+}
+const speakP = (text, rate) => new Promise(res => { if (!TTS.speak(text, { rate, onend: () => res(true) })) res(false); });
+// 한 줄 듣기(영상이 있으면 그 장면, 없으면 기기 목소리)
+function playLine(c, rate) {
+  if (SUB.media) { const off = subRec().off || 0; return playRange(c.s + off - LEAD, c.e + off + TAIL, rate || 1); }
+  stopMedia();
+  return speakP(c.mk ? furiSpeak(c.mk) : c.ja, rate === 0.75 ? 0.7 : store.settings.rate);
+}
+// 사람이 누른 듣기: 반복 듣기를 그치고 한 번
+const playLineNow = (c, rate) => { repTok++; return playLine(c, rate); };
+// n번 잇달아(사이 gap 밀리초)
+async function playLineRep(c, n, gap = 900) {
+  const my = ++repTok;
+  for (let k = 0; k < n; k++) {
+    if (my !== repTok) return;
+    const ok = await playLine(c);
+    if (!ok || my !== repTok) return;
+    if (k + 1 < n) await new Promise(r => setTimeout(r, gap));
+  }
+}
+function mediaBox() {
+  const v = SUB.media;
+  if (!v) return h('p', { class: 'hint', style: 'margin:0 0 10px', text: SUB.sample ? '예시 자막은 기기 목소리로 읽어 드립니다.' : '영상 없이 자막을 기기 목소리로 읽어 드립니다. 영상·소리 파일을 열면 그 장면을 들려줍니다.' });
+  const rec = subRec(), val = h('b', { class: 'num', text: offTxt(rec.off) });
+  const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = offTxt(rec.off); save(); };
+  const row = h('div', { class: 'offrow' }, '자막 시간',
+    h('button', { type: 'button', 'aria-label': '자막을 0.25초 앞당기기', text: '−', onclick: () => adj(-0.25) }), val,
+    h('button', { type: 'button', 'aria-label': '자막을 0.25초 늦추기', text: '+', onclick: () => adj(0.25) }),
+    h('span', { text: '말이 잘리면 맞춰 보세요' }));
+  if (!SUB.isVideo) return h('div', null, h('p', { class: 'hint', style: 'margin:0 0 6px', text: `소리 파일: ${SUB.mediaName}` }), row);
+  const box = h('div', { class: 'media' + (store.settings.subHide ? ' hide' : '') });
+  const tog = h('button', { class: 'mtog', type: 'button', text: store.settings.subHide ? '영상 보이기' : '영상 가리기', onclick: () => {
+    store.settings.subHide = !store.settings.subHide; save();
+    box.classList.toggle('hide', store.settings.subHide); tog.textContent = store.settings.subHide ? '영상 보이기' : '영상 가리기';
+  } });
+  box.append(v, tog);
+  return h('div', null, box, row);
+}
+const offTxt = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x || 0).toFixed(2) + '초';
+
+// ── 한 줄 그리기 ──
+function lineEl(c, { blank = -1, reveal = true, size = 'sm', model } = {}) {
+  const m = model || lineModel(c);
+  if (m) return nrEl({ chunks: m.chunks }, { blank, reveal, size, gloss: true });
+  return h('p', { class: 'sja', lang: 'ja', text: c.ja });
+}
+function knownChips(ids) {
+  if (!ids.length) return null;
+  return h('div', { class: 'chips' }, h('span', { class: 'chips-k', text: '배운 낱말' }), ids.map(id => h('button', { class: 'chip', type: 'button', onclick: () => wordSheet(WORD[id]) },
+    h('b', { lang: 'ja', text: furiText(WORD[id].ja) }), ' ', WORD[id].head)));
+}
+// ☆ 모으기(문장 화면 ‘애니에서 모은 문장’)
+const savedIdx = c => store.saved.findIndex(x => x.ja === c.ja);
+function saveBtn(c) {
+  const b = h('button', { class: 'btn btn--ghost star', type: 'button' });
+  const draw = () => { const on = savedIdx(c) >= 0; b.textContent = on ? '★ 모았습니다' : '☆ 문장 모으기'; b.setAttribute('aria-pressed', String(on)); };
+  b.addEventListener('click', () => {
+    const i = savedIdx(c);
+    if (i >= 0) store.saved.splice(i, 1);
+    else {
+      const m = lineModel(c), k = koOf(c);
+      store.saved.unshift({ ja: c.ja, ch: m ? m.chunks.map(x => [x.ja, x.jp, x.tail || '', x.ko, x.pred ? 1 : 0]) : null, ko: k ? k[0] : '', from: SUB.sample ? '예시 자막' : SUB.name, t: Date.now() });
+      if (store.saved.length > 300) store.saved.length = 300;
+    }
+    save(); draw();
+  });
+  draw();
+  return b;
+}
+const savedSent = x => ({ chunks: (x.ch || []).map(a => ({ ja: a[0], jp: a[1], tail: a[2], ko: a[3], kp: '', pred: !!a[4] })) });
+
+// ── 화면: 자막 ──
+function fileInput(accept, fn) {
+  const inp = h('input', { type: 'file', accept, hidden: true });
+  inp.addEventListener('change', async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) await fn(f); });
+  return inp;
+}
+async function openSubFile(f) {
+  const txt = await readFileText(f, 'ja');
+  const { cues, koOnly } = parseSubText(txt, f.name);
+  if (!cues.length) { toast(koOnly ? '우리말 자막입니다. 일본어 자막을 먼저 열고 ‘우리말 자막 더하기’로 붙여 주세요.' : '일본어 대사를 찾지 못했습니다. .srt·.ass·.smi·.vtt 자막인지 확인해 주세요.', 6000); return; }
+  setSub(f.name.replace(/\.[^.]+$/, ''), cues);
+  toast(`일본어 ${cues.length}줄을 열었습니다.` + (cues.some(c => c.ko) ? ' 우리말 자막도 함께 있습니다.' : ''));
+  showSubs();
+}
+async function openKoFile(f) {
+  const ko = parseKoText(await readFileText(f, 'ko'), f.name);
+  if (!ko.length) { toast('우리말 대사를 찾지 못했습니다.', 4000); return; }
+  const n = attachKo(SUB.cues, ko, true);
+  storeSub();
+  toast(`우리말 해석 ${n}줄을 붙였습니다.`);
+  showSubs();
+}
+function openSample() {
+  setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false })), true);
+  if (SUB.media) { stopMedia(); SUB.media = null; }
+  showSubs();
+}
+function dictCard() {
+  const box = h('div', { class: 'card dict', id: 'dictCard' });
+  const draw = () => {
+    if (!box.isConnected && box.dataset.on) { KURO.watch.delete(draw); return; }
+    box.dataset.on = '1';
+    if (KURO.st === 'ready') { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, '읽기 사전 준비됨 — 한자 읽기·한글 발음·조사 색·배운 낱말 뜻을 붙입니다.')); return; }
+    if (KURO.st === 'loading') { box.replaceChildren(h('p', { class: 'dict-row' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('span', null, h('b', { text: '읽기 사전을 여는 중…' }), h('small', { text: store.kuro ? '잠시만 기다려 주세요.' : '처음 한 번 약 18MB를 내려받습니다. 기기에 따라 여는 데 몇 초 걸립니다.' })))); return; }
+    box.replaceChildren(
+      h('b', { text: '읽기 사전' }),
+      h('p', { class: 'hint', style: 'margin:4px 0 10px', text: KURO.st === 'error' ? KURO.err : '자막 대사에 한자 읽기(후리가나)·한글 발음·조사 색·배운 낱말 뜻을 붙이려면 일본어 사전(kuromoji, 약 18MB)을 한 번 내려받습니다. 웹 주소 판은 그 뒤 인터넷 없이도 씁니다.' }),
+      h('button', { class: 'btn btn--primary', type: 'button', id: 'btnDict', text: KURO.st === 'error' ? '다시 내려받기' : '사전 내려받기', onclick: () => loadKuro() }));
+  };
+  KURO.watch.add(draw);
+  draw();
+  return box;
+}
+function showSubs() {
+  hush();
+  loadStoredSub();
+  if (store.kuro && KURO.st === 'none') loadKuro();
+  const body = screen('subs', '애니 자막');
+  const inSub = fileInput('.srt,.vtt,.smi,.sami,.ass,.ssa,.txt', openSubFile);
+  const inKo = fileInput('.srt,.vtt,.smi,.sami,.ass,.ssa,.txt', openKoFile);
+  const inMed = fileInput('video/*,audio/*,.mkv,.mp4,.webm,.m4a,.mp3', f => { setMedia(f); showSubs(); });
+  body.append(inSub, inKo, inMed);
+  if (!SUB.cues.length) {
+    body.append(h('h2', { class: 'h2', text: '좋아하는 애니로 듣기 공부' }),
+      h('p', { class: 'lead2', text: '가지고 있는 일본어 자막 파일(.srt·.ass·.smi·.vtt)을 열면 20줄씩 나눠, 한 줄씩 장면을 듣고 들린 조사를 고르며 배운 낱말을 찾아 줍니다. 영상 파일을 함께 열면 그 장면만 잘라 들려줍니다.' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'button', id: 'btnSubOpen', text: '일본어 자막 열기', onclick: () => inSub.click() }),
+        h('button', { class: 'btn', type: 'button', id: 'btnSample', text: '예시로 해 보기', onclick: openSample })),
+      h('div', { style: 'margin-top:16px' }, dictCard()),
+      h('p', { class: 'foot', text: '자막·영상 파일은 이 기기 안에서만 엽니다. 자막 글은 이 브라우저에만 남고, 번역을 켜면 해석이 없는 일본어 줄만 번역 서비스로 보냅니다.' }));
+    savedLink(body);
+    return;
+  }
+  const items = subItems(), rec = subRec(), nSeg = Math.ceil(items.length / SUB_CHUNK);
+  const koN = SUB.cues.filter(c => c.ko).length;
+  body.append(h('div', { class: 'card subhead' },
+    h('b', { class: 'subname', text: SUB.name }),
+    h('p', { class: 'hint', style: 'margin:2px 0 10px', text: `일본어 ${SUB.cues.length}줄 · 공부할 줄 ${items.length} · 우리말 ${koN}줄` + (SUB.media ? ` · ${SUB.isVideo ? '영상' : '소리'}: ${SUB.mediaName}` : '') }),
+    SUB.err ? h('p', { class: 'note note--shu', text: SUB.err }) : null,
+    h('div', { class: 'row' },
+      SUB.sample ? null : h('button', { class: 'btn', type: 'button', id: 'btnMedia', text: SUB.media ? '영상 바꾸기' : '영상·소리 열기', onclick: () => inMed.click() }),
+      SUB.sample ? null : h('button', { class: 'btn', type: 'button', id: 'btnKo', text: '우리말 자막 더하기', onclick: () => inKo.click() }),
+      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnSubOther', text: '다른 자막', onclick: () => inSub.click() }))));
+  if (KURO.st !== 'ready') body.append(h('div', { style: 'margin-top:12px' }, dictCard()));
+  // 이어서 하기
+  const at = items.findIndex(i => i > rec.at);
+  if (at > 0 && at < items.length) body.append(h('button', { class: 'cta', type: 'button', id: 'btnSubCont', style: 'margin-top:14px', onclick: () => go('subseg', Math.floor(at / SUB_CHUNK)) },
+    h('span', null, h('b', { text: '이어서 공부하기' }), h('span', { text: `${at + 1}번째 줄부터 · ${fmtT(SUB.cues[items[at]].s)}` })), h('span', { class: 'go', html: ic('arrow', 28) })));
+  body.append(h('div', { class: 'unit-h' }, h('b', { text: `구간 ${nSeg}개` }), h('small', { text: '20줄씩' })));
+  const list = h('div', { class: 'list' });
+  for (let k = 0; k < nSeg; k++) {
+    const its = items.slice(k * SUB_CHUNK, (k + 1) * SUB_CHUNK);
+    const heard = its.filter(i => rec.mk[i]).length, miss = its.filter(i => rec.mk[i] === 2).length;
+    list.append(h('button', { class: 'prow seg-row', type: 'button', dataset: { k }, onclick: () => go('subseg', k) },
+      h('span', { class: 'pg num', style: 'font-family:var(--sans);font-size:15px;font-weight:800;color:var(--ai)', text: `${k * SUB_CHUNK + 1}–${k * SUB_CHUNK + its.length}` }),
+      h('span', null, h('b', { lang: 'ja', class: 'clip', text: SUB.cues[its[0]].ja }), h('small', { text: `${fmtT(SUB.cues[its[0]].s)} · 공부 ${heard}/${its.length}` + (miss ? ` · 다시 볼 줄 ${miss}` : '') })),
+      h('span', { html: ic('next') })));
+  }
+  body.append(list);
+  body.append(h('div', { class: 'card', style: 'margin-top:16px' },
+    switchRow('우리말 해석이 없으면 번역', '브라우저 번역, 안 되면 MyMemory(일본어 줄만 보냄)', store.settings.subMT, v => { store.settings.subMT = v; save(); }),
+    switchRow('노래(♪) 줄도 공부', '오프닝·엔딩 노래 가사', store.settings.subSong, v => { store.settings.subSong = v; save(); showSubs(); }),
+    h('div', { class: 'field', style: 'margin:12px 0 0' }, h('span', { class: 'lab', text: '한 줄씩 공부할 때 장면 듣기' }),
+      seg([[1, '한 번'], [2, '두 번'], [3, '세 번']], store.settings.subRep, v => { store.settings.subRep = v; save(); }, '장면 듣기 횟수'))));
+  savedLink(body);
+}
+function savedLink(body) {
+  if (store.saved.length) body.append(h('button', { class: 'btn btn--block', type: 'button', id: 'btnSaved', style: 'margin-top:14px', text: `모은 문장 보기 (${store.saved.length})`, onclick: () => go('sents') }));
+}
+// ── 화면: 구간 미리 보기 ──
+function showSubSeg(k) {
+  hush();
+  loadStoredSub();
+  if (!SUB.cues.length) { go('subs', false); return; }
+  if (store.kuro && KURO.st === 'none') loadKuro();
+  const items = subItems(), nSeg = Math.ceil(items.length / SUB_CHUNK);
+  k = Math.max(0, Math.min(nSeg - 1, k | 0));
+  const its = items.slice(k * SUB_CHUNK, (k + 1) * SUB_CHUNK), cs = its.map(i => SUB.cues[i]);
+  const body = screen('subseg', `${k * SUB_CHUNK + 1}–${k * SUB_CHUNK + its.length}줄`);
+  const rec = subRec();
+  translateRun(cs);
+  body.append(mediaBox());
+  let cur = -1, act = 0, allOn = false;
+  const rows = [];
+  const listBox = h('ol', { class: 'plist' + (store.settings.subHideJa ? ' hide-ja' : '') });
+  const draw = () => {
+    listBox.replaceChildren();
+    rows.length = 0;
+    cs.forEach((c, j) => {
+      const btn = h('button', { class: 'say', type: 'button', 'aria-label': `${k * SUB_CHUNK + j + 1}번째 줄 듣기`, html: ic('sound'), onclick: () => playOne(j) });
+      const ja = h('div', { class: 'pja', onclick: () => { if (listBox.classList.contains('hide-ja')) row.classList.toggle('peek'); } }, lineEl(c));
+      const row = h('li', { class: 'srow' + (rec.mk[its[j]] ? ' done' : '') + (rec.mk[its[j]] === 2 ? ' miss' : '') },
+        btn, h('div', { style: 'min-width:0' }, h('div', { class: 'pmeta' }, h('b', { class: 'num', text: String(k * SUB_CHUNK + j + 1) }), h('span', { class: 'num', text: fmtT(c.s) }), rec.mk[its[j]] === 2 ? h('span', { class: 'tag tag--shu', text: '다시' }) : null),
+          ja, koLineEl(c), knownChips(knownOf(c)), h('div', { class: 'bar' }, saveBtn(c))));
+      rows.push({ row, btn });
+      listBox.append(row);
+    });
+  };
+  draw();
+  const kuroRedraw = () => { if (!listBox.isConnected) { KURO.watch.delete(kuroRedraw); return; } if (KURO.st === 'ready') draw(); };
+  KURO.watch.add(kuroRedraw);
+  const mark = (i, follow) => {
+    if (cur >= 0 && rows[cur]) rows[cur].row.classList.remove('now');
+    cur = i;
+    if (i >= 0 && rows[i]) { rows[i].row.classList.add('now'); if (follow && rows[i].row.scrollIntoView) rows[i].row.scrollIntoView({ block: 'nearest' }); }
+  };
+  async function playOne(j) {
+    const my = ++act;
+    allUpd(false); mark(j);
+    await playLineNow(cs[j]);
+    if (my === act) mark(-1);
+  }
+  const allBtn = h('button', { class: 'btn', type: 'button', id: 'btnAll' });
+  const allUpd = on => { allOn = on; allBtn.textContent = on ? '■ 멈추기' : '▶ 전체 듣기'; };
+  allUpd(false);
+  allBtn.addEventListener('click', async () => {
+    if (allOn) { act++; hush(); allUpd(false); mark(-1); return; }
+    const my = ++act;
+    allUpd(true);
+    if (SUB.media) {
+      const off = rec.off || 0;
+      await playRange(cs[0].s + off - LEAD, cs[cs.length - 1].e + off + TAIL, 1, t => { if (my !== act) return; let x = -1; for (let i = 0; i < cs.length; i++) if (cs[i].s + off - 0.15 <= t) x = i; if (x !== cur) mark(x, true); });
+    } else {
+      for (let i = 0; i < cs.length && my === act; i++) { mark(i, true); const ok = await playLine(cs[i]); if (!ok) break; }
+    }
+    if (my === act) { allUpd(false); mark(-1); }
+  });
+  const hideBtn = h('button', { class: 'btn', type: 'button', id: 'btnHideJa', text: store.settings.subHideJa ? '일본어 보이기' : '일본어 가리기', onclick: () => {
+    store.settings.subHideJa = !store.settings.subHideJa; save();
+    listBox.classList.toggle('hide-ja', store.settings.subHideJa); hideBtn.textContent = store.settings.subHideJa ? '일본어 보이기' : '일본어 가리기';
+  } });
+  body.append(h('div', { class: 'row', style: 'margin:4px 0 12px' }, allBtn, hideBtn), listBox);
+  body.append(h('div', { class: 'nextbar' }, h('button', { class: 'btn btn--primary btn--block', type: 'button', id: 'btnSubStudy', onclick: () => {
+    hush();
+    startPractice(`애니 자막 ${k * SUB_CHUNK + 1}–${k * SUB_CHUNK + its.length}줄`, its.map(i => ({ t: 'sub', i, k })));
+  } }, '한 줄씩 공부하기', h('span', { html: ic('next', 20) })),
+  h('div', { class: 'row', style: 'margin-top:8px' },
+    k > 0 ? h('button', { class: 'btn', type: 'button', text: '앞 구간', onclick: () => go('subseg', k - 1, false) }) : null,
+    k + 1 < nSeg ? h('button', { class: 'btn', type: 'button', id: 'btnNextSeg', text: '다음 구간', onclick: () => go('subseg', k + 1, false) }) : null)));
+}
+
+// ── 학습 단계: 한 줄씩 ──
+function stepSub(step, body) {
+  const c = SUB.cues[step.i];
+  if (!c) { nextStep(); return; }
+  const rec = subRec(), m = lineModel(c), n = store.settings.subRep || 2;
+  body.append(kicker(h('span', { class: 'tag', text: '애니' }), `${fmtT(c.s)} · ${SUB.sample ? '예시 자막' : SUB.name}`));
+  if (SUB.media) body.append(mediaBox());
+  const ctl = h('div', { class: 'row', style: 'margin:0 0 12px' });
+  const again = h('button', { class: 'btn', type: 'button', id: 'subAgain', onclick: () => playLineNow(c) }, h('span', { html: ic('sound', 20) }), '다시 듣기');
+  const slow = h('button', { class: 'btn', type: 'button', text: '천천히', onclick: () => playLineNow(c, 0.75) });
+  ctl.append(again, slow);
+  body.append(ctl);
+  const card = h('div', { class: 'card' });
+  const ko = koLineEl(c, 'sko big');
+  translateRun([c]);
+  const after = h('div');
+  // 들린 조사 고르기(사전이 있고 명사 + 조사 덩이가 있으면), 아니면 들은 줄 고르기
+  const pq = m && m.pq.length ? m.pq[Math.floor(Math.random() * m.pq.length)] : -1;
+  const finish = (ok, revealEl) => {
+    record(ok);
+    rec.mk[step.i] = ok ? 1 : 2; rec.at = Math.max(rec.at, step.i); rec.ts = Date.now(); save();
+    card.replaceChildren(revealEl, ko);
+    after.append(knownChips(knownOf(c)) || '', h('div', { class: 'row', style: 'margin-top:10px' }, saveBtn(c)));
+    nextBar(after);
+  };
+  if (pq >= 0) {
+    const ans = m.chunks[pq].jp, bad = new Set([ans, ...(P_EQUIV[ans] || [])]), opts = [ans];
+    for (const p of shuffle(['は', 'が', 'を', 'に', 'で', 'の', 'も', 'と', 'から', 'まで'])) { if (opts.length >= 4) break; if (!bad.has(p)) { opts.push(p); bad.add(p); } }
+    const choices = shuffle(opts);
+    card.append(lineEl(c, { blank: pq, reveal: false, model: m, size: '' }), ko);
+    body.append(card, h('p', { class: 'ask', text: '들린 조사를 고르세요' }));
+    body.append(choiceList(choices, p => h('span', { lang: 'ja', text: p }), i => {
+      const right = choices.indexOf(ans), ok = i === right;
+      feedback(after, ok, ok ? '맞았습니다.' : `정답은 ${ans}`);
+      const P = PARTICLES.find(x => x.p === ans);
+      if (P) after.append(mixEl(`${ans}: ${P.sum}`, 'div', { class: 'note' }));
+      finish(ok, lineEl(c, { blank: pq, reveal: true, model: m, size: '' }));
+      playLineNow(c);
+      return right;
+    }, { cls: 'choice--p', grid2: true }), after);
+  } else {
+    const pool = SUB.cues.filter(x => x !== c && x.ja !== c.ja && studyable(x, true));
+    const near = pool.filter(x => Math.abs(SUB.cues.indexOf(x) - step.i) <= 12);
+    const others = shuffle(near.length >= 2 ? near : pool).slice(0, 2);
+    const choices = shuffle([c, ...others]), texts = choices.map(x => x.ja);
+    card.append(ko);
+    body.append(card, h('p', { class: 'ask', text: '들은 대사를 고르세요' }));
+    body.append(choiceList(texts, (_, j) => (choices[j].mk ? h('span', { class: 'ja' }, jaEl(choices[j].mk)) : h('span', { class: 'ja', lang: 'ja', text: choices[j].ja })), i => {
+      const right = choices.indexOf(c), ok = i === right;
+      feedback(after, ok, ok ? '맞았습니다.' : '정답을 확인해 보세요.');
+      finish(ok, lineEl(c, { size: '' }));
+      playLineNow(c);
+      return right;
+    }), after);
+  }
+  setTimeout(() => { if (SS.ses && SS.ses.steps[SS.ses.i] === step) playLineRep(c, n); }, 200);
 }
 
 ;
@@ -2331,7 +3202,7 @@ function showKana() {
 let depth = 0;   // 앱 안에서 쌓인 화면 수(뒤로 가기)
 function go(name, arg, push = true) {
   if (typeof arg === 'boolean') { push = arg; arg = undefined; }
-  TTS.stop();
+  hush();
   clearTimeout(SS.timer);
   if (name !== 'session') setKeys(null);
   if (push && name !== 'home') { try { history.pushState({ s: name, a: arg }, ''); depth++; } catch (e) { /* 무시 */ } }
@@ -2347,6 +3218,8 @@ function render(name, arg) {
   else if (name === 'conj') showConj();
   else if (name === 'sents') showSents();
   else if (name === 'kana') showKana();
+  else if (name === 'subs') showSubs();
+  else if (name === 'subseg') showSubSeg(arg | 0);
   else showHome();
   window.scrollTo(0, 0);
 }
@@ -2416,7 +3289,8 @@ function showHome() {
         tile('tParticles', [h('span', { class: 'p', text: 'は' }), h('span', { class: 'p', text: 'を' })], '조사', '우리말 조사와 짝 맞추기', () => go('particles')),
         tile('tConj', '書く', '활용', 'ます·ない·て·た', () => go('conj')),
         tile('tSents', '文', '문장', '덩이 차례대로 문장 만들기', () => go('sents')),
-        tile('tKana', 'あア', '가나', `히라가나·가타카나 · ${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2), true)),
+        tile('tKana', 'あア', '가나', `${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2)),
+        tile('tSubs', '字幕', '애니 자막', '자막으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
       h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 기기의 일본어 음성으로 냅니다.` }))));
 }
 
@@ -2454,7 +3328,7 @@ function settingsSheet() {
 // 기록 옮기기: 글로 복사 / 붙여 넣기
 function ioSheet() {
   sheet('기록 옮기기', (box, close) => {
-    const data = JSON.stringify({ app: 'nihongo', v: 1, cards: store.cards, kana: store.kana, next: store.next, kanaNext: store.kanaNext, units: store.units, days: store.days, streak: store.streak, settings: store.settings });
+    const data = JSON.stringify({ app: 'nihongo', v: 1, cards: store.cards, kana: store.kana, next: store.next, kanaNext: store.kanaNext, units: store.units, days: store.days, streak: store.streak, settings: store.settings, saved: store.saved, subs: store.subs });
     const out = h('textarea', { class: 'io', readonly: true, 'aria-label': '내 기록' });
     out.value = data;
     const inp = h('textarea', { class: 'io', placeholder: '다른 기기에서 복사한 기록을 여기에 붙여 넣으세요', 'aria-label': '가져올 기록' });
@@ -2470,7 +3344,7 @@ function ioSheet() {
           try { d = JSON.parse(inp.value); } catch (e) { toast('기록 글이 올바르지 않습니다.'); return; }
           if (!d || d.app !== 'nihongo' || typeof d.cards !== 'object') { toast('나란히 일본어 기록이 아닙니다.'); return; }
           if (!(await ask('지금 기록을 가져온 기록으로 바꿀까요?', { ok: '바꾸기' }))) return;
-          const next = freshStore({ settings: Object.assign({}, store.settings, d.settings || {}), cards: d.cards, kana: d.kana, next: d.next, kanaNext: d.kanaNext, units: d.units, days: d.days, streak: d.streak });
+          const next = freshStore({ settings: Object.assign({}, store.settings, d.settings || {}), cards: d.cards, kana: d.kana, next: d.next, kanaNext: d.kanaNext, units: d.units, days: d.days, streak: d.streak, saved: d.saved, subs: d.subs, kuro: store.kuro });
           for (const k of Object.keys(store)) delete store[k];
           Object.assign(store, next);
           save(); applyTheme(); close(); go('home'); toast('기록을 가져왔습니다.');
@@ -2486,7 +3360,7 @@ TTS.init();
 try { history.replaceState({ s: 'home' }, ''); } catch (e) { /* 무시 */ }
 go('home', false);
 // 시험·디버깅용
-window.__nihongo = { store, save, go, startSession, startPractice, SS, UNITS, WORDS, WORD, SENTS, PARTICLES, KANA_GROUPS, dayNo, planSession, particleQ, buildTiles, conjQ, furiText, chunkJa, parseSent, jaFormOf, kanaSound, TTS };
+window.__nihongo = { store, save, go, startSession, startPractice, SS, UNITS, WORDS, WORD, SENTS, PARTICLES, KANA_GROUPS, dayNo, planSession, particleQ, buildTiles, conjQ, furiText, chunkJa, parseSent, jaFormOf, kanaSound, TTS, SUB, KURO, loadKuro, lineModel, setSub, openSample };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

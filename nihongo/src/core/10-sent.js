@@ -26,7 +26,8 @@ const sentText = s => furiText(sentJa(s));                                      
 const sentKo = s => s.chunks.map(c => c.ko + (c.kp && c.kp[0] !== '(' ? c.kp : '')).join(' ').replace(/\s+/g, ' ').trim();
 // 덩이 한글 소리: 낱말 + 조사(は·へ 는 와·에)
 const TE_IRU = /([てで])(い[まるたなけ])/g;
-const chunkYomi = c => (kanaHangul(furiKana(c.ja, true).replace(TE_IRU, '$1+$2')) + (c.jp ? kanaHangul(c.jp, { particle: true }) : '')).trim();
+// 낱말과 조사를 이어서 읽되(っ·ん 받침이 조사 앞에서도 맞게) '+' 로 나눠 긴소리로 합치지 않는다. 조사 は·へ 는 わ·え 소리
+const chunkYomi = c => kanaHangul(furiKana(c.ja, true).replace(TE_IRU, '$1+$2') + (c.jp ? '+' + c.jp.replace(/は/g, 'わ').replace(/へ/g, 'え') : '')).trim();
 const sentSpeak = s => s.chunks.map(c => furiSpeak(c.ja) + c.jp).join('');
 
 // 일본어 조사 → 우리말 조사(흔한 짝). 여기에 없으면 '주의할 짝'

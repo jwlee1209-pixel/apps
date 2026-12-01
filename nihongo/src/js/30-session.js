@@ -24,14 +24,14 @@ function startPractice(title, steps) {
 }
 function quitSession() {
   const s = SS.ses;
-  TTS.stop();
+  hush();
   if (!s || s.practice || s.i >= s.steps.length - 1 || s.n === 0) { SS.ses = null; history.length > 1 ? goBack() : go('home'); return; }
   ask('여기서 그만할까요? 지금까지 한 것은 저장되고, 오늘 안에 이어서 할 수 있습니다.', { ok: '그만하기', cancel: '계속하기' }).then(y => { if (y) { save(); SS.ses = null; go('home'); } });
 }
 function persist() { if (SS.ses && !SS.ses.practice) { store.ses = SS.ses; save(); } }
 function nextStep() {
   clearTimeout(SS.timer);
-  TTS.stop();
+  hush();
   const s = SS.ses;
   if (!s) return;
   s.i = Math.min(s.i + 1, s.steps.length - 1);
@@ -85,7 +85,7 @@ function renderSession() {
       h('span', { class: 'count num', text: step.t === 'done' ? '' : `${s.i + 1}/${total}` })),
     body));
   window.scrollTo(0, 0);
-  const fn = { tip: stepTip, learn: stepLearn, q: stepQuiz, part: stepParticle, build: stepBuild, conj: stepConj, klearn: stepKanaLearn, kq: stepKanaQuiz, done: stepDone }[step.t];
+  const fn = { tip: stepTip, learn: stepLearn, q: stepQuiz, part: stepParticle, build: stepBuild, conj: stepConj, klearn: stepKanaLearn, kq: stepKanaQuiz, sub: stepSub, done: stepDone }[step.t];
   fn(step, body);
 }
 // 아래 ‘다음’ 단추
@@ -100,7 +100,7 @@ function kicker(...parts) { return h('p', { class: 'kicker' }, ...parts); }
 function choiceList(items, render, onPick, { cls = '', grid2 = false } = {}) {
   const box = h('div', { class: 'choices' + (grid2 ? ' choices--2' : '') });
   const btns = items.map((it, i) => {
-    const b = h('button', { class: 'choice ' + cls, type: 'button', dataset: { i, k: String(it) } }, grid2 ? null : h('span', { class: 'no', text: String(i + 1) }), render(it));
+    const b = h('button', { class: 'choice ' + cls, type: 'button', dataset: { i, k: String(it) } }, grid2 ? null : h('span', { class: 'no', text: String(i + 1) }), render(it, i));
     b.addEventListener('click', () => pick(i));
     return b;
   });

@@ -124,6 +124,24 @@ function showSents() {
     const pool = SENTS.filter(s => s.unit <= Math.max(upto, 1) && s.chunks.length >= 3 && s.chunks.length <= 6);
     startPractice('문장 만들기 연습', shuffle(pool).slice(0, 5).map(s => ({ t: 'build', s: s.i })));
   } }));
+  // 애니 자막에서 모은 문장
+  if (store.saved.length) {
+    const box = h('details', { open: true, id: 'savedBox' }, h('summary', { class: 'unit-h', style: 'cursor:pointer' }, h('b', { text: '애니에서 모은 문장' }), h('small', { class: 'num', text: `${store.saved.length}개` })));
+    const card = h('div', { class: 'card' });
+    const draw = () => {
+      card.replaceChildren();
+      if (!store.saved.length) { card.append(h('p', { class: 'hint', style: 'margin:0', text: '모은 문장이 없습니다.' })); return; }
+      store.saved.forEach((x, i) => card.append(h('div', { class: 'sent-item' },
+        x.ch ? nrEl(savedSent(x), { size: 'sm', gloss: true }) : h('p', { class: 'sja', lang: 'ja', text: x.ja }),
+        x.ko ? h('p', { class: 'sko', text: x.ko }) : null,
+        h('div', { class: 'bar' }, h('span', { class: 'hint', style: 'margin:0 auto 0 0', text: x.from }),
+          h('button', { class: 'iconbtn', type: 'button', 'aria-label': '지우기', html: ic('trash'), onclick: () => { store.saved.splice(i, 1); save(); draw(); } }),
+          sayBtn(() => TTS.speak(x.ja))))));
+    };
+    draw();
+    box.append(card);
+    body.append(box);
+  }
   for (const U of UNITS) {
     const open = U.i <= Math.max(upto, 0) + (store.units[U.i] == null ? 0 : 1) && U.i >= Math.max(0, upto - 1);
     const d = h('details', { open: open || null }, h('summary', { class: 'unit-h', style: 'cursor:pointer' }, h('b', null, `${U.no}. ${U.title}`), h('small', { text: store.units[U.i] != null ? '배움' : '' })));

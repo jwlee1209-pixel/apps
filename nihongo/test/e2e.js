@@ -1,5 +1,5 @@
 // 나란히 일본어 화면 시험(Playwright, 파일 판·웹 판): node test/e2e.js
-//  · 첫 화면(나란히 문장·칸 다섯) → 오늘의 학습 끝까지(문법·새 낱말·확인·조사·가나) → 기록(단원·복습 상자·이어서 공부)
+//  · 첫 화면(나란히 문장·칸 여섯) → 오늘의 학습 끝까지(문법·새 낱말·확인·조사·가나) → 기록(단원·복습 상자·이어서 공부)
 //  · 틀리면 끝에서 한 번 더, 숫자 키로 고르기, 중간에 그만두고 이어서 하기
 //  · 단어장(찾기·풀이·활용표), 조사(に 공부·연습), 활용 연습, 문장 만들기 연습(헷갈리는 카드), 가나 표·문제
 //  · 설정(한글 발음 끄기·어두운 화면), 기록 옮기기(내보내기 → 지우기 → 가져오기)
@@ -87,7 +87,7 @@ async function runToEnd(page, { shots = {}, prefix = '', limit = 200 } = {}) {
   // 1. 첫 화면 → 오늘의 학습(첫날)
   const a = await open(browser);
   const home = await a.page.evaluate(() => ({ h: document.querySelector('.hero h1').textContent, tiles: document.querySelectorAll('.tile').length, chunks: document.querySelectorAll('.hero .nr-c').length, p: document.querySelectorAll('.hero .nr .p').length, cta: document.querySelector('#btnStart').textContent }));
-  await t('첫 화면: 이름·나란히 문장(조사 주홍)·칸 다섯·오늘의 학습', () => { assert.strictEqual(home.h, '나란히 일본어'); assert.strictEqual(home.tiles, 5); assert(home.chunks >= 2 && home.p >= 2, JSON.stringify(home)); assert(/오늘의 학습/.test(home.cta) && /1\. 인사/.test(home.cta), home.cta); });
+  await t('첫 화면: 이름·나란히 문장(조사 주홍)·칸 여섯(애니 자막 포함)·오늘의 학습', () => { assert.strictEqual(home.h, '나란히 일본어'); assert.strictEqual(home.tiles, 6); assert(home.chunks >= 2 && home.p >= 2, JSON.stringify(home)); assert(/오늘의 학습/.test(home.cta) && /1\. 인사/.test(home.cta), home.cta); });
   await a.page.screenshot({ path: path.join(OUT, '01-home.png'), fullPage: true });
   await a.page.click('#btnStart');
   await a.page.waitForSelector('#session');

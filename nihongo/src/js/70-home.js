@@ -2,7 +2,7 @@
 let depth = 0;   // 앱 안에서 쌓인 화면 수(뒤로 가기)
 function go(name, arg, push = true) {
   if (typeof arg === 'boolean') { push = arg; arg = undefined; }
-  TTS.stop();
+  hush();
   clearTimeout(SS.timer);
   if (name !== 'session') setKeys(null);
   if (push && name !== 'home') { try { history.pushState({ s: name, a: arg }, ''); depth++; } catch (e) { /* 무시 */ } }
@@ -18,6 +18,8 @@ function render(name, arg) {
   else if (name === 'conj') showConj();
   else if (name === 'sents') showSents();
   else if (name === 'kana') showKana();
+  else if (name === 'subs') showSubs();
+  else if (name === 'subseg') showSubSeg(arg | 0);
   else showHome();
   window.scrollTo(0, 0);
 }
@@ -87,7 +89,8 @@ function showHome() {
         tile('tParticles', [h('span', { class: 'p', text: 'は' }), h('span', { class: 'p', text: 'を' })], '조사', '우리말 조사와 짝 맞추기', () => go('particles')),
         tile('tConj', '書く', '활용', 'ます·ない·て·た', () => go('conj')),
         tile('tSents', '文', '문장', '덩이 차례대로 문장 만들기', () => go('sents')),
-        tile('tKana', 'あア', '가나', `히라가나·가타카나 · ${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2), true)),
+        tile('tKana', 'あア', '가나', `${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2)),
+        tile('tSubs', '字幕', '애니 자막', '자막으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
       h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 기기의 일본어 음성으로 냅니다.` }))));
 }
 
@@ -125,7 +128,7 @@ function settingsSheet() {
 // 기록 옮기기: 글로 복사 / 붙여 넣기
 function ioSheet() {
   sheet('기록 옮기기', (box, close) => {
-    const data = JSON.stringify({ app: 'nihongo', v: 1, cards: store.cards, kana: store.kana, next: store.next, kanaNext: store.kanaNext, units: store.units, days: store.days, streak: store.streak, settings: store.settings });
+    const data = JSON.stringify({ app: 'nihongo', v: 1, cards: store.cards, kana: store.kana, next: store.next, kanaNext: store.kanaNext, units: store.units, days: store.days, streak: store.streak, settings: store.settings, saved: store.saved, subs: store.subs });
     const out = h('textarea', { class: 'io', readonly: true, 'aria-label': '내 기록' });
     out.value = data;
     const inp = h('textarea', { class: 'io', placeholder: '다른 기기에서 복사한 기록을 여기에 붙여 넣으세요', 'aria-label': '가져올 기록' });
@@ -141,7 +144,7 @@ function ioSheet() {
           try { d = JSON.parse(inp.value); } catch (e) { toast('기록 글이 올바르지 않습니다.'); return; }
           if (!d || d.app !== 'nihongo' || typeof d.cards !== 'object') { toast('나란히 일본어 기록이 아닙니다.'); return; }
           if (!(await ask('지금 기록을 가져온 기록으로 바꿀까요?', { ok: '바꾸기' }))) return;
-          const next = freshStore({ settings: Object.assign({}, store.settings, d.settings || {}), cards: d.cards, kana: d.kana, next: d.next, kanaNext: d.kanaNext, units: d.units, days: d.days, streak: d.streak });
+          const next = freshStore({ settings: Object.assign({}, store.settings, d.settings || {}), cards: d.cards, kana: d.kana, next: d.next, kanaNext: d.kanaNext, units: d.units, days: d.days, streak: d.streak, saved: d.saved, subs: d.subs, kuro: store.kuro });
           for (const k of Object.keys(store)) delete store[k];
           Object.assign(store, next);
           save(); applyTheme(); close(); go('home'); toast('기록을 가져왔습니다.');

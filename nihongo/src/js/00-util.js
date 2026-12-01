@@ -36,7 +36,7 @@ const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 const STORE_KEY = 'nihongo.v1';
 function freshStore(d) {
   d = d && typeof d === 'object' ? d : {};
-  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto' }, d.settings || {});
+  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false }, d.settings || {});
   d.cards = d.cards && typeof d.cards === 'object' ? d.cards : {};   // 낱말 → { b 상자, d 다음 날, n 푼 수, w 틀린 수, l 마지막 날 }
   d.kana = d.kana && typeof d.kana === 'object' ? d.kana : {};       // 가나 → { b, d }
   d.next = d.next | 0;                                                // 다음에 배울 단원(0부터)
@@ -45,6 +45,9 @@ function freshStore(d) {
   d.days = d.days || {};                                              // 날 → { n 푼 문제, ok 맞힌 문제, done 오늘 학습 마침 }
   d.streak = d.streak || { last: 0, n: 0 };
   d.ses = d.ses || null;                                              // 하던 학습(이어 하기)
+  d.subs = d.subs && typeof d.subs === 'object' ? d.subs : {};       // 애니 자막별 기록 → { name, at 마지막 줄, mk 줄 → 1 들음·2 다시, off 자막 시간, ts }
+  d.saved = Array.isArray(d.saved) ? d.saved : [];                    // 애니에서 모은 문장
+  d.kuro = !!d.kuro;                                                  // 읽기 사전을 내려받은 적 있음
   return d;
 }
 const store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();

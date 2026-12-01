@@ -1,0 +1,8 @@
+[Script Info]
+ScriptType: v4.00+
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\an8}おはよう！\N今日は早いね。
+Dialogue: 0,0:00:04.00,0:00:06.50,OP,,0,0,0,,朝の光の中で
+Dialogue: 0,0:00:10.00,0:00:12.50,Default,,0,0,0,,電車に乗って、駅まで行こう。

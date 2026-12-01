@@ -23,7 +23,8 @@ function mixEl(text, tag = 'span', props = null) {
 }
 // 나란히 줄: 덩이마다 위 일본어(+ 한글 소리), 아래 우리말. 조사는 주홍, 서술어는 쪽빛
 //  blank: 조사를 가릴 덩이, reveal: 가린 조사 보이기, slots: 문장 만들기 빈자리(덩이별 요소)
-function nrEl(sent, { blank = -1, reveal = false, size = '', mark = -1, slots = null, yomi = store.settings.yomi, furi = store.settings.furi } = {}) {
+//  gloss: 아래 줄이 덩이 풀이가 아니라 배운 낱말 뜻(애니 자막), tail: 조사 뒤 기호(！…)
+function nrEl(sent, { blank = -1, reveal = false, size = '', mark = -1, slots = null, gloss = false, yomi = store.settings.yomi, furi = store.settings.furi } = {}) {
   const box = h('div', { class: 'nr' + (size ? ' nr--' + size : '') });
   sent.chunks.forEach((c, i) => {
     const isBlank = i === blank;
@@ -31,10 +32,10 @@ function nrEl(sent, { blank = -1, reveal = false, size = '', mark = -1, slots = 
     if (slots) col.append(slots[i]);
     else {
       col.append(h('div', { class: 'nr-j' }, jaEl(c.ja, furi),
-        c.jp ? h('b', { class: 'p' + (isBlank ? ' p--blank' : ''), lang: 'ja', text: isBlank && !reveal ? '？' : c.jp }) : null));
+        c.jp ? h('b', { class: 'p' + (isBlank ? ' p--blank' : ''), lang: 'ja', text: isBlank && !reveal ? '？' : c.jp }) : null, c.tail || null));
       if (yomi) col.append(h('div', { class: 'nr-y', text: isBlank && !reveal ? kanaHangul(furiKana(c.ja, true)) + ' ?' : chunkYomi(c) }));
     }
-    col.append(h('div', { class: 'nr-k' }, c.ko, c.kp ? h('b', { class: 'p' + (c.kp[0] === '(' ? ' p--faint' : ''), text: c.kp }) : null));
+    col.append(h('div', { class: 'nr-k' + (gloss ? ' nr-k--gl' : '') }, c.ko, c.kp ? h('b', { class: 'p' + (c.kp[0] === '(' ? ' p--faint' : ''), text: c.kp }) : null));
     box.append(col);
   });
   return box;
