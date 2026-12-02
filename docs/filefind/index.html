@@ -1,0 +1,2490 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="고른 폴더 안의 글자 파일(txt·sql·R·Rmd 따위)을 확장자를 골라 이름과 내용에서 찾습니다. 파일은 이 컴퓨터 안에서만 읽습니다">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%231B2633%22%2F%3E%3Cg%20transform%3D%22translate(0%204)%22%3E%0A%20%20%3Crect%20x%3D%2296%22%20y%3D%2264%22%20width%3D%22272%22%20height%3D%22360%22%20rx%3D%2214%22%20fill%3D%22%23FFFFFF%22%2F%3E%0A%20%20%3Crect%20x%3D%2296%22%20y%3D%2292%22%20width%3D%22272%22%20height%3D%2242%22%20fill%3D%22%23DCEEE1%22%2F%3E%3Crect%20x%3D%2296%22%20y%3D%22176%22%20width%3D%22272%22%20height%3D%2242%22%20fill%3D%22%23DCEEE1%22%2F%3E%3Crect%20x%3D%2296%22%20y%3D%22260%22%20width%3D%22272%22%20height%3D%2242%22%20fill%3D%22%23DCEEE1%22%2F%3E%3Crect%20x%3D%2296%22%20y%3D%22344%22%20width%3D%22272%22%20height%3D%2242%22%20fill%3D%22%23DCEEE1%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22113%22%20cy%3D%2284%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%2284%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22124%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22124%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22164%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22164%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22204%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22204%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22244%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22244%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22284%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22284%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22324%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22324%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22364%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22364%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22113%22%20cy%3D%22404%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%3Ccircle%20cx%3D%22351%22%20cy%3D%22404%22%20r%3D%226.5%22%20fill%3D%22%231B2633%22%2F%3E%0A%20%20%3Crect%20x%3D%22130%22%20y%3D%22196%22%20width%3D%22196%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22%23FFE63D%22%20transform%3D%22rotate(-3%20228%20212)%22%2F%3E%0A%20%20%3Crect%20x%3D%22140%22%20y%3D%2295%22%20width%3D%22150%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22123%22%20width%3D%22118%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22151%22%20width%3D%22172%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22179%22%20width%3D%2292%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22207%22%20width%3D%22150%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%221%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22235%22%20width%3D%22160%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22263%22%20width%3D%22108%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22291%22%20width%3D%22150%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22319%22%20width%3D%22128%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22347%22%20width%3D%2296%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%3Crect%20x%3D%22140%22%20y%3D%22375%22%20width%3D%22140%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%232A3644%22%20opacity%3D%220.78%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22336%22%20cy%3D%22332%22%20r%3D%2268%22%20fill%3D%22rgba(255%2C255%2C255%2C.28)%22%20stroke%3D%22%235C8DFF%22%20stroke-width%3D%2226%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M386%20384%20L440%20438%22%20stroke%3D%22%235C8DFF%22%20stroke-width%3D%2234%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2633">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>파일 찾기</title>
+<meta name="color-scheme" content="light dark">
+<style>
+/* 파일 찾기 — 연속 용지(초록 띠 프린트) 위에 형광펜. 노랑은 찾은 곳에만, 누르는 것은 볼펜 파랑 */
+:root {
+  --page: #F1F4F2; --sheet: #FFFFFF; --band: #EAF3EC; --band-line: #D3E4D8; --band-strong: #CFE6D5;
+  --ink: #1B2633; --ink-2: #4D5866; --ink-3: #7A8391; --rule: #D3DAD6; --rule-2: #E5EAE7;
+  --blue: #2350B8; --blue-ink: #FFFFFF; --blue-soft: #E5ECFA; --blue-line: #9CB2E6;
+  --hl: #FFE63D; --hl-ink: #1B2633; --hl-cur: #FFA53A; --hl-soft: #FFF5B3; --hl-q: #FFE63D; --hl-tick: #DDAA00;
+  --bad: #B23A2C; --ok: #2E7B53;
+  --ui: "Pretendard", "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --mono: "D2Coding", "Cascadia Mono", Consolas, "Nanum Gothic Coding", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0E1215; --sheet: #151B1F; --band: #17221C; --band-line: #24362B; --band-strong: #2A4434;
+    --ink: #E2E8ED; --ink-2: #A5AFB9; --ink-3: #77818B; --rule: #29323A; --rule-2: #1F272D;
+    --blue: #8DB2FF; --blue-ink: #0E1215; --blue-soft: #1B2640; --blue-line: #3D5590;
+    --hl: #EAD43F; --hl-ink: #111417; --hl-cur: #FF9F43; --hl-soft: rgba(234, 212, 63, .17); --hl-q: rgba(234, 212, 63, .32); --hl-tick: #EAD43F;
+    --bad: #F08A7A; --ok: #6CC79A; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0E1215; --sheet: #151B1F; --band: #17221C; --band-line: #24362B; --band-strong: #2A4434;
+  --ink: #E2E8ED; --ink-2: #A5AFB9; --ink-3: #77818B; --rule: #29323A; --rule-2: #1F272D;
+  --blue: #8DB2FF; --blue-ink: #0E1215; --blue-soft: #1B2640; --blue-line: #3D5590;
+  --hl: #EAD43F; --hl-ink: #111417; --hl-cur: #FF9F43; --hl-soft: rgba(234, 212, 63, .17); --hl-q: rgba(234, 212, 63, .32); --hl-tick: #EAD43F;
+  --bad: #F08A7A; --ok: #6CC79A; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 15px/1.5 var(--ui); word-break: keep-all; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.ic { flex: none; display: block; }
+mark { color: var(--hl-ink); background: var(--hl); border-radius: 3px 5px 4px 5px / 5px 4px 5px 3px; padding: 0 1px; margin: 0 -1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+code { font-family: var(--mono); }
+
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* 머리: 이름 · 고른 폴더 · 도움말/설정 */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 24px 8px; }
+.brand { display: flex; align-items: center; gap: 8px; margin: 0 6px 0 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.bm-paper { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6; }
+.bm-band { fill: var(--band-strong); }
+.bm-hl { fill: var(--hl); }
+.bm-ink { fill: var(--ink); }
+.bm-lens { fill: color-mix(in srgb, var(--sheet) 55%, transparent); stroke: var(--blue); stroke-width: 2.4; }
+.bm-handle { stroke: var(--blue); stroke-width: 3.2; stroke-linecap: round; }
+.roots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.root { display: inline-flex; align-items: stretch; height: 34px; border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); max-width: 100%; }
+.root__main { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 10px; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 650; min-width: 0; border-radius: 7px 0 0 7px; }
+.root__main:hover { background: var(--rule-2); }
+.root__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16em; }
+.root__n { font-weight: 400; color: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.root__hint { font-weight: 500; color: var(--blue); font-size: 12.5px; white-space: nowrap; }
+.root.is-locked { border-style: dashed; border-color: var(--blue-line); background: var(--blue-soft); }
+.root.is-gone { border-color: var(--bad); }
+.root.is-gone .root__hint { color: var(--bad); }
+.root.is-walking .root__main .ic { animation: breathe .8s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 1; } to { opacity: .3; } }
+.root__x { width: 30px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--rule-2); background: none; color: var(--ink-3); border-radius: 0 7px 7px 0; }
+.root__x:hover { color: var(--bad); background: var(--rule-2); }
+.addroot { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border: 1px dashed var(--ink-3); border-radius: 8px; background: none; color: var(--ink); font-size: 14px; font-weight: 650; }
+.addroot:hover { border-style: solid; background: var(--sheet); }
+.top__tools { display: flex; gap: 2px; margin-left: auto; }
+.icbtn { width: 38px; height: 38px; display: inline-grid; place-items: center; border: 0; background: none; border-radius: 8px; color: var(--ink-2); flex: none; }
+.icbtn:hover { background: var(--rule-2); color: var(--ink); }
+
+/* 찾을 문자열 — 이 화면의 주인공: 쓰는 글자에 형광펜이 그어진다 */
+.query { padding: 6px 24px 16px; }
+.qbox { display: flex; align-items: stretch; min-height: 58px; background: var(--sheet); border: 2px solid var(--ink); border-radius: 10px; }
+.qbox:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.qbox.is-bad { border-color: var(--bad); }
+.qbox__ic { display: flex; align-items: center; padding-left: 14px; color: var(--ink-3); }
+.qfield { position: relative; flex: 1; min-width: 0; display: flex; overflow: hidden; }
+.qfield input, .qmirror span { font: 400 19px/1.3 var(--mono); font-variant-ligatures: none; letter-spacing: 0; }
+.qfield input { position: relative; z-index: 1; flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; padding: 0 10px; color: var(--ink); -webkit-appearance: none; appearance: none; }
+.qfield input::placeholder { color: var(--ink-3); font-family: var(--ui); font-size: 16px; }
+.qfield input::-webkit-search-cancel-button, .qfield input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.qmirror { position: absolute; inset: 0; padding: 0 10px; display: flex; align-items: center; pointer-events: none; overflow: hidden; }
+.qmirror span { white-space: pre; color: transparent; }
+.qmirror mark { color: transparent; background: var(--hl-q); padding: 3px 1px; }
+.qmirror .neg { color: transparent; text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+.qopts { display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+.qopt { min-width: 36px; height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--ink-2); font: 600 14px/1 var(--ui); }
+.qopt:first-child, .qopt:last-child { font-family: var(--mono); font-size: 15px; }
+.qopt:hover { background: var(--rule-2); }
+.qopt[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue); }
+.qgo { border: 0; margin: 0; padding: 0 22px; border-radius: 0 7px 7px 0; background: var(--ink); color: var(--sheet); font-size: 16px; font-weight: 700; }
+.qbox:focus-within .qgo { background: var(--blue); color: var(--blue-ink); }
+.qerr { margin: 6px 2px 0; color: var(--bad); font-size: 13.5px; }
+
+.frow { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; }
+.flabel { flex: none; width: 4.6em; font-size: 13.5px; color: var(--ink-2); padding-top: 5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.chip { height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.chip:hover { border-color: var(--ink-3); }
+.chip[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue); font-weight: 650; }
+.chip[aria-pressed="true"]::before { content: ""; width: 9px; height: 5px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-2px) rotate(-45deg); }
+.chip__n { font-size: 12px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] .chip__n { color: inherit; opacity: .8; }
+.chip.is-muted { opacity: .45; }
+.chip--act { border-style: dashed; color: var(--ink-2); background: none; }
+.chip--all[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+.chipgrp { display: inline-flex; }
+.chipgrp .chip { border-radius: 15px 0 0 15px; }
+.chip__x { height: 30px; width: 26px; display: grid; place-items: center; border: 1px solid var(--rule); border-left: 0; border-radius: 0 15px 15px 0; background: var(--sheet); color: var(--ink-3); padding: 0 4px 0 0; }
+.chip__x:hover { color: var(--bad); }
+.chipin { height: 30px; width: 160px; border-radius: 15px; border: 1px solid var(--blue); padding: 0 12px; background: var(--sheet); font-size: 14px; outline: 0; }
+.frow--opts { flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.fgrp { display: flex; align-items: center; gap: 10px; }
+.fgrp .flabel { width: auto; padding-top: 0; }
+.fgrp:first-child .flabel { width: 4.6em; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; background: var(--page); padding: 2px; gap: 2px; }
+.seg__b { border: 0; background: transparent; padding: 0 12px; height: 28px; border-radius: 6px; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.seg__b:hover { color: var(--ink); }
+.seg__b[aria-checked="true"] { background: var(--sheet); color: var(--ink); font-weight: 650; box-shadow: 0 0 0 1px var(--rule); }
+select { height: 32px; border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); padding: 0 8px; font-size: 14px; }
+
+/* 본문: 결과(왼쪽) + 파일 보기(오른쪽) */
+.main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0 24px 48px; align-items: start; }
+.results { min-width: 0; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); margin-bottom: 10px; font-size: 14px; }
+.note--lock { border-color: var(--blue-line); background: var(--blue-soft); }
+.note--lock span { flex: 1; min-width: 12em; }
+.note--bad { border-color: var(--bad); color: var(--bad); }
+.st { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 38px; font-size: 14.5px; color: var(--ink-2); padding: 2px 0; }
+.st b { color: var(--ink); font-weight: 700; }
+.st__warn { color: var(--bad); }
+.st__soft { color: var(--ink-3); }
+.st__bar { width: 120px; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.st__bar i { display: block; height: 100%; background: var(--blue); transition: width .15s; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0 0 10px; }
+.tools__f { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
+.tools__gap { flex: 1; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font-size: 14.5px; font-weight: 650; white-space: nowrap; }
+.btn:hover { border-color: var(--ink-3); }
+.btn--pri { background: var(--blue); color: var(--blue-ink); border-color: var(--blue); }
+.btn--pri:hover { border-color: var(--blue); filter: brightness(1.08); }
+.btn--ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn--ghost:hover { background: var(--rule-2); border-color: transparent; color: var(--ink); }
+.btn--sm { height: 32px; padding: 0 10px; font-size: 13.5px; }
+.btn--bad { color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: default; }
+.more { display: flex; margin: 12px auto 0; }
+
+/* 결과 목록: 한 장의 연속 용지, 파일마다 띠를 번갈아 */
+.hits { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.hits:empty { display: none; }
+.hits.is-old { opacity: .5; }
+.f { padding: 6px 0 10px; border-top: 1px solid var(--rule-2); }
+.f:first-child { border-top: 0; }
+.f.is-band { background: var(--band); border-top-color: var(--band-line); }
+.f.is-viewing { box-shadow: inset 4px 0 0 var(--blue); }
+.f__head { display: flex; align-items: center; gap: 2px; padding: 0 12px 0 6px; min-height: 38px; }
+.f__tog { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-3); border-radius: 6px; flex: none; }
+.f__tog:hover { background: var(--rule-2); color: var(--ink); }
+.f__tog .ic { transition: transform .15s; }
+.f__tog[aria-expanded="true"] .ic { transform: rotate(90deg); }
+.f__tog.is-file { cursor: default; }
+.f__name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; border: 0; background: none; text-align: left; padding: 4px 6px; border-radius: 6px; color: var(--ink); }
+.f__name:hover .f__file { text-decoration: underline; text-decoration-color: var(--blue-line); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.f__file { font-weight: 750; font-size: 15.5px; }
+.f__dir { font-size: 13px; color: var(--ink-3); min-width: 0; }
+.f__meta { flex: none; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f__cnt { color: var(--ink); font-weight: 700; background: var(--hl-soft); padding: 1px 7px; border-radius: 4px; }
+.f__cnt.is-name { font-weight: 600; }
+.f__enc { color: var(--ink-2); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; font-size: 11.5px; }
+.f__rows { padding: 0 12px 0 34px; }
+.row { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: 12px; width: 100%; border: 0; background: none; text-align: left; padding: 1px 8px 1px 4px; border-radius: 5px; font: 13.5px/1.6 var(--mono); font-variant-ligatures: none; color: var(--ink); }
+.row:hover { background: color-mix(in srgb, var(--blue-soft) 80%, transparent); }
+.row__n { text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.row__t { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; tab-size: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.row.is-ctx { color: var(--ink-2); }
+.row.is-ctx .row__n { opacity: .65; }
+.cut { color: var(--ink-3); }
+.gap { margin: 3px 8px 3px calc(5ch + 16px); border-top: 1px dashed var(--rule); }
+.f__acts { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 2px 0 0 calc(5ch + 10px); }
+.f__more { border: 0; background: none; color: var(--blue); font-size: 13.5px; font-weight: 600; padding: 3px 6px; border-radius: 5px; }
+.f__more:hover { background: var(--blue-soft); }
+.none { padding: 18px 18px 14px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
+.none b { display: block; font-size: 15.5px; margin-bottom: 6px; }
+.none code { font: 14.5px var(--mono); background: var(--hl-soft); padding: 0 5px; border-radius: 3px; white-space: pre-wrap; }
+.none p { margin: 4px 0; color: var(--ink-2); font-size: 14px; }
+.skipped { margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.skipped summary { cursor: pointer; padding: 6px 2px; width: fit-content; }
+.skipped ul { list-style: none; padding: 0; margin: 4px 0 8px; }
+.skipped li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 3px 2px; border-top: 1px solid var(--rule-2); }
+.sk__why { color: var(--ink-3); min-width: 9.5em; }
+.sk__soft { color: var(--ink-3); }
+
+/* 파일 보기: 세 줄마다 초록 띠, 줄 번호, 찾은 곳 눈금 */
+.viewer { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.vh { padding: 10px 10px 8px 16px; border-bottom: 1px solid var(--rule); }
+.vh__top { display: flex; align-items: flex-start; gap: 8px; }
+.vh__title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-top: 6px; }
+.vh__title b { font-size: 16.5px; font-weight: 750; }
+.vh__title span { font-size: 13px; color: var(--ink-3); }
+.vh__meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.vh__meta span:empty { display: none; }
+.vh__enc { color: var(--ink-2); }
+.vh__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.vh__nav { display: flex; align-items: center; border: 1px solid var(--rule); border-radius: 8px; }
+.vh__nav .icbtn { width: 36px; height: 34px; }
+.vh__pos { min-width: 6.5em; text-align: center; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vh__gap { flex: 1; }
+.vh__wrap[aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); }
+.vb { position: relative; flex: 1; min-height: 0; }
+.vsc { position: absolute; inset: 0; overflow: auto; outline: none; overscroll-behavior: contain; }
+.vsc:focus-visible { box-shadow: inset 0 0 0 2px var(--blue); }
+.code { font: 13.5px/21px var(--mono); font-variant-ligatures: none; min-width: 100%; width: max-content; padding: 6px 0 38vh; }
+.code.is-wrap { width: auto; }
+.l { display: grid; grid-template-columns: 6.5ch minmax(0, 1fr); min-height: 21px; }
+.l.b { background: var(--band); }
+.l .g { position: sticky; left: 0; z-index: 1; text-align: right; padding-right: 10px; color: var(--ink-3); background: var(--sheet); border-right: 1px solid var(--band-line); user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
+.l.b .g { background: var(--band); }
+.l .c { white-space: pre; padding: 0 18px 0 12px; tab-size: 4; }
+.code.is-wrap .l .c { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+.l.is-at .g { color: var(--blue); font-weight: 700; box-shadow: inset 3px 0 0 var(--blue); }
+mark.is-cur { background: var(--hl-cur); box-shadow: 0 0 0 2px var(--hl-cur); }
+.ticks { position: absolute; top: 6px; right: 0; bottom: 6px; width: 10px; pointer-events: none; }
+.ticks i { position: absolute; right: 2px; width: 8px; height: 3px; border-radius: 1px; background: var(--hl-tick); pointer-events: auto; cursor: pointer; }
+.v__msg { padding: 24px 20px; color: var(--ink-2); }
+
+/* 첫 화면 */
+.empty { max-width: 640px; margin: 18px auto 0; text-align: center; padding: 26px 22px 30px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; }
+.empty__art svg { width: 200px; height: auto; display: block; margin: 0 auto; }
+.art-paper { fill: var(--sheet); stroke: var(--rule); stroke-width: 1.5; }
+.art-band { fill: var(--band); }
+.art-hole { fill: var(--page); stroke: var(--rule); }
+.art-ink { fill: var(--ink-3); opacity: .5; }
+.art-hl { fill: var(--hl); }
+.empty h2 { font-size: 22px; margin: 16px 0 6px; letter-spacing: -.01em; }
+.empty__lead { color: var(--ink-2); margin: 0 auto 18px; max-width: 30em; }
+.empty__acts { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.fine { font-size: 13px; color: var(--ink-3); margin: 12px 0 0; }
+.recent { text-align: left; margin: 24px auto 0; max-width: 480px; }
+.recent h3 { font-size: 14px; font-weight: 650; color: var(--ink-2); margin: 0 0 6px 2px; }
+.recent ul { list-style: none; padding: 0; margin: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.recent li { display: flex; align-items: stretch; border-top: 1px solid var(--rule-2); }
+.recent li:first-child { border-top: 0; }
+.recent__open { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 10px 12px; border: 0; background: none; text-align: left; color: var(--ink); }
+.recent__open:hover { background: var(--blue-soft); }
+.recent__path { color: var(--ink-3); font-size: 12.5px; font-family: var(--mono); }
+.recent__when { margin-left: auto; color: var(--ink-3); font-size: 12.5px; }
+.recent__x { width: 40px; border: 0; background: none; color: var(--ink-3); display: grid; place-items: center; }
+.recent__x:hover { color: var(--bad); background: var(--rule-2); }
+.empty .note { justify-content: center; margin: 18px 0 0; }
+.privacy { margin-top: 18px; }
+
+/* 대화 상자·메뉴·알림 */
+.dlg { border: 1px solid var(--rule); border-radius: 12px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); background: var(--sheet); color: var(--ink); box-shadow: 0 24px 64px rgba(10, 16, 24, .28); }
+.dlg::backdrop { background: rgba(12, 18, 24, .45); }
+.dlg[open] { display: flex; flex-direction: column; }
+.dlg__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 10px 4px 20px; }
+.dlg__head h2 { font-size: 18px; margin: 0; }
+.dlg__body { padding: 4px 20px 6px; overflow: auto; }
+.dlg__body p { margin: 8px 0; }
+.dlg__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; }
+.field > span { font-size: 13.5px; color: var(--ink-2); font-weight: 650; }
+.field input, .field textarea { border: 1px solid var(--rule); border-radius: 8px; background: var(--page); padding: 8px 10px; font-size: 14.5px; width: 100%; }
+.field textarea { font-family: var(--mono); font-size: 13.5px; resize: vertical; }
+.field input:focus, .field textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
+.field .seg, .field .btn { align-self: flex-start; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 6px 0 14px; }
+.check input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--blue); }
+.soft { color: var(--ink-3); font-size: 13px; }
+.ver { margin-top: 18px; }
+.help__s h3 { font-size: 15px; margin: 18px 0 6px; }
+.help__s ol, .help__s ul { margin: 0; padding-left: 1.3em; }
+.help__s li { margin: 4px 0; }
+.help__ex { list-style: none; padding: 0 !important; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 16px; align-items: baseline; }
+.help__ex li { display: contents; }
+.help__ex code, .help__s span code { background: var(--page); border: 1px solid var(--rule-2); border-radius: 4px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+.help__ex code { justify-self: start; }
+.menu { position: absolute; z-index: 80; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 14px 36px rgba(10, 16, 24, .2); padding: 6px; max-width: calc(100vw - 16px); }
+.menu__it { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: none; border-radius: 6px; text-align: left; color: var(--ink); }
+.menu__it:hover, .menu__it:focus-visible { background: var(--blue-soft); outline: none; }
+.menu__it .ic { color: var(--ink-3); }
+.menu__it b { display: block; font-weight: 650; font-size: 14px; }
+.menu__it small { display: block; color: var(--ink-3); font-size: 12px; }
+.menu__sep { height: 1px; background: var(--rule-2); margin: 4px 2px; }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 100; transform: translate(-50%, 16px); opacity: 0; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--sheet); padding: 10px 16px; border-radius: 8px; font-size: 14px; pointer-events: none; transition: opacity .18s, transform .18s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.dropover { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: color-mix(in srgb, var(--blue) 14%, transparent); pointer-events: none; }
+.dropover__box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 40px; border: 2px dashed var(--blue); border-radius: 14px; background: var(--sheet); color: var(--blue); font-size: 17px; }
+
+/* 넓은 화면: 파일 보기를 오른쪽에 붙여 둔다 */
+@media (min-width: 1000px) {
+  body.v-open .main { grid-template-columns: minmax(360px, 1fr) minmax(440px, 1.15fr); }
+  .viewer { position: sticky; top: 12px; height: calc(100vh - 24px); }
+}
+/* 좁은 화면: 파일 보기는 화면 전체 */
+@media (max-width: 999px) {
+  .viewer { position: fixed; inset: 0; z-index: 60; border: 0; border-radius: 0; }
+  body.v-open { overflow: hidden; }
+  .vh { padding-top: max(10px, env(safe-area-inset-top)); }
+}
+@media (max-width: 640px) {
+  .top { padding: 12px 16px 6px; }
+  .top__tools { order: 2; }
+  .roots { order: 3; flex-basis: 100%; }
+  .root__name { max-width: 11em; }
+  .addroot { padding: 0 10px 0 8px; }
+  .query { padding: 4px 16px 12px; }
+  .main { padding: 0 16px 40px; }
+  .brand { font-size: 17px; }
+  .qbox { min-height: 52px; }
+  .qbox__ic { padding-left: 10px; }
+  .qfield input, .qmirror span { font-size: 17px; }
+  .qmirror, .qfield input { padding: 0 8px; }
+  .qopts { padding: 0 4px; gap: 2px; }
+  .qopt { min-width: 32px; padding: 0 6px; }
+  .qgo { padding: 0 14px; }
+  .frow { flex-direction: column; gap: 6px; }
+  .flabel, .fgrp:first-child .flabel { width: auto; padding-top: 0; }
+  .frow--opts { flex-direction: row; }
+  .fgrp { flex-wrap: wrap; gap: 6px 10px; }
+  .f__head { flex-wrap: wrap; }
+  .f__meta { width: 100%; padding: 0 0 2px 40px; flex-wrap: wrap; }
+  .f__rows { padding: 0 8px 0 6px; }
+  .row { grid-template-columns: 4.5ch minmax(0, 1fr); gap: 8px; }
+  .gap { margin-left: calc(4.5ch + 12px); }
+  .f__acts { padding-left: calc(4.5ch + 8px); }
+  .l { grid-template-columns: 5.5ch minmax(0, 1fr); }
+  .empty { padding: 22px 16px 26px; }
+  .help__ex { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .help__ex span { margin-bottom: 8px; }
+}
+@media (max-width: 400px) {
+  .qbox__ic { display: none; }
+  .qopt { min-width: 30px; padding: 0 5px; }
+  .seg__b { padding: 0 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1 class="brand"><span>파일 찾기</span></h1>
+    <div id="roots" class="roots" aria-label="고른 폴더"></div>
+    <div class="top__tools">
+      <button type="button" id="btnHelp" class="icbtn" aria-label="도움말" title="도움말"></button>
+      <button type="button" id="btnSet" class="icbtn" aria-label="설정" title="설정"></button>
+    </div>
+  </header>
+  <section class="query" aria-label="찾기 조건">
+    <form id="qform" class="qbox" role="search" autocomplete="off">
+      <span class="qbox__ic" aria-hidden="true"></span>
+      <div class="qfield">
+        <div class="qmirror" aria-hidden="true"><span></span></div>
+        <input id="q" type="search" name="q" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="search" aria-label="찾을 문자열" aria-describedby="qerr" list="qlist">
+      </div>
+      <div class="qopts" role="group" aria-label="찾는 방법">
+        <button type="button" class="qopt" id="optCase" aria-pressed="false" title="대소문자 구분 (Alt+C)" aria-label="대소문자 구분">Aa</button>
+        <button type="button" class="qopt" id="optWord" aria-pressed="false" title="단어 단위로 (Alt+W)" aria-label="단어 단위로">단어</button>
+        <button type="button" class="qopt" id="optRe" aria-pressed="false" title="정규식 (Alt+R)" aria-label="정규식">.*</button>
+      </div>
+      <button type="submit" class="qgo">찾기</button>
+    </form>
+    <datalist id="qlist"></datalist>
+    <p id="qerr" class="qerr" role="alert" hidden></p>
+    <div class="frow"><span class="flabel" id="lblExt">확장자</span><div id="chips" class="chips" role="group" aria-labelledby="lblExt"></div></div>
+    <div class="frow frow--opts">
+      <div class="fgrp"><span class="flabel" id="lblScope">찾을 곳</span><div class="seg" id="segScope" role="radiogroup" aria-labelledby="lblScope"></div></div>
+      <div class="fgrp"><span class="flabel" id="lblMode">방식</span><div class="seg" id="segMode" role="radiogroup" aria-labelledby="lblMode"></div></div>
+      <div class="fgrp"><label class="flabel" for="since">고친 때</label><select id="since"></select></div>
+    </div>
+  </section>
+  <main class="main">
+    <section id="results" class="results" aria-label="찾은 결과"></section>
+    <aside id="viewer" class="viewer" aria-label="파일 보기" hidden></aside>
+  </main>
+  <input type="file" id="dirInput" webkitdirectory multiple hidden>
+  <input type="file" id="fileInput" multiple hidden>
+</div>
+<dialog id="dlg" class="dlg" aria-labelledby="dlgTitle"></dialog>
+<script>
+(() => {
+'use strict';
+const APP_VER = "1.0";
+const WORKER_SRC = "\"use strict\";\n// ── src/core/10-text.js\n// 글자 파일 다루기: 확장자, 바이너리 가려내기, 인코딩 알아내 풀기, 사람 눈에 맞는 정렬\n// (화면 코드와 작업자(Web Worker)가 함께 쓴다)\nconst SNIFF = 8192;           // 앞부분 이만큼을 보고 바이너리·UTF-16 을 가린다\n// '모든 파일'을 켰을 때 읽지도 않고 넘기는 확장자(그림·압축·오피스·R 자료 따위)\nconst BIN_EXT = new Set(('png jpg jpeg gif bmp ico webp tif tiff heic psd ai eps pdf zip gz tgz 7z rar tar xz bz2 zst lz4 cab ' +\n  'exe dll so dylib msi bin iso img dmg class jar war pyc pyo o obj lib a pdb ' +\n  'xls xlsx xlsm xlsb doc docx ppt pptx hwp hwpx odt ods odp key pages numbers ' +\n  'mp3 mp4 m4a m4v wav flac ogg opus avi mov mkv wmv webm ' +\n  'rds rdata rda rdb rdx feather parquet arrow fst qs sqlite sqlite3 db mdb accdb sav dta sas7bdat sas7bcat xpt zsav por ' +\n  'woff woff2 ttf otf eot ttc').split(' '));\n// UTF-8 이 아닌 파일을 읽을 인코딩(설정)\nconst ENC_NAME = { 'euc-kr': 'EUC-KR', 'shift_jis': 'Shift_JIS', 'gb18030': 'GB18030', 'big5': 'Big5', 'windows-1252': 'Windows-1252' };\n\nfunction extOf(name) {\n  const i = name.lastIndexOf('.');\n  return i < 0 || i === name.length - 1 ? '' : name.slice(i + 1).toLowerCase();\n}\n\n// 앞부분을 보고 → 'utf8bom' | 'utf16le' | 'utf16be' | 'binary' | ''(보통 글: UTF-8 이나 옛 인코딩)\nfunction sniffBytes(u8) {\n  const n = Math.min(u8.length, SNIFF);\n  if (n >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return 'utf8bom';\n  if (n >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) return 'utf16le';\n  if (n >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) return 'utf16be';\n  let z0 = 0, z1 = 0, ctl = 0;\n  for (let i = 0; i < n; i++) {\n    const b = u8[i];\n    if (b === 0) { if (i & 1) z1++; else z0++; }\n    else if (b < 9 || (b > 13 && b < 32 && b !== 27)) ctl++;\n  }\n  if (!z0 && !z1) return ctl > n * 0.1 ? 'binary' : '';\n  // BOM 없는 UTF-16: 영문·숫자가 많으면 두 바이트 중 한쪽이 거의 0\n  const half = n / 2;\n  if (n >= 4 && z1 > half * 0.4 && z0 < half * 0.05) return 'utf16le';\n  if (n >= 4 && z0 > half * 0.4 && z1 < half * 0.05) return 'utf16be';\n  return 'binary';\n}\n\nconst DECODERS = {};\nfunction decoderFor(label, fatal) {\n  const k = label + (fatal ? '!' : '');\n  if (!DECODERS[k]) { try { DECODERS[k] = new TextDecoder(label, { fatal: !!fatal }); } catch (e) { return null; } }\n  return DECODERS[k];\n}\n\n// 바이트 → { text, enc } 또는 { binary: true }\n// UTF-8(BOM)·UTF-16(BOM 또는 0 바이트 모양)을 먼저 보고, UTF-8 로 깨끗이 풀리지 않으면 fallback(처음엔 EUC-KR = CP949)\nfunction decodeBytes(u8, fallback) {\n  const kind = sniffBytes(u8);\n  if (kind === 'binary') return { binary: true };\n  if (kind === 'utf8bom') return { text: decoderFor('utf-8').decode(u8.subarray(3)), enc: 'UTF-8 BOM' };\n  if (kind === 'utf16le') return { text: decoderFor('utf-16le').decode(u8[0] === 0xFF && u8[1] === 0xFE ? u8.subarray(2) : u8), enc: 'UTF-16' };\n  if (kind === 'utf16be') return { text: decoderFor('utf-16be').decode(u8[0] === 0xFE && u8[1] === 0xFF ? u8.subarray(2) : u8), enc: 'UTF-16BE' };\n  try { return { text: decoderFor('utf-8', true).decode(u8), enc: 'UTF-8' }; } catch (e) { /* UTF-8 이 아니다 */ }\n  const label = fallback && decoderFor(fallback) ? fallback : 'euc-kr';\n  return { text: decoderFor(label).decode(u8), enc: ENC_NAME[label] || label };\n}\n\n// 파일 이름·경로 정렬: 한글 자모 순, 숫자는 크기대로(파일2 < 파일10)\nconst COLLATOR = (() => { try { return new Intl.Collator('ko', { numeric: true, sensitivity: 'base' }); } catch (e) { return null; } })();\nfunction natCmp(a, b) { return COLLATOR ? COLLATOR.compare(a, b) : (a < b ? -1 : a > b ? 1 : 0); }\n\n;\n// ── src/core/20-match.js\n// 찾을 문자열 → 낱말마다 정규식, 글·파일 이름에서 찾기, 찾은 줄(줄 번호·강조 구간) 만들기\nconst MAX_POS = 20000;     // 파일 하나·낱말 하나에서 자리를 기억하는 수(세기는 계속한다)\nconst MAX_COUNT = 1000000; // 파일 하나에서 이만큼 찾으면 그만 센다\nconst LINE_SHOW = 240;     // 줄이 이보다 길면 찾은 곳 둘레만 보여 준다(찾은 곳 앞으로 30글자)\n\nfunction escRe(s) { return s.replace(/[.*+?^${}()|[\\]\\\\\\/]/g, '\\\\$&'); }\n\n// '낱말 모두'·'낱말 하나라도': 빈칸으로 나누되 \"따옴표 묶음\"은 한 낱말, 앞에 - 를 붙이면 빼기\nfunction splitTerms(text) {\n  const out = [], re = /(-?)\"([^\"]*)\"|(\\S+)/g;\n  let m;\n  while ((m = re.exec(text))) {\n    if (m[2] !== undefined) { if (m[2]) out.push({ s: m[2], neg: m[1] === '-' }); }\n    else if (m[3].length > 1 && m[3][0] === '-') out.push({ s: m[3].slice(1), neg: true });\n    else out.push({ s: m[3], neg: false });\n  }\n  return out;\n}\n\n// spec: { text, mode: 'phrase'|'all'|'any', regex, cs(대소문자 구분), word(단어 단위) }\n// → { terms: [{ s, neg, re }], mode: 'all'|'any' } | { empty: true } | { error }\nfunction buildMatcher(spec) {\n  const raw = spec.text || '';\n  const parts = spec.mode === 'all' || spec.mode === 'any' ? splitTerms(raw) : (raw.trim() ? [{ s: raw, neg: false }] : []);\n  if (!parts.length) return { empty: true, terms: [] };\n  if (!parts.some(p => !p.neg)) return { error: '찾을 낱말이 없습니다. 앞에 - 를 붙인 낱말은 빼는 낱말입니다' };\n  const flags = 'gm' + (spec.cs ? '' : 'i');\n  const terms = [];\n  for (const p of parts) {\n    const src = spec.regex ? p.s : escRe(p.s);\n    let re = null, err = null;\n    for (const u of ['u', '']) {   // u(유니코드)로 먼저, 안 되는 옛 문법이면 u 없이\n      try {\n        const body = !spec.word ? src : u\n          ? `(?<![\\\\p{L}\\\\p{N}_])(?:${src})(?![\\\\p{L}\\\\p{N}_])`\n          : `(?<![\\\\w\\\\u0080-\\\\uFFFF])(?:${src})(?![\\\\w\\\\u0080-\\\\uFFFF])`;\n        re = new RegExp(body, flags + u);\n        break;\n      } catch (e) { err = e; }\n    }\n    if (!re) return { error: '정규식이 올바르지 않습니다: ' + String(err && err.message || err).replace(/^Invalid regular expression:\\s*/, '') };\n    terms.push({ s: p.s, neg: p.neg, re });\n  }\n  return { terms, mode: spec.mode === 'any' ? 'any' : 'all' };\n}\n\n// 겹치지 않게 모두 찾기 → { n: 찾은 수, pos: [시작, 끝, 시작, 끝 …](cap 개까지) }. 빈 맞춤은 세지 않는다\nfunction findAll(re, text, cap) {\n  re.lastIndex = 0;\n  const pos = [];\n  let n = 0, m;\n  while ((m = re.exec(text))) {\n    const s = m.index, e = s + m[0].length;\n    if (e === s) { re.lastIndex = s + 1; continue; }\n    n++;\n    if (pos.length < cap * 2) pos.push(s, e);\n    if (n >= MAX_COUNT) break;\n  }\n  re.lastIndex = 0;\n  return { n, pos };\n}\n\n// [[s,e] …] → 정렬하고 겹치는 것 합치기\nfunction mergeRanges(list) {\n  if (list.length < 2) return list;\n  list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n  const out = [list[0].slice()];\n  for (let i = 1; i < list.length; i++) {\n    const last = out[out.length - 1], r = list[i];\n    if (r[0] <= last[1]) { if (r[1] > last[1]) last[1] = r[1]; } else out.push(r.slice());\n  }\n  return out;\n}\n\n// 글에서 → { hit: [낱말마다 찾은 수], count: 찾을 낱말(빼기 말고)을 찾은 수, pos: [[s,e] …] }\nfunction scanText(text, M) {\n  const hit = [], ranges = [];\n  let count = 0;\n  for (const t of M.terms) {\n    const { n, pos } = findAll(t.re, text, MAX_POS);\n    hit.push(n);\n    if (t.neg || !n) continue;\n    count += n;\n    for (let i = 0; i < pos.length; i += 2) ranges.push([pos[i], pos[i + 1]]);\n  }\n  return { hit, count, pos: count ? mergeRanges(ranges) : [] };\n}\n\n// 파일 이름에서 → { hit, r: 강조 구간 }\nfunction scanName(name, M) {\n  const hit = [], r = [];\n  for (const t of M.terms) {\n    const { n, pos } = findAll(t.re, name, 50);\n    hit.push(n);\n    if (!t.neg) for (let i = 0; i < pos.length; i += 2) r.push([pos[i], pos[i + 1]]);\n  }\n  return { hit, r: mergeRanges(r) };\n}\n\n// 낱말마다 이름(hn)·내용(ht)에서 찾은 수 → 이 파일이 맞는가\n// 빼는 낱말은 어디서든 나오면 안 되고, 찾을 낱말은 '모두'면 하나하나 어딘가에, '하나라도'면 하나만 있어도\nfunction judge(M, hn, ht) {\n  let any = false, all = true;\n  for (let i = 0; i < M.terms.length; i++) {\n    const n = (hn ? hn[i] : 0) + (ht ? ht[i] : 0);\n    if (M.terms[i].neg) { if (n) return false; continue; }\n    if (n) any = true; else all = false;\n  }\n  return M.mode === 'any' ? any : all;\n}\n\n// 줄마다 시작 자리\nfunction lineStarts(text) {\n  const a = [0];\n  let i = -1;\n  while ((i = text.indexOf('\\n', i + 1)) !== -1) a.push(i + 1);\n  return a;\n}\n// 자리 pos 가 들어 있는 줄(0부터)\nfunction lineOf(starts, pos) {\n  let lo = 0, hi = starts.length - 1;\n  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= pos) lo = mid; else hi = mid - 1; }\n  return lo;\n}\n// 줄 k 의 끝(줄바꿈 \\r\\n 의 \\r 은 뺀다)\nfunction lineEndAt(text, starts, k) {\n  let e = k + 1 < starts.length ? starts[k + 1] - 1 : text.length;\n  if (e > starts[k] && text.charCodeAt(e - 1) === 13) e--;\n  return e;\n}\n\n// 찾은 자리 → 보여 줄 줄: [{ n: 줄 번호(1부터), t: 글, r: 강조 구간(앞뒤 줄이면 null), a: 앞이 잘림, b: 뒤가 잘림, g: 앞 줄과 떨어짐 }]\n// ctx: 찾은 줄 앞뒤로 함께 보일 줄 수, maxRows: 찾은 줄을 이만큼까지(나머지는 more 로 수만)\nfunction buildRows(text, pos, ctx, maxRows) {\n  ctx = ctx || 0; maxRows = maxRows || 200;\n  const starts = lineStarts(text), L = starts.length;\n  const byLine = new Map();\n  let k = 0;\n  for (const [s, e] of pos) {\n    while (k + 1 < L && starts[k + 1] <= s) k++;\n    const ls = starts[k], le = lineEndAt(text, starts, k);\n    const rs = s - ls, re = Math.max(rs, Math.min(e, le) - ls);\n    let list = byLine.get(k);\n    if (!list) byLine.set(k, list = []);\n    list.push([rs, re]);\n  }\n  const keys = [...byLine.keys()];\n  const shown = keys.slice(0, maxRows);\n  const rows = [];\n  let upto = -1, prev = -2;\n  const row = (c, ranges) => {\n    const ls = starts[c], le = lineEndAt(text, starts, c);\n    let t = text.slice(ls, le), off = 0;\n    if (t.length > LINE_SHOW) {\n      const first = ranges && ranges.length ? ranges[0][0] : 0;\n      off = Math.max(0, Math.min(first - 30, t.length - LINE_SHOW));\n      t = t.slice(off, off + LINE_SHOW);\n    }\n    let r = null;\n    if (ranges) {\n      r = [];\n      for (const [s0, e0] of ranges) {\n        const s1 = Math.max(0, s0 - off), e1 = Math.min(t.length, e0 - off);\n        if (e1 > s1 || (e1 === s1 && s0 - off >= 0 && s0 - off <= t.length)) r.push([s1, e1]);\n      }\n    }\n    rows.push({ n: c + 1, t, r, a: off > 0, b: off + t.length < le - ls, g: rows.length > 0 && c !== prev + 1 });\n    prev = c;\n  };\n  for (const kk of shown) {\n    const from = Math.max(0, kk - ctx, upto + 1), to = Math.min(L - 1, kk + ctx);\n    for (let c = from; c <= to; c++) row(c, byLine.get(c) || null);\n    if (to > upto) upto = to;\n  }\n  return { rows, more: keys.length - shown.length, lines: L };\n}\n\n;\n// ── src/core/30-job.js\n// 파일 읽어 찾기(작업자와, 작업자를 못 띄울 때의 화면 쪽이 함께 쓴다)\n// 읽은 글은 크기 한도 안에서 기억해 두었다가(가장 오래 안 쓴 것부터 버림) 다음 찾기에 다시 쓴다.\n// 기억하는 열쇠에 파일 크기·고친 때가 들어 있어, 파일이 바뀌면 새로 읽는다.\nconst TEXT_CACHE = new Map();\nlet textCacheSize = 0, textCacheMax = 64e6;\n\nfunction cacheGet(key) {\n  const v = TEXT_CACHE.get(key);\n  if (v) { TEXT_CACHE.delete(key); TEXT_CACHE.set(key, v); }\n  return v;\n}\nfunction cachePut(key, v) {\n  const sz = v.text ? v.text.length : 64;\n  if (sz > textCacheMax / 3) return;\n  const old = TEXT_CACHE.get(key);\n  if (old) { TEXT_CACHE.delete(key); textCacheSize -= old.text ? old.text.length : 64; }\n  TEXT_CACHE.set(key, v);\n  textCacheSize += sz;\n  while (textCacheSize > textCacheMax && TEXT_CACHE.size) {\n    const [k, o] = TEXT_CACHE.entries().next().value;\n    TEXT_CACHE.delete(k);\n    textCacheSize -= o.text ? o.text.length : 64;\n  }\n}\nfunction cacheClear() { TEXT_CACHE.clear(); textCacheSize = 0; }\n\n// job: { id, key(경로|크기|고친 때), name, file(File) }\nasync function readText(job, fallback) {\n  const key = job.key + '|' + (fallback || '');\n  const hit = cacheGet(key);\n  if (hit) return hit;\n  const f = job.file;\n  let v = null;\n  if (f.size > 65536) {   // 큰 파일은 앞부분만 먼저 보고 바이너리면 다 읽지 않는다\n    const head = new Uint8Array(await f.slice(0, SNIFF).arrayBuffer());\n    if (sniffBytes(head) === 'binary') v = { binary: true };\n  }\n  if (!v) v = decodeBytes(new Uint8Array(await f.arrayBuffer()), fallback);\n  cachePut(key, v);\n  return v;\n}\n\n// o: { scope: 'both'|'content', ctx, maxRows, fallback }\n// → { id, ok, enc, count, nr(이름 강조), rows, more } | { id, enc }(맞지 않음) | { id, skip: 'binary'|'stale'|'error', msg }\nasync function searchOne(job, M, o) {\n  try {\n    const hn = o.scope === 'both' ? scanName(job.name, M) : null;\n    const v = await readText(job, o.fallback);\n    if (v.binary) return { id: job.id, skip: 'binary' };\n    const st = scanText(v.text, M);\n    if (!judge(M, hn && hn.hit, st.hit)) return { id: job.id, enc: v.enc };\n    const b = st.count ? buildRows(v.text, st.pos, o.ctx, o.maxRows) : { rows: [], more: 0 };\n    return { id: job.id, ok: true, enc: v.enc, count: st.count, nr: hn && hn.r.length ? hn.r : null, rows: b.rows, more: b.more };\n  } catch (err) {\n    const nm = err && err.name;\n    return { id: job.id, skip: nm === 'NotReadableError' || nm === 'NotFoundError' ? 'stale' : 'error', msg: String(err && err.message || err) };\n  }\n}\n\n// 일감 여럿을 넷씩 함께 읽으며 찾고, 결과는 모아서(50개 또는 0.1초마다) emit 으로\nasync function runJobs(jobs, M, o, live, emit) {\n  const out = [];\n  let next = 0, last = Date.now();\n  const flush = () => { if (out.length) emit(out.splice(0)); last = Date.now(); };\n  const lane = async () => {\n    while (next < jobs.length && live()) {\n      const job = jobs[next++];\n      const r = await searchOne(job, M, o);\n      if (!live()) return;\n      out.push(r);\n      if (out.length >= 50 || Date.now() - last > 100) flush();\n    }\n  };\n  await Promise.all([lane(), lane(), lane(), lane()]);\n  if (live()) flush();\n}\n\n;\n// ── src/core/90-worker.js\n// 작업자(Web Worker) 쪽: 화면이 보낸 일감을 찾고 결과를 돌려준다. 새 찾기가 오면(gen 이 바뀌면) 하던 것은 그만둔다\nlet curGen = 0;\nself.onmessage = e => {\n  const m = e.data;\n  if (m.type === 'search') {\n    curGen = Math.max(curGen, m.gen);\n    const M = buildMatcher(m.spec);\n    const live = () => curGen === m.gen;\n    if (M.error || M.empty) { self.postMessage({ type: 'done', gen: m.gen, bid: m.bid }); return; }\n    runJobs(m.jobs, M, m.opt, live, items => self.postMessage({ type: 'res', gen: m.gen, bid: m.bid, items }))\n      .then(() => { if (live()) self.postMessage({ type: 'done', gen: m.gen, bid: m.bid }); });\n  } else if (m.type === 'cancel') {\n    curGen = Math.max(curGen, m.gen);\n    self.postMessage({ type: 'idle', gen: m.gen });\n  } else if (m.type === 'text') {\n    readText(m.job, m.fallback).then(\n      v => self.postMessage({ type: 'text', rid: m.rid, v }),\n      err => self.postMessage({ type: 'text', rid: m.rid, err: String(err && err.message || err), stale: !!err && (err.name === 'NotReadableError' || err.name === 'NotFoundError') }));\n  } else if (m.type === 'cfg') {\n    textCacheMax = m.cacheMax;\n  } else if (m.type === 'clear') {\n    cacheClear();\n  }\n};\nself.postMessage({ type: 'ready' });\n";
+// ── src/core/10-text.js
+// 글자 파일 다루기: 확장자, 바이너리 가려내기, 인코딩 알아내 풀기, 사람 눈에 맞는 정렬
+// (화면 코드와 작업자(Web Worker)가 함께 쓴다)
+const SNIFF = 8192;           // 앞부분 이만큼을 보고 바이너리·UTF-16 을 가린다
+// '모든 파일'을 켰을 때 읽지도 않고 넘기는 확장자(그림·압축·오피스·R 자료 따위)
+const BIN_EXT = new Set(('png jpg jpeg gif bmp ico webp tif tiff heic psd ai eps pdf zip gz tgz 7z rar tar xz bz2 zst lz4 cab ' +
+  'exe dll so dylib msi bin iso img dmg class jar war pyc pyo o obj lib a pdb ' +
+  'xls xlsx xlsm xlsb doc docx ppt pptx hwp hwpx odt ods odp key pages numbers ' +
+  'mp3 mp4 m4a m4v wav flac ogg opus avi mov mkv wmv webm ' +
+  'rds rdata rda rdb rdx feather parquet arrow fst qs sqlite sqlite3 db mdb accdb sav dta sas7bdat sas7bcat xpt zsav por ' +
+  'woff woff2 ttf otf eot ttc').split(' '));
+// UTF-8 이 아닌 파일을 읽을 인코딩(설정)
+const ENC_NAME = { 'euc-kr': 'EUC-KR', 'shift_jis': 'Shift_JIS', 'gb18030': 'GB18030', 'big5': 'Big5', 'windows-1252': 'Windows-1252' };
+
+function extOf(name) {
+  const i = name.lastIndexOf('.');
+  return i < 0 || i === name.length - 1 ? '' : name.slice(i + 1).toLowerCase();
+}
+
+// 앞부분을 보고 → 'utf8bom' | 'utf16le' | 'utf16be' | 'binary' | ''(보통 글: UTF-8 이나 옛 인코딩)
+function sniffBytes(u8) {
+  const n = Math.min(u8.length, SNIFF);
+  if (n >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return 'utf8bom';
+  if (n >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) return 'utf16le';
+  if (n >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) return 'utf16be';
+  let z0 = 0, z1 = 0, ctl = 0;
+  for (let i = 0; i < n; i++) {
+    const b = u8[i];
+    if (b === 0) { if (i & 1) z1++; else z0++; }
+    else if (b < 9 || (b > 13 && b < 32 && b !== 27)) ctl++;
+  }
+  if (!z0 && !z1) return ctl > n * 0.1 ? 'binary' : '';
+  // BOM 없는 UTF-16: 영문·숫자가 많으면 두 바이트 중 한쪽이 거의 0
+  const half = n / 2;
+  if (n >= 4 && z1 > half * 0.4 && z0 < half * 0.05) return 'utf16le';
+  if (n >= 4 && z0 > half * 0.4 && z1 < half * 0.05) return 'utf16be';
+  return 'binary';
+}
+
+const DECODERS = {};
+function decoderFor(label, fatal) {
+  const k = label + (fatal ? '!' : '');
+  if (!DECODERS[k]) { try { DECODERS[k] = new TextDecoder(label, { fatal: !!fatal }); } catch (e) { return null; } }
+  return DECODERS[k];
+}
+
+// 바이트 → { text, enc } 또는 { binary: true }
+// UTF-8(BOM)·UTF-16(BOM 또는 0 바이트 모양)을 먼저 보고, UTF-8 로 깨끗이 풀리지 않으면 fallback(처음엔 EUC-KR = CP949)
+function decodeBytes(u8, fallback) {
+  const kind = sniffBytes(u8);
+  if (kind === 'binary') return { binary: true };
+  if (kind === 'utf8bom') return { text: decoderFor('utf-8').decode(u8.subarray(3)), enc: 'UTF-8 BOM' };
+  if (kind === 'utf16le') return { text: decoderFor('utf-16le').decode(u8[0] === 0xFF && u8[1] === 0xFE ? u8.subarray(2) : u8), enc: 'UTF-16' };
+  if (kind === 'utf16be') return { text: decoderFor('utf-16be').decode(u8[0] === 0xFE && u8[1] === 0xFF ? u8.subarray(2) : u8), enc: 'UTF-16BE' };
+  try { return { text: decoderFor('utf-8', true).decode(u8), enc: 'UTF-8' }; } catch (e) { /* UTF-8 이 아니다 */ }
+  const label = fallback && decoderFor(fallback) ? fallback : 'euc-kr';
+  return { text: decoderFor(label).decode(u8), enc: ENC_NAME[label] || label };
+}
+
+// 파일 이름·경로 정렬: 한글 자모 순, 숫자는 크기대로(파일2 < 파일10)
+const COLLATOR = (() => { try { return new Intl.Collator('ko', { numeric: true, sensitivity: 'base' }); } catch (e) { return null; } })();
+function natCmp(a, b) { return COLLATOR ? COLLATOR.compare(a, b) : (a < b ? -1 : a > b ? 1 : 0); }
+
+;
+// ── src/core/20-match.js
+// 찾을 문자열 → 낱말마다 정규식, 글·파일 이름에서 찾기, 찾은 줄(줄 번호·강조 구간) 만들기
+const MAX_POS = 20000;     // 파일 하나·낱말 하나에서 자리를 기억하는 수(세기는 계속한다)
+const MAX_COUNT = 1000000; // 파일 하나에서 이만큼 찾으면 그만 센다
+const LINE_SHOW = 240;     // 줄이 이보다 길면 찾은 곳 둘레만 보여 준다(찾은 곳 앞으로 30글자)
+
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }
+
+// '낱말 모두'·'낱말 하나라도': 빈칸으로 나누되 "따옴표 묶음"은 한 낱말, 앞에 - 를 붙이면 빼기
+function splitTerms(text) {
+  const out = [], re = /(-?)"([^"]*)"|(\S+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[2] !== undefined) { if (m[2]) out.push({ s: m[2], neg: m[1] === '-' }); }
+    else if (m[3].length > 1 && m[3][0] === '-') out.push({ s: m[3].slice(1), neg: true });
+    else out.push({ s: m[3], neg: false });
+  }
+  return out;
+}
+
+// spec: { text, mode: 'phrase'|'all'|'any', regex, cs(대소문자 구분), word(단어 단위) }
+// → { terms: [{ s, neg, re }], mode: 'all'|'any' } | { empty: true } | { error }
+function buildMatcher(spec) {
+  const raw = spec.text || '';
+  const parts = spec.mode === 'all' || spec.mode === 'any' ? splitTerms(raw) : (raw.trim() ? [{ s: raw, neg: false }] : []);
+  if (!parts.length) return { empty: true, terms: [] };
+  if (!parts.some(p => !p.neg)) return { error: '찾을 낱말이 없습니다. 앞에 - 를 붙인 낱말은 빼는 낱말입니다' };
+  const flags = 'gm' + (spec.cs ? '' : 'i');
+  const terms = [];
+  for (const p of parts) {
+    const src = spec.regex ? p.s : escRe(p.s);
+    let re = null, err = null;
+    for (const u of ['u', '']) {   // u(유니코드)로 먼저, 안 되는 옛 문법이면 u 없이
+      try {
+        const body = !spec.word ? src : u
+          ? `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])`
+          : `(?<![\\w\\u0080-\\uFFFF])(?:${src})(?![\\w\\u0080-\\uFFFF])`;
+        re = new RegExp(body, flags + u);
+        break;
+      } catch (e) { err = e; }
+    }
+    if (!re) return { error: '정규식이 올바르지 않습니다: ' + String(err && err.message || err).replace(/^Invalid regular expression:\s*/, '') };
+    terms.push({ s: p.s, neg: p.neg, re });
+  }
+  return { terms, mode: spec.mode === 'any' ? 'any' : 'all' };
+}
+
+// 겹치지 않게 모두 찾기 → { n: 찾은 수, pos: [시작, 끝, 시작, 끝 …](cap 개까지) }. 빈 맞춤은 세지 않는다
+function findAll(re, text, cap) {
+  re.lastIndex = 0;
+  const pos = [];
+  let n = 0, m;
+  while ((m = re.exec(text))) {
+    const s = m.index, e = s + m[0].length;
+    if (e === s) { re.lastIndex = s + 1; continue; }
+    n++;
+    if (pos.length < cap * 2) pos.push(s, e);
+    if (n >= MAX_COUNT) break;
+  }
+  re.lastIndex = 0;
+  return { n, pos };
+}
+
+// [[s,e] …] → 정렬하고 겹치는 것 합치기
+function mergeRanges(list) {
+  if (list.length < 2) return list;
+  list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const out = [list[0].slice()];
+  for (let i = 1; i < list.length; i++) {
+    const last = out[out.length - 1], r = list[i];
+    if (r[0] <= last[1]) { if (r[1] > last[1]) last[1] = r[1]; } else out.push(r.slice());
+  }
+  return out;
+}
+
+// 글에서 → { hit: [낱말마다 찾은 수], count: 찾을 낱말(빼기 말고)을 찾은 수, pos: [[s,e] …] }
+function scanText(text, M) {
+  const hit = [], ranges = [];
+  let count = 0;
+  for (const t of M.terms) {
+    const { n, pos } = findAll(t.re, text, MAX_POS);
+    hit.push(n);
+    if (t.neg || !n) continue;
+    count += n;
+    for (let i = 0; i < pos.length; i += 2) ranges.push([pos[i], pos[i + 1]]);
+  }
+  return { hit, count, pos: count ? mergeRanges(ranges) : [] };
+}
+
+// 파일 이름에서 → { hit, r: 강조 구간 }
+function scanName(name, M) {
+  const hit = [], r = [];
+  for (const t of M.terms) {
+    const { n, pos } = findAll(t.re, name, 50);
+    hit.push(n);
+    if (!t.neg) for (let i = 0; i < pos.length; i += 2) r.push([pos[i], pos[i + 1]]);
+  }
+  return { hit, r: mergeRanges(r) };
+}
+
+// 낱말마다 이름(hn)·내용(ht)에서 찾은 수 → 이 파일이 맞는가
+// 빼는 낱말은 어디서든 나오면 안 되고, 찾을 낱말은 '모두'면 하나하나 어딘가에, '하나라도'면 하나만 있어도
+function judge(M, hn, ht) {
+  let any = false, all = true;
+  for (let i = 0; i < M.terms.length; i++) {
+    const n = (hn ? hn[i] : 0) + (ht ? ht[i] : 0);
+    if (M.terms[i].neg) { if (n) return false; continue; }
+    if (n) any = true; else all = false;
+  }
+  return M.mode === 'any' ? any : all;
+}
+
+// 줄마다 시작 자리
+function lineStarts(text) {
+  const a = [0];
+  let i = -1;
+  while ((i = text.indexOf('\n', i + 1)) !== -1) a.push(i + 1);
+  return a;
+}
+// 자리 pos 가 들어 있는 줄(0부터)
+function lineOf(starts, pos) {
+  let lo = 0, hi = starts.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= pos) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+// 줄 k 의 끝(줄바꿈 \r\n 의 \r 은 뺀다)
+function lineEndAt(text, starts, k) {
+  let e = k + 1 < starts.length ? starts[k + 1] - 1 : text.length;
+  if (e > starts[k] && text.charCodeAt(e - 1) === 13) e--;
+  return e;
+}
+
+// 찾은 자리 → 보여 줄 줄: [{ n: 줄 번호(1부터), t: 글, r: 강조 구간(앞뒤 줄이면 null), a: 앞이 잘림, b: 뒤가 잘림, g: 앞 줄과 떨어짐 }]
+// ctx: 찾은 줄 앞뒤로 함께 보일 줄 수, maxRows: 찾은 줄을 이만큼까지(나머지는 more 로 수만)
+function buildRows(text, pos, ctx, maxRows) {
+  ctx = ctx || 0; maxRows = maxRows || 200;
+  const starts = lineStarts(text), L = starts.length;
+  const byLine = new Map();
+  let k = 0;
+  for (const [s, e] of pos) {
+    while (k + 1 < L && starts[k + 1] <= s) k++;
+    const ls = starts[k], le = lineEndAt(text, starts, k);
+    const rs = s - ls, re = Math.max(rs, Math.min(e, le) - ls);
+    let list = byLine.get(k);
+    if (!list) byLine.set(k, list = []);
+    list.push([rs, re]);
+  }
+  const keys = [...byLine.keys()];
+  const shown = keys.slice(0, maxRows);
+  const rows = [];
+  let upto = -1, prev = -2;
+  const row = (c, ranges) => {
+    const ls = starts[c], le = lineEndAt(text, starts, c);
+    let t = text.slice(ls, le), off = 0;
+    if (t.length > LINE_SHOW) {
+      const first = ranges && ranges.length ? ranges[0][0] : 0;
+      off = Math.max(0, Math.min(first - 30, t.length - LINE_SHOW));
+      t = t.slice(off, off + LINE_SHOW);
+    }
+    let r = null;
+    if (ranges) {
+      r = [];
+      for (const [s0, e0] of ranges) {
+        const s1 = Math.max(0, s0 - off), e1 = Math.min(t.length, e0 - off);
+        if (e1 > s1 || (e1 === s1 && s0 - off >= 0 && s0 - off <= t.length)) r.push([s1, e1]);
+      }
+    }
+    rows.push({ n: c + 1, t, r, a: off > 0, b: off + t.length < le - ls, g: rows.length > 0 && c !== prev + 1 });
+    prev = c;
+  };
+  for (const kk of shown) {
+    const from = Math.max(0, kk - ctx, upto + 1), to = Math.min(L - 1, kk + ctx);
+    for (let c = from; c <= to; c++) row(c, byLine.get(c) || null);
+    if (to > upto) upto = to;
+  }
+  return { rows, more: keys.length - shown.length, lines: L };
+}
+
+;
+// ── src/core/30-job.js
+// 파일 읽어 찾기(작업자와, 작업자를 못 띄울 때의 화면 쪽이 함께 쓴다)
+// 읽은 글은 크기 한도 안에서 기억해 두었다가(가장 오래 안 쓴 것부터 버림) 다음 찾기에 다시 쓴다.
+// 기억하는 열쇠에 파일 크기·고친 때가 들어 있어, 파일이 바뀌면 새로 읽는다.
+const TEXT_CACHE = new Map();
+let textCacheSize = 0, textCacheMax = 64e6;
+
+function cacheGet(key) {
+  const v = TEXT_CACHE.get(key);
+  if (v) { TEXT_CACHE.delete(key); TEXT_CACHE.set(key, v); }
+  return v;
+}
+function cachePut(key, v) {
+  const sz = v.text ? v.text.length : 64;
+  if (sz > textCacheMax / 3) return;
+  const old = TEXT_CACHE.get(key);
+  if (old) { TEXT_CACHE.delete(key); textCacheSize -= old.text ? old.text.length : 64; }
+  TEXT_CACHE.set(key, v);
+  textCacheSize += sz;
+  while (textCacheSize > textCacheMax && TEXT_CACHE.size) {
+    const [k, o] = TEXT_CACHE.entries().next().value;
+    TEXT_CACHE.delete(k);
+    textCacheSize -= o.text ? o.text.length : 64;
+  }
+}
+function cacheClear() { TEXT_CACHE.clear(); textCacheSize = 0; }
+
+// job: { id, key(경로|크기|고친 때), name, file(File) }
+async function readText(job, fallback) {
+  const key = job.key + '|' + (fallback || '');
+  const hit = cacheGet(key);
+  if (hit) return hit;
+  const f = job.file;
+  let v = null;
+  if (f.size > 65536) {   // 큰 파일은 앞부분만 먼저 보고 바이너리면 다 읽지 않는다
+    const head = new Uint8Array(await f.slice(0, SNIFF).arrayBuffer());
+    if (sniffBytes(head) === 'binary') v = { binary: true };
+  }
+  if (!v) v = decodeBytes(new Uint8Array(await f.arrayBuffer()), fallback);
+  cachePut(key, v);
+  return v;
+}
+
+// o: { scope: 'both'|'content', ctx, maxRows, fallback }
+// → { id, ok, enc, count, nr(이름 강조), rows, more } | { id, enc }(맞지 않음) | { id, skip: 'binary'|'stale'|'error', msg }
+async function searchOne(job, M, o) {
+  try {
+    const hn = o.scope === 'both' ? scanName(job.name, M) : null;
+    const v = await readText(job, o.fallback);
+    if (v.binary) return { id: job.id, skip: 'binary' };
+    const st = scanText(v.text, M);
+    if (!judge(M, hn && hn.hit, st.hit)) return { id: job.id, enc: v.enc };
+    const b = st.count ? buildRows(v.text, st.pos, o.ctx, o.maxRows) : { rows: [], more: 0 };
+    return { id: job.id, ok: true, enc: v.enc, count: st.count, nr: hn && hn.r.length ? hn.r : null, rows: b.rows, more: b.more };
+  } catch (err) {
+    const nm = err && err.name;
+    return { id: job.id, skip: nm === 'NotReadableError' || nm === 'NotFoundError' ? 'stale' : 'error', msg: String(err && err.message || err) };
+  }
+}
+
+// 일감 여럿을 넷씩 함께 읽으며 찾고, 결과는 모아서(50개 또는 0.1초마다) emit 으로
+async function runJobs(jobs, M, o, live, emit) {
+  const out = [];
+  let next = 0, last = Date.now();
+  const flush = () => { if (out.length) emit(out.splice(0)); last = Date.now(); };
+  const lane = async () => {
+    while (next < jobs.length && live()) {
+      const job = jobs[next++];
+      const r = await searchOne(job, M, o);
+      if (!live()) return;
+      out.push(r);
+      if (out.length >= 50 || Date.now() - last > 100) flush();
+    }
+  };
+  await Promise.all([lane(), lane(), lane(), lane()]);
+  if (live()) flush();
+}
+
+;
+// ── src/js/00-util.js
+// ───────────────────────── 작은 도구 ─────────────────────────
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+
+// h('button.cls#id', { onclick, title, ... }, 자식…) — 문자열 자식은 글(textContent)로만 넣는다
+function h(tag, props, ...kids) {
+  const m = tag.match(/^([a-z0-9]+)((?:[.#][\w-]+)*)$/i);
+  const el = document.createElement(m ? m[1] : tag);
+  if (m && m[2]) for (const p of m[2].match(/[.#][\w-]+/g)) { if (p[0] === '.') el.classList.add(p.slice(1)); else el.id = p.slice(1); }
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k in el && k !== 'list' && k !== 'type' && !k.includes('-')) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  add(el, kids);
+  return el;
+}
+function add(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+const NS = 'http://www.w3.org/2000/svg';
+// 작은 그림(선 아이콘). d: path 들
+function icon(name, size = 18) {
+  const P = ICONS[name] || '';
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size);
+  s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); s.classList.add('ic');
+  s.innerHTML = P;
+  return s;
+}
+const ICONS = {
+  folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2h8.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  gear: '<path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5l1.6 1.2-1.8 3.1-1.9-.7a7.6 7.6 0 0 1-2 1.2l-.3 2h-3.6l-.3-2a7.6 7.6 0 0 1-2-1.2l-1.9.7-1.8-3.1 1.6-1.2a7.5 7.5 0 0 1 0-2.9L3.4 9.3l1.8-3.1 1.9.7a7.6 7.6 0 0 1 2-1.2l.3-2h3.6l.3 2a7.6 7.6 0 0 1 2 1.2l1.9-.7 1.8 3.1-1.6 1.2a7.5 7.5 0 0 1 0 2.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  help: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.1" fill="currentColor"/>',
+  chev: '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  up: '<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  down: '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  copy: '<rect x="8" y="8" width="11" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15.5V5.5A1.5 1.5 0 0 1 6.5 4H15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  refresh: '<path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V8h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  file: '<path d="M6.5 3.5h7l4 4v12a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z M13.5 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  save: '<path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  wrap: '<path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4m0 0l2-2m-2 2l2 2M4 18h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+
+const fmtN = n => n.toLocaleString('ko-KR');
+function fmtSize(b) {
+  if (b < 1024) return b + 'B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(b < 10240 ? 1 : 0) + 'KB';
+  if (b < 1024 * 1024 * 1024) return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + 'MB';
+  return (b / 1073741824).toFixed(1) + 'GB';
+}
+// 고친 때: 오늘은 시각, 올해는 월·일, 그 전은 연도까지
+function fmtDate(ms) {
+  if (!ms) return '';
+  const d = new Date(ms), now = new Date();
+  const p = n => String(n).padStart(2, '0');
+  if (d.toDateString() === now.toDateString()) return `오늘 ${p(d.getHours())}:${p(d.getMinutes())}`;
+  if (d.getFullYear() === now.getFullYear()) return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+}
+function fmtDateFull(ms) {
+  const d = new Date(ms), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fmtSec(ms) { return ms < 10 ? '0.01초 안' : ms < 1000 ? (ms / 1000).toFixed(ms < 100 ? 2 : 1) + '초' : ms < 60000 ? (ms / 1000).toFixed(1) + '초' : Math.round(ms / 1000) + '초'; }
+
+// 글에 강조 구간(ranges: [[s,e] …])을 <mark> 로
+function marked(text, ranges, cls) {
+  const frag = document.createDocumentFragment();
+  let at = 0;
+  for (const [s, e] of ranges || []) {
+    if (s > at) frag.append(text.slice(at, s));
+    const m = document.createElement('mark');
+    if (cls) m.className = cls;
+    m.textContent = text.slice(s, e);
+    frag.append(m);
+    at = e;
+  }
+  if (at < text.length) frag.append(text.slice(at));
+  return frag;
+}
+
+function debounce(fn, ms) {
+  let t = 0;
+  const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  d.cancel = () => clearTimeout(t);
+  return d;
+}
+// 문자열 → 32비트 수(작업자 고르기)
+function hash32(s) {
+  let x = 2166136261;
+  for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); }
+  return x >>> 0;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+
+let toastTimer = 0;
+function toast(msg, ms = 2400) {
+  let el = $('#toast');
+  if (!el) { el = h('div#toast.toast', { role: 'status', 'aria-live': 'polite' }); document.body.append(el); }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+async function copyText(s, msg) {
+  try { await navigator.clipboard.writeText(s); toast(msg || '복사했습니다'); return true; } catch (e) { /* 아래 */ }
+  const ta = h('textarea', { value: s, style: { position: 'fixed', left: '-9999px', top: '0' } });
+  document.body.append(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* 없음 */ }
+  ta.remove();
+  toast(ok ? (msg || '복사했습니다') : '복사하지 못했습니다');
+  return ok;
+}
+
+// 파일로 저장: 크롬·엣지는 저장 창(이름·위치를 고름), 그 밖에는 내려받기
+async function download(name, text, type = 'text/csv;charset=utf-8') {
+  const blob = new Blob([text], { type });
+  if (typeof window.showSaveFilePicker === 'function') {
+    let fh;
+    try { fh = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'CSV 파일', accept: { 'text/csv': ['.csv'] } }] }); }
+    catch (e) { if (e && e.name === 'AbortError') return false; fh = null; }
+    if (fh) {
+      try { const w = await fh.createWritable(); await w.write(blob); await w.close(); toast('저장했습니다: ' + (fh.name || name)); return true; }
+      catch (e) { toast('저장하지 못했습니다: ' + (e && e.message || e)); return false; }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
+}
+
+// ───────────────────────── 설정(이 브라우저에 저장) ─────────────────────────
+const PREF_KEY = 'filefind.prefs.v1';
+const DEFAULT_SKIP = '.git, node_modules, .Rproj.user, renv, packrat, __pycache__, .venv, venv, .ipynb_checkpoints, $RECYCLE.BIN, System Volume Information';
+const DEF = {
+  exts: ['txt', 'sql', 'r', 'rmd'], custom: [], allFiles: false,
+  cs: false, word: false, regex: false, mode: 'phrase', scope: 'both', since: 0,
+  ctx: 0, sort: 'path', wrap: true,
+  skip: DEFAULT_SKIP, skipDot: true, maxMB: 20, fallback: 'euc-kr', theme: 'auto',
+  recentQ: [], lastQ: '', moreExt: false,
+};
+function loadPrefs() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (e) { p = {}; }
+  const out = { ...DEF };
+  for (const k of Object.keys(DEF)) if (p[k] !== undefined && typeof p[k] === typeof DEF[k] && Array.isArray(p[k]) === Array.isArray(DEF[k])) out[k] = p[k];
+  return out;
+}
+function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(S.prefs)); } catch (e) { /* 저장 못 해도 쓸 수는 있다 */ } }
+
+;
+// ── src/js/05-state.js
+// ───────────────────────── 상태 ─────────────────────────
+const S = {
+  prefs: loadPrefs(),
+  roots: [],          // 고른 폴더: { id, name, kind: 'handle'|'entry'|'files', handle|entry|files, state: 'ok'|'walking'|'locked'|'gone', entries, errs, realPath, dbId }
+  gen: 0,             // 찾기 차례(새로 찾으면 앞의 것은 버린다)
+  staleAt: 0,         // 다른 창에 다녀온 때 → 그 전에 읽은 폴더는 다음 찾기 전에 다시 읽는다
+  walking: null,      // 폴더 다시 읽는 중(Promise)
+  extCount: new Map(),// 고른 폴더들의 확장자별 파일 수
+  R: null,            // 지금 찾기 결과
+  showN: 100,         // 결과 파일을 몇 개까지 그렸나
+  openFiles: new Set(), // 줄을 모두 펼친 파일(id)
+  shutFiles: new Set(), // 접은 파일(id)
+  V: null,            // 파일 보기
+  recents: [],        // 최근 폴더 기록(IndexedDB)
+};
+const PRESET_MAIN = ['txt', 'sql', 'r', 'rmd', 'qmd', 'py', 'csv', 'md', 'log', 'json', 'xml', 'html'];
+const PRESET_MORE = ['tsv', 'ipynb', 'sas', 'do', 'm', 'js', 'css', 'ini', 'cfg', 'conf', 'yaml', 'yml', 'toml', 'sh', 'bat', 'ps1', 'tex', 'rd', 'lst', 'java', 'c', 'cpp', 'h', 'cs', 'go', 'properties'];
+const EXT_LABEL = { r: 'R', rmd: 'Rmd', rd: 'Rd', rhistory: 'Rhistory', rprofile: 'Rprofile', rproj: 'Rproj', '': '(확장자 없음)' };
+const extLabel = x => EXT_LABEL[x] !== undefined ? EXT_LABEL[x] : x;
+
+;
+// ── src/js/10-db.js
+// ───────────────────────── 최근 폴더(IndexedDB) ─────────────────────────
+// 크롬·엣지는 고른 폴더의 손잡이(FileSystemDirectoryHandle)를 저장해 두었다가 다음에 다시 열 수 있다(읽기 허락은 다시 묻는다).
+// 기록: { id, name, handle, realPath(경로 복사에 쓸 실제 위치), used(마지막으로 쓴 때), on(지난번에 열려 있었나) }
+const DB = {
+  db: null,
+  open() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('filefind', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('roots', { keyPath: 'id', autoIncrement: true });
+        r.onsuccess = () => { this.db = r.result; res(true); };
+        r.onerror = () => res(false);
+        r.onblocked = () => res(false);
+      } catch (e) { res(false); }
+    });
+  },
+  tx(mode, fn) {
+    return new Promise(res => {
+      if (!this.db) return res(null);
+      try {
+        const t = this.db.transaction('roots', mode), st = t.objectStore('roots');
+        const out = fn(st);
+        t.oncomplete = () => res(out && 'result' in out ? out.result : true);
+        t.onerror = t.onabort = () => res(null);
+      } catch (e) { res(null); }
+    });
+  },
+  async all() { return (await this.tx('readonly', st => st.getAll())) || []; },
+  async put(rec) { return this.tx('readwrite', st => st.put(rec)); },
+  async del(id) { return this.tx('readwrite', st => st.delete(id)); },
+  async clear() { return this.tx('readwrite', st => st.clear()); },
+  // 같은 폴더 기록이 있으면 그것을(새로 쓴 때·열림으로), 없으면 새로 → 기록
+  async remember(handle) {
+    const list = await this.all();
+    for (const r of list) {
+      let same = false;
+      try { same = await r.handle.isSameEntry(handle); } catch (e) { same = false; }
+      if (same) { r.handle = handle; r.name = handle.name; r.used = Date.now(); r.on = true; await this.put(r); return r; }
+    }
+    const rec = { name: handle.name, handle, realPath: '', used: Date.now(), on: true };
+    const id = await this.put(rec);
+    if (id == null) return null;
+    rec.id = typeof id === 'number' ? id : (await this.all()).slice(-1)[0].id;
+    // 오래된 것은 12개까지만
+    const all = (await this.all()).sort((a, b) => b.used - a.used);
+    for (const r of all.slice(12)) await this.del(r.id);
+    return rec;
+  },
+  async patch(id, fields) {
+    const list = await this.all();
+    const r = list.find(x => x.id === id);
+    if (!r) return;
+    Object.assign(r, fields);
+    await this.put(r);
+  },
+};
+
+;
+// ── src/js/20-roots.js
+// ───────────────────────── 폴더 고르기·읽기 ─────────────────────────
+// 크롬·엣지: showDirectoryPicker 로 고른 폴더 손잡이 → 찾을 때마다 다시 읽을 수 있고, 최근 폴더로 기억한다.
+// 그 밖의 브라우저: <input webkitdirectory> 로 그때의 파일 목록을 받는다(바뀌면 다시 골라야 한다).
+let rootSeq = 0;
+const MAX_ENTRIES = 300000;
+const canPickDir = typeof window.showDirectoryPicker === 'function';
+
+function skipRule() {
+  const names = new Set(S.prefs.skip.split(/[,\n]/).map(s => s.trim().toLowerCase()).filter(Boolean));
+  return name => (S.prefs.skipDot && name[0] === '.') || names.has(name.toLowerCase());
+}
+
+function mkEntry(root, path, get, file) {
+  const i = path.lastIndexOf('/');
+  const name = path.slice(i + 1);
+  const e = { root, id: root.id + ':' + path, path, name, dir: path.slice(0, i + 1), ext: extOf(name), get, file: null, size: 0, mtime: 0, key: '' };
+  if (file) setFile(e, file);
+  return e;
+}
+function setFile(e, f) {
+  e.file = f; e.size = f.size; e.mtime = f.lastModified || 0;
+  e.key = e.id + '|' + e.size + '|' + e.mtime;
+}
+
+// 폴더 손잡이를 너비 우선으로(폴더 여덟 개씩 함께) 읽는다
+function walkHandle(root, prog, stop) {
+  const skip = skipRule(), out = [], errs = [];
+  const queue = [{ h: root.handle, p: '', d: 0 }];
+  let active = 0, idx = 0, top = true;
+  return new Promise(resolve => {
+    const pump = () => {
+      if (stop()) { if (!active) resolve({ out, errs }); return; }
+      if (idx >= queue.length && !active) return resolve({ out, errs });
+      while (active < 8 && idx < queue.length) {
+        const job = queue[idx++];
+        active++;
+        (async () => {
+          try {
+            for await (const [name, ch] of job.h.entries()) {
+              if (stop()) break;
+              if (ch.kind === 'directory') { if (job.d < 60 && !skip(name)) queue.push({ h: ch, p: job.p + name + '/', d: job.d + 1 }); }
+              else {
+                out.push(mkEntry(root, job.p + name, () => ch.getFile()));
+                if (out.length >= MAX_ENTRIES) { root.partial = true; root.stopWalk = true; break; }
+              }
+            }
+          } catch (e) {
+            if (job.d === 0 && top) root.topError = e;
+            errs.push({ path: job.p || '(맨 위 폴더)', msg: e.message || e.name });
+          }
+          top = false;
+          active--;
+          prog(out.length);
+          pump();
+        })();
+      }
+    };
+    pump();
+  });
+}
+
+// 끌어다 놓은 폴더(옛 방식 FileSystemEntry: 파이어폭스·사파리)
+function readAllEntries(dir) {
+  return new Promise((res, rej) => {
+    const rd = dir.createReader(), all = [];
+    const more = () => rd.readEntries(b => { if (!b.length) res(all); else { all.push(...b); more(); } }, rej);
+    more();
+  });
+}
+async function walkEntry(root, prog, stop) {
+  const skip = skipRule(), out = [], errs = [];
+  const queue = [{ en: root.entry, p: '', d: 0 }];
+  while (queue.length && !stop()) {
+    const job = queue.shift();
+    try {
+      for (const ch of await readAllEntries(job.en)) {
+        if (ch.isDirectory) { if (job.d < 60 && !skip(ch.name)) queue.push({ en: ch, p: job.p + ch.name + '/', d: job.d + 1 }); }
+        else out.push(mkEntry(root, job.p + ch.name, () => new Promise((res, rej) => ch.file(res, rej))));
+      }
+    } catch (e) { errs.push({ path: job.p || '(맨 위 폴더)', msg: e.message || e.name }); }
+    prog(out.length);
+  }
+  return { out, errs };
+}
+function walkFiles(root) {
+  const skip = skipRule(), out = [];
+  for (const f of root.files) {
+    let p = f.webkitRelativePath || f.name;
+    if (f.webkitRelativePath) p = p.split('/').slice(1).join('/');
+    if (p.split('/').slice(0, -1).some(skip)) continue;
+    out.push(mkEntry(root, p, () => Promise.resolve(f), f));
+  }
+  return { out, errs: [] };
+}
+
+async function walkRoot(root) {
+  root.state = 'walking'; root.partial = false; root.topError = null; root.walkStart = Date.now();
+  renderRoots();
+  renderResults();
+  const stop = () => root.stopWalk || !S.roots.includes(root);
+  let last = 0;
+  const prog = n => { const t = performance.now(); if (t - last > 120) { last = t; walkStatus(root, n); } };
+  let r;
+  try {
+    if (root.kind === 'handle') r = await walkHandle(root, prog, stop);
+    else if (root.kind === 'entry') r = await walkEntry(root, prog, stop);
+    else r = walkFiles(root);
+  } catch (e) { r = { out: [], errs: [{ path: '', msg: e.message || String(e) }] }; }
+  if (root.stopWalk && !root.partial && S.roots.includes(root)) root.partial = true;
+  root.stopWalk = false;
+  root.entries = r.out; root.errs = r.errs; root.walkedAt = Date.now();
+  root.state = root.topError ? 'gone' : 'ok';
+  root.walkEnd = Date.now();
+  renderRoots();
+}
+
+const activeRoots = () => S.roots.filter(r => r.state === 'ok' || r.state === 'walking');
+function allEntries() { const out = []; for (const r of S.roots) if (r.state === 'ok' && r.entries) for (const e of r.entries) out.push(e); return out; }
+function countExts() {
+  const m = new Map();
+  for (const e of allEntries()) m.set(e.ext, (m.get(e.ext) || 0) + 1);
+  S.extCount = m;
+}
+
+// 손잡이로 고른 폴더를 다시 읽을 때: 다른 창에 다녀온 뒤 아직 안 읽었거나, Enter(읽은 지 30초 넘음), '다시 찾기' 단추(explicit === 'force')
+const staleRoot = (r, explicit) => r.state === 'ok' && r.kind !== 'files' &&
+  (explicit === 'force' || (r.walkStart || 0) < S.staleAt || (explicit && Date.now() - (r.walkEnd || 0) > 30000));
+function rewalk(explicit) {
+  if (S.walking) return S.walking;
+  const roots = S.roots.filter(r => staleRoot(r, explicit));
+  if (!roots.length) return Promise.resolve();
+  S.walking = (async () => { for (const r of roots) if (S.roots.includes(r)) await walkRoot(r); countExts(); renderChips(); })()
+    .finally(() => { S.walking = null; });
+  return S.walking;
+}
+
+async function pickFolder() {
+  if (!canPickDir) { $('#dirInput').click(); return; }
+  let handle;
+  try { handle = await window.showDirectoryPicker({ id: 'filefind', mode: 'read' }); }
+  catch (e) {
+    if (e && e.name === 'AbortError') return;
+    if (e && e.name === 'SecurityError') { $('#dirInput').click(); return; }
+    toast('폴더를 열지 못했습니다: ' + (e && e.message || e));
+    return;
+  }
+  await addHandleRoot(handle);
+}
+
+async function addHandleRoot(handle) {
+  for (const r of S.roots) {
+    if (!r.handle) continue;
+    let same = false;
+    try { same = await r.handle.isSameEntry(handle); } catch (e) { same = false; }
+    if (!same) continue;
+    if (r.state === 'locked' || r.state === 'gone') { r.handle = handle; r.state = 'ok'; await walkRoot(r); rootsChanged(); }
+    else toast(`‘${r.name}’ 폴더는 이미 골랐습니다`);
+    return r;
+  }
+  const rec = await DB.remember(handle);
+  const root = { id: rec ? 'd' + rec.id : 'h' + (++rootSeq), dbId: rec ? rec.id : null, name: handle.name, kind: 'handle', handle, realPath: rec && rec.realPath || '', state: 'ok', entries: [] };
+  S.roots.push(root);
+  await loadRecents();
+  await walkRoot(root);
+  rootsChanged();
+  return root;
+}
+async function addEntryRoot(entry) {
+  const root = { id: 'e' + (++rootSeq), name: entry.name, kind: 'entry', entry, realPath: '', state: 'ok', entries: [] };
+  S.roots.push(root);
+  await walkRoot(root);
+  rootsChanged();
+}
+async function addFilesRoot(list, label) {
+  const files = [...list];
+  if (!files.length) return;
+  const rel = files[0].webkitRelativePath;
+  const name = rel ? rel.split('/')[0] : (label || `고른 파일 ${files.length}개`);
+  const root = { id: 'f' + (++rootSeq), name, kind: 'files', files, realPath: '', state: 'ok', entries: [] };
+  S.roots.push(root);
+  await walkRoot(root);
+  rootsChanged();
+}
+
+// 지난번에 열려 있던 폴더: 읽기 허락이 남아 있으면 바로, 아니면 잠긴 채로 보여 주고 누르면 다시 묻는다
+async function restoreRoots() {
+  await loadRecents();
+  const recs = S.recents.filter(r => r.on && r.handle).sort((a, b) => a.used - b.used);
+  for (const rec of recs) {
+    let st = 'prompt';
+    try { st = await rec.handle.queryPermission({ mode: 'read' }); } catch (e) { st = 'prompt'; }
+    S.roots.push({ id: 'd' + rec.id, dbId: rec.id, name: rec.name, kind: 'handle', handle: rec.handle, realPath: rec.realPath || '', state: st === 'granted' ? 'ok' : 'locked', entries: [] });
+  }
+  renderRoots();
+  const ok = S.roots.filter(r => r.state === 'ok');
+  for (const r of ok) await walkRoot(r);
+  return ok.length;
+}
+async function unlockRoot(root) {
+  let st = 'denied';
+  try { st = await root.handle.requestPermission({ mode: 'read' }); } catch (e) { st = 'denied'; }
+  if (st !== 'granted') { toast(`‘${root.name}’ 폴더를 읽도록 허락해야 그 안에서 찾을 수 있습니다`); return false; }
+  root.state = 'ok';
+  if (root.dbId != null) DB.patch(root.dbId, { used: Date.now(), on: true });
+  await walkRoot(root);
+  rootsChanged();
+  return true;
+}
+// 잠긴 폴더 모두 다시 열기(허락을 차례로 묻는다)
+async function unlockAll() {
+  for (const r of S.roots.filter(x => x.state === 'locked')) {
+    let st = 'denied';
+    try { st = await r.handle.requestPermission({ mode: 'read' }); } catch (e) { st = 'denied'; }
+    if (st === 'granted') { r.state = 'ok'; if (r.dbId != null) DB.patch(r.dbId, { used: Date.now(), on: true }); }
+  }
+  renderRoots();
+  for (const r of S.roots.filter(x => x.state === 'ok' && !x.walkedAt)) await walkRoot(r);
+  rootsChanged();
+}
+async function openRecent(rec) {
+  for (const r of S.roots) {
+    let same = false;
+    try { same = r.handle && await r.handle.isSameEntry(rec.handle); } catch (e) { same = false; }
+    if (same) { if (r.state === 'locked') return unlockRoot(r); toast(`‘${r.name}’ 폴더는 이미 열려 있습니다`); return; }
+  }
+  let st = 'denied';
+  try { st = await rec.handle.requestPermission({ mode: 'read' }); } catch (e) { st = 'denied'; }
+  if (st !== 'granted') { toast(`‘${rec.name}’ 폴더를 읽도록 허락해야 그 안에서 찾을 수 있습니다`); return; }
+  await DB.patch(rec.id, { used: Date.now(), on: true });
+  const root = { id: 'd' + rec.id, dbId: rec.id, name: rec.name, kind: 'handle', handle: rec.handle, realPath: rec.realPath || '', state: 'ok', entries: [] };
+  S.roots.push(root);
+  await loadRecents();
+  await walkRoot(root);
+  rootsChanged();
+}
+async function forgetRecent(rec) {
+  await DB.del(rec.id);
+  await loadRecents();
+  renderResults();
+}
+async function loadRecents() { S.recents = (await DB.all()).filter(r => r.handle).sort((a, b) => b.used - a.used); }
+
+function removeRoot(root) {
+  root.stopWalk = true;
+  S.roots = S.roots.filter(r => r !== root);
+  if (root.dbId != null) DB.patch(root.dbId, { on: false });
+  if (S.V && S.V.e.root === root) closeViewer();
+  rootsChanged();
+}
+
+// 폴더가 늘거나 줄었을 때
+function rootsChanged() {
+  countExts();
+  renderRoots();
+  renderChips();
+  runSearch(false);
+}
+
+// ───────── 끌어다 놓기 ─────────
+function setupDrop() {
+  let depth = 0;
+  const over = h('div.dropover', { hidden: true }, h('div.dropover__box', null, icon('folder', 44), h('b', { text: '여기에 놓으면 이 폴더에서 찾습니다' })));
+  document.body.append(over);
+  const isFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  addEventListener('dragenter', e => { if (!isFiles(e)) return; e.preventDefault(); depth++; over.hidden = false; });
+  addEventListener('dragover', e => { if (!isFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  addEventListener('dragleave', e => { if (!isFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) over.hidden = true; });
+  addEventListener('drop', e => {
+    if (!isFiles(e)) return;
+    e.preventDefault(); depth = 0; over.hidden = true;
+    const items = [...e.dataTransfer.items].filter(i => i.kind === 'file');
+    // 손잡이·항목은 놓는 그 순간에 받아 두어야 한다
+    const hs = items.map(i => { try { return i.getAsFileSystemHandle ? i.getAsFileSystemHandle() : null; } catch (err) { return null; } });
+    const ens = items.map(i => { try { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; } catch (err) { return null; } });
+    const loose = [...e.dataTransfer.files];
+    handleDrop(hs, ens, loose);
+  });
+}
+async function handleDrop(hs, ens, loose) {
+  const files = [];
+  for (let i = 0; i < Math.max(hs.length, loose.length); i++) {
+    let hd = null;
+    try { hd = hs[i] ? await hs[i] : null; } catch (e) { hd = null; }
+    if (hd && hd.kind === 'directory') { await addHandleRoot(hd); continue; }
+    if (hd && hd.kind === 'file') { try { files.push(await hd.getFile()); } catch (e) { /* 못 읽음 */ } continue; }
+    const en = ens[i];
+    if (en && en.isDirectory) { await addEntryRoot(en); continue; }
+    if (loose[i]) files.push(loose[i]);
+  }
+  if (files.length) addFilesRoot(files, `끌어 놓은 파일 ${files.length}개`);
+}
+
+// 경로 복사: 실제 위치를 적어 두었으면 그 아래 전체 경로(윈도우면 \), 아니면 고른 폴더부터
+function fullPath(e) {
+  const base = (e.root.realPath || '').trim();
+  if (!base) return e.root.name + '/' + e.path;
+  const win = /\\/.test(base) || /^[A-Za-z]:/.test(base);
+  const sep = win ? '\\' : '/';
+  return base.replace(/[\\/]+$/, '') + sep + (win ? e.path.replace(/\//g, '\\') : e.path);
+}
+
+;
+// ── src/js/30-search.js
+// ───────────────────────── 찾기(작업자 여럿에 나눠 맡김) ─────────────────────────
+// 파일은 경로로 작업자를 정해(늘 같은 작업자) 그 작업자가 읽은 글을 기억해 두게 한다 → 다시 찾을 때 디스크를 다시 안 읽음
+const Pool = {
+  ws: [], mode: 'inline', url: '', seq: 0, bids: new Map(), texts: new Map(),
+  init() {
+    const n = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+    try {
+      this.url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+      for (let i = 0; i < n; i++) this.ws.push(this.spawn(i, n));
+      this.mode = 'worker';
+    } catch (e) { this.ws = []; this.mode = 'inline'; }
+  },
+  spawn(i, n) {
+    const w = new Worker(this.url);
+    const slot = { w, i, last: Date.now(), wait: 0 };
+    w.onmessage = e => this.onmsg(slot, e.data);
+    w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.broken(); };
+    w.postMessage({ type: 'cfg', cacheMax: Math.floor(160e6 / n) });
+    return slot;
+  },
+  // 작업자를 못 쓰는 환경 → 화면 쪽에서 찾는다
+  broken() {
+    if (this.mode === 'inline') return;
+    for (const s of this.ws) { try { s.w.terminate(); } catch (e) { /* 이미 */ } }
+    this.ws = []; this.mode = 'inline';
+    for (const [, b] of this.bids) b.resolve();
+    this.bids.clear();
+    const texts = [...this.texts.values()];
+    this.texts.clear();
+    for (const t of texts) readText(t.msg.job, t.msg.fallback).then(v => t.res({ v }), err => t.res({ err: String(err && err.message || err) }));
+    if (S.R && S.R.state !== 'done') runSearch(false);
+  },
+  onmsg(slot, m) {
+    slot.last = Date.now();
+    if (m.type === 'res' || m.type === 'done') {
+      const b = this.bids.get(m.bid);
+      if (!b) return;
+      if (m.type === 'res') { if (b.gen === S.gen) b.onItems(m.items); }
+      else { this.bids.delete(m.bid); b.resolve(); }
+    } else if (m.type === 'idle') {
+      if (m.gen >= slot.wait) slot.wait = 0;
+    } else if (m.type === 'text') {
+      const t = this.texts.get(m.rid);
+      if (t) { this.texts.delete(m.rid); t.res(m); }
+    }
+  },
+  run(gen, spec, opt, jobs, onItems) {
+    if (this.mode === 'inline') {
+      const M = buildMatcher(spec);
+      return runJobs(jobs, M, opt, () => gen === S.gen, items => { if (gen === S.gen) onItems(items); });
+    }
+    const n = this.ws.length, parts = Array.from({ length: n }, () => []);
+    for (const j of jobs) parts[j.w % n].push({ id: j.id, key: j.key, name: j.name, file: j.file });
+    const ps = [];
+    parts.forEach((part, i) => {
+      if (!part.length) return;
+      const bid = ++this.seq;
+      const msg = { type: 'search', gen, bid, spec, opt, jobs: part };
+      ps.push(new Promise(resolve => this.bids.set(bid, { gen, onItems, resolve, slot: i, msg })));
+      this.ws[i].w.postMessage(msg);
+    });
+    return Promise.all(ps);
+  },
+  // 작업자를 새로 띄우고, 그 작업자에게 맡겼던 지금 찾기·파일 보기 일은 다시 보낸다(이미 받은 결과는 takeItems 가 거른다)
+  respawn(i) {
+    try { this.ws[i].w.terminate(); } catch (e) { /* 이미 */ }
+    this.ws[i] = this.spawn(i, this.ws.length);
+    for (const [, b] of this.bids) if (b.slot === i && b.gen === S.gen) this.ws[i].w.postMessage(b.msg);
+    for (const [, t] of this.texts) if (t.slot === i) this.ws[i].w.postMessage(t.msg);
+  },
+  // 새 찾기: 하던 것은 그만(작업자가 1.5초 안에 대답하지 않으면 — 아주 느린 정규식 — 새로 띄운다)
+  cancel(gen) {
+    for (const [bid, b] of this.bids) if (b.gen < gen) { this.bids.delete(bid); b.resolve(); }
+    for (const s of this.ws) { s.w.postMessage({ type: 'cancel', gen }); if (!s.wait) s.wait = gen; }
+    clearTimeout(this.watch);
+    this.watch = setTimeout(() => {
+      this.ws.forEach((s, i) => { if (s.wait && s.wait <= gen) this.respawn(i); });
+    }, 1500);
+  },
+  text(e) {
+    const job = { id: 0, key: e.key, name: e.name, file: e.file };
+    if (this.mode === 'inline') return readText(job, S.prefs.fallback).then(v => ({ v }), err => ({ err: String(err && err.message || err), stale: !!err && (err.name === 'NotReadableError' || err.name === 'NotFoundError') }));
+    const i = hash32(e.id) % this.ws.length;
+    const rid = ++this.seq;
+    const msg = { type: 'text', rid, job, fallback: S.prefs.fallback };
+    return new Promise(res => { this.texts.set(rid, { res, slot: i, msg }); this.ws[i].w.postMessage(msg); });
+  },
+  clear() { cacheClear(); for (const s of this.ws) s.w.postMessage({ type: 'clear' }); },
+};
+
+const specNow = () => ({ text: $('#q').value, mode: S.prefs.mode, regex: S.prefs.regex, cs: S.prefs.cs, word: S.prefs.word });
+const liveSearch = debounce(() => runSearch(false), 260);
+
+function selectedExts() { return new Set(S.prefs.exts); }
+function wanted() {
+  if (S.prefs.allFiles) return e => !BIN_EXT.has(e.ext);
+  const sel = selectedExts();
+  return e => sel.has(e.ext);
+}
+function sinceMs() {
+  const d = S.prefs.since;
+  if (!d) return 0;
+  if (d === 1) { const t = new Date(); t.setHours(0, 0, 0, 0); return t.getTime(); }
+  return Date.now() - d * 86400000;
+}
+
+// 파일 정보(크기·고친 때) 받기 — 손잡이로 고른 폴더는 고른 확장자 파일만 그때그때
+async function ensureFiles(list, gen, R) {
+  const need = list.filter(e => !e.file && !e.err);
+  if (!need.length) return;
+  let i = 0, got = 0, last = 0;
+  R.state = 'meta'; R.metaN = need.length; R.metaDone = 0;
+  const lane = async () => {
+    while (i < need.length && gen === S.gen) {
+      const e = need[i++];
+      try { setFile(e, await e.get()); } catch (err) { e.err = err; }
+      got++;
+      const t = performance.now();
+      if (t - last > 150) { last = t; R.metaDone = got; if (need.length > 200) renderStatus(); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(16, need.length) }, lane));
+}
+
+async function runSearch(explicit) {
+  liveSearch.cancel();
+  const gen = ++S.gen;
+  Pool.cancel(gen);
+  const p = S.prefs, spec = specNow();
+  const M = buildMatcher(spec);
+  renderMirror(spec);
+  setQueryError(M.error || '');
+  if (M.error) { if (S.R) { S.R.state = 'done'; renderStatus(); } return; }
+  p.lastQ = spec.text;
+  if (explicit && spec.text.trim()) rememberQuery(spec.text);
+  savePrefs();
+  if (!activeRoots().length) { S.R = null; renderResults(); return; }
+  const R = { gen, spec, M, scope: p.scope, state: 'walk', t0: performance.now(), files: [], hits: [], skipped: [], done: 0, total: 0, retry: [], got: new Set(), list: !!M.empty };
+  const prev = S.R;
+  S.R = R;
+  S.showN = 100;
+  if (!prev || prev.spec.text !== spec.text) { S.openFiles.clear(); S.shutFiles.clear(); }
+  if (S.walking || S.roots.some(r => staleRoot(r, explicit) || r.state === 'walking')) {
+    renderResults();
+    if (S.walking) await S.walking;
+    if (gen !== S.gen) return;
+    await rewalk(explicit);
+    if (gen !== S.gen) return;
+    while (activeRoots().some(r => r.state === 'walking')) { await sleep(60); if (gen !== S.gen) return; }
+  }
+  const want = wanted();
+  const cands = allEntries().filter(want);
+  await ensureFiles(cands, gen, R);
+  if (gen !== S.gen) return;
+  const maxB = p.maxMB > 0 ? p.maxMB * 1048576 : Infinity, since = sinceMs();
+  for (const e of cands) {
+    if (!e.file) { R.skipped.push({ e, why: '열지 못함', msg: e.err && e.err.message }); continue; }
+    if (since && e.mtime < since) continue;
+    if (e.size > maxB) { R.skipped.push({ e, why: '설정한 크기보다 큼' }); continue; }
+    R.files.push(e);
+  }
+  R.total = R.files.length;
+  R.candN = cands.length;
+  if (M.empty) {                       // 찾을 문자열이 없으면 고른 확장자 파일 목록
+    R.hits = R.files.map(e => ({ e, count: 0, rows: [] }));
+    R.done = R.total;
+    return finish(R);
+  }
+  if (p.scope === 'name') {            // 이름만: 파일을 열지 않는다
+    for (const e of R.files) {
+      const sn = scanName(e.name, M);
+      if (judge(M, sn.hit, null)) R.hits.push({ e, count: 0, rows: [], nr: sn.r });
+    }
+    R.done = R.total;
+    return finish(R);
+  }
+  R.state = 'search';
+  renderResults();
+  const opt = { scope: p.scope, ctx: p.ctx, maxRows: 100, fallback: p.fallback };
+  const jobs = R.files.map((e, id) => ({ id, key: e.key, name: e.name, file: e.file, w: hash32(e.id) }));
+  await Pool.run(gen, spec, opt, jobs, items => takeItems(R, items));
+  if (gen !== S.gen) return;
+  // 고르고 난 뒤 바뀐 파일: 새로 받아 한 번 더
+  if (R.retry.length) {
+    const again = [];
+    const ids = new Map(R.files.map((e, i) => [e, i]));
+    for (const e of R.retry.splice(0)) {
+      try { setFile(e, await e.get()); again.push(e); } catch (err) { R.got.add(ids.get(e)); R.done++; R.skipped.push({ e, why: '없어졌거나 옮겨짐' }); }
+    }
+    if (gen !== S.gen) return;
+    const jobs2 = again.map(e => ({ id: ids.get(e), key: e.key, name: e.name, file: e.file, w: hash32(e.id) }));
+    if (jobs2.length) await Pool.run(gen, spec, opt, jobs2, items => takeItems(R, items.map(it => it.skip === 'stale' ? { ...it, skip: 'error', msg: '폴더를 다시 골라 주세요(고른 뒤 바뀐 파일)' } : it)));
+    if (gen !== S.gen) return;
+  }
+  finish(R);
+}
+
+function takeItems(R, items) {
+  for (const it of items) {
+    const e = R.files[it.id];
+    if (!e || R.got.has(it.id)) continue;          // 새로 띄운 작업자가 다시 보낸 것
+    if (it.skip === 'stale') { if (!R.retry.includes(e)) R.retry.push(e); continue; }
+    R.got.add(it.id);
+    R.done++;
+    if (it.enc) e.enc = it.enc;
+    if (it.skip) { R.skipped.push({ e, why: it.skip === 'binary' ? '글자 파일이 아님' : '읽지 못함', msg: it.msg }); continue; }
+    if (it.ok) R.hits.push({ e, count: it.count, rows: it.rows, more: it.more, nr: it.nr });
+  }
+  scheduleRender();
+}
+
+function finish(R) {
+  if (R.gen !== S.gen) return;
+  R.state = 'done';
+  R.t1 = performance.now();
+  renderResults();
+  if (S.V && !S.V.loading) refreshViewer();
+}
+
+function stopSearch() {
+  const R = S.R;
+  S.gen++;
+  Pool.cancel(S.gen);
+  for (const r of S.roots) if (r.state === 'walking') r.stopWalk = true;
+  if (R && R.state !== 'done') { R.state = 'done'; R.stopped = true; R.t1 = performance.now(); renderResults(); }
+}
+
+function rememberQuery(q) {
+  const list = S.prefs.recentQ.filter(x => x !== q);
+  list.unshift(q);
+  S.prefs.recentQ = list.slice(0, 20);
+  renderRecentQ();
+}
+
+// 결과 → CSV(엑셀에서 한글이 깨지지 않게 BOM)
+function resultsCSV() {
+  const R = S.R;
+  const q = v => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const out = [['폴더', '경로', '파일', '줄', '내용', '찾은 수', '고친 때', '크기(바이트)', '인코딩'].join(',')];
+  for (const hit of sortedHits()) {
+    const e = hit.e, base = [q(e.root.name), q(e.dir), q(e.name)];
+    const tail = [hit.count, q(fmtDateFull(e.mtime)), e.size, q(e.enc || '')];
+    const rows = (hit.rows || []).filter(r => r.r);
+    if (!rows.length) out.push([...base, '', '', ...tail].join(','));
+    for (const r of rows) out.push([...base, r.n, q((r.a ? '…' : '') + r.t + (r.b ? '…' : '')), ...tail].join(','));
+  }
+  return '﻿' + out.join('\r\n') + '\r\n';
+}
+function resultsText() {
+  const out = [];
+  for (const hit of sortedHits()) {
+    out.push(fullPath(hit.e) + (hit.count ? `  (${hit.count}곳)` : ''));
+    for (const r of (hit.rows || []).filter(x => x.r)) out.push(`  ${r.n}: ${r.t.trim()}`);
+  }
+  return out.join('\n');
+}
+
+;
+// ── src/js/40-results.js
+// ───────────────────────── 결과 그리기 ─────────────────────────
+const SORTS = [['path', '경로 순'], ['recent', '최근 고친 순'], ['count', '많이 찾은 순'], ['name', '이름 순'], ['size', '큰 파일 순']];
+const ROWS_FIRST = 5;   // 파일마다 처음에 보여 줄 찾은 줄
+
+const pathKey = x => x.e.root.name + '/' + x.e.path;
+const CMP = {
+  path: (a, b) => natCmp(pathKey(a), pathKey(b)),
+  recent: (a, b) => b.e.mtime - a.e.mtime || natCmp(pathKey(a), pathKey(b)),
+  count: (a, b) => b.count - a.count || natCmp(pathKey(a), pathKey(b)),
+  name: (a, b) => natCmp(a.e.name, b.e.name) || natCmp(pathKey(a), pathKey(b)),
+  size: (a, b) => b.e.size - a.e.size || natCmp(pathKey(a), pathKey(b)),
+};
+// 정렬은 기억해 두고, 새로 들어온 것만 제자리에 끼워 넣는다(찾는 동안 여러 번 그리므로)
+function sortedHits() {
+  const R = S.R;
+  if (!R) return [];
+  const cmp = CMP[S.prefs.sort] || CMP.path;
+  if (R.sortedBy !== S.prefs.sort || !R.sorted) { R.sorted = R.hits.slice().sort(cmp); R.sortedBy = S.prefs.sort; R.sortedN = R.hits.length; return R.sorted; }
+  for (let i = R.sortedN; i < R.hits.length; i++) {
+    const x = R.hits[i], a = R.sorted;
+    let lo = 0, hi = a.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cmp(a[mid], x) <= 0) lo = mid + 1; else hi = mid; }
+    a.splice(lo, 0, x);
+  }
+  R.sortedN = R.hits.length;
+  return R.sorted;
+}
+
+let renderTimer = 0, lastRender = 0;
+function scheduleRender() {
+  if (renderTimer) return;
+  const wait = Math.max(0, 150 - (performance.now() - lastRender));
+  renderTimer = setTimeout(() => { renderTimer = 0; renderResults(); }, wait);
+}
+
+// 폴더를 읽는 동안 상태 줄만 고친다
+function walkStatus(root, n) {
+  const el = $('#status .st__text');
+  if (el) el.textContent = `폴더 읽는 중… ‘${root.name}’에서 파일 ${fmtN(n)}개`;
+}
+
+let itemEls = new WeakMap(), itemsFor = null;
+function renderResults() {
+  clearTimeout(renderTimer); renderTimer = 0;
+  lastRender = performance.now();
+  const box = $('#results');
+  document.body.classList.toggle('has-roots', S.roots.length > 0);
+  if (!S.roots.length) { box.replaceChildren(emptyState()); $('#q').placeholder = '찾을 문자열 (폴더를 먼저 고르세요)'; return; }
+  $('#q').placeholder = '찾을 문자열 (예: read_csv, SELECT, 고객)';
+  const R = S.R;
+  if (itemsFor !== R) { itemEls = new WeakMap(); itemsFor = R; }
+  const before = [], after = [];
+  const locked = S.roots.filter(r => r.state === 'locked');
+  if (locked.length) before.push(h('div.note.note--lock', null, icon('lock', 18),
+    h('span', { text: `지난번에 고른 폴더 ${locked.map(r => `‘${r.name}’`).join(', ')}를 다시 읽으려면 허락이 필요합니다.` }),
+    h('button.btn.btn--sm', { onclick: unlockAll }, '다시 열기')));
+  const gone = S.roots.filter(r => r.state === 'gone');
+  if (gone.length) before.push(h('div.note.note--bad', null, h('span', { text: `${gone.map(r => `‘${r.name}’`).join(', ')} 폴더를 찾을 수 없습니다. 옮겨졌거나 지워졌으면 빼고 다시 고르세요.` })));
+  before.push(h('div#status.st', { role: 'status', 'aria-live': 'polite' }));
+  const live = R && (R.state === 'search' || R.state === 'done');
+  if (live && (R.hits.length || R.list)) before.push(toolsEl());
+  // 목록(ol)은 그대로 두고 안만 고친다 → 찾는 동안 다시 그려도 초점·스크롤이 덜 흔들린다
+  let list = $('ol.hits', box);
+  if (!list) list = h('ol.hits', { 'aria-label': '찾은 파일' });
+  list.classList.toggle('is-old', !live);
+  if (live) {
+    const hits = sortedHits();
+    const shown = hits.slice(0, S.showN);
+    let cur = list.firstChild;
+    shown.forEach((hit, i) => {
+      let el = itemEls.get(hit);
+      if (!el || el.dataset.v !== hitVersion(hit)) {
+        const nel = fileEl(hit);
+        if (el && el.parentNode === list) { if (cur === el) cur = nel; el.replaceWith(nel); }
+        el = nel; itemEls.set(hit, el);
+      }
+      el.classList.toggle('is-band', i % 2 === 1);
+      if (el === cur) cur = cur.nextSibling;
+      else list.insertBefore(el, cur);
+    });
+    while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx; }
+    if (hits.length > shown.length) after.push(h('button.btn.btn--ghost.more', { onclick: () => { S.showN += 200; renderResults(); } }, `파일 ${fmtN(hits.length - shown.length)}개 더 보기`));
+    if (R.state === 'done' && !hits.length) after.push(noneEl(R));
+    if (R.state === 'done' && R.skipped.length) after.push(skippedEl(R));
+  } else if (!R) list.replaceChildren();
+  for (const ch of [...box.children]) if (ch !== list) ch.remove();
+  if (list.parentNode !== box) box.append(list);
+  for (const p of before) box.insertBefore(p, list);
+  for (const p of after) box.append(p);
+  renderStatus();
+}
+const hitVersion = hit => [S.openFiles.has(hit.e.id) ? 1 : 0, S.shutFiles.has(hit.e.id) ? 1 : 0, S.roots.length > 1 ? 1 : 0, S.V && S.V.e === hit.e ? 1 : 0].join('');
+
+function renderStatus() {
+  const el = $('#status');
+  if (!el) return;
+  const R = S.R;
+  el.replaceChildren();
+  const walking = S.roots.find(r => r.state === 'walking');
+  if (walking || (R && R.state === 'walk')) {
+    el.append(h('span.st__text', { text: walking ? `폴더 읽는 중… ‘${walking.name}’` : '폴더 읽는 중…' }), stopBtn());
+    return;
+  }
+  if (!R) {
+    if (!activeRoots().length) el.append(h('span.st__text', { text: '열린 폴더가 없습니다' }));
+    return;
+  }
+  if (R.state === 'meta') { el.append(h('span.st__text', { text: `파일 정보 읽는 중… ${fmtN(R.metaDone || 0)} / ${fmtN(R.metaN || 0)}` }), stopBtn()); return; }
+  const nFiles = R.hits.length, nPlaces = R.hits.reduce((s, x) => s + x.count, 0);
+  if (R.state === 'search') {
+    const pct = R.total ? Math.round(R.done / R.total * 100) : 0;
+    el.append(h('div.st__bar', { role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': '찾은 정도' }, h('i', { style: { width: pct + '%' } })),
+      h('span.st__text', { text: `찾는 중… 파일 ${fmtN(R.done)} / ${fmtN(R.total)}` + (nFiles ? `, ${fmtN(nFiles)}개에서 ${fmtN(nPlaces)}곳` : '') }), stopBtn());
+    return;
+  }
+  const secs = R.t1 && !R.list ? ` (${fmtSec(R.t1 - R.t0)})` : '';
+  const scopeTxt = S.prefs.allFiles ? '' : '고른 확장자 ';
+  let txt;
+  if (R.list) txt = `${scopeTxt}파일 ${fmtN(R.total)}개`;
+  else if (R.scope === 'name') txt = `${scopeTxt}파일 ${fmtN(R.total)}개 중 이름이 맞는 파일 ${fmtN(nFiles)}개`;
+  else txt = `${scopeTxt}파일 ${fmtN(R.total)}개 중 ${fmtN(nFiles)}개에서 ${fmtN(nPlaces)}곳`;
+  el.append(h('span.st__text', null, h('b', { text: txt }), secs, R.stopped ? h('span.st__warn', { text: ' 그만둠, 찾은 데까지만' }) : null,
+    S.prefs.since ? h('span.st__soft', { text: `, ${SINCE.find(x => x[0] === S.prefs.since)[1]} 고친 파일만` }) : null));
+  if (activeRoots().some(r => r.partial)) el.append(h('span.st__warn', { text: ' 폴더를 다 읽지 못했습니다(그만두었거나 파일이 너무 많음)' }));
+}
+function stopBtn() { return h('button.btn.btn--sm.btn--ghost', { onclick: stopSearch }, '그만'); }
+
+function toolsEl() {
+  const sel = h('select#sort', { 'aria-label': '정렬', onchange: e => { S.prefs.sort = e.target.value; savePrefs(); S.R && (S.R.sorted = null); renderResults(); } },
+    SORTS.map(([v, t]) => h('option', { value: v, selected: S.prefs.sort === v }, t)));
+  const ctx = h('select#ctx', { 'aria-label': '찾은 줄 앞뒤로 함께 볼 줄', onchange: e => { S.prefs.ctx = +e.target.value; savePrefs(); runSearch(false); } },
+    [0, 1, 2, 3].map(v => h('option', { value: v, selected: S.prefs.ctx === v }, v ? `앞뒤 ${v}줄` : '찾은 줄만')));
+  const R = S.R;
+  return h('div.tools', null,
+    sel,
+    R && !R.list && R.scope !== 'name' ? ctx : null,
+    h('span.tools__gap'),
+    h('button.btn.btn--sm.btn--ghost', { onclick: () => runSearch('force'), title: '폴더를 다시 읽고 찾기' }, icon('refresh', 16), '다시 찾기'),
+    h('button.btn.btn--sm.btn--ghost', { onclick: () => copyText(resultsText(), '결과를 복사했습니다'), disabled: !R || !R.hits.length, title: '찾은 파일 경로와 줄을 글로 복사' }, icon('copy', 16), '복사'),
+    h('button.btn.btn--sm.btn--ghost', { onclick: () => download(`파일찾기_결과_${fmtDateFull(Date.now()).replace(/[-: ]/g, '').slice(0, 12)}.csv`, resultsCSV()), disabled: !R || !R.hits.length, title: '찾은 결과를 CSV 파일로 저장(엑셀에서 열림)' }, icon('save', 16), 'CSV 저장'));
+}
+
+// 줄 앞 들여쓰기는 빼고 보여 준다(강조 구간도 그만큼 당김)
+function trimRow(r) {
+  const m = /^[ \t]+/.exec(r.t);
+  const k = m && (!r.r || r.r.every(([s]) => s >= m[0].length)) ? m[0].length : 0;
+  return { t: k ? r.t.slice(k) : r.t, r: r.r ? r.r.map(([s, e]) => [s - k, e - k]) : null, lead: k > 0 || r.a };
+}
+
+function fileEl(hit) {
+  const e = hit.e;
+  const shut = S.shutFiles.has(e.id), open = S.openFiles.has(e.id);
+  const hasRows = hit.rows && hit.rows.length > 0;
+  const li = h('li.f' + (S.V && S.V.e === e ? '.is-viewing' : ''), { dataset: { id: e.id, v: hitVersion(hit) } });
+  const dirTxt = (S.roots.length > 1 ? e.root.name + '/' : '') + e.dir;
+  li.append(h('div.f__head', null,
+    hasRows ? h('button.f__tog', { 'aria-expanded': String(!shut), 'aria-label': shut ? '찾은 줄 펼치기' : '찾은 줄 접기', onclick: () => { shut ? S.shutFiles.delete(e.id) : S.shutFiles.add(e.id); renderResults(); } }, icon('chev', 16))
+      : h('span.f__tog.is-file', { 'aria-hidden': 'true' }, icon('file', 16)),
+    h('button.f__name', { onclick: () => openViewer(hit, 0), title: '파일 보기' },
+      h('span.f__file', null, marked(e.name, hit.nr)),
+      dirTxt ? h('span.f__dir', { text: dirTxt }) : null),
+    h('span.f__meta', null,
+      hit.count ? h('span.f__cnt', { text: `${fmtN(hit.count)}곳` }) : hit.nr && !S.R.list ? h('span.f__cnt.is-name', { text: '이름' }) : null,
+      e.enc && !/^UTF-8/.test(e.enc) ? h('span.f__enc', { text: e.enc, title: '파일 인코딩' }) : null,
+      h('span', { text: fmtSize(e.size) }),
+      h('span', { text: fmtDate(e.mtime), title: '고친 때 ' + fmtDateFull(e.mtime) }))));
+  if (hasRows && !shut) li.append(rowsEl(hit, open));
+  return li;
+}
+
+function rowsEl(hit, open) {
+  const rows = hit.rows, ctx = S.prefs.ctx;
+  const hitIdx = [];
+  rows.forEach((r, i) => { if (r.r) hitIdx.push(i); });
+  let cut = rows.length;
+  if (!open && hitIdx.length > ROWS_FIRST) {
+    cut = hitIdx[ROWS_FIRST];
+    const lastN = rows[hitIdx[ROWS_FIRST - 1]].n;
+    while (cut > 0 && !rows[cut - 1].r && rows[cut - 1].n > lastN + ctx) cut--;
+  }
+  const box = h('div.f__rows');
+  for (let i = 0; i < cut; i++) {
+    const r = rows[i], tr = trimRow(r);
+    if (r.g) box.append(h('div.gap', { 'aria-hidden': 'true' }));
+    box.append(h('button.row' + (r.r ? '' : '.is-ctx'), { onclick: () => openViewer(hit, r.n), 'aria-label': `${r.n}번째 줄: ${r.t.trim().slice(0, 80)}` },
+      h('span.row__n', { text: r.n }),
+      h('span.row__t', null, tr.lead ? h('span.cut', { text: r.a ? '…' : '' }) : null, marked(tr.t, tr.r), r.b ? h('span.cut', { text: '…' }) : null)));
+  }
+  const hidden = hitIdx.filter(i => i >= cut).length;
+  const acts = [];
+  if (hidden) acts.push(h('button.f__more', { onclick: () => { S.openFiles.add(hit.e.id); renderResults(); } }, `${fmtN(hidden)}줄 더 보기`));
+  else if (open && hitIdx.length > ROWS_FIRST) acts.push(h('button.f__more', { onclick: () => { S.openFiles.delete(hit.e.id); renderResults(); } }, '처음 다섯 줄만'));
+  if (hit.more && !hidden) acts.push(h('button.f__more', { onclick: () => openViewer(hit, 0) }, `나머지 ${fmtN(hit.more)}줄은 파일 보기에서`));
+  if (acts.length) box.append(h('div.f__acts', null, acts));
+  return box;
+}
+
+function noneEl(R) {
+  const p = S.prefs, tips = [];
+  if (!R.total) {
+    if (R.candN && p.since) tips.push('고친 때 조건(위의 ‘고친 때’)에 맞는 파일이 없습니다.');
+    else if (!p.allFiles) {
+      const top = [...S.extCount.entries()].filter(([x]) => !p.exts.includes(x)).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      tips.push(`고른 확장자(${p.exts.map(extLabel).join(', ') || '없음'}) 파일이 이 폴더에 없습니다.`);
+      if (top.length) tips.push('이 폴더에 있는 확장자: ' + top.map(([x, n]) => `${extLabel(x)} ${fmtN(n)}개`).join(', ') + (top.some(([x]) => BIN_EXT.has(x)) ? ' (그림·엑셀 같은 파일은 내용을 찾을 수 없습니다)' : ''));
+    } else tips.push('이 폴더에 글자로 된 파일이 없습니다.');
+    return h('div.none', null, h('b', { text: '찾아볼 파일이 없습니다' }), tips.map(t => h('p', { text: t })));
+  }
+  if (p.cs) tips.push('대소문자 구분(Aa)을 끄면 더 찾을 수 있습니다.');
+  if (p.word) tips.push('단어 단위를 끄면 낱말의 일부도 찾습니다.');
+  if (p.scope === 'content') tips.push('찾을 곳을 ‘이름과 내용’으로 하면 파일 이름에서도 찾습니다.');
+  if (p.scope === 'name') tips.push('찾을 곳을 ‘이름과 내용’으로 하면 파일 안에서도 찾습니다.');
+  if (p.mode === 'all' && R.M.terms.filter(t => !t.neg).length > 1) tips.push('‘낱말 모두’는 낱말이 한 파일에 모두 있어야 합니다. ‘낱말 하나라도’로 바꿔 보세요.');
+  if (p.mode === 'phrase' && /\s/.test(R.spec.text.trim())) tips.push('빈칸까지 똑같아야 찾습니다. 낱말이 떨어져 있으면 ‘낱말 모두’로 바꿔 보세요.');
+  if (!p.allFiles) tips.push('다른 확장자도 고르거나 ‘모든 파일’을 켜 보세요.');
+  return h('div.none', null, h('b', null, '찾은 파일이 없습니다: ', h('code', { text: R.spec.text })), tips.map(t => h('p', { text: t })));
+}
+
+function skippedEl(R) {
+  const d = h('details.skipped');
+  const groups = new Map();
+  for (const s of R.skipped) { if (!groups.has(s.why)) groups.set(s.why, []); groups.get(s.why).push(s); }
+  d.append(h('summary', { text: `건너뛴 파일 ${fmtN(R.skipped.length)}개 (` + [...groups].map(([w, l]) => `${w} ${fmtN(l.length)}`).join(', ') + ')' }));
+  const ul = h('ul');
+  for (const s of R.skipped.slice(0, 300)) ul.append(h('li', null, h('span.sk__why', { text: s.why }), h('span', { text: (S.roots.length > 1 ? s.e.root.name + '/' : '') + s.e.path }), s.e.size ? h('span.sk__soft', { text: fmtSize(s.e.size) }) : null, s.msg ? h('span.sk__soft', { text: s.msg }) : null));
+  if (R.skipped.length > 300) ul.append(h('li.sk__soft', { text: `그 밖에 ${fmtN(R.skipped.length - 300)}개` }));
+  d.append(ul);
+  if (R.skipped.some(s => s.why === '설정한 크기보다 큼')) d.append(h('p.sk__soft', { text: `파일 크기 한도(${S.prefs.maxMB}MB)는 설정에서 바꿀 수 있습니다.` }));
+  return d;
+}
+
+// ───────── 첫 화면(폴더가 없을 때) ─────────
+function emptyState() {
+  const kids = [
+    h('div.empty__art', { 'aria-hidden': 'true' }, sheetArt()),
+    h('h2', { text: '찾을 폴더를 고르세요' }),
+    h('p.empty__lead', { text: 'R·SQL 스크립트나 메모가 든 폴더를 고르면, 아래 폴더까지 모두 열어 파일 이름과 내용에서 찾습니다.' }),
+    h('div.empty__acts', null,
+      h('button.btn.btn--pri', { onclick: pickFolder }, icon('folder'), '폴더 고르기'),
+      h('button.btn.btn--ghost', { onclick: () => $('#fileInput').click() }, icon('file'), '파일 몇 개만 고르기')),
+    h('p.fine', { text: '폴더를 이 창에 끌어다 놓아도 됩니다.' }),
+  ];
+  const rec = S.recents.filter(r => !S.roots.some(x => x.dbId === r.id));
+  if (rec.length) kids.push(h('div.recent', null, h('h3', { text: '최근 폴더' }), h('ul', null, rec.map(r => h('li', null,
+    h('button.recent__open', { onclick: () => openRecent(r) }, icon('folder', 18), h('b', { text: r.name }), r.realPath ? h('span.recent__path', { text: r.realPath }) : null, h('span.recent__when', { text: fmtDate(r.used) })),
+    h('button.recent__x', { onclick: () => forgetRecent(r), 'aria-label': `최근 폴더에서 ${r.name} 지우기`, title: '목록에서 지우기' }, icon('x', 14)))))));
+  if (!canPickDir) kids.push(h('p.note', { text: '이 브라우저는 고른 폴더를 그때그때 다시 읽지 못합니다. 파일을 고친 뒤에는 폴더를 다시 골라 주세요. 크롬이나 엣지에서 열면 최근 폴더도 기억합니다.' }));
+  kids.push(h('p.fine.privacy', { text: '파일은 이 컴퓨터 안에서만 읽습니다. 인터넷으로 보내거나 고치지 않습니다.' }));
+  return h('div.empty', null, kids);
+}
+// 첫 화면 그림: 연속 용지 한 장에 형광펜 한 줄
+function sheetArt() {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 220 150'); s.setAttribute('width', '220'); s.setAttribute('height', '150');
+  s.innerHTML = '<rect x="18" y="8" width="184" height="134" rx="4" class="art-paper"/>' +
+    [0, 1, 2, 3].map(i => `<rect x="18" y="${14 + i * 32}" width="184" height="16" class="art-band"/>`).join('') +
+    [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle cx="9" cy="${18 + i * 16}" r="3.2" class="art-hole"/><circle cx="211" cy="${18 + i * 16}" r="3.2" class="art-hole"/>`).join('') +
+    [[34, 24, 90], [34, 40, 120], [46, 56, 70], [46, 72, 104], [34, 88, 84], [34, 104, 130], [46, 120, 60]].map(([x, y, w]) => `<rect x="${x}" y="${y - 3}" width="${w}" height="6" rx="3" class="art-ink"/>`).join('') +
+    '<rect x="42" y="65" width="84" height="14" rx="4" class="art-hl" transform="rotate(-2 84 72)"/><rect x="46" y="69" width="104" height="6" rx="3" class="art-ink" opacity=".9"/>';
+  return s;
+}
+
+;
+// ── src/js/50-viewer.js
+// ───────────────────────── 파일 보기 ─────────────────────────
+// 줄 번호·찾은 곳 강조·이전/다음, 오른쪽 띠에 찾은 곳 눈금. 줄이 아주 많으면 보이는 줄만 그린다(줄 바꿈 없이)
+const VIRTUAL_AT = 5000;
+const LH = 21;   // 줄 높이(px) — CSS 의 --lh-code 와 같게
+
+function wideLayout() { return matchMedia('(min-width: 1000px)').matches; }
+
+async function openViewer(hit, line) {
+  const e = hit.e;
+  const prev = S.V;
+  const V = S.V = { e, hit, line: line || 0, loading: true, cur: -1, marks: [], pushed: prev ? prev.pushed : false };
+  document.body.classList.add('v-open');
+  if (!wideLayout() && !V.pushed) { try { history.pushState({ v: 1 }, ''); V.pushed = true; } catch (err) { /* 무시 */ } }
+  viewerShell(V);
+  markViewing();
+  let res = await Pool.text(e);
+  if (res.stale && e.root.kind !== 'files') {
+    try { setFile(e, await e.get()); res = await Pool.text(e); } catch (err) { res = { err: '파일이 없어졌거나 옮겨졌습니다' }; }
+  }
+  if (S.V !== V) return;
+  V.loading = false;
+  if (res.err || !res.v || res.v.binary) {
+    $('.vb', V.el).replaceChildren(h('p.v__msg', { text: res.v && res.v.binary ? '글자 파일이 아니라서 보여 줄 수 없습니다.' : '파일을 읽지 못했습니다. ' + (res.stale ? '고른 뒤 바뀌었으면 폴더를 다시 골라 주세요.' : res.err || '') }));
+    return;
+  }
+  V.text = res.v.text; V.enc = res.v.enc; V.key = e.key; e.enc = V.enc;
+  layoutViewer(V, true);
+}
+
+function viewerShell(V) {
+  const e = V.e;
+  const el = $('#viewer');
+  el.hidden = false;
+  const dirTxt = (S.roots.length > 1 ? e.root.name + '/' : '') + e.dir;
+  el.replaceChildren(
+    h('div.vh', null,
+      h('div.vh__top', null,
+        h('div.vh__title', null, h('b', { text: e.name }), dirTxt ? h('span', { text: dirTxt }) : null),
+        h('button.icbtn.vh__close', { onclick: () => closeViewer(true), 'aria-label': '파일 보기 닫기', title: '닫기 (Esc)' }, icon('x', 20))),
+      h('div.vh__meta', null,
+        h('span.vh__enc', { text: '' }), h('span', { text: fmtSize(e.size) }), h('span', { text: '고친 때 ' + fmtDateFull(e.mtime) }), h('span.vh__lines', { text: '' })),
+      h('div.vh__bar', null,
+        h('div.vh__nav', { role: 'group', 'aria-label': '찾은 곳 오가기' },
+          h('button.icbtn', { onclick: () => stepMark(-1), 'aria-label': '이전 찾은 곳', title: '이전 (Shift+F3)' }, icon('up', 18)),
+          h('span.vh__pos', { 'aria-live': 'polite', text: '' }),
+          h('button.icbtn', { onclick: () => stepMark(1), 'aria-label': '다음 찾은 곳', title: '다음 (F3)' }, icon('down', 18))),
+        h('span.vh__gap'),
+        h('button.btn.btn--sm.btn--ghost.vh__wrap', { 'aria-pressed': String(S.prefs.wrap), onclick: toggleWrap, title: '긴 줄을 화면 폭에서 접기' }, icon('wrap', 16), '줄 바꿈'),
+        h('button.btn.btn--sm.btn--ghost', { onclick: () => copyText(fullPath(e), '경로를 복사했습니다: ' + fullPath(e)), title: e.root.realPath ? '전체 경로 복사' : '고른 폴더부터의 경로 복사(폴더 칩을 눌러 실제 위치를 적으면 전체 경로)' }, icon('copy', 16), '경로 복사'))),
+    h('div.vb', null, h('p.v__msg', { text: '여는 중…' })));
+  V.el = el;
+  el.onkeydown = ev => {
+    if (ev.key === 'Enter' && !ev.target.closest('button')) { ev.preventDefault(); stepMark(ev.shiftKey ? -1 : 1); }
+  };
+}
+
+function markViewing() {
+  for (const li of $$('.hits .f.is-viewing')) li.classList.remove('is-viewing');
+  if (!S.V) return;
+  const li = $$('.hits .f').find(x => x.dataset.id === S.V.e.id);
+  if (li) li.classList.add('is-viewing');
+}
+
+// 찾은 곳 계산 → 그리기 → 처음 자리로
+function layoutViewer(V, first) {
+  const R = S.R, text = V.text;
+  V.starts = lineStarts(text);
+  V.L = V.starts.length;
+  V.marks = [];
+  V.byLine = new Map();
+  const M = R && R.M && !R.M.empty && !R.M.error ? R.M : null;
+  if (M && R.scope !== 'name') {
+    const { pos } = scanText(text, M);
+    let k = 0;
+    for (const [s, e] of pos) {
+      while (k + 1 < V.L && V.starts[k + 1] <= s) k++;
+      const ls = V.starts[k], le = lineEndAt(text, V.starts, k);
+      const mk = { k, s: s - ls, e: Math.max(s - ls, Math.min(e, le) - ls) };
+      if (mk.e === mk.s) continue;
+      let list = V.byLine.get(k);
+      if (!list) V.byLine.set(k, list = []);
+      list.push(V.marks.length);
+      V.marks.push(mk);
+    }
+  }
+  V.virtual = V.L > VIRTUAL_AT;
+  $('.vh__enc', V.el).textContent = V.enc || '';
+  $('.vh__lines', V.el).textContent = fmtN(V.L) + '줄';
+  const scroller = h('div.vsc', { tabIndex: 0, 'aria-label': `${V.e.name} 내용` });
+  const code = h('div.code' + (V.virtual ? '.is-virtual' : '') + (S.prefs.wrap && !V.virtual ? '.is-wrap' : ''));
+  scroller.append(code);
+  const ticks = h('div.ticks', { 'aria-hidden': 'true' });
+  const vb = $('.vb', V.el);
+  const keepTop = !first && V.scroller ? V.scroller.scrollTop : 0;
+  vb.replaceChildren(scroller, ticks);
+  V.scroller = scroller; V.code = code; V.drawn = null;
+  if (V.virtual) {
+    scroller.addEventListener('scroll', () => drawVirtual(V), { passive: true });
+    drawVirtual(V, true);
+  } else {
+    const frag = document.createDocumentFragment();
+    for (let k = 0; k < V.L; k++) frag.append(lineEl(V, k));
+    code.append(frag);
+  }
+  // 눈금(찾은 줄, 600개까지)
+  if (V.marks.length) {
+    const seen = new Set(), frag = document.createDocumentFragment();
+    for (let i = 0; i < V.marks.length && seen.size < 600; i++) {
+      const k = V.marks[i].k;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      frag.append(h('i', { style: { top: `calc(${((k + 0.5) / V.L * 100).toFixed(3)}% - 1px)` }, onclick: () => gotoMark(i, true) }));
+    }
+    ticks.append(frag);
+  }
+  $('.vh__nav', V.el).hidden = !V.marks.length;
+  $('.vh__wrap', V.el).disabled = V.virtual;
+  if (first) {
+    if (V.line) {
+      const i = V.marks.findIndex(m => m.k >= V.line - 1);
+      if (i >= 0 && V.marks[i].k === V.line - 1) gotoMark(i);
+      else gotoLine(V.line);
+    } else if (V.marks.length) gotoMark(0);
+    else updatePos();
+  } else {
+    scroller.scrollTop = keepTop;
+    if (V.virtual) drawVirtual(V, true);
+    if (V.cur >= V.marks.length) V.cur = V.marks.length - 1;
+    if (V.cur >= 0) highlightCur(); else updatePos();
+  }
+}
+
+function lineEl(V, k) {
+  const ls = V.starts[k], le = lineEndAt(V.text, V.starts, k);
+  const t = V.text.slice(ls, le);
+  const div = document.createElement('div');
+  div.className = 'l' + (Math.floor(k / 3) % 2 ? ' b' : '');
+  div.dataset.n = k + 1;
+  const g = document.createElement('span');
+  g.className = 'g'; g.textContent = k + 1;
+  const c = document.createElement('span');
+  c.className = 'c';
+  const idxs = V.byLine.get(k);
+  if (idxs) {
+    let at = 0;
+    for (const i of idxs) {
+      const m = V.marks[i];
+      if (m.s > at) c.append(t.slice(at, m.s));
+      const mk = document.createElement('mark');
+      mk.dataset.i = i;
+      if (i === V.cur) mk.className = 'is-cur';
+      mk.textContent = t.slice(m.s, m.e);
+      c.append(mk);
+      at = m.e;
+    }
+    if (at < t.length) c.append(t.slice(at));
+  } else c.textContent = t;
+  div.append(g, c);
+  return div;
+}
+
+// 보이는 줄(앞뒤 40줄 더)만 그린다: 위·아래는 빈 칸으로 높이만
+function drawVirtual(V, force) {
+  const sc = V.scroller, top = sc.scrollTop, hgt = sc.clientHeight || 600;
+  const k0 = Math.max(0, Math.floor(top / LH) - 40), k1 = Math.min(V.L, Math.ceil((top + hgt) / LH) + 40);
+  if (!force && V.drawn && k0 >= V.drawn[0] && k1 <= V.drawn[1]) return;
+  const a = Math.max(0, k0 - 80), b = Math.min(V.L, k1 + 80);
+  V.drawn = [a, b];
+  const frag = document.createDocumentFragment();
+  frag.append(h('div.sp', { style: { height: a * LH + 'px' } }));
+  for (let k = a; k < b; k++) frag.append(lineEl(V, k));
+  frag.append(h('div.sp', { style: { height: (V.L - b) * LH + 'px' } }));
+  V.code.replaceChildren(frag);
+}
+
+function markEl(i) { return S.V && S.V.code ? S.V.code.querySelector(`mark[data-i="${i}"]`) : null; }
+function highlightCur() {
+  const V = S.V;
+  for (const m of V.code.querySelectorAll('mark.is-cur')) m.classList.remove('is-cur');
+  const el = markEl(V.cur);
+  if (el) el.classList.add('is-cur');
+  updatePos();
+  return el;
+}
+function updatePos() {
+  const V = S.V;
+  if (!V || !V.el) return;
+  $('.vh__pos', V.el).textContent = V.marks.length ? `${V.cur >= 0 ? fmtN(V.cur + 1) : '–'} / ${fmtN(V.marks.length)}곳` : '';
+}
+function gotoMark(i, smooth) {
+  const V = S.V;
+  if (!V || !V.marks.length) return;
+  V.cur = (i + V.marks.length) % V.marks.length;
+  const mk = V.marks[V.cur], sc = V.scroller;
+  if (V.virtual) { sc.scrollTop = Math.max(0, mk.k * LH - sc.clientHeight / 2); drawVirtual(V, true); }
+  const el = highlightCur();
+  if (!el) return;
+  // 바깥 페이지는 움직이지 않고 보기 칸만 굴린다
+  const scR = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const dy = r.top - scR.top - sc.clientHeight / 2 + r.height / 2;
+  const gutter = (V.code.querySelector('.g') || { offsetWidth: 48 }).offsetWidth;
+  let dx = 0;
+  if (r.left < scR.left + gutter + 8) dx = r.left - scR.left - gutter - 40;
+  else if (r.right > scR.right - 24) dx = r.right - scR.right + 60;
+  sc.scrollBy({ top: dy, left: dx, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+  for (const l of V.code.querySelectorAll('.l.is-at')) l.classList.remove('is-at');
+  const ln = el.closest('.l');
+  if (ln) ln.classList.add('is-at');
+}
+function gotoLine(n) {
+  const V = S.V, sc = V.scroller, k = Math.max(0, Math.min(V.L - 1, n - 1));
+  sc.scrollTop = Math.max(0, k * LH - sc.clientHeight / 3);
+  if (V.virtual) drawVirtual(V, true);
+  const ln = V.code.querySelector(`.l[data-n="${k + 1}"]`);
+  if (ln) {
+    ln.classList.add('is-at');
+    if (!V.virtual) { const scR = sc.getBoundingClientRect(), r = ln.getBoundingClientRect(); sc.scrollBy(0, r.top - scR.top - sc.clientHeight / 3); }
+  }
+  const j = V.marks.findIndex(m => m.k >= k);
+  V.cur = j < 0 ? V.marks.length - 1 : j - 1;
+  updatePos();
+}
+function stepMark(d) {
+  const V = S.V;
+  if (!V || !V.marks.length) return;
+  gotoMark(V.cur < 0 && d > 0 ? 0 : V.cur + d, true);
+}
+
+function toggleWrap() {
+  S.prefs.wrap = !S.prefs.wrap; savePrefs();
+  const V = S.V;
+  if (!V) return;
+  $('.vh__wrap', V.el).setAttribute('aria-pressed', String(S.prefs.wrap));
+  if (V.code && !V.virtual) {
+    V.code.classList.toggle('is-wrap', S.prefs.wrap);
+    if (V.cur >= 0) gotoMark(V.cur);
+  }
+}
+
+function closeViewer(fromUser) {
+  const V = S.V;
+  if (!V) return;
+  S.V = null;
+  const el = $('#viewer');
+  el.hidden = true; el.replaceChildren();
+  document.body.classList.remove('v-open');
+  markViewing();
+  if (fromUser && V.pushed) { V.closing = true; try { history.back(); } catch (e) { /* 무시 */ } }
+  // 보던 파일로 초점을 돌려준다
+  const li = $$('.hits .f').find(x => x.dataset.id === V.e.id);
+  const btn = li && $('.f__name', li);
+  if (fromUser && btn) btn.focus({ preventScroll: !wideLayout() });
+}
+
+// 새로 찾은 뒤: 보던 파일의 강조를 새 찾을 문자열로(파일이 바뀌었으면 다시 읽음)
+function refreshViewer() {
+  const V = S.V;
+  if (!V || V.loading || !V.text) return;
+  const hit = S.R && S.R.hits.find(x => x.e.id === V.e.id);
+  if (hit && hit.e.key !== V.key) { openViewer(hit, 0); return; }
+  if (hit) { V.hit = hit; V.e = hit.e; }
+  layoutViewer(V, false);
+  markViewing();
+}
+
+;
+// ── src/js/60-controls.js
+// ───────────────────────── 찾기 조건(위쪽) ─────────────────────────
+const SCOPES = [['both', '이름과 내용'], ['content', '내용만'], ['name', '이름만']];
+const MODES = [['phrase', '문구 그대로'], ['all', '낱말 모두'], ['any', '낱말 하나라도']];
+const SINCE = [[0, '언제든'], [1, '오늘'], [7, '7일 안에'], [30, '30일 안에'], [365, '1년 안에']];
+const MODE_TIP = {
+  phrase: '쓴 그대로(빈칸까지) 찾습니다',
+  all: '빈칸으로 나눈 낱말이 한 파일에 모두 있으면 찾습니다. "따옴표"로 묶으면 한 낱말, 앞에 - 를 붙이면 그 낱말이 없는 파일만',
+  any: '빈칸으로 나눈 낱말 중 하나라도 있으면 찾습니다. 앞에 - 를 붙이면 그 낱말이 없는 파일만',
+};
+
+// ───────── 폴더 칩(머리) ─────────
+function renderRoots() {
+  const box = $('#roots');
+  box.replaceChildren();
+  for (const r of S.roots) {
+    const st = r.state;
+    const hint = st === 'locked' ? '눌러서 다시 열기' : st === 'walking' ? '읽는 중' : st === 'gone' ? '찾을 수 없음' : r.partial ? '일부만' : '';
+    box.append(h('div.root' + (st === 'locked' ? '.is-locked' : '') + (st === 'gone' ? '.is-gone' : '') + (st === 'walking' ? '.is-walking' : ''), null,
+      h('button.root__main', {
+        onclick: () => st === 'locked' ? unlockRoot(r) : rootDialog(r),
+        title: st === 'locked' ? '이 폴더를 다시 읽도록 허락하기' : `${r.name}: 파일 ${fmtN(r.entries ? r.entries.length : 0)}개` + (r.realPath ? `\n${r.realPath}` : ''),
+      }, icon(st === 'locked' ? 'lock' : 'folder', 16), h('span.root__name', { text: r.name }),
+        st === 'ok' && r.entries ? h('span.root__n', { text: fmtN(r.entries.length) }) : null,
+        hint ? h('span.root__hint', { text: hint }) : null),
+      h('button.root__x', { onclick: () => removeRoot(r), 'aria-label': `${r.name} 폴더 빼기`, title: '이 폴더 빼기' }, icon('x', 14))));
+  }
+  const addBtn = h('button.addroot', { onclick: e => addFolderMenu(e.currentTarget), 'aria-haspopup': 'menu' }, icon('plus', 16), S.roots.length ? '폴더 더하기' : '폴더 고르기');
+  box.append(addBtn);
+}
+function addFolderMenu(anchor) {
+  const rec = S.recents.filter(r => !S.roots.some(x => x.dbId === r.id));
+  const items = [{ label: canPickDir ? '새 폴더 고르기…' : '폴더 고르기…', icon: 'folder', act: pickFolder }];
+  if (rec.length) { items.push('-'); for (const r of rec.slice(0, 8)) items.push({ label: r.name, sub: r.realPath || fmtDate(r.used), icon: 'refresh', act: () => openRecent(r) }); }
+  items.push('-', { label: '파일 몇 개만 고르기…', icon: 'file', act: () => $('#fileInput').click() });
+  openMenu(anchor, items);
+}
+
+// 작은 메뉴(단추 아래)
+function openMenu(anchor, items) {
+  closeMenu();
+  const menu = h('div.menu', { role: 'menu' });
+  for (const it of items) {
+    if (it === '-') { menu.append(h('div.menu__sep', { role: 'separator' })); continue; }
+    menu.append(h('button.menu__it', { role: 'menuitem', onclick: () => { closeMenu(); it.act(); } }, icon(it.icon, 16), h('span', null, h('b', { text: it.label }), it.sub ? h('small', { text: it.sub }) : null)));
+  }
+  document.body.append(menu);
+  const r = anchor.getBoundingClientRect();
+  const w = Math.min(320, innerWidth - 16);
+  menu.style.minWidth = Math.min(w, Math.max(220, r.width)) + 'px';
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = (r.bottom + 6 + scrollY) + 'px';
+  const first = $('.menu__it', menu);
+  if (first) first.focus();
+  menu.addEventListener('keydown', e => {
+    const its = $$('.menu__it', menu), i = its.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); its[(i + 1) % its.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); its[(i - 1 + its.length) % its.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeMenu(); anchor.focus(); }
+    else if (e.key === 'Tab') closeMenu();
+  });
+  setTimeout(() => document.addEventListener('pointerdown', menuOutside, true), 0);
+}
+function menuOutside(e) { if (!e.target.closest('.menu')) closeMenu(); }
+function closeMenu() {
+  const m = $('.menu');
+  if (m) m.remove();
+  document.removeEventListener('pointerdown', menuOutside, true);
+}
+
+// ───────── 찾을 문자열 칸 ─────────
+function setQueryError(msg) {
+  const el = $('#qerr');
+  el.hidden = !msg;
+  el.textContent = msg || '';
+  $('#qform').classList.toggle('is-bad', !!msg);
+  $('#q').setAttribute('aria-invalid', msg ? 'true' : 'false');
+}
+// 입력한 글 뒤에 형광펜: 낱말 방식이면 낱말마다, 빼는 낱말(-)은 줄을 그어서
+function renderMirror() {
+  const span = $('.qmirror span');
+  if (!span) return;
+  const text = $('#q').value;
+  span.replaceChildren();
+  if (!text) return;
+  if (S.prefs.mode === 'phrase') {
+    const lead = text.match(/^\s*/)[0], trail = text.slice(lead.length).match(/\s*$/)[0];
+    const core = text.slice(lead.length, text.length - trail.length);
+    span.append(lead, core ? h('mark', { text: core }) : '', trail);
+  } else {
+    const re = /(\s+)|(-?"[^"]*"?)|(\S+)/g;
+    let m;
+    while ((m = re.exec(text))) {
+      if (m[1]) span.append(m[1]);
+      else { const tok = m[0]; span.append(tok.length > 1 && tok[0] === '-' ? h('span.neg', { text: tok }) : h('mark', { text: tok })); }
+    }
+  }
+  syncMirror();
+}
+function syncMirror() {
+  const q = $('#q'), m = $('.qmirror span');
+  if (m) m.style.transform = `translateX(${-q.scrollLeft}px)`;
+}
+function renderRecentQ() {
+  $('#qlist').replaceChildren(...S.prefs.recentQ.map(q => h('option', { value: q })));
+}
+
+function setOpt(key, val) {
+  S.prefs[key] = val;
+  savePrefs();
+  renderOpts();
+  runSearch(false);
+}
+function renderOpts() {
+  const p = S.prefs;
+  $('#optCase').setAttribute('aria-pressed', String(p.cs));
+  $('#optWord').setAttribute('aria-pressed', String(p.word));
+  $('#optRe').setAttribute('aria-pressed', String(p.regex));
+  segment($('#segScope'), SCOPES, p.scope, v => setOpt('scope', v));
+  segment($('#segMode'), MODES, p.mode, v => { setOpt('mode', v); renderMirror(); }, MODE_TIP);
+  const since = $('#since');
+  if (!since.options.length) { for (const [v, t] of SINCE) since.append(h('option', { value: v }, t)); since.onchange = () => setOpt('since', +since.value); }
+  since.value = String(p.since);
+  $('#q').classList.toggle('is-re', p.regex);
+}
+// 라디오처럼 하나만 고르는 단추 묶음(← → 로 옮김)
+function segment(box, opts, cur, onPick, tips) {
+  box.replaceChildren(...opts.map(([v, t]) => h('button.seg__b', {
+    type: 'button', role: 'radio', 'aria-checked': String(v === cur), tabIndex: v === cur ? 0 : -1, title: tips ? tips[v] : null,
+    onclick: () => { if (v !== cur) onPick(v); },
+    onkeydown: e => {
+      const i = opts.findIndex(o => o[0] === cur);
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const nv = opts[(i + d + opts.length) % opts.length][0];
+      onPick(nv);
+      const b = $$('.seg__b', box)[opts.findIndex(o => o[0] === nv)];
+      if (b) b.focus();
+    },
+  }, t)));
+}
+
+// ───────── 확장자 칩 ─────────
+function renderChips() {
+  const box = $('#chips'), p = S.prefs, sel = new Set(p.exts), cnt = S.extCount;
+  const chip = x => h('button.chip' + (p.allFiles ? '.is-muted' : ''), {
+    type: 'button', 'aria-pressed': String(sel.has(x)), onclick: () => toggleExt(x),
+    title: (cnt.get(x) ? `이 폴더에 ${fmtN(cnt.get(x))}개` : '이 폴더에는 없음') + (p.allFiles ? ' (지금은 ‘모든 파일’)' : ''),
+  }, h('span', { text: extLabel(x) }), cnt.get(x) ? h('span.chip__n', { text: fmtN(cnt.get(x)) }) : null);
+  const shown = new Set(PRESET_MAIN);
+  const kids = PRESET_MAIN.map(chip);
+  for (const x of p.custom) {
+    if (shown.has(x)) continue;
+    shown.add(x);
+    kids.push(h('span.chipgrp', null, chip(x), h('button.chip__x', { type: 'button', onclick: () => removeCustomExt(x), 'aria-label': `${extLabel(x)} 확장자 지우기`, title: '지우기' }, icon('x', 12))));
+  }
+  // 고른 것은 늘 보인다
+  for (const x of p.exts) if (!shown.has(x)) { shown.add(x); kids.push(chip(x)); }
+  const found = [...cnt.entries()].filter(([x]) => x && !shown.has(x) && !BIN_EXT.has(x) && !PRESET_MORE.includes(x) && /^[a-z0-9_+~-]{1,16}$/.test(x)).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([x]) => x);
+  const more = PRESET_MORE.filter(x => !shown.has(x));
+  if (p.moreExt) {
+    for (const x of found) kids.push(chip(x));
+    for (const x of more) kids.push(chip(x));
+  }
+  kids.push(h('button.chip.chip--act', { type: 'button', 'aria-expanded': String(p.moreExt), onclick: () => { p.moreExt = !p.moreExt; savePrefs(); renderChips(); } },
+    p.moreExt ? '접기' : found.length ? `그 밖에 (이 폴더 ${found.length}가지 더)` : '그 밖에'));
+  kids.push(h('button.chip.chip--act', { type: 'button', onclick: e => customExtInput(e.currentTarget) }, icon('plus', 13), '직접'));
+  kids.push(h('button.chip.chip--all', { type: 'button', 'aria-pressed': String(p.allFiles), onclick: () => { p.allFiles = !p.allFiles; savePrefs(); renderChips(); runSearch(false); }, title: '확장자 상관없이 글자로 된 파일은 모두(그림·엑셀·압축 같은 파일은 뺌)' }, '모든 파일'));
+  box.replaceChildren(...kids);
+}
+function toggleExt(x) {
+  const p = S.prefs;
+  if (p.allFiles) { p.allFiles = false; if (!p.exts.includes(x)) p.exts.push(x); }
+  else if (p.exts.includes(x)) p.exts = p.exts.filter(y => y !== x);
+  else p.exts.push(x);
+  savePrefs(); renderChips(); runSearch(false);
+}
+function customExtInput(btn) {
+  const inp = h('input.chipin', { type: 'text', 'aria-label': '더할 확장자(쉼표로 여럿)', placeholder: '예: lst, Rout', spellcheck: false, autocomplete: 'off' });
+  btn.replaceWith(inp);
+  inp.focus();
+  let done = false;
+  const commit = keep => {
+    if (done) return;
+    done = true;
+    const p = S.prefs, bad = [], bin = [];
+    for (let x of inp.value.split(/[\s,;]+/)) {
+      x = x.trim().replace(/^\*?\.?/, '').toLowerCase();
+      if (!x) continue;
+      if (!/^[a-z0-9_+~-]{1,16}$/.test(x)) { bad.push(x); continue; }
+      if (BIN_EXT.has(x)) { bin.push(x); continue; }
+      if (!PRESET_MAIN.includes(x) && !p.custom.includes(x)) p.custom.push(x);
+      if (!p.exts.includes(x)) p.exts.push(x);
+      p.allFiles = false;
+    }
+    if (bin.length) toast(`${bin.join(', ')}: 그림·문서·압축 같은 파일은 내용을 찾을 수 없습니다`, 3600);
+    else if (bad.length) toast(`확장자로 쓸 수 없는 글자가 있습니다: ${bad.join(', ')}`);
+    savePrefs(); renderChips();
+    if (keep) runSearch(false);
+    const again = $$('#chips .chip--act').find(b => b.textContent.includes('직접'));
+    if (again && keep) again.focus();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } else if (e.key === 'Escape') { e.preventDefault(); inp.value = ''; commit(false); } });
+  inp.addEventListener('blur', () => commit(!!inp.value.trim()));
+}
+function removeCustomExt(x) {
+  const p = S.prefs;
+  p.custom = p.custom.filter(y => y !== x);
+  p.exts = p.exts.filter(y => y !== x);
+  savePrefs(); renderChips(); runSearch(false);
+}
+
+// ───────── 대화 상자 ─────────
+function openDialog(title, body, foot, onClose) {
+  const d = $('#dlg');
+  d.replaceChildren(
+    h('div.dlg__head', null, h('h2#dlgTitle', { text: title }), h('button.icbtn', { type: 'button', onclick: () => d.close(), 'aria-label': '닫기' }, icon('x', 20))),
+    h('div.dlg__body', null, body),
+    foot ? h('div.dlg__foot', null, foot) : null);
+  d.onclose = () => { if (onClose) onClose(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  if (!d.open) d.showModal();
+  return d;
+}
+
+function rootDialog(r) {
+  const n = r.entries ? r.entries.length : 0;
+  const path = h('input#realPath', { type: 'text', value: r.realPath || '', placeholder: 'D:\\자료\\분석 처럼', spellcheck: false, autocomplete: 'off' });
+  const info = [`파일 ${fmtN(n)}개`];
+  if (r.walkedAt) info.push(`읽은 때 ${fmtDateFull(r.walkedAt).slice(11)}`);
+  const kindTxt = r.kind === 'handle' ? '이 폴더는 찾을 때마다 다시 읽습니다.' : '이 폴더는 고를 때의 파일 목록입니다. 파일을 고쳤거나 새로 만들었으면 폴더를 다시 골라 주세요.';
+  const body = [
+    h('p', { text: info.join(', ') + (r.partial ? ' (다 읽지 못함)' : '') }),
+    h('p.soft', { text: kindTxt }),
+    r.errs && r.errs.length ? h('details.soft', null, h('summary', { text: `열지 못한 하위 폴더 ${r.errs.length}개` }), h('ul', null, r.errs.slice(0, 50).map(x => h('li', { text: `${x.path}: ${x.msg}` })))) : null,
+    h('label.field', null, h('span', { text: '실제 위치 (경로 복사에 씀)' }), path),
+    h('p.soft', { text: '브라우저는 폴더가 컴퓨터의 어디에 있는지 알려 주지 않습니다. 탐색기 주소 칸의 경로를 붙여 넣어 두면 ‘경로 복사’가 전체 경로를 줍니다.' }),
+  ];
+  const save = () => {
+    const v = path.value.trim();
+    if (v === (r.realPath || '')) return;
+    r.realPath = v;
+    if (r.dbId != null) DB.patch(r.dbId, { realPath: v }).then(loadRecents);
+    renderRoots();
+  };
+  path.addEventListener('change', save);
+  openDialog(`폴더 ‘${r.name}’`, body, [
+    r.kind !== 'files' ? h('button.btn.btn--ghost', { type: 'button', onclick: () => { save(); $('#dlg').close(); S.staleAt = Date.now(); runSearch(false); } }, icon('refresh', 16), '다시 읽기') : null,
+    h('button.btn.btn--ghost.btn--bad', { type: 'button', onclick: () => { $('#dlg').close(); removeRoot(r); } }, '이 폴더 빼기'),
+    h('button.btn.btn--pri', { type: 'button', onclick: () => $('#dlg').close() }, '닫기'),
+  ], save);
+}
+
+function settingsDialog() {
+  const p = S.prefs;
+  const before = JSON.stringify([p.skip, p.skipDot, p.maxMB, p.fallback]);
+  const skip = h('textarea#setSkip', { rows: 3, spellcheck: false, value: p.skip });
+  const dot = h('input#setDot', { type: 'checkbox', checked: p.skipDot });
+  const max = h('select#setMax', null, [[1, '1MB'], [5, '5MB'], [20, '20MB'], [50, '50MB'], [200, '200MB'], [0, '한도 없음']].map(([v, t]) => h('option', { value: v, selected: p.maxMB === v }, t)));
+  const fb = h('select#setEnc', null, [['euc-kr', '한국어 EUC-KR (CP949)'], ['shift_jis', '일본어 Shift_JIS'], ['gb18030', '중국어 간체 GB18030'], ['big5', '중국어 번체 Big5'], ['windows-1252', '서유럽 Windows-1252']].map(([v, t]) => h('option', { value: v, selected: p.fallback === v }, t)));
+  const theme = h('div.seg', { role: 'radiogroup', 'aria-label': '화면' });
+  const drawTheme = () => segment(theme, [['auto', '기기 따라'], ['light', '밝게'], ['dark', '어둡게']], p.theme, v => { p.theme = v; savePrefs(); applyTheme(); drawTheme(); });
+  drawTheme();
+  const body = [
+    h('label.field', null, h('span', { text: '건너뛸 폴더 (쉼표로 나눔)' }), skip),
+    h('label.check', null, dot, h('span', { text: '점(.)으로 시작하는 폴더도 건너뛰기 (.git, .Rproj.user 같은 숨은 폴더)' })),
+    h('label.field', null, h('span', { text: '파일 크기 한도 (이보다 큰 파일은 건너뜀)' }), max),
+    h('label.field', null, h('span', { text: 'UTF-8 이 아닌 파일을 읽을 인코딩' }), fb),
+    h('p.soft', { text: 'UTF-8 과 UTF-16 은 저절로 알아봅니다. 윈도우에서 예전에 저장한 한글 파일은 대개 EUC-KR(CP949)입니다.' }),
+    h('div.field', null, h('span', { text: '화면' }), theme),
+    h('div.field', null, h('span', { text: '최근 폴더 기록' }),
+      h('button.btn.btn--sm', { type: 'button', onclick: async () => { await DB.clear(); await loadRecents(); for (const r of S.roots) r.dbId = null; toast('최근 폴더 기록을 지웠습니다'); } }, '모두 지우기')),
+    h('p.soft.ver', { text: `파일 찾기 v${APP_VER}` + (Pool.mode === 'worker' ? '' : ' (작업자 없이 찾는 중)') }),
+  ];
+  openDialog('설정', body, [h('button.btn.btn--pri', { type: 'button', onclick: () => $('#dlg').close() }, '닫기')], () => {
+    p.skip = skip.value.trim();
+    p.skipDot = dot.checked;
+    p.maxMB = +max.value;
+    p.fallback = fb.value;
+    savePrefs();
+    if (JSON.stringify([p.skip, p.skipDot, p.maxMB, p.fallback]) !== before) {
+      if (p.skip !== JSON.parse(before)[0] || p.skipDot !== JSON.parse(before)[1]) {
+        S.staleAt = Date.now();
+        for (const r of S.roots) if (r.kind === 'files' && r.state === 'ok') walkRoot(r).then(() => { countExts(); renderChips(); });
+      }
+      runSearch(false);
+    }
+  });
+}
+
+function helpDialog() {
+  const sec = (t, ...kids) => h('section.help__s', null, h('h3', { text: t }), kids);
+  const ex = (q, t) => h('li', null, h('code', { text: q }), h('span', null, t));
+  openDialog('도움말', [
+    sec('이렇게 씁니다',
+      h('ol', null,
+        h('li', { text: '‘폴더 고르기’로 찾을 폴더를 고릅니다. 아래 폴더까지 모두 찾습니다. 폴더는 여러 개 더할 수 있습니다.' }),
+        h('li', { text: '확장자 칩에서 찾을 파일 종류를 고릅니다. 칩의 숫자는 고른 폴더에 그 확장자 파일이 몇 개인지입니다.' }),
+        h('li', { text: '찾을 문자열을 쓰면 바로 찾습니다. 찾은 줄을 누르면 오른쪽(휴대폰은 전체 화면)에 파일이 열립니다.' }))),
+    sec('찾는 방법',
+      h('ul.help__ex', null,
+        ex('Aa', '대소문자를 가려서 찾습니다.'),
+        ex('단어', '낱말 전체가 같을 때만 찾습니다. read 는 read_csv 와 맞지 않습니다.'),
+        ex('.*', '정규식으로 찾습니다.'),
+        ex('문구 그대로', '쓴 그대로(빈칸까지) 찾습니다.'),
+        ex('낱말 모두', ['빈칸으로 나눈 낱말이 한 파일에 모두 있으면 찾습니다. ', h('code', { text: '"left join"' }), ' 처럼 따옴표로 묶으면 한 낱말, ', h('code', { text: '-test' }), ' 처럼 앞에 빼기표를 붙이면 그 낱말이 든 파일은 뺍니다.']),
+        ex('낱말 하나라도', '낱말 중 하나라도 있으면 찾습니다.'))),
+    sec('정규식 예',
+      h('ul.help__ex', null,
+        ex('^library\\(', '줄 첫머리의 library('),
+        ex('read[._]csv', 'read.csv 와 read_csv 둘 다'),
+        ex('SELECT\\s+\\*', 'SELECT 다음 빈칸 뒤 *'),
+        ex('db(GetQuery|Execute)\\(', 'dbGetQuery( 또는 dbExecute('))),
+    sec('글쇠',
+      h('ul.help__ex', null,
+        ex('/', '찾을 문자열 칸으로'),
+        ex('Enter', '찾기(30초 넘게 지났으면 폴더를 다시 읽고)'),
+        ex('Alt+C, Alt+W, Alt+R', '대소문자, 단어, 정규식 켜고 끄기'),
+        ex('F3, Shift+F3', '파일 보기에서 다음, 이전 찾은 곳'),
+        ex('Esc', '파일 보기 닫기'))),
+    sec('알아 둘 것',
+      h('ul', null,
+        h('li', { text: '파일은 이 컴퓨터 안에서만 읽습니다. 인터넷으로 보내지 않고, 파일을 고치지도 않습니다.' }),
+        h('li', { text: '한글 인코딩은 UTF-8, UTF-16, EUC-KR(CP949)을 저절로 알아봅니다. 그림·엑셀·압축 같은 파일은 건너뜁니다.' }),
+        h('li', { text: '크롬·엣지에서는 고른 폴더를 기억해 두었다가 다음에 다시 엽니다(읽기 허락을 다시 물을 수 있습니다). 찾기를 누르거나 다른 창에 다녀오면 폴더를 다시 읽어 새로 만든 파일도 찾습니다.' }),
+        h('li', { text: '파이어폭스·사파리·휴대폰에서는 고를 때의 파일 목록으로 찾습니다. 파일을 고쳤으면 폴더를 다시 골라 주세요.' }),
+        h('li', { text: '브라우저는 폴더의 실제 위치(D:\\… 같은)를 알려 주지 않습니다. 폴더 칩을 눌러 실제 위치를 적어 두면 ‘경로 복사’가 전체 경로를 줍니다.' }))),
+  ], [h('button.btn.btn--pri', { type: 'button', onclick: () => $('#dlg').close() }, '닫기')]);
+}
+
+function applyTheme() {
+  const t = S.prefs.theme;
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+
+// ───────── 처음 한 번: 칸·단추에 일 붙이기 ─────────
+function setupControls() {
+  $('.brand').prepend(brandMark());
+  $('#btnHelp').append(icon('help', 20));
+  $('#btnSet').append(icon('gear', 20));
+  $('#btnHelp').onclick = helpDialog;
+  $('#btnSet').onclick = settingsDialog;
+  $('.qbox__ic').append(icon('search', 20));
+  const q = $('#q');
+  q.value = S.prefs.lastQ || '';
+  q.addEventListener('input', () => { renderMirror(); liveSearch(); });
+  q.addEventListener('scroll', syncMirror);
+  for (const ev of ['keyup', 'click', 'select', 'focus']) q.addEventListener(ev, () => requestAnimationFrame(syncMirror));
+  $('#qform').addEventListener('submit', e => { e.preventDefault(); runSearch(true); });
+  $('#optCase').onclick = () => setOpt('cs', !S.prefs.cs);
+  $('#optWord').onclick = () => setOpt('word', !S.prefs.word);
+  $('#optRe').onclick = () => setOpt('regex', !S.prefs.regex);
+  $('#dirInput').addEventListener('change', e => { const fl = e.target.files; if (fl && fl.length) addFilesRoot(fl); e.target.value = ''; });
+  $('#fileInput').addEventListener('change', e => { const fl = e.target.files; if (fl && fl.length) addFilesRoot(fl, `고른 파일 ${fl.length}개`); e.target.value = ''; });
+  renderOpts();
+  renderChips();
+  renderRecentQ();
+  renderMirror();
+}
+// 머리의 작은 그림(앱 아이콘과 같은 모양)
+function brandMark() {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 32 32'); s.setAttribute('width', '28'); s.setAttribute('height', '28'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<rect x="3" y="2" width="22" height="27" rx="2.5" class="bm-paper"/><rect x="3" y="8" width="22" height="5" class="bm-band"/><rect x="3" y="19" width="22" height="5" class="bm-band"/>' +
+    '<rect x="6.5" y="14.2" width="13" height="4.6" rx="1.4" class="bm-hl"/><rect x="7" y="5" width="12" height="1.8" rx=".9" class="bm-ink"/><rect x="7" y="10" width="9" height="1.8" rx=".9" class="bm-ink"/><rect x="7.5" y="15.6" width="10" height="1.8" rx=".9" class="bm-ink"/><rect x="7" y="21" width="11" height="1.8" rx=".9" class="bm-ink"/>' +
+    '<circle cx="22.5" cy="21.5" r="5.2" class="bm-lens"/><path d="M26.3 25.3l3.4 3.4" class="bm-handle"/>';
+  return s;
+}
+
+;
+// ── src/js/90-main.js
+// ───────────────────────── 시작 ─────────────────────────
+applyTheme();
+Pool.init();
+setupControls();
+setupDrop();
+renderRoots();
+renderResults();
+
+document.addEventListener('keydown', e => {
+  const t = e.target, tag = (t.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  const dlg = $('#dlg').open;
+  if (e.key === '/' && !typing && !dlg && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('#q').focus(); $('#q').select(); return; }
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !dlg) {
+    const k = { KeyC: 'cs', KeyW: 'word', KeyR: 'regex' }[e.code];
+    if (k) { e.preventDefault(); setOpt(k, !S.prefs[k]); return; }
+  }
+  if (e.key === 'F3' && S.V && !dlg) { e.preventDefault(); stepMark(e.shiftKey ? -1 : 1); return; }
+  if (e.key === 'Escape' && S.V && !dlg && !$('.menu') && !(t === $('#q') && $('#q').value)) closeViewer(true);
+});
+// 휴대폰 뒤로 가기: 파일 보기를 닫는다
+addEventListener('popstate', () => { if (S.V) { S.V.pushed = false; closeViewer(false); } });
+// 다른 창(에디터 따위)에 다녀오면: 다음 찾기 전에 폴더를 다시 읽는다(새로 만든·고친 파일도 찾게)
+let blurred = false;
+addEventListener('blur', () => { blurred = true; });
+addEventListener('focus', () => { if (blurred) { blurred = false; S.staleAt = Date.now(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') S.staleAt = Date.now(); });
+// 넓이가 바뀌면(보기 칸 ↔ 전체 화면) 보이는 줄을 다시
+addEventListener('resize', debounce(() => { if (S.V && S.V.virtual && S.V.scroller) drawVirtual(S.V, true); }, 120));
+
+(async () => {
+  await DB.open();
+  await restoreRoots();
+  countExts();
+  renderChips();
+  renderRoots();
+  if (S.roots.length) runSearch(false); else renderResults();
+})();
+
+// 시험·살펴보기용
+window.__ff = { S, Pool, DB, runSearch, stopSearch, openViewer, closeViewer, buildMatcher, sortedHits, resultsCSV, fullPath, addFilesRoot, addHandleRoot, pickFolder, get ver() { return APP_VER; } };
+if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+})();
+</script>
+</body>
+</html>

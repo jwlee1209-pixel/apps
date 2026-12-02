@@ -1,0 +1,6 @@
+{
+  "name": "filefind",
+  "private": true,
+  "appVersion": "1.0",
+  "description": "파일 찾기: 고른 폴더 안의 글자 파일(txt·sql·R 따위)을 확장자를 골라 이름과 내용에서 찾는 앱"
+}
