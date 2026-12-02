@@ -79,6 +79,39 @@ textarea::placeholder { color: var(--ink-3); }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .go { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
 
+/* 탭: 유튜브에서 받기 | 동영상 줄이기 */
+.tabs { display: flex; gap: 4px; padding: 4px; margin: -4px 0 14px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--line); }
+.tabs button { flex: 1; min-height: 42px; border-radius: 10px; font-weight: 700; font-size: 15.5px; color: var(--ink-2); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+@media (prefers-color-scheme: dark) { .tabs button[aria-selected="true"] { background: #2B3741; } }
+
+/* 동영상 줄이기 */
+.drop { border: 1.5px dashed var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); }
+.drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.droprow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px; }
+.files { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.files:empty { display: none; }
+.fitem { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: center; padding: 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.fthumb { width: 96px; aspect-ratio: 16 / 9; border-radius: 7px; background: var(--surface-2); overflow: hidden; display: grid; place-items: center; border: 1px solid var(--line); }
+.fthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fbody { min-width: 0; display: grid; gap: 1px; }
+.fname { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fmeta { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fplan { font-size: 13.5px; color: var(--ink-2); word-break: keep-all; overflow-wrap: anywhere; }
+.fplan--ok { color: var(--ok); font-weight: 600; }
+.fplan--warn { color: var(--warn); font-weight: 600; }
+.fplan--err { color: var(--err); font-weight: 600; }
+.fx { width: 34px; height: 34px; border-radius: 8px; color: var(--ink-3); font-size: 20px; line-height: 1; }
+.fx:hover { background: var(--surface-2); color: var(--err); }
+.mbrow { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; }
+.mbrow input { width: 110px; padding: 7px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); text-align: right; }
+.mbrow input:focus { outline: none; border-color: var(--accent); }
+.subseg { margin-top: 8px; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); pointer-events: none; }
+.overlay div { padding: 26px 34px; border-radius: 16px; border: 2px dashed var(--accent); background: var(--surface); color: var(--accent); font-weight: 800; font-size: 18px; box-shadow: var(--shadow); }
+.mini { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.mini i { display: block; height: 100%; width: 0; background: var(--accent); }
+
 /* 받는 목록 */
 .qhead { display: flex; align-items: baseline; gap: 10px; margin: 26px 2px 10px; }
 .qhead h2 { font-size: 17px; margin: 0; }
@@ -138,6 +171,9 @@ textarea::placeholder { color: var(--ink-3); }
 @media (max-width: 560px) {
   .job { grid-template-columns: 1fr; }
   .thumb { width: 100%; }
+  .fitem { grid-template-columns: 72px 1fr auto; gap: 10px; }
+  .fthumb { width: 72px; }
+  .tabs button { font-size: 14.5px; }
   .opts { grid-template-columns: 1fr; gap: 6px; }
   .opts dd { margin-bottom: 8px; }
 }
@@ -218,6 +254,7 @@ function render() {
   if (!s.ready) { renderSetup(main, s); renderFoot(s); return; }
   if (!main.querySelector('#urls')) buildForm(main);
   syncForm(s);
+  if (ST.folderSeen !== (s.settings || {}).folder) { ST.folderSeen = (s.settings || {}).folder; syncShrink(); }
   renderJobs(s.jobs || []);
   renderFoot(s);
 }
@@ -230,7 +267,10 @@ function buildForm(main) {
     FORMATS.map(([k, label]) => h('button', { type: 'button', 'data-f': k, 'aria-pressed': 'false', text: label, onclick: () => setFormat(k) })));
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '화질', id: 'qseg' });
   main.replaceChildren(
-    h('section', { class: 'card form', 'aria-label': '받을 영상' },
+    h('div', { class: 'tabs', role: 'tablist', 'aria-label': '할 일' },
+      h('button', { type: 'button', role: 'tab', id: 'tabDl', 'aria-controls': 'paneDl', 'aria-selected': 'true', onclick: () => setTab('dl'), text: '유튜브에서 받기' }),
+      h('button', { type: 'button', role: 'tab', id: 'tabShrink', 'aria-controls': 'paneShrink', 'aria-selected': 'false', onclick: () => setTab('shrink'), text: '동영상 줄이기' })),
+    h('section', { class: 'card form', id: 'paneDl', role: 'tabpanel', 'aria-labelledby': 'tabDl' },
       h('label', { class: 'label', for: 'urls', text: '유튜브 주소' }),
       h('div', { class: 'urlbox' }, ta),
       h('div', { class: 'urlrow' },
@@ -251,14 +291,28 @@ function buildForm(main) {
       h('div', { class: 'go' },
         h('span', { class: 'hint', id: 'goHint' }),
         h('button', { class: 'btn btn--primary btn--big', type: 'button', id: 'btnGo', onclick: submit, text: 'MP4로 저장' }))),
-    h('div', { class: 'qhead' }, h('h2', { text: '받는 목록' }), h('span', { class: 'sp' }),
+    buildShrink(),
+    h('div', { class: 'qhead' }, h('h2', { text: '목록' }), h('span', { class: 'sp' }),
       h('button', { class: 'btn btn--quiet btn--sm', type: 'button', id: 'btnClear', hidden: true, onclick: () => post('/api/jobs/clear'), text: '끝난 항목 지우기' })),
     h('ul', { class: 'jobs', id: 'jobs' }));
   const st = ST.state.settings || {};
   ST.format = st.format === 'mp3' ? 'mp3' : 'mp4';
   ST.quality = st.quality || '1080';
   ST.aquality = st.aquality || '192';
-  setTimeout(() => ta.focus(), 50);
+  SH.opt = { mode: st.shrinkMode || 'kakao', mb: st.shrinkMB || 100, q: st.shrinkQ || 'mid' };
+  setTab(st.tab === 'shrink' ? 'shrink' : 'dl', true);
+}
+
+// 탭 바꾸기(고른 탭은 다음에도)
+function setTab(t, quiet) {
+  ST.tab = t;
+  $('#tabDl').setAttribute('aria-selected', String(t === 'dl'));
+  $('#tabShrink').setAttribute('aria-selected', String(t === 'shrink'));
+  $('#paneDl').hidden = t !== 'dl';
+  $('#paneShrink').hidden = t !== 'shrink';
+  syncShrink();
+  if (t === 'dl') setTimeout(() => { const ta = $('#urls'); if (ta) ta.focus(); }, 50);
+  if (!quiet) post('/api/tab', { tab: t }, true);
 }
 
 function syncForm(s) {
@@ -360,10 +414,351 @@ function showTyped() {
   inp.focus(); inp.select();
 }
 
+// ── 동영상 줄이기 ──
+const SMODES = [['kakao', '카톡 (300MB)'], ['cloud', '톡클라우드 (1GB)'], ['size', '크기 정하기'], ['quality', '화질 정하기']];
+const SLEVELS = [['high', '좋게 (1080p)'], ['mid', '보통 (720p)'], ['low', '작게 (480p)']];
+const SNOTE = {
+  kakao: '카톡은 파일 하나에 300MB까지 보낼 수 있습니다. 넘는 영상은 300MB 안으로 줄이고(길면 해상도도 낮춥니다), 이미 300MB 안의 MP4는 그대로 둡니다. 아이폰 영상(HEVC·MOV)은 작아도 어디서나 재생되는 MP4로 바꿉니다.',
+  cloud: '톡클라우드(카톡 백업)를 구독하면 최신 카톡에서 파일 하나에 1GB까지 보낼 수 있습니다. 300MB로 줄일 때보다 화질을 더 살립니다.',
+  size: '정한 크기 안으로 줄입니다. 메일 첨부(보통 10~25MB)처럼 받는 곳에 한도가 있을 때 씁니다.',
+  quality: '크기 대신 화질을 정해 줄입니다. 보통(720p)이면 휴대폰으로 보기에 충분하고 크기가 많이 줄어듭니다.',
+};
+const VIDEO_EXT = /\.(mp4|m4v|mov|mkv|avi|wmv|webm|flv|ts|mts|m2ts|3gp|mpg|mpeg)$/i;
+const SH = { files: [], opt: null, seq: 0, probeT: 0, mbT: 0 };
+const shrinkOpt = () => SH.opt || { mode: 'kakao', mb: 100, q: 'mid' };
+const levelP = q => ({ high: '1080p', mid: '720p', low: '480p' })[q] || '720p';
+const suffixOf = o => o.mode === 'kakao' ? '_카톡' : o.mode === 'cloud' ? '_카톡1GB' : o.mode === 'size' ? `_${o.mb}MB` : '_' + levelP(o.q);
+const fmtBytes = b => !(b > 0) ? '' : b >= 1073741824 ? (b / 1073741824).toFixed(2) + 'GB' : b >= 10485760 ? Math.round(b / 1048576) + 'MB' : b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.ceil(b / 1024) + 'KB';
+const limitTxt = n => n >= 1e9 && n % 1e9 === 0 ? (n / 1e9) + 'GB' : Math.round(n / 1e6) + 'MB';
+const thumbURL = p => '/api/thumb?t=' + TOKEN + '&p=' + encodeURIComponent(p);
+const vcodecName = c => ({ h264: 'H.264', hevc: 'HEVC', vp9: 'VP9', av1: 'AV1', mpeg4: 'MPEG-4', mpeg2video: 'MPEG-2', wmv3: 'WMV', vc1: 'VC-1', prores: 'ProRes' })[c] || (c || '').toUpperCase();
+function optTxt(o) { return o.mode === 'kakao' ? '카톡 300MB' : o.mode === 'cloud' ? '톡클라우드 1GB' : o.mode === 'size' ? `${o.mb}MB 이하` : `${levelP(o.q)} 화질`; }
+function shrinkLabel() { const o = shrinkOpt(); return o.mode === 'kakao' ? '카톡용으로 줄이기' : o.mode === 'cloud' ? '1GB로 줄이기' : o.mode === 'size' ? `${o.mb}MB로 줄이기` : `${levelP(o.q)}로 줄이기`; }
+
+function buildShrink() {
+  const mseg = h('div', { class: 'seg', role: 'group', 'aria-label': '줄일 크기', id: 'mseg' },
+    SMODES.map(([k, label]) => h('button', { type: 'button', 'data-m': k, 'aria-pressed': 'false', text: label, onclick: () => setShrink({ mode: k }) })));
+  return h('section', { class: 'card form', id: 'paneShrink', role: 'tabpanel', 'aria-labelledby': 'tabShrink', hidden: true },
+    h('div', { class: 'label', id: 'filesLabel', text: '줄일 동영상' }),
+    h('div', { class: 'drop', id: 'drop' },
+      h('ul', { class: 'files', id: 'files', 'aria-labelledby': 'filesLabel' }),
+      h('div', { class: 'droprow' },
+        h('button', { class: 'btn btn--sm btn--primary', type: 'button', id: 'btnPickFiles', onclick: pickFiles, text: '파일 고르기' }),
+        h('button', { class: 'btn btn--sm', type: 'button', id: 'btnTypePath', onclick: showPathInput, text: '경로 붙여넣기' }),
+        h('span', { class: 'hint', id: 'dropHint', text: '또는 동영상 파일을 이 창에 끌어다 놓으세요. MP4·MOV·MKV·AVI 등' })),
+      h('div', { id: 'pathBox' })),
+    h('dl', { class: 'opts' },
+      h('dt', { text: '크기' }), h('dd', null, mseg, h('div', { id: 'modeExtra' }), h('div', { class: 'qnote', id: 'modeNote' })),
+      h('dt', { text: '저장' }), h('dd', null, h('div', { class: 'qnote', id: 'saveNote', style: 'margin-top:0' }))),
+    h('div', { class: 'go' },
+      h('span', { class: 'hint', id: 'shrinkHint' }),
+      h('button', { class: 'btn btn--primary btn--big', type: 'button', id: 'btnShrink', disabled: true, onclick: startShrink, text: '줄이기' })));
+}
+
+function syncShrink() {
+  if (!$('#mseg')) return;
+  const o = shrinkOpt();
+  for (const b of document.querySelectorAll('#mseg button')) b.setAttribute('aria-pressed', String(b.dataset.m === o.mode));
+  const ex = $('#modeExtra');
+  if (ex.dataset.m !== o.mode) {
+    ex.dataset.m = o.mode;
+    if (o.mode === 'size') {
+      const inp = h('input', { type: 'number', id: 'mbInput', min: '1', max: '100000', step: '1', value: String(o.mb), inputmode: 'numeric', 'aria-label': '최대 크기(MB)' });
+      inp.addEventListener('input', () => { clearTimeout(SH.mbT); SH.mbT = setTimeout(() => { const v = Math.round(+inp.value); if (v >= 1 && v <= 100000) setShrink({ mb: v }); }, 350); });
+      put(ex, h('label', { class: 'mbrow' }, inp, 'MB 이하로'));
+    } else if (o.mode === 'quality') {
+      put(ex, h('div', { class: 'seg subseg', role: 'group', 'aria-label': '화질', id: 'lseg' },
+        SLEVELS.map(([k, label]) => h('button', { type: 'button', 'data-q': k, 'aria-pressed': 'false', text: label, onclick: () => setShrink({ q: k }) }))));
+    } else put(ex);
+  }
+  for (const b of document.querySelectorAll('#lseg button')) b.setAttribute('aria-pressed', String(b.dataset.q === o.q));
+  $('#modeNote').textContent = SNOTE[o.mode];
+  const folder = ((ST.state || {}).settings || {}).folder || '';
+  $('#saveNote').textContent = `원래 파일과 같은 폴더에 ‘이름${suffixOf(o)}.mp4’로 저장합니다(원래 파일은 그대로). 끌어다 놓은 파일은 저장 위치(${folder})에 저장합니다.`;
+  renderFiles();
+}
+
+// 줄이기 방식 바꾸기(크기 칸에서 부를 때도 칸은 다시 만들지 않는다: 방식이 그대로면)
+function setShrink(ch) {
+  SH.opt = { ...shrinkOpt(), ...ch };
+  syncShrink();
+  if (ST.state) renderJobs(ST.state.jobs || []);   // 받은 영상 카드의 ‘…로 줄이기’ 단추 글
+  post('/api/shrink/opt', SH.opt, true);
+  reprobe();
+}
+
+async function pickFiles() {
+  $('#btnPickFiles').disabled = true;
+  try {
+    const r = await api('/api/files/pick', {});
+    if (r.ok) addPaths(r.paths || []);
+    else if (r.unavailable) showPathInput(true);
+  } catch (e) { lost(e); }
+  $('#btnPickFiles').disabled = false;
+}
+
+function showPathInput(blocked) {
+  const box = $('#pathBox');
+  if (box.firstChild && !blocked) { box.querySelector('input').focus(); return; }
+  const inp = h('input', { id: 'pathInput', 'aria-label': '동영상 파일 경로', placeholder: 'C:\\Users\\이름\\Videos\\영상.mp4' });
+  const add = () => { const v = inp.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean); if (!v.length) return; addPaths(v); inp.value = ''; };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  inp.addEventListener('paste', e => { const t = (e.clipboardData || window.clipboardData).getData('text'); if (/\r?\n/.test(t.trim())) { e.preventDefault(); addPaths(t.split(/\r?\n/).map(x => x.trim()).filter(Boolean)); } });
+  put(box, h('div', { class: 'hint', text: blocked ? '파일 고르기 창을 열 수 없어 경로를 붙여 넣어 주세요(탐색기에서 파일을 Shift+오른쪽 단추 → ‘경로로 복사’).' : '탐색기에서 파일을 Shift+오른쪽 단추 → ‘경로로 복사’ 한 뒤 붙여 넣으세요.' }),
+    h('div', { class: 'typed' }, inp, h('button', { class: 'btn btn--sm btn--primary', type: 'button', id: 'btnPathAdd', onclick: add, text: '넣기' })));
+  inp.focus();
+}
+
+function addPaths(paths) {
+  const items = [];
+  for (const raw of paths) {
+    const p = raw.trim().replace(/^["']|["']$/g, '');
+    if (!p || SH.files.some(f => f.path === p)) continue;
+    const it = { key: ++SH.seq, path: p, name: baseName(p), status: 'probing' };
+    SH.files.push(it); items.push(it);
+  }
+  renderFiles();
+  if (items.length) probeItems(items);
+}
+
+async function probeItems(items) {
+  try {
+    const r = await api('/api/files/probe', { paths: items.map(i => i.path), opt: shrinkOpt() });
+    (r.items || []).forEach((x, k) => {
+      const it = items[k];
+      if (!it) return;
+      for (const key of ['err', 'plan', 'planErr']) delete it[key];
+      Object.assign(it, x, { status: x.err ? 'err' : 'ok', path: it.path, key: it.key });
+    });
+  } catch (e) { lost(e); }
+  renderFiles();
+}
+function reprobe() {
+  clearTimeout(SH.probeT);
+  SH.probeT = setTimeout(() => { const its = SH.files.filter(f => f.path && (f.status === 'ok' || f.status === 'probing')); if (its.length) probeItems(its); }, 120);
+}
+
+function removeFile(key) {
+  const it = SH.files.find(f => f.key === key);
+  if (!it) return;
+  SH.files = SH.files.filter(f => f !== it);
+  if (it.xhr) it.xhr.abort();
+  if (it.upload && it.path) post('/api/upload/discard', { path: it.path }, true);
+  renderFiles();
+}
+
+// 계획을 한 줄로: [글, ok|warn|err]
+function planText(f) {
+  if (f.status === 'err') return [f.err || '읽지 못했습니다', 'err'];
+  if (f.planErr) return [f.planErr, 'err'];
+  const p = f.plan;
+  if (!p) return ['', ''];
+  if (p.skip) return [`이미 ${limitTxt(p.limit)} 안의 MP4(H.264)라 줄이지 않아도 됩니다`, 'ok'];
+  const short = Math.min(p.w, p.h), parts = [];
+  parts.push(p.limit ? `${limitTxt(p.limit)} 이하로` : `${short}p 화질로`);
+  if (p.scaled) parts.push(`${short}p로 낮춤`); else if (p.limit) parts.push(`${short}p 그대로`);
+  if (p.fps) parts.push(`${p.fps}fps`);
+  if (f.vcodec !== 'h264' || !/^(mp4|m4v)$/.test(f.ext || '')) parts.push('MP4(H.264)로 바꿈');
+  if (p.tone) parts.push('HDR을 일반 색으로');
+  if (p.deint) parts.push('비월주사 풀기');
+  const t = '→ ' + parts.join(' · ');
+  return p.low ? [t + '. 길어서 화질이 많이 떨어집니다', 'warn'] : [t, ''];
+}
+
+function fileItem(f) {
+  const th = h('div', { class: 'fthumb' });
+  if (f.status === 'ok' && f.hasVideo) {
+    const img = h('img', { src: thumbURL(f.path), alt: '', loading: 'lazy' });
+    img.onerror = () => img.remove();
+    th.append(img);
+  }
+  const meta = f.status === 'ok' ? [f.hasVideo ? Math.min(f.w, f.h) + 'p' : '', f.fps > 0 ? Math.round(f.fps) + 'fps' : '', fmtDur(f.dur), fmtBytes(f.size), vcodecName(f.vcodec)].filter(Boolean).join(' · ')
+    : f.size ? fmtBytes(f.size) : '';
+  let plan;
+  if (f.status === 'uploading') plan = h('div', null, h('div', { class: 'fplan num', text: `프로그램으로 가져오는 중 ${Math.floor(f.pct || 0)}%` }), h('div', { class: 'mini' }, h('i', { style: `width:${(f.pct || 0).toFixed(1)}%` })));
+  else if (f.status === 'probing') plan = h('div', { class: 'fplan', text: '영상 정보를 읽는 중…' });
+  else { const [t, k] = planText(f); plan = h('div', { class: 'fplan' + (k ? ' fplan--' + k : ''), text: t }); }
+  return h('li', { class: 'fitem', 'data-key': String(f.key) }, th,
+    h('div', { class: 'fbody' }, h('div', { class: 'fname', text: f.name, title: f.path || f.name }), meta ? h('div', { class: 'fmeta num', text: meta }) : null, plan),
+    h('button', { class: 'fx', type: 'button', 'aria-label': f.name + ' 빼기', title: '빼기', text: '×', onclick: () => removeFile(f.key) }));
+}
+
+function renderFiles() {
+  const ul = $('#files');
+  if (!ul) return;
+  put(ul, SH.files.map(fileItem));
+  const ready = readyFiles();
+  const fits = SH.files.filter(f => f.status === 'ok' && f.plan && f.plan.skip).length;
+  const busy = SH.files.some(f => f.status === 'uploading' || f.status === 'probing');
+  const b = $('#btnShrink');
+  b.disabled = !ready.length;
+  b.textContent = ready.length > 1 ? `${ready.length}개 줄이기` : '줄이기';
+  $('#shrinkHint').textContent = busy ? '파일을 읽는 중입니다…'
+    : fits && !ready.length ? (fits > 1 ? '모두 줄이지 않아도 됩니다' : '줄이지 않아도 되는 파일입니다')
+    : fits ? `${fits}개는 줄이지 않아도 되어 빼고 줄입니다`
+    : SH.files.length && !ready.length ? '줄일 수 있는 파일이 없습니다' : '';
+  $('#dropHint').textContent = SH.files.length ? '더 넣으려면 파일 고르기를 누르거나 끌어다 놓으세요' : '또는 동영상 파일을 이 창에 끌어다 놓으세요. MP4·MOV·MKV·AVI 등';
+}
+// 가져오는 중: 그 줄만 고친다(그림이 깜박이지 않게)
+function updateUpload(it) {
+  const li = document.querySelector(`.fitem[data-key="${it.key}"]`);
+  if (!li) return;
+  const t = li.querySelector('.fplan'), bar = li.querySelector('.mini i');
+  if (t) t.textContent = `프로그램으로 가져오는 중 ${Math.floor(it.pct || 0)}%`;
+  if (bar) bar.style.width = (it.pct || 0).toFixed(1) + '%';
+}
+
+const readyFiles = () => SH.files.filter(f => f.status === 'ok' && !f.planErr && !(f.plan && f.plan.skip));
+async function startShrink() {
+  const ready = readyFiles();
+  if (!ready.length) return;
+  $('#btnShrink').disabled = true;
+  try {
+    const r = await api('/api/shrink', { paths: ready.map(f => f.path), opt: shrinkOpt() });
+    if (r.added) toast(r.added > 1 ? `${r.added}개를 목록에 넣었습니다. 차례로 줄입니다` : '목록에 넣었습니다. 곧 줄이기 시작합니다');
+    else if (r.bad && r.bad.length) toast('파일이 없습니다: ' + baseName(r.bad[0]), 'err', 4500);
+    else toast('이미 목록에서 줄이는 중입니다');
+    SH.files = SH.files.filter(f => !ready.includes(f));
+    renderFiles();
+    refresh();
+  } catch (e) { lost(e); }
+}
+
+// 끌어다 놓기: 브라우저는 파일 경로를 알려 주지 않아 내용을 프로그램 폴더로 가져온다
+function takeFiles(list) {
+  const bad = [];
+  for (const file of list) {
+    if (!VIDEO_EXT.test(file.name) && !/^video\//.test(file.type)) { bad.push(file.name); continue; }
+    const it = { key: ++SH.seq, name: file.name, status: 'uploading', pct: 0, upload: true, size: file.size };
+    SH.files.push(it);
+    uploadFile(it, file);
+  }
+  if (bad.length) toast(`동영상 파일이 아니라 넣지 않았습니다: ${bad[0]}` + (bad.length > 1 ? ` 외 ${bad.length - 1}개` : ''), 'err', 4500);
+  renderFiles();
+}
+function uploadFile(it, file) {
+  const x = new XMLHttpRequest();
+  it.xhr = x;
+  x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
+  x.setRequestHeader('X-Token', TOKEN);
+  x.setRequestHeader('Content-Type', 'application/octet-stream');
+  x.upload.onprogress = e => { if (e.lengthComputable) { it.pct = e.loaded / e.total * 100; updateUpload(it); } };
+  x.onload = () => {
+    it.xhr = null;
+    let r = {};
+    try { r = JSON.parse(x.responseText); } catch (e) { /* 아래 */ }
+    if (r.ok) { it.path = r.path; it.status = 'probing'; renderFiles(); probeItems([it]); }
+    else { it.status = 'err'; it.err = r.error || '파일을 가져오지 못했습니다'; renderFiles(); }
+  };
+  x.onerror = () => { it.xhr = null; it.status = 'err'; it.err = '파일을 가져오지 못했습니다. 프로그램이 켜져 있는지 확인하세요'; renderFiles(); };
+  x.send(file);
+}
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+function overlay(on) {
+  let o = $('#overlay');
+  if (on && !o) document.body.append(h('div', { class: 'overlay', id: 'overlay' }, h('div', { text: '여기에 놓으면 줄일 동영상에 넣습니다' })));
+  if (!on && o) o.remove();
+  const d = $('#drop');
+  if (d) d.classList.toggle('is-over', !!on);
+}
+addEventListener('dragenter', e => { if (!hasFiles(e) || !ST.state || !ST.state.ready) return; e.preventDefault(); if (++dragDepth === 1) overlay(true); });
+addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = ST.state && ST.state.ready ? 'copy' : 'none'; });
+addEventListener('dragleave', e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; overlay(false); } });
+addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0; overlay(false);
+  if (!ST.state || !ST.state.ready || !$('#paneShrink')) return;
+  setTab('shrink');
+  takeFiles([...e.dataTransfer.files]);
+});
+
+// 줄이기 카드
+function shrinkStatus(j) {
+  const pct = Math.floor(j.pct || 0);
+  const extra = [j.xspeed > 0 ? j.xspeed.toFixed(1) + '배속' : '', j.pct > 1.5 ? fmtEta(j.eta) : ''].filter(Boolean).join(' · ');
+  switch (j.state) {
+    case 'wait': return ['차례를 기다리는 중', ''];
+    case 'cancel': return ['취소했습니다', ''];
+    case 'error': return [j.err || '줄이지 못했습니다', 'err'];
+    case 'done':
+      if (!(j.files || []).length) return [j.note || '줄이지 않았습니다', 'ok'];
+      if (j.outSize >= j.srcSize) return [`어디서나 재생되는 MP4(H.264)로 바꿨습니다 (${fmtBytes(j.srcSize)} → ${fmtBytes(j.outSize)})`, 'ok'];
+      return [`${fmtBytes(j.srcSize)} → ${fmtBytes(j.outSize)}로 줄였습니다 (${Math.round((1 - j.outSize / j.srcSize) * 100)}% 작아짐)`, 'ok'];
+  }
+  switch (j.stage) {
+    case 'encode': return [`줄이는 중 ${pct}%` + (extra ? ' · ' + extra : ''), ''];
+    case 'pass1': return [`크기를 다시 맞추는 중(1/2) ${pct}%` + (extra ? ' · ' + extra : ''), ''];
+    case 'pass2': return [`크기를 다시 맞추는 중(2/2) ${pct}%` + (extra ? ' · ' + extra : ''), ''];
+  }
+  return ['영상 정보를 읽는 중…', ''];
+}
+
+function fillShrinkCard(li, j) {
+  const files = j.files || [];
+  const thumbSrc = files.length ? files[files.length - 1] : (j.state !== 'done' || !j.upload ? j.src : '');
+  if (li._thumbSrc !== thumbSrc + '|' + j.duration) {
+    li._thumbSrc = thumbSrc + '|' + j.duration;
+    const ph = h('div', { class: 'ph' }, h('img', { src: '/icon.svg', alt: '', style: 'width:34px;height:34px;opacity:.35;border-radius:8px' }));
+    const kids = [];
+    if (thumbSrc && (j.info || j.state === 'done')) {
+      const img = h('img', { src: thumbURL(thumbSrc), alt: '', loading: 'lazy' });
+      img.onerror = () => img.replaceWith(ph);
+      kids.push(img);
+    } else kids.push(ph);
+    const d = fmtDur(j.duration);
+    if (d) kids.push(h('span', { class: 'dur num', text: d }));
+    li._thumb.replaceChildren(...kids);
+  }
+  const [txt, kind] = shrinkStatus(j);
+  const key = JSON.stringify([j.state, j.stage, j.err, j.detail, files.length, j.note, j.hint, !!j.info, !!j.plan]);
+  if (li._key !== key) {
+    li._key = key;
+    li.classList.toggle('job--err', j.state === 'error');
+    const meta = [];
+    if (j.info && j.info.hasVideo) meta.push(Math.min(j.info.w, j.info.h) + 'p' + (j.info.fps > 0 ? ' ' + Math.round(j.info.fps) + 'fps' : ''));
+    if (j.srcSize) meta.push(fmtBytes(j.srcSize));
+    let target = optTxt(j.opt || {});
+    if (j.plan && !j.plan.skip && j.plan.scaled) target += ` · ${Math.min(j.plan.w, j.plan.h)}p로`;
+    const acts = [];
+    if (j.state === 'wait' || j.state === 'run') acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'cancel', text: '취소' }));
+    if (j.state === 'done' && files.length) {
+      acts.push(h('button', { class: 'btn btn--sm btn--primary', type: 'button', 'data-act': 'play', text: '재생' }));
+      acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'reveal', text: '폴더에서 보기' }));
+    }
+    if (j.state === 'done' && !files.length && !j.upload) acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'reveal', text: '원래 파일 보기' }));
+    if (j.state === 'error' && j.hint === 'folder') acts.push(h('button', { class: 'btn btn--sm btn--primary', type: 'button', 'data-act': 'folder', text: '저장 위치 바꾸기' }));
+    if (j.state === 'error' && j.hint === 'setup') acts.push(h('button', { class: 'btn btn--sm btn--primary', type: 'button', 'data-act': 'setup', text: '도구 다시 받기' }));
+    if (j.state === 'error' || j.state === 'cancel') acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'retry', text: '다시 줄이기' }));
+    if (j.state !== 'wait' && j.state !== 'run') acts.push(h('button', { class: 'btn btn--sm btn--quiet', type: 'button', 'data-act': 'remove', text: '목록에서 지우기' }));
+    const showStrip = j.state === 'run' || j.state === 'wait';
+    put(li._body,
+      h('div', { class: 'jtitle', text: j.title || baseName(j.src), title: j.src }),
+      h('div', { class: 'jmeta num', text: (meta.length ? meta.join(' · ') + ' → ' : '→ ') + target }),
+      showStrip ? h('div', { class: 'strip', role: 'progressbar', 'aria-label': '진행률', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i')) : null,
+      h('div', { class: 'jstat num' + (kind === 'ok' ? ' jstat--ok' : kind === 'err' ? ' jstat--err' : ''), text: txt }),
+      j.state === 'done' && files.length ? h('div', { class: 'jmeta', text: baseName(files[files.length - 1]) }) : null,
+      j.state === 'done' && files.length && j.note ? h('div', { class: 'hint hint--warn', text: j.note }) : null,
+      j.state === 'error' && j.detail ? h('details', null, h('summary', { class: 'hint', text: '자세히' }), h('div', { class: 'detail', text: j.detail })) : null,
+      acts.length ? h('div', { class: 'jacts' }, acts) : null);
+  } else {
+    const st = li.querySelector('.jstat');
+    if (st && st.textContent !== txt) st.textContent = txt;
+  }
+  const strip = li.querySelector('.strip');
+  if (strip) {
+    const busy = j.state === 'run' && !(j.stage === 'encode' || j.stage === 'pass1' || j.stage === 'pass2');
+    strip.classList.toggle('strip--busy', busy);
+    strip.firstChild.style.width = (busy ? 100 : Math.max(0, Math.min(100, j.pct || 0))) + '%';
+    strip.setAttribute('aria-valuenow', String(Math.floor(j.pct || 0)));
+  }
+}
+
 // ── 받는 목록 ──
 const fmtDur = s => { if (!(s > 0)) return ''; s = Math.round(s); const h_ = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h_ ? h_ + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
 const fmtSpeed = b => !(b > 0) ? '' : b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB/s' : Math.round(b / 1024) + 'KB/s';
-const fmtEta = s => { if (!(s >= 0)) return ''; s = Math.round(s); return s >= 3600 ? Math.floor(s / 3600) + '시간 ' + Math.floor(s % 3600 / 60) + '분 남음' : s >= 60 ? Math.floor(s / 60) + '분 ' + (s % 60) + '초 남음' : s + '초 남음'; };
+const fmtEta = s => { if (!(s >= 0.5)) return ''; s = Math.round(s); return s >= 3600 ? Math.floor(s / 3600) + '시간 ' + Math.floor(s % 3600 / 60) + '분 남음' : s >= 60 ? Math.floor(s / 60) + '분 ' + (s % 60) + '초 남음' : s + '초 남음'; };
 const codecName = v => !v ? '' : /^avc1|h264/i.test(v) ? 'H.264' : /^vp0?9/i.test(v) ? 'VP9' : /^av01/i.test(v) ? 'AV1' : '';
 const baseName = p => String(p || '').split(/[\\/]/).pop();
 
@@ -401,7 +796,8 @@ function jobCard(j) {
 }
 
 function fillCard(li, j) {
-  const key = JSON.stringify([j.state, j.stage, j.title, j.thumb, j.err, j.detail, (j.files || []).length, j.existed, j.index, j.count, j.plTitle, j.failed, j.hint]);
+  if (j.kind === 'shrink') return fillShrinkCard(li, j);
+  const key = JSON.stringify([j.state, j.stage, j.title, j.thumb, j.err, j.detail, (j.files || []).length, j.existed, j.index, j.count, j.plTitle, j.failed, j.hint, j.state === 'done' ? shrinkLabel() : '']);
   // 썸네일
   if (li._thumbSrc !== (j.thumb || '')) {
     li._thumbSrc = j.thumb || '';
@@ -433,6 +829,7 @@ function fillCard(li, j) {
     if (j.state === 'done' && (j.files || []).length) {
       if (!j.playlist) acts.push(h('button', { class: 'btn btn--sm btn--primary', type: 'button', 'data-act': 'play', text: '재생' }));
       acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'reveal', text: '폴더에서 보기' }));
+      if (!j.playlist && j.format !== 'mp3') acts.push(h('button', { class: 'btn btn--sm', type: 'button', 'data-act': 'shrink', title: '동영상 줄이기 탭에서 고른 크기(' + optTxt(shrinkOpt()) + ')로 줄입니다', text: shrinkLabel() }));
     }
     if (j.state === 'error' && j.hint === 'update') acts.push(h('button', { class: 'btn btn--sm btn--primary', type: 'button', 'data-act': 'update', text: 'yt-dlp 업데이트' }));
     if (j.state === 'error' && j.hint === 'folder') acts.push(h('button', { class: 'btn btn--sm btn--primary', type: 'button', 'data-act': 'folder', text: '저장 위치 바꾸기' }));
@@ -467,7 +864,7 @@ function renderJobs(jobs) {
   const shown = [...jobs].reverse();   // 최근 것을 위에
   const have = new Map([...ul.children].filter(x => x.dataset.id).map(li => [li.dataset.id, li]));
   if (!shown.length) {
-    if (!ul.querySelector('.empty')) ul.replaceChildren(h('li', { class: 'empty', text: '받은 영상이 여기에 차례로 쌓입니다.' }));
+    if (!ul.querySelector('.empty')) ul.replaceChildren(h('li', { class: 'empty', text: '받은 영상과 줄인 영상이 여기에 차례로 쌓입니다.' }));
   } else {
     const order = [];
     for (const j of shown) {
@@ -495,6 +892,7 @@ document.addEventListener('click', async e => {
   try {
     const r = await api(`/api/jobs/${li.dataset.id}/${act}`, {});
     if (r && r.ok === false && r.error) toast(r.error, 'err', 4500);
+    else if (act === 'shrink') toast(`${optTxt(shrinkOpt())}로 줄이도록 목록에 넣었습니다`);
   } catch (err) { lost(err); }
   b.disabled = false;   // 카드를 다시 그리지 않는 동작(재생·폴더에서 보기)도 다시 누를 수 있게
   refresh();
@@ -599,14 +997,14 @@ function lost(e) {
 $('#btnQuit').addEventListener('click', async () => {
   const s = ST.state;
   const active = s && (s.jobs || []).some(j => j.state === 'run' || j.state === 'wait');
-  if (active && !confirm('받는 중인 영상이 있습니다. 끝내면 받기를 멈춥니다. 끝낼까요?')) return;
+  if (active && !confirm('받거나 줄이는 중인 영상이 있습니다. 끝내면 멈춥니다. 끝낼까요?')) return;
   try { await api('/api/quit', {}); } catch (e) { /* 이미 꺼짐 */ }
   clearTimeout(pollT);
   document.body.replaceChildren(h('div', { class: 'wrap bye' }, h('h2', { text: '프로그램을 끝냈습니다' }), h('p', { class: 'hint', text: '이 탭을 닫아도 됩니다. 다시 쓰려면 ‘유튜브 MP4 저장’을 실행하세요.' })));
 });
 addEventListener('beforeunload', e => {
   const s = ST.state;
-  if (s && (s.jobs || []).some(j => j.state === 'run')) { e.preventDefault(); e.returnValue = ''; }
+  if ((s && (s.jobs || []).some(j => j.state === 'run')) || SH.files.some(f => f.status === 'uploading')) { e.preventDefault(); e.returnValue = ''; }
 });
 addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/bye?t=' + TOKEN); } catch (e) { /* 무시 */ } });
 refresh();

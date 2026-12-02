@@ -20,6 +20,8 @@ func osName() string { return runtime.GOOS }
 
 func hideWindow(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} }
 
+func lowPriority(cmd *exec.Cmd) {}
+
 func killTree(cmd *exec.Cmd) {
 	if cmd == nil || cmd.Process == nil {
 		return
@@ -50,6 +52,25 @@ func pickFolder(cur string) (string, error) {
 	default:
 		return v, nil
 	}
+}
+
+// 시험: YTMP4_TEST_PICK_FILES_FILE 의 줄마다 경로(cancel·unavailable 은 그대로)
+func pickFiles(cur string) ([]string, error) {
+	b, _ := os.ReadFile(os.Getenv("YTMP4_TEST_PICK_FILES_FILE"))
+	v := strings.TrimSpace(string(b))
+	switch v {
+	case "", "unavailable":
+		return nil, errors.New("막힘")
+	case "cancel":
+		return nil, nil
+	}
+	var ps []string
+	for _, l := range strings.Split(v, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			ps = append(ps, l)
+		}
+	}
+	return ps, nil
 }
 
 func downloadsDir() string {

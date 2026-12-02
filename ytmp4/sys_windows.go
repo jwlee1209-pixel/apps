@@ -41,6 +41,14 @@ func hideWindow(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 }
 
+// 동영상 줄이기(ffmpeg)는 ‘보통 아래’ 우선순위로: 줄이는 동안에도 컴퓨터를 쓸 수 있게
+func lowPriority(cmd *exec.Cmd) {
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	cmd.SysProcAttr.CreationFlags |= 0x00004000 // BELOW_NORMAL_PRIORITY_CLASS
+}
+
 // yt-dlp 가 띄운 ffmpeg 까지 함께 끝낸다
 func killTree(cmd *exec.Cmd) {
 	if cmd == nil || cmd.Process == nil {
@@ -103,7 +111,7 @@ func pickFolder(cur string) (string, error) {
 	hideWindow(cmd)
 	cmd.Env = append(os.Environ(), "YTMP4_CUR="+cur)
 	out, err := cmd.Output()
-	s := strings.TrimSpace(string(out))
+	s := strings.TrimSpace(strings.TrimPrefix(string(out), "\ufeff")) // 혹시 붙는 BOM 은 떼고
 	switch {
 	case strings.HasPrefix(s, "PICK:"):
 		return strings.TrimPrefix(s, "PICK:"), nil
@@ -113,6 +121,47 @@ func pickFolder(cur string) (string, error) {
 		return "", err
 	}
 	return "", fmt.Errorf("폴더 고르기 창을 열 수 없습니다")
+}
+
+// 줄일 동영상 고르기 창(PowerShell 의 OpenFileDialog, 여러 개). 고른 경로는 한 줄에 하나씩
+const pickFilesScript = `Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.Application]::EnableVisualStyles()
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.Title = '줄일 동영상을 고르세요(여러 개 고를 수 있습니다)'
+$d.Filter = '동영상|*.mp4;*.m4v;*.mov;*.mkv;*.avi;*.wmv;*.webm;*.flv;*.ts;*.mts;*.m2ts;*.3gp;*.mpg;*.mpeg|모든 파일|*.*'
+$d.Multiselect = $true
+if ($env:YTMP4_CUR -and (Test-Path -LiteralPath $env:YTMP4_CUR)) { $d.InitialDirectory = $env:YTMP4_CUR }
+$owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
+$r = $d.ShowDialog($owner)
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+if ($r -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write('PICK:' + ($d.FileNames -join [char]10)) } else { [Console]::Out.Write('CANCEL') }`
+
+func pickFiles(cur string) ([]string, error) {
+	enc := utf16.Encode([]rune(pickFilesScript))
+	b := make([]byte, len(enc)*2)
+	for i, v := range enc {
+		b[i*2], b[i*2+1] = byte(v), byte(v>>8)
+	}
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))
+	hideWindow(cmd)
+	cmd.Env = append(os.Environ(), "YTMP4_CUR="+cur)
+	out, err := cmd.Output()
+	s := strings.TrimSpace(strings.TrimPrefix(string(out), "\ufeff")) // 혹시 붙는 BOM 은 떼고
+	switch {
+	case strings.HasPrefix(s, "PICK:"):
+		var ps []string
+		for _, l := range strings.Split(strings.TrimPrefix(s, "PICK:"), "\n") {
+			if l = strings.TrimSpace(l); l != "" {
+				ps = append(ps, l)
+			}
+		}
+		return ps, nil
+	case s == "CANCEL":
+		return nil, nil
+	case err != nil:
+		return nil, err
+	}
+	return nil, fmt.Errorf("파일 고르기 창을 열 수 없습니다")
 }
 
 func downloadsDir() string {

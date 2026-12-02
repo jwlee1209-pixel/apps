@@ -42,8 +42,20 @@ type Job struct {
 	Err      string   `json:"err"`
 	Detail   string   `json:"detail"`
 	Hint     string   `json:"hint"` // update | setup | folder
+	// 동영상 줄이기(Kind == "shrink")
+	Kind    string    `json:"kind"`    // "" 유튜브 받기 | shrink 줄이기
+	Src     string    `json:"src"`     // 줄일 파일
+	SrcSize int64     `json:"srcSize"` // 원래 크기
+	Opt     ShrinkOpt `json:"opt"`
+	Plan    *Plan     `json:"plan"`
+	Info    *Probe    `json:"info"`
+	OutSize int64     `json:"outSize"`
+	Note    string    `json:"note"`   // 줄이지 않은 까닭 등
+	Upload  bool      `json:"upload"` // 끌어다 놓아 프로그램 폴더로 가져온 원본(다 줄이면 지움)
+	XSpeed  float64   `json:"xspeed"` // 줄이는 빠르기(배속)
 
 	started  time.Time
+	encStart time.Time
 	cmd      *exec.Cmd
 	canceled bool
 	// 영상 하나의 진행 상황
@@ -143,7 +155,11 @@ func (a *App) worker() {
 			if next == nil {
 				break
 			}
-			a.runJob(next)
+			if next.Kind == "shrink" {
+				a.runShrink(next)
+			} else {
+				a.runJob(next)
+			}
 		}
 	}
 }

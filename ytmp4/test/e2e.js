@@ -1,6 +1,6 @@
 // 화면 시험: node test/e2e.js
 // 리눅스용으로 빌드한 프로그램을 띄우고, 시험 서버(도구 배포본·영상 파일)와 시험용 yt-dlp(진짜 yt-dlp 를 감싼 것)로
-// 첫 준비 → 받기(진짜 yt-dlp + ffmpeg 합치기) → 이미 받은 파일 → 오류 → 업데이트 → 취소 → 재생목록 → 끝내기를 확인한다.
+// 첫 준비 → 받기(진짜 yt-dlp + ffmpeg 합치기) → 이미 받은 파일 → 오류 → 업데이트 → 취소 → 재생목록 → 동영상 줄이기(진짜 ffmpeg) → 끝내기를 확인한다.
 // 필요: go, ffmpeg, ffprobe, zip 대신 python3, yt-dlp(파이썬 패키지, YTFAKE_REAL 로 경로를 줌)
 const { chromium } = require('playwright');
 const http = require('http');
@@ -99,9 +99,9 @@ z.close()`, zipPath, JSON.stringify(files)]);
   // ── 프로그램 빌드·실행 ──
   const BIN = path.join(OUT, 'ytmp4-test');
   execFileSync('go', ['build', '-o', BIN, '.'], { cwd: ROOT, stdio: 'inherit' });
-  const pickFile = path.join(T, 'pick.txt');
+  const pickFile = path.join(T, 'pick.txt'), pickFiles = path.join(T, 'pick-files.txt'), overFile = path.join(T, 'over.txt');
   fs.writeFileSync(pickFile, VID);
-  const env = { ...process.env, HOME, YTFAKE_DIR: FX, YTFAKE_REAL: REAL, YTMP4_TEST_PICK_FILE: pickFile };
+  const env = { ...process.env, HOME, YTFAKE_DIR: FX, YTFAKE_REAL: REAL, YTMP4_TEST_PICK_FILE: pickFile, YTMP4_TEST_PICK_FILES_FILE: pickFiles, YTMP4_TEST_SHRINK_OVER_FILE: overFile };
   function startApp(extra = []) {
     const p = spawn(BIN, ['-no-browser', '-test', '-data', DATA, '-tools-base', `${media}/tools/`, ...extra], { env });
     let outBuf = '';
@@ -335,7 +335,175 @@ z.close()`, zipPath, JSON.stringify(files)]);
     await page.click('#qseg [data-q="1080"]');
   }
 
-  console.log('⑩ 어두운 화면·좁은 창');
+  console.log('⑩ 동영상 줄이기(v1.2): 크기 정하기·카톡·화질·HEVC·세로·소리만·손상·2패스·취소·끌어다 놓기·받은 영상 줄이기');
+  {
+    const SHR = path.join(T, '줄일 영상');
+    fs.mkdirSync(SHR);
+    const F = n => path.join(SHR, n);
+    const probe = f => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,avg_frame_rate:stream_side_data=rotation:format=duration,size', '-of', 'json', f]).toString());
+    const vs = f => probe(f).streams.find(x => x.codec_type === 'video');
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=60', '-f', 'lavfi', '-i', 'sine=frequency=330:sample_rate=48000', '-t', '12', '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '12M', '-c:a', 'aac', '-b:a', '192k', '-shortest', F('경기 영상.mp4'));
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=500', '-t', '5', '-c:v', 'libx265', '-preset', 'ultrafast', '-x265-params', 'log-level=error', '-tag:v', 'hvc1', '-c:a', 'aac', '-shortest', path.join(T, 'hevc.mov'));
+    ff('-display_rotation', '90', '-i', path.join(T, 'hevc.mov'), '-c', 'copy', F('IMG_0001.MOV'));
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30', '-f', 'lavfi', '-i', 'sine', '-t', '3', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-shortest', F('작은 영상.mp4'));
+    ff('-f', 'lavfi', '-i', 'sine', '-t', '3', '-c:a', 'aac', F('소리만.m4a'));
+    fs.writeFileSync(F('가짜.mp4'), Buffer.alloc(5000, 7));
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30', '-f', 'lavfi', '-i', 'sine', '-t', '20', '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '6M', '-c:a', 'aac', '-shortest', F('긴 영상.mp4'));
+    ff('-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=60', '-t', '60', '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '8M', F('무거운 영상.mp4'));
+    const setPick = (...names) => fs.writeFileSync(pickFiles, names.map(F).join('\n'));
+    const plans = () => page.$$eval('.fitem', els => els.map(e => [e.querySelector('.fname').textContent, e.querySelector('.fplan') ? e.querySelector('.fplan').textContent : '']));
+    const settled = () => page.waitForFunction(() => !/읽는 중|가져오는 중/.test(document.querySelector('#files').textContent), null, { timeout: 20000 });
+
+    await page.click('#tabShrink');
+    ok(await page.isVisible('#paneShrink') && await page.isHidden('#paneDl'), '‘동영상 줄이기’ 탭');
+    await page.waitForTimeout(300);
+    ok(JSON.parse(fs.readFileSync(path.join(DATA, 'settings.json'), 'utf8')).tab === 'shrink', '고른 탭 기억');
+    ok(/300MB까지/.test(await page.textContent('#modeNote')) && (await page.getAttribute('#mseg [data-m="kakao"]', 'aria-pressed')) === 'true', '처음은 카톡(300MB), 설명');
+    setPick('경기 영상.mp4', 'IMG_0001.MOV', '작은 영상.mp4', '소리만.m4a', '가짜.mp4');
+    await page.click('#btnPickFiles');
+    await page.waitForFunction(() => document.querySelectorAll('.fitem').length === 5, null, { timeout: 10000 });
+    await settled();
+    let pl = Object.fromEntries(await plans());
+    ok(/이미 300MB 안의 MP4/.test(pl['경기 영상.mp4']) && /이미 300MB 안/.test(pl['작은 영상.mp4']), '카톡: 300MB 안의 H.264 MP4 는 줄이지 않아도 됨');
+    ok(/300MB 이하로 · 720p 그대로 · MP4\(H\.264\)로 바꿈/.test(pl['IMG_0001.MOV']), 'HEVC MOV 는 작아도 MP4(H.264)로: ' + pl['IMG_0001.MOV']);
+    ok(/영상이 없는 파일/.test(pl['소리만.m4a']) && /동영상으로 읽을 수 없는/.test(pl['가짜.mp4']), '소리만·손상 파일 알림: ' + pl['소리만.m4a'] + ' / ' + pl['가짜.mp4']);
+    const meta = await page.$eval('.fitem:nth-child(2) .fmeta', e => e.textContent);
+    ok(/^720p · 30fps · 0:05 · [\d.]+(KB|MB) · HEVC$/.test(meta), '세로 HEVC: ' + meta);
+    ok((await page.textContent('#btnShrink')) === '줄이기' && /2개는 줄이지 않아도/.test(await page.textContent('#shrinkHint')), '줄일 것만 세기: ' + await page.textContent('#shrinkHint'));
+    await page.waitForFunction(() => [...document.querySelectorAll('.fthumb img')].filter(i => i.complete && i.naturalWidth > 0).length >= 3, null, { timeout: 10000 });
+    ok(true, '미리 보기 그림');
+    await page.screenshot({ path: path.join(OUT, 'yt-10-shrink-files.png') });
+    for (const n of ['소리만.m4a', '가짜.mp4']) await page.click(`.fitem:has(.fname:text-is("${n}")) .fx`);
+    ok((await page.$$('.fitem')).length === 3, '× 로 빼기');
+
+    // 크기 정하기 5MB → 경기 영상 720p·30fps, HEVC → H.264
+    await page.click('#mseg [data-m="size"]');
+    await page.fill('#mbInput', '5');
+    await page.waitForFunction(() => /5MB 이하로/.test(document.querySelector('#files').textContent), null, { timeout: 5000 });
+    await settled();
+    pl = Object.fromEntries(await plans());
+    ok(/5MB 이하로 · 720p로 낮춤 · 30fps/.test(pl['경기 영상.mp4']) && /이미 5MB 안/.test(pl['작은 영상.mp4']), '5MB: ' + pl['경기 영상.mp4']);
+    ok(/‘이름_5MB\.mp4’/.test(await page.textContent('#saveNote')) && (await page.textContent('#btnShrink')) === '2개 줄이기', '저장 이름·2개 줄이기');
+    await page.click('#btnShrink');
+    await page.waitForFunction(() => !document.querySelector('.fitem:has(.fplan--err)') && document.querySelectorAll('.fitem').length === 1, null, { timeout: 5000 });
+    ok(true, '줄일 것은 목록으로, 줄이지 않아도 되는 것은 남음');
+    const g = await waitJob(x => x.kind === 'shrink' && /경기 영상/.test(x.src), 60000);
+    const gOut = (g.files || [])[0];
+    ok(g.state === 'done' && gOut === F('경기 영상_5MB.mp4') && fs.statSync(gOut).size <= 5e6, `경기 영상 → ${g.state} ${gOut && path.basename(gOut)} ${gOut && fs.statSync(gOut).size}바이트 ${g.err || ''}`);
+    let v = vs(gOut);
+    ok(v.codec_name === 'h264' && v.width === 1280 && v.height === 720 && v.avg_frame_rate === '30/1', `H.264 1280×720 30fps: ${v.codec_name} ${v.width}×${v.height} ${v.avg_frame_rate}`);
+    ok(probe(gOut).streams.some(x => x.codec_type === 'audio' && x.codec_name === 'aac'), 'AAC 소리');
+    const m = await waitJob(x => x.kind === 'shrink' && /IMG_0001/.test(x.src), 60000);
+    v = vs(m.files[0]);
+    ok(m.state === 'done' && v.codec_name === 'h264' && v.width === 720 && v.height === 1280 && !(v.side_data_list || []).some(sd => Math.abs(sd.rotation || 0) === 90), `세로 HEVC → 세로 H.264 720×1280: ${v.width}×${v.height}`);
+    await page.waitForFunction(() => /줄였습니다|바꿨습니다/.test(document.querySelector('#jobs').textContent), null, { timeout: 5000 });
+    const card = await page.textContent(`.job[data-id="${g.id}"]`);
+    ok(/1080p 60fps · 1[78]MB → 5MB 이하 · 720p로/.test(card) && /→ [\d.]+MB로 줄였습니다 \(\d+% 작아짐\)/.test(card) && /경기 영상_5MB\.mp4/.test(card), '카드: ' + card.replace(/\s+/g, ' ').slice(0, 140));
+    await page.click(`.job[data-id="${g.id}"] [data-act="play"]`);
+    await page.click(`.job[data-id="${g.id}"] [data-act="reveal"]`);
+    await page.waitForTimeout(300);
+    const op = await api('/api/test/opened');
+    ok(op.includes('play:' + gOut) && op.includes('reveal:' + gOut), '재생·폴더에서 보기 → 줄인 파일');
+    await page.screenshot({ path: path.join(OUT, 'yt-11-shrink-done.png') });
+
+    // 1MB: 240p 로 낮추고 경고, 2패스 다시(시험 스위치로 첫 결과를 넘친 것으로)
+    await page.click('.fitem .fx');
+    fs.writeFileSync(overFile, '1');
+    await page.fill('#mbInput', '1');
+    setPick('긴 영상.mp4');
+    await page.click('#btnPickFiles');
+    await page.waitForFunction(() => /1MB 이하로 · 240p로 낮춤/.test(document.querySelector('#files').textContent), null, { timeout: 10000 });
+    ok(await page.isVisible('.fplan--warn') && /길어서 화질이 많이 떨어집니다/.test(await page.textContent('.fplan--warn')), '많이 줄이면 경고');
+    await page.click('#btnShrink');
+    await page.waitForFunction(() => /크기를 다시 맞추는 중\(\d\/2\)/.test(document.querySelector('#jobs').textContent), null, { timeout: 20000 }).then(() => ok(true, '2패스: ‘크기를 다시 맞추는 중’'), () => ok(false, '2패스 단계가 안 보임'));
+    const l = await waitJob(x => x.kind === 'shrink' && /긴 영상/.test(x.src), 90000);
+    fs.writeFileSync(overFile, '0');
+    v = vs(l.files[0]);
+    ok(l.state === 'done' && fs.statSync(l.files[0]).size <= 1e6 && v.height === 240 && v.width === 426, `긴 영상 1MB: ${fs.statSync(l.files[0]).size}바이트 ${v.width}×${v.height} ${l.err || ''}`);
+    ok(!fs.readdirSync(SHR).some(f => /\.part$/.test(f)) && !fs.readdirSync(os.tmpdir()).some(f => f.startsWith(`ytmp4-pass-${app.proc.pid}-${l.id}`)), '임시 파일·2패스 기록 정리');
+
+    // 화질 정하기(좋게: 1080p·60fps 그대로) + 취소
+    await page.click('#mseg [data-m="quality"]');
+    await page.click('#lseg [data-q="high"]');
+    setPick('무거운 영상.mp4');
+    await page.click('#btnPickFiles');
+    await page.waitForFunction(() => { const e = document.querySelector('#files .fplan'); return e && /→ 1080p 화질로$/.test(e.textContent); }, null, { timeout: 10000 });
+    await page.click('#btnShrink');
+    await page.waitForFunction(() => /줄이는 중 \d+%/.test(document.querySelector('#jobs').textContent), null, { timeout: 20000 });
+    await page.waitForFunction(() => /줄이는 중 \d+% · [\d.]+배속/.test(document.querySelector('#jobs').textContent), null, { timeout: 20000 }).then(() => ok(true, '진행률·배속'), () => ok(false, '배속이 안 보임'));
+    await page.screenshot({ path: path.join(OUT, 'yt-12-shrink-progress.png') });
+    const hv = (await jobs()).find(x => /무거운 영상/.test(x.src || ''));
+    await page.click(`.job[data-id="${hv.id}"] [data-act="cancel"]`);
+    const hc = await waitJob(x => x.id === hv.id, 15000);
+    await sleep(400);
+    ok(hc.state === 'cancel' && !fs.readdirSync(SHR).some(f => /무거운 영상_/.test(f)), '취소: 만들던 파일 지움: ' + fs.readdirSync(SHR).join(', '));
+
+    // 끌어다 놓기(브라우저가 내용을 프로그램 폴더로 가져온 뒤 줄이고, 다 줄이면 가져온 파일은 지움). 카톡: HEVC → H.264
+    await page.click('#mseg [data-m="kakao"]');
+    const b64 = fs.readFileSync(F('IMG_0001.MOV')).toString('base64');
+    await page.evaluate(b64 => {
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], '끌어온 영상.mov', { type: 'video/quicktime' }));
+      dt.items.add(new File(['hello'], '메모.txt', { type: 'text/plain' }));
+      window.__dt = dt;
+      dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, b64);
+    ok(await page.isVisible('#overlay'), '끌어 오면 안내');
+    await page.evaluate(() => dispatchEvent(new DragEvent('drop', { dataTransfer: window.__dt, bubbles: true, cancelable: true })));
+    await page.waitForFunction(() => /300MB 이하로 · 720p 그대로 · MP4\(H\.264\)로 바꿈/.test(document.querySelector('#files').textContent), null, { timeout: 15000 });
+    ok(!(await page.$('#overlay')) && /동영상 파일이 아니라/.test(await page.textContent('#toast')), '동영상만 받음(메모.txt 는 알림)');
+    const up = fs.readdirSync(path.join(DATA, 'uploads'));
+    ok(up.length === 1, '프로그램 폴더로 가져옴: uploads/' + up.join(','));
+    await page.click('#btnShrink');
+    const dj = await waitJob(x => x.kind === 'shrink' && /끌어온 영상/.test(x.src), 60000);
+    const djf = (dj.files || [])[0] || '';
+    ok(dj.state === 'done' && path.dirname(djf) === VID && /끌어온 영상_카톡\.mp4$/.test(djf) && vs(djf).codec_name === 'h264', `끌어온 파일은 저장 위치에: ${dj.state} ${djf} ${dj.err || ''} ${dj.detail || ''} ${dj.note || ''}`);
+    await sleep(300);
+    ok(fs.readdirSync(path.join(DATA, 'uploads')).length === 0, '다 줄이면 가져온 파일은 지움');
+
+    // 받은 영상 줄이기: 카톡이면 이미 300MB 안 → 그대로, 작게(480p)면 줄임
+    await page.click('#tabDl');
+    const dl = (await jobs()).find(x => !x.kind && x.state === 'done' && x.format === 'mp4' && !x.playlist && !x.existed);
+    await page.waitForFunction(id => { const b = document.querySelector(`.job[data-id="${id}"] [data-act="shrink"]`); return b && b.textContent === '카톡용으로 줄이기'; }, dl.id, { timeout: 5000 })
+      .then(() => ok(true, '받은 영상 카드에 ‘카톡용으로 줄이기’'), () => ok(false, '받은 영상 카드의 줄이기 단추'));
+    await page.click(`.job[data-id="${dl.id}"] [data-act="shrink"]`);
+    const k = await waitJob(x => x.kind === 'shrink' && x.src === dl.files[0], 30000);
+    ok(k.state === 'done' && !(k.files || []).length && /그대로 보내면 됩니다/.test(k.note), '이미 300MB 안의 MP4: ' + k.note);
+    await page.waitForSelector(`.job[data-id="${k.id}"] [data-act="reveal"]`);
+    ok(/원래 파일 보기/.test(await page.textContent(`.job[data-id="${k.id}"]`)), '‘원래 파일 보기’');
+    await page.click('#tabShrink');
+    await page.click('#mseg [data-m="quality"]');
+    await page.click('#lseg [data-q="low"]');
+    await page.click('#tabDl');
+    await page.waitForFunction(id => { const e = document.querySelector(`.job[data-id="${id}"]`); return e && /480p로 줄이기/.test(e.textContent); }, dl.id, { timeout: 5000 });
+    await page.click(`.job[data-id="${dl.id}"] [data-act="shrink"]`);
+    const k2 = await waitJob(x => x.kind === 'shrink' && x.src === dl.files[0] && x.id > k.id, 30000);
+    ok(k2.state === 'done' && /_480p\.mp4$/.test((k2.files || [])[0] || '') && vs(k2.files[0]).height === 480, '받은 영상 480p 로: ' + ((k2.files || [])[0] || k2.err || k2.note));
+
+    // 미리 보기 그림 주소는 표가 있어야
+    const th = await page.evaluate(async ([p, t]) => { const r1 = await fetch('/api/thumb?p=' + encodeURIComponent(p) + '&t=' + t); const r2 = await fetch('/api/thumb?p=' + encodeURIComponent(p)); return [r1.status, r1.headers.get('content-type'), r2.status]; }, [gOut, app.token]);
+    ok(th[0] === 200 && th[1] === 'image/jpeg' && th[2] === 403, '미리 보기 그림: ' + th.join(' '));
+    const st = JSON.parse(fs.readFileSync(path.join(DATA, 'settings.json'), 'utf8'));
+    ok(st.shrinkMode === 'quality' && st.shrinkQ === 'low' && st.shrinkMB === 1, '줄이기 방식 기억: ' + JSON.stringify([st.shrinkMode, st.shrinkQ, st.shrinkMB]));
+    // 어두운 화면의 줄이기 탭
+    await page.click('#tabShrink');
+    await page.click('#mseg [data-m="kakao"]');
+    setPick('IMG_0001.MOV', '작은 영상.mp4');
+    await page.click('#btnPickFiles');
+    await settled();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.screenshot({ path: path.join(OUT, 'yt-13-shrink-dark.png') });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 420, height: 900 });
+    ok(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), '좁은 창에서도 넘치지 않음(줄이기 탭)');
+    await page.screenshot({ path: path.join(OUT, 'yt-14-shrink-narrow.png'), fullPage: true });
+    await page.setViewportSize({ width: 900, height: 1000 });
+    while (await page.$('.fitem .fx')) await page.click('.fitem .fx');
+    await page.click('#tabDl');
+  }
+
+  console.log('⑪ 어두운 화면·좁은 창');
   {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: path.join(OUT, 'yt-6-dark.png') });
@@ -347,7 +515,7 @@ z.close()`, zipPath, JSON.stringify(files)]);
     await page.setViewportSize({ width: 900, height: 1000 });
   }
 
-  console.log('⑪ 한 번에 하나만 켜기, 끝내기, 탭을 닫으면 저절로 끝남');
+  console.log('⑫ 한 번에 하나만 켜기, 끝내기, 탭을 닫으면 저절로 끝남');
   {
     const second = spawn(BIN, ['-data', DATA], { env: { ...env, PATH: '/nonexistent' } });   // 브라우저 열기는 실패해도 됨
     const code = await new Promise(r => { const t = setTimeout(() => { second.kill(); r('timeout'); }, 5000); second.on('exit', c => { clearTimeout(t); r(c); }); });

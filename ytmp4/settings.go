@@ -13,6 +13,16 @@ type Settings struct {
 	Quality    string    `json:"quality"`    // MP4 화질
 	AQuality   string    `json:"aquality"`   // MP3 음질(kbps)
 	LastUpdate time.Time `json:"lastUpdate"` // yt-dlp 를 마지막으로 업데이트(확인)한 때
+	// 동영상 줄이기(v1.2)
+	ShrinkMode string `json:"shrinkMode"` // kakao | cloud | size | quality
+	ShrinkMB   int    `json:"shrinkMB"`   // 크기 정하기(MB)
+	ShrinkQ    string `json:"shrinkQ"`    // 화질 정하기: high | mid | low
+	ShrinkDir  string `json:"shrinkDir"`  // 파일 고르기 창이 처음 열 폴더
+	Tab        string `json:"tab"`        // dl(유튜브 받기) | shrink(동영상 줄이기)
+}
+
+func (s Settings) shrinkOpt() ShrinkOpt {
+	return ShrinkOpt{Mode: s.ShrinkMode, MB: s.ShrinkMB, Q: s.ShrinkQ}.norm()
 }
 
 var qualities = map[string]bool{"1080": true, "720": true, "480": true, "360": true, "best": true}
@@ -34,6 +44,11 @@ func loadSettings(dataDir string) Settings {
 	}
 	if s.Folder == "" || !filepath.IsAbs(s.Folder) {
 		s.Folder = defaultSaveDir()
+	}
+	o := s.shrinkOpt()
+	s.ShrinkMode, s.ShrinkMB, s.ShrinkQ = o.Mode, o.MB, o.Q
+	if s.Tab != "shrink" {
+		s.Tab = "dl"
 	}
 	return s
 }

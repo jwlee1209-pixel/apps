@@ -41,6 +41,7 @@ func (a *App) routes() http.Handler {
 		writeJSON(w, map[string]any{"ok": true})
 	}))
 	mux.HandleFunc("POST /api/quality", a.guard(true, a.handleQuality))
+	a.shrinkRoutes(mux)
 	mux.HandleFunc("POST /api/quit", a.guard(true, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": true})
 		go func() { time.Sleep(300 * time.Millisecond); a.shutdown() }()
@@ -258,8 +259,24 @@ func (a *App) handleJobAction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", 404)
 		return
 	}
-	var openKind, openPath string
+	var openKind, openPath, drop string
 	switch action {
+	case "shrink": // 받은 MP4 를 줄이기(지금 고른 줄이기 방식으로)
+		if j.Kind == "shrink" || j.State != "done" || j.Format == "mp3" || j.Playlist || len(j.Files) == 0 {
+			a.mu.Unlock()
+			writeJSON(w, map[string]any{"ok": false, "error": "줄일 수 있는 영상이 아닙니다"})
+			return
+		}
+		src := j.Files[len(j.Files)-1]
+		if !fileExists(src) {
+			a.mu.Unlock()
+			writeJSON(w, map[string]any{"ok": false, "error": "파일이 없습니다. 옮기거나 지웠는지 확인하세요."})
+			return
+		}
+		opt := a.settings.shrinkOpt()
+		if !a.pendingShrinkLocked(src, opt) {
+			a.addShrinkLocked(src, opt)
+		}
 	case "cancel":
 		if j.State == "wait" {
 			j.State = "cancel"
@@ -270,16 +287,26 @@ func (a *App) handleJobAction(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	case "retry":
-		if j.State == "error" || j.State == "cancel" {
+		if (j.State == "error" || j.State == "cancel") && j.Kind == "shrink" {
+			a.jobs[idx] = &Job{ID: j.ID, Kind: "shrink", Src: j.Src, Opt: j.Opt, Upload: j.Upload, Title: j.Title, Folder: filepath.Dir(j.Src), State: "wait"}
+		} else if j.State == "error" || j.State == "cancel" {
 			nj := &Job{ID: j.ID, URL: j.URL, Format: j.Format, Quality: j.Quality, Playlist: j.Playlist, Folder: a.settings.Folder, State: "wait"}
 			a.jobs[idx] = nj
 		}
 	case "remove":
 		if j.State != "run" {
 			a.jobs = append(a.jobs[:idx], a.jobs[idx+1:]...)
+			if j.Upload {
+				drop = j.Src
+			}
 		}
 	case "reveal", "play":
-		if len(j.Files) > 0 {
+		if j.Kind == "shrink" && len(j.Files) == 0 { // 줄이지 않은 것: 원래 파일
+			openKind, openPath = action, j.Src
+			if j.Upload {
+				openKind, openPath = "folder", a.settings.Folder
+			}
+		} else if len(j.Files) > 0 {
 			openKind, openPath = action, j.Files[len(j.Files)-1]
 			if j.Playlist && action == "reveal" {
 				openKind, openPath = "folder", filepath.Dir(openPath)
@@ -293,6 +320,9 @@ func (a *App) handleJobAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.mu.Unlock()
+	if drop != "" {
+		a.dropUpload(drop)
+	}
 	if openKind != "" {
 		if !fileExists(openPath) && openKind != "folder" {
 			writeJSON(w, map[string]any{"ok": false, "error": "파일이 없습니다. 옮기거나 지웠는지 확인하세요."})
@@ -306,14 +336,19 @@ func (a *App) handleJobAction(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleClear(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
-	keep := a.jobs[:0]
+	keep, drops := []*Job{}, []string{}
 	for _, j := range a.jobs {
 		if j.State == "wait" || j.State == "run" {
 			keep = append(keep, j)
+		} else if j.Upload {
+			drops = append(drops, j.Src)
 		}
 	}
 	a.jobs = keep
 	a.mu.Unlock()
+	for _, p := range drops {
+		a.dropUpload(p)
+	}
 	writeJSON(w, map[string]any{"ok": true})
 }
 
