@@ -1,0 +1,15 @@
+# Claude(AI)에게 묻기 — API 열쇠가 필요합니다(console.anthropic.com 에서 발급)
+#   브라우저 편집기: 위쪽 ⚙ 설정에 열쇠를 넣으면 됩니다
+#   PC: set_ai_key("sk-ant-...") 또는 환경변수 ANTHROPIC_API_KEY
+
+answer = ai("말(horse)을 주제로 짧은 4줄 시를 써 줘")
+show answer
+
+# 표를 주고 분석 부탁하기
+horses = read "horses.csv"
+note = ai("이 표에서 눈에 띄는 점 세 가지를 한국어로 짧게 알려 줘", horses | top 20)
+show note
+
+# 역할(system)을 정해 주기
+fun translate(s) = ai(s, system: "너는 번역가야. 한국어를 자연스러운 영어로만 옮겨.")
+show translate("내일 아침 9시에 조교 상태를 다시 보겠습니다.")

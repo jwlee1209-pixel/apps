@@ -1,0 +1,7 @@
+{
+  "name": "mal",
+  "private": true,
+  "appVersion": "1.0",
+  "pyodideVersion": "314.0.8",
+  "description": "Mal(말): 쉬운 영어 낱말 문법으로 쓰고 파이썬으로 바뀌어 실행되는 프로그래밍 언어 — 브라우저 편집기와 PC 실행기(mal.py)"
+}

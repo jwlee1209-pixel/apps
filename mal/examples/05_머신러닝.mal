@@ -1,0 +1,24 @@
+# 머신러닝 — 자료에서 규칙을 배워 예측하기 (scikit-learn)
+horses = read "horses.csv"
+
+# 1) 배울 자료(75%)와 시험 자료(25%)로 나누기
+train, test = split(horses, 0.75)
+show "배울 자료 {rows(train)}줄, 시험 자료 {rows(test)}줄"
+
+# 2) MSTN 유전자형을 적정거리·체중으로 맞히는 모형
+model = train | learn MSTN, using: [적정거리, 체중]
+show model
+model.importance()
+
+# 3) 시험 자료로 예측해 보기
+result = test | predict model
+result | select 마명, 적정거리, MSTN, 예측
+show "맞힌 비율:", accuracy(result, "MSTN")
+
+# 4) 숫자 예측: 레이팅을 나이·승률로 (선형 회귀)
+horses = horses | add 승률 = 승 / 출주
+model2 = horses | learn 레이팅, using: [나이, 승률], method: linear
+show model2
+
+# 5) 비슷한 말끼리 3무리로 나누기
+horses | cluster 3, using: [체중, 레이팅] | group 무리 | summarize 마리 = count(), 평균체중 = round(mean(체중)), 평균레이팅 = round(mean(레이팅))

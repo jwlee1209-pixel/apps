@@ -1,0 +1,16 @@
+# 숫자 맞히기 놀이 — ask 로 물어보고, 반복과 조건으로 판정
+secret = random(1, 100)
+tries = 0
+show "1부터 100 사이의 숫자를 맞혀 보세요!"
+repeat
+  guess = ask("숫자는?")
+  tries += 1
+  if guess == secret
+    show "정답! {tries}번 만에 맞혔어요"
+    stop
+  else if guess < secret
+    show "더 큰 숫자예요"
+  else
+    show "더 작은 숫자예요"
+  end
+end

@@ -1,0 +1,10 @@
+# 그림(차트) — 표 | bar·line·scatter·hist·pie·box
+horses = read "horses.csv"
+
+horses | bar 성별                                     # 성별 마리 수
+horses | scatter 체중, 레이팅, trend: true, title: "체중과 레이팅"
+horses | group 적정거리 | summarize 평균레이팅 = mean(레이팅) | line 적정거리, 평균레이팅
+horses | hist 체중, bins: 8
+horses | count MSTN | pie MSTN, 개수
+
+save_chart("MSTN_비율.png")                          # 마지막 그림을 파일로

@@ -11,3 +11,7 @@ nihongo/dist/
 nihongo/test/out/
 filefind/dist/
 filefind/test/out/
+mal/dist/
+mal/test/out/
+mal/lang/__pycache__/
+mal/test/__pycache__/

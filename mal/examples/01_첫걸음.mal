@@ -1,0 +1,37 @@
+# Mal 첫걸음 — 위에서 아래로 한 줄씩 실행됩니다
+# '#' 뒤는 설명(주석)이라 실행되지 않습니다
+
+show "안녕하세요, Mal 입니다!"
+
+# 값에 이름 붙이기
+name = "번개"
+age = 3
+show "{name}는 {age}살입니다"      # 글자 안에 {이름} 을 쓰면 값이 들어갑니다
+
+# 계산 — ^ 는 거듭제곱
+show 7 + 3, 7 - 3, 7 * 3, 7 / 2, 2 ^ 10
+
+# 조건
+score = 87
+if score >= 90
+  show "아주 좋아요"
+else if score >= 80
+  show "좋아요"
+else
+  show "조금 더!"
+end
+
+# 반복
+repeat i = 1 to 5
+  show "{i} 의 제곱은 {i ^ 2}"
+end
+
+total = 0
+repeat x in [3, 5, 7]
+  total += x
+end
+show "합계: {total}"
+
+repeat 3 times
+  show "만세!"
+end

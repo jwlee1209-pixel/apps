@@ -1,0 +1,39 @@
+{
+  "id": "/apps/mal/",
+  "name": "Mal — 쉬운 프로그래밍",
+  "short_name": "Mal",
+  "description": "Mal(말): 쉬운 영어 낱말로 쓰고 파이썬의 힘으로 실행하는 프로그래밍 언어. 표 분석·그림·머신러닝·업무 자동화·AI 를 브라우저에서 바로",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E8EDF2",
+  "theme_color": "#2347A8",
+  "categories": [
+    "education",
+    "developer",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

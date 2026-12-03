@@ -1,0 +1,32 @@
+# 업무 자동화 — 파일 만들기·찾기·이름 바꾸기·합치기
+make_folder("연습")
+
+# 1) 지점별 판매 파일 세 개 만들기 (실제로는 이미 있는 파일을 쓰면 됩니다)
+repeat shop in ["강북", "강남", "강서"]
+  t = table(날짜: ["12-01", "12-02", "12-03"], 판매: [random(10, 50), random(10, 50), random(10, 50)])
+  save(t, "연습/판매_{shop}.csv")
+end
+show files("연습/*.csv")
+
+# 2) 여러 파일을 한 표로 합치기 — read_all 이 '파일' 열에 파일 이름을 적어 줍니다
+total = read_all("연습/판매_*.csv")
+total | group 파일 | summarize 합계 = sum(판매), 평균 = round(mean(판매), 1)
+save(total, "연습/전체_판매.xlsx")
+
+# (같은 일을 반복문으로)
+parts = []
+repeat f in files("연습/판매_*.csv")
+  parts += [read(f) | add 지점 = replace(stem_of(f), "판매_", "")]
+end
+table(parts) | top 3
+
+# 3) 이름 한꺼번에 바꾸기
+repeat f in files("연습/판매_*.csv")
+  rename_file(f, replace(name_of(f), "판매_", "2026_판매_"))
+end
+show files("연습/*")
+
+# 4) 글자 파일 쓰고 읽기
+write("연습/메모.txt", "오늘 할 일\n- 보고서\n- 회의")
+append("연습/메모.txt", "- 운동")
+show read("연습/메모.txt")

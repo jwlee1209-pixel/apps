@@ -1,0 +1,48 @@
+# 함수 — 자주 쓰는 계산에 이름 붙이기
+fun bmi(kg, cm)
+  m = cm / 100
+  return round(kg / (m * m), 1)
+end
+show "BMI:", bmi(70, 175)
+
+fun double(x) = x * 2          # 한 줄 함수
+show double(21)
+
+# 목록
+nums = [5, 3, 8, 1, 9, 2]
+show "개수 {size(nums)}, 합 {sum(nums)}, 평균 {mean(nums)}, 최대 {max(nums)}"
+show sort(nums), sort(nums, desc: true)
+
+# | (파이프): 왼쪽 값을 오른쪽 단계로 흘려보냅니다. it 은 '지금 그 값'
+nums | where it > 4 | map it * 10
+
+# 묶음(이름표가 붙은 값)
+horse = {name: "번개", weight: 480, wins: 3}
+show horse.name, horse.weight
+horse.wins += 1
+show horse
+
+# 글자 다루기
+s = "  Mal 은 쉽고 강력합니다  "
+show trim(s), upper("mal"), replace("말과 말", "말", "馬")
+show split("사과,배,감", ",")
+
+# 오류 받기
+try
+  x = 10 / 0
+catch err
+  show "문제가 생겼어요:", err
+end
+
+# 클래스 — 나만의 자료형
+class Horse
+  fun init(name, weight)
+    self.name = name
+    self.weight = weight
+  end
+  fun text()
+    return "{self.name} ({self.weight}kg)"
+  end
+end
+h = Horse("구름", 470)
+show h

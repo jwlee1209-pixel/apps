@@ -1,0 +1,22 @@
+# 표(엑셀·CSV) 분석 — horses.csv 는 연습용으로 지어낸 말 40마리입니다
+horses = read "horses.csv"
+show "말 {rows(horses)}마리, 열: {columns(horses)}"
+
+horses | top 5                          # 앞의 5줄
+
+# 고르기·정렬·열 고르기
+horses | where 체중 > 500 | sort 체중 desc | select 마명, 성별, 체중, 레이팅
+
+# 새 열 만들기
+horses | add 승률 = round(승 / 출주 * 100, 1) | sort 승률 desc | select 마명, 출주, 승, 승률 | top 5
+
+# 묶어서 요약하기
+horses | group 성별 | summarize 마리 = count(), 평균체중 = round(mean(체중), 1), 최고레이팅 = max(레이팅)
+
+# 세기
+horses | count MSTN
+horses | count MSTN, 적정거리 | sort MSTN, 적정거리
+
+# 결과를 엑셀로 저장
+heavy = horses | where 체중 >= 500 | select 마명, 체중, MSTN
+save(heavy, "무거운_말.xlsx")
