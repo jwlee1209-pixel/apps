@@ -4624,8 +4624,14 @@ def run(src, env=None, repl=False):
     if env is None:
         env = runtime_env()
     code = compile(c.py, '<mal>', 'exec')
+    import warnings
     try:
-        exec(code, env)
+        with warnings.catch_warnings():
+            # 라이브러리 안쪽의 '앞으로 바뀜' 경고는 Mal 사용자가 고칠 수 없어 숨긴다
+            for cat in (FutureWarning, DeprecationWarning, PendingDeprecationWarning):
+                warnings.filterwarnings('ignore', category=cat)
+            warnings.filterwarnings('ignore', message='.*JsProxy.*')
+            exec(code, env)
     except SystemExit:
         pass
     except MalNeedPackage as exc:
