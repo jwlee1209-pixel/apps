@@ -10,6 +10,7 @@
 | 일정 | 네이버 캘린더(CalDAV, `tsdav`)·구글 캘린더(REST, OAuth 데스크톱 앱 + PKCE, 루프백) |
 | 보고서 | Word(.docx, 맑은 고딕) 만들어 텔레그램으로 보내기 |
 | 예약 작업 | 한 번·매일·평일·매주·매달(한국 시간), 알림 또는 비서 작업 |
+| 경마 예상(v1.1) | 말혈통정보(studbook.kra.co.kr) 출전마분석정보를 비서용 크롬으로 모아(목록 → 경주 페이지, 없으면 1경주부터 확인, 수집기와 같은 TXT 형식) 주인의 출마표 예상기 HTML(`models/`, 같은 예상기는 v 번호·날짜가 가장 새 판)에 넣어 돌리고, 요약표·경주별 표·‘결과 복사’ 글을 읽어 Word 보고서(A4 가로)와 요약을 보냄. 경주별 상세, 배당판 배당 → 시장 확률(환급률 보정 + Harville 3착 내)·시장 5두 + 예상기 배당 칸 입력 결과 |
 | 메모 | “기억해” → 시스템 안내에 붙음 |
 
 ## 안전장치(코드로 강제)
@@ -30,4 +31,5 @@ node scripts/guide.js 1.0  # → dist/길잡이비서_설정안내서_v1.0.docx
 - `build.sh`: esbuild 로 한 파일 → Node 22 SEA blob → npm `node-win-x64@22.23.5` 의 node.exe(OpenJS Foundation Authenticode 서명 확인 후 sha256 고정)에 postject 로 주입 → resedit 로 서명 떼고 아이콘·버전 → PE 서브시스템을 GUI 로(검은 창 없음) → `scripts/check-exe.py` 로 점검.
 - 개발 실행: `node src/entry.js` (데이터 폴더는 `GILNAVI_AGENT_HOME` 으로 바꿀 수 있음).
 - Claude API 는 `anthropic-version: 2026-10-21`(temperature 등은 보내지 않음), 웹 검색이 꺼진 조직이면 빼고 다시 부른다. `pause_turn` 은 같은 assistant 차례에 이어 붙인다.
+- 예상기 파일은 텔레그램으로 HTML 을 보내거나 설정 화면 ⑧에서 넣는다. 모형 계산은 예상기 페이지가 하고 비서는 고치지 않는다.
 - 전화 대행(음성 AI + 전화 연결)은 다음 단계.

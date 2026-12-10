@@ -7,6 +7,7 @@ const calendar = require('./calendar');
 const report = require('./report');
 const schedule = require('./schedule');
 const memory = require('./memory');
+const race = require('./race');
 
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -42,6 +43,12 @@ const CAL = [
   { name: 'calendar_add', description: '일정을 넣습니다. start/end 는 한국 시간 YYYY-MM-DDTHH:MM, 종일은 YYYY-MM-DD 와 all_day=true. end 가 없으면 1시간.', input_schema: S({ calendar: str('naver 또는 google(기본: 연결된 첫째)'), title: str('제목'), start: str('시작'), end: str('끝'), all_day: bool('종일'), location: str('장소'), memo: str('메모') }, ['title', 'start']), run: i => calendar.add(i) },
   { name: 'calendar_delete', description: '일정을 지웁니다(주인 승인). id 는 calendar_list 결과 끝의 번호.', input_schema: S({ id: str('일정 번호(naver:… 또는 google:…)'), title: str('일정 제목(승인 화면용)') }, ['id']), run: i => calendar.remove(i) },
 ];
+const RACE = [
+  { name: 'race_forecast', description: '경마 예상: 말혈통정보(studbook.kra.co.kr)에서 이번 주(오늘~다가오는 일요일, 또는 from~to) 출전마분석정보를 모아 주인이 만든 출마표 예상기(HTML)로 돌리고, Word 예상 보고서와 예상기 요약을 주인에게 보냅니다. 돌려준 요약을 바탕으로 짧게 답하세요.', input_schema: S({ from: str('시작 날짜 YYYY-MM-DD(기본 오늘)'), to: str('끝 날짜 YYYY-MM-DD(기본 다가오는 일요일)'), meets: arr('경마장: 서울·부경(영천 포함)·제주 (기본 서울·부경)'), use_saved: bool('이미 모은 출전마분석정보로 다시 계산만') }), run: null },
+  { name: 'race_collect', description: '출전마분석정보만 모아 날짜·경마장별 TXT 파일로 주인에게 보냅니다(예상기에 붙여 넣던 형식 그대로).', input_schema: S({ from: str('시작 날짜'), to: str('끝 날짜'), meets: arr('경마장') }), run: null },
+  { name: 'race_detail', description: '마지막 예상에서 한 경주의 예상표(마번·마명·MSTN·확률 등 예상기 표 그대로)를 봅니다.', input_schema: S({ race: str("예: '서울 3경주', '12/12 부경 5R'") }, ['race']), run: i => race.detail(i) },
+  { name: 'race_odds', description: "배당판(사진에서 읽은 숫자)으로 시장 우승·3착 내 확률과 시장 5두를 계산하고, 예상기 페이지의 그 경주 배당 칸에도 넣어 시장보정 5두 등을 받아 옵니다. win 은 {'1': 5.5, '2': 9.8, …} 마번별 단승 배당.", input_schema: S({ race: str("경주(예: '서울 5경주')"), win: { type: 'object', additionalProperties: { type: 'number' }, description: '마번 → 단승 배당' }, place: { type: 'object', additionalProperties: { type: 'number' }, description: '마번 → 연승 배당(있으면)' } }, ['win']), run: i => race.odds(i) },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -54,7 +61,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE };

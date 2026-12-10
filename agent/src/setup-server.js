@@ -8,6 +8,7 @@ const claude = require('./claude');
 const browser = require('./tools/browser');
 const mail = require('./tools/mail');
 const calendar = require('./tools/calendar');
+const race = require('./tools/race');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath } = require('./core');
@@ -21,7 +22,7 @@ function create({ bot, onQuit }) {
   const okHost = h => h === `127.0.0.1:${port}` || h === `localhost:${port}`;
   const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
   const page = (res, html) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" }); res.end(html); };
-  const body = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 1e6) throw new Error('too big'); } return s ? JSON.parse(s) : {}; };
+  const body = async (req, max = 1e6) => { let s = ''; for await (const c of req) { s += c; if (s.length > max) throw new Error('too big'); } return s ? JSON.parse(s) : {}; };
   const redirectUri = () => `http://127.0.0.1:${port}/oauth/google`;
 
   function state() {
@@ -36,6 +37,7 @@ function create({ bot, onQuit }) {
       naverCal: { enabled: c.naverCal.enabled }, googleCal: { clientId: c.googleCal.clientId, connected: c.googleCal.connected, redirect: redirectUri() },
       browser: { ...browser.status(), path: c.browser.path }, autostart: autostart.status(), exe: process.execPath,
       agent: bot.agent.status(), activity: activity.slice(-40).reverse(),
+      models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
     };
   }
 
@@ -43,7 +45,7 @@ function create({ bot, onQuit }) {
     const p = url.pathname;
     if (req.method === 'GET' && p === '/api/state') return json(res, 200, state());
     if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
-    const b = await body(req);
+    const b = await body(req, p === '/api/models/add' ? 60e6 : 1e6);
     switch (p) {
       case '/api/save': {
         const sec = {};
@@ -98,6 +100,14 @@ function create({ bot, onQuit }) {
         try { await autostart.set(!!b.on); return json(res, 200, { ok: true, state: state() }); }
         catch (e) { return json(res, 200, { ok: false, message: e.message }); }
       }
+      case '/api/models/add': {
+        try {
+          const saved = [];
+          for (const f of [].concat(b.files || [])) saved.push(race.saveModel(f.name, Buffer.from(String(f.data || ''), 'base64')));
+          return json(res, 200, { ok: true, saved, state: state() });
+        } catch (e) { return json(res, 200, { ok: false, message: e.message }); }
+      }
+      case '/api/models/remove': race.removeModel(b.name); return json(res, 200, { ok: true, state: state() });
       case '/api/quit': json(res, 200, { ok: true }); setTimeout(onQuit, 300); return;
       default: return json(res, 404, { error: 'not found' });
     }

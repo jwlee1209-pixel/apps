@@ -21,13 +21,17 @@ async function fakeTelegram() {
     }
     return {};
   };
+  const files = {};
   const s = await serve(async (req, res) => {
+    const fm = req.url.match(/^\/file\/botTESTTOKEN\/(.+)$/);
+    if (fm) { const b = files[decodeURIComponent(fm[1])]; res.writeHead(b ? 200 : 404); return res.end(b || ''); }
     const m = req.url.match(/^\/bot([^/]+)\/(\w+)/);
     const send = (j) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)); };
     if (!m) { res.writeHead(404); return res.end(); }
     if (m[1] !== 'TESTTOKEN') return send({ ok: false, error_code: 401, description: 'Unauthorized' });
     const body = await parseBody(req);
     const method = m[2];
+    if (method === 'getFile') { const k = 'docs/' + body.file_id; return send(files[k] ? { ok: true, result: { file_id: body.file_id, file_path: k, file_size: files[k].length } } : { ok: false, error_code: 400, description: 'file not found' }); }
     if (method === 'getMe') return send({ ok: true, result: { id: 1, is_bot: true, username: 'gilnavi_test_bot', first_name: '길잡이' } });
     if (method === 'getUpdates') {
       const take = () => { const off = body.offset || 0; return updates.filter(u => u.update_id >= off); };
@@ -41,7 +45,7 @@ async function fakeTelegram() {
   });
   const msg = (chatId, text, extra = {}) => push({ message: { message_id: uid + 1000, chat: { id: chatId, type: 'private' }, from: { id: chatId, first_name: '길동' }, text, ...extra } });
   const press = (chatId, data, messageId) => push({ callback_query: { id: 'cb' + uid, data, from: { id: chatId }, message: { message_id: messageId, chat: { id: chatId } } } });
-  return { ...s, sent, msg, press, push };
+  return { ...s, sent, msg, press, push, files };
 }
 
 async function fakeClaude() {

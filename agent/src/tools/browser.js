@@ -424,6 +424,31 @@ async function openForLogin() {
   return true;
 }
 
+// ── 프로그램 안에서만 쓰는 열기(경마 자료 모으기·주인의 예상기 파일): 주소 검사를 하지 않으므로 Claude 도구로 내보내지 않는다
+async function dismissDialog() {
+  if (!dialog) return null;
+  const d = dialog;
+  await S('Page.handleJavaScriptDialog', { accept: d.type !== 'beforeunload' ? false : true }).catch(() => {});
+  dialog = null;
+  return d.message || '';
+}
+async function gotoTrusted(url, { wait = true } = {}) {
+  await ensure();
+  await dismissDialog();
+  const r = await S('Page.navigate', { url }, 30000);
+  if (r.errorText) throw new Error('페이지를 열지 못했습니다: ' + r.errorText);
+  if (wait) await settle();
+  await dismissDialog();
+  return currentUrl();
+}
+async function evalTrusted(expression, timeout = 15000) {
+  await ensure();
+  const p = evaluate(expression, timeout);
+  await orDialog(p, timeout);
+  if (dialog) { const msg = await dismissDialog(); throw new Error('페이지 알림: ' + clip(msg, 200)); }
+  return p;
+}
+
 function status() { return { running: !!(conn && !conn.closed), browser: findBrowser() }; }
 async function shutdown(closeBrowser = false) {
   if (conn && closeBrowser) await conn.send('Browser.close', {}, undefined, 5000).catch(() => {});
@@ -431,4 +456,4 @@ async function shutdown(closeBrowser = false) {
   conn = null; page = null;
 }
 
-module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, _evaluate: evaluate };
+module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, evalTrusted, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };

@@ -8,6 +8,7 @@ const schedule = require('./tools/schedule');
 const memory = require('./tools/memory');
 const mail = require('./tools/mail');
 const calendar = require('./tools/calendar');
+const race = require('./tools/race');
 const { Telegram } = require('./telegram');
 const { Agent } = require('./agent');
 const { log, note, sleep, clip, fmtKst } = require('./core');
@@ -19,6 +20,8 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) 다음 주 일정 보여 줘 / 금요일 3시 치과 일정 넣어 줘
 예) 연말 휴진하는 동네 병원 조사해서 보고서로
 예) 평일 아침 7시에 날씨와 오늘 일정 알려 줘
+예) 이번 주 경마 예상 보여 줘 (출마표 예상기 HTML 파일을 이 대화에 한 번 보내 두세요)
+예) 배당판 사진 + ‘서울 5경주’ → 시장 5두와 예상기 결과
 
 명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
 
@@ -122,7 +125,15 @@ class Bot {
       } else if (m.document) {
         const d = m.document;
         const mime = d.mime_type || '';
-        if (/^image\/(jpeg|png|gif|webp)$/.test(mime)) {
+        if (/\.html?$/i.test(d.file_name || '')) {
+          // 주인이 보낸 HTML = 출마표 예상기 파일로 저장(경마 예상에 씀)
+          const { buf } = await this.tg.download(d.file_id, 40 * 1024 * 1024);
+          const saved = race.saveModel(d.file_name, buf);
+          const now = race.models().map(x => x.name).join(', ');
+          await this.tg.sendPlain(this.owner(), `예상기 파일로 저장했습니다: ${saved}\n지금 쓰는 예상기: ${now}\n“이번 주 경마 예상”이라고 보내면 이 예상기로 계산합니다.`);
+          if (!text) return null;
+          blocks.push({ type: 'text', text: `[예상기 파일 ${saved} 를 저장함]` });
+        } else if (/^image\/(jpeg|png|gif|webp)$/.test(mime)) {
           const { buf } = await this.tg.download(d.file_id, 10 * 1024 * 1024);
           blocks.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
         } else if (mime === 'application/pdf') {

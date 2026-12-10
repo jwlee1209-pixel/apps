@@ -131,6 +131,7 @@ test('웹 검색이 꺼진 계정·pause_turn·일하는 중 끼어들기', asyn
   cl.script.push(b => ({ id: 'm', type: 'message', role: 'assistant', stop_reason: 'pause_turn', content: [{ type: 'text', text: '' }], usage: { input_tokens: 10, output_tokens: 1 } }));
   cl.script.push(cl.tool('schedule_list', {}));
   cl.script.push(b => cl.reply(JSON.stringify(b.messages.at(-1).content).includes('주인이 일하는 중에 보낸 말') ? '끼어든 말 반영' : '반영 안 됨')());
+  cl.script.push(cl.reply('뒤이어 온 말에 답함'));   // 끼어든 말이 한발 늦으면 다음 차례로 처리됨
   tg.msg(OWNER, '예약 목록 보여줘');
   await until(() => cl.calls.length >= before + 3, 8000, 'pause 뒤 호출');
   tg.msg(OWNER, '그리고 하나 더');
@@ -139,6 +140,26 @@ test('웹 검색이 꺼진 계정·pause_turn·일하는 중 끼어들기', asyn
   assert.equal(cl.calls[before + 1].body.tools.some(t => t.type === 'web_search_20250305'), false);
   // pause_turn 뒤에는 assistant 로 끝난 대화를 그대로 다시 보냄
   assert.equal(cl.calls[before + 2].body.messages.at(-1).role, 'assistant');
+  if (texts().some(t => t === '반영 안 됨')) await until(() => texts().includes('뒤이어 온 말에 답함'), 8000, '다음 차례');
+  await until(() => !app.bot.agent.busy && !app.bot.agent.queue.length, 8000, '쉬는 상태');
+  cl.script.length = 0;
+});
+
+test('텔레그램으로 보낸 HTML 은 경마 예상기로 저장(Claude 를 부르지 않음)', async () => {
+  const n = cl.calls.length;
+  tg.files['docs/F1'] = Buffer.from('<!doctype html><title>출마표 예상 S4 v1.3</title>');
+  tg.msg(OWNER, '', { text: undefined, document: { file_id: 'F1', file_name: '출마표_예상_S4_v1.3_20261210.html', mime_type: 'text/html' } });
+  await until(() => texts().some(t => /예상기 파일로 저장했습니다: 출마표_예상_S4_v1.3_20261210.html/.test(t)), 5000, '저장 안내');
+  const race = require('../src/tools/race');
+  assert.deepEqual(race.models().map(m => m.name), ['출마표_예상_S4_v1.3_20261210.html']);
+  assert.equal(cl.calls.length, n);
+  const st = await (await api('/api/state')).json();
+  assert.deepEqual(st.models.active, ['출마표_예상_S4_v1.3_20261210.html']);
+  const add = await (await api('/api/models/add', { files: [{ name: '출마표_예상_C_v2.1.html', data: Buffer.from('<title>C</title>').toString('base64') }] })).json();
+  assert.ok(add.ok);
+  assert.equal(add.state.models.active.length, 2);
+  const rm = await (await api('/api/models/remove', { name: '출마표_예상_C_v2.1.html' })).json();
+  assert.equal(rm.state.models.active.length, 1);
 });
 
 test('하루 한도·/budget·/status·오류 후에도 대화가 이어짐', async () => {

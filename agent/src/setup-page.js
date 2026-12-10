@@ -94,6 +94,10 @@ function html(token) {
  <ul class="help"><li>켜 두면 윈도우에 로그인할 때 비서가 창 없이 저절로 켜집니다. 프로그램 파일을 옮긴 뒤에는 다시 한 번 실행해 주세요.</li><li>PC가 절전 모드로 들어가면 비서도 쉽니다(설정 → 전원 → 절전 ‘안 함’ 권장).</li></ul>
  <label class="check"><input type="checkbox" id="autostart"> 윈도우 시작 시 자동 실행</label><div class="msg" id="m7"></div>
  <div class="help">프로그램 위치: <span class="mono" id="exe"></span></div></li>
+<li class="stop" id="s8"><span class="dot">8</span><h2>경마 예상기</h2><div class="state"></div>
+ <ul class="help"><li>직접 만든 출마표 예상 HTML 파일(예: 출마표_예상_S4·C)을 넣으면, 텔레그램에서 “이번 주 경마 예상”이라고 할 때 말혈통정보의 출전마분석정보를 모아 이 예상기로 계산해 보내 줍니다.</li><li>텔레그램으로 HTML 파일을 비서에게 보내도 저장됩니다. 같은 예상기의 여러 판이 있으면 가장 새 판(v 번호·날짜)을 씁니다.</li></ul>
+ <div class="row"><input type="file" id="modelFiles" accept=".html,.htm" multiple><button class="plain" id="addModels">넣기</button><span class="msg" id="m8"></span></div>
+ <ul class="log" id="models"></ul></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <div class="foot"><button class="danger" id="quit">비서 끄기</button><span>전화 대행(식당·병원에 전화 걸기)은 다음 단계에서 붙입니다.</span></div>
@@ -121,6 +125,9 @@ function render(s){S=s;$('ver').textContent='v'+s.version;
  step(5,s.googleCal.connected,s.googleCal.connected?'구글 캘린더 연결됨':'선택 — 리디렉션 주소: '+s.googleCal.redirect);
  step(6,s.browser.browser,s.browser.browser?('브라우저: '+s.browser.browser):'크롬·엣지를 찾지 못했습니다 — 위치를 넣어 주세요');
  step(7,s.autostart,s.autostart?'켜짐':'꺼짐');
+ step(8,s.models.active.length,s.models.active.length?('쓰는 예상기: '+s.models.active.join(', ')):'선택 — 예상기 파일을 넣어 주세요');
+ const ml=$('models');ml.textContent='';
+ for(const m of s.models.all){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(m.mtime);t.textContent=(d.getMonth()+1)+'/'+d.getDate();const k=document.createElement('span');k.className='k';k.textContent=s.models.active.includes(m.name)?'사용':'옛 판';const x=document.createElement('span');x.textContent=m.name+' ('+Math.round(m.size/1024)+'KB) ';const del=document.createElement('button');del.className='danger';del.textContent='지우기';del.style.padding='2px 8px';del.onclick=async()=>{if(!confirm(m.name+' 파일을 지울까요?'))return;render((await call('/api/models/remove',{name:m.name})).state)};x.append(del);li.append(t,k,x);ml.append(li)}
  const log=$('log');log.textContent='';
  for(const a of s.activity){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(a.t);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=a.kind;const x=document.createElement('span');x.textContent=a.text;li.append(t,k,x);log.append(li)}
  if(!s.activity.length){const li=document.createElement('li');li.textContent='아직 없습니다.';log.append(li)}}
@@ -135,6 +142,7 @@ $('unpair').onclick=async()=>{if(!confirm('텔레그램 연결을 끊을까요?'
 $('gconnect').onclick=async()=>{const r=await call('/api/google/start',{});if(!r.ok)return say(5,false,r.message);window.open(r.url,'_blank','noopener');say(5,true,'열린 창에서 구글 계정을 고르고 허용하세요.')};
 $('openBrowser').onclick=async()=>{say(6,true,'여는 중…');const r=await call('/api/browser',{});say(6,r.ok,r.ok?'열었습니다. 필요한 사이트에 로그인해 두세요.':r.message)};
 $('autostart').onchange=async e=>{const r=await call('/api/autostart',{on:e.target.checked});if(!r.ok){say(7,false,r.message);e.target.checked=!e.target.checked}else{render(r.state);say(7,true,e.target.checked?'켰습니다.':'껐습니다.')}};
+$('addModels').onclick=async()=>{const fs=[...$('modelFiles').files];if(!fs.length)return say(8,false,'파일을 고르세요.');say(8,true,'넣는 중…');const files=[];for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));files.push({name:f.name,data:btoa(s)})}const r=await call('/api/models/add',{files});if(!r.ok)return say(8,false,r.message);render(r.state);say(8,true,'넣었습니다: '+r.saved.join(', '));$('modelFiles').value=''};
 $('quit').onclick=async()=>{if(!confirm('비서를 끌까요? 텔레그램으로 일을 받지 못합니다.'))return;await call('/api/quit',{});document.body.innerHTML='<main><h1>길잡이 비서를 껐습니다</h1><p>다시 켜려면 길잡이비서 프로그램을 실행하세요.</p></main>'};
 refresh();setInterval(refresh,4000);
 </script></body></html>`;
