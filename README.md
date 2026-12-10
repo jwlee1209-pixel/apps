@@ -12,6 +12,7 @@
 | `/apps/filefind/` | 파일 찾기 — 고른 폴더 안의 글자 파일(txt·sql·R·Rmd…)을 확장자를 골라 이름과 내용에서 찾기: 대소문자·단어·정규식, 문구/낱말 모두/하나라도(빼기), 한글 인코딩(UTF-8·UTF-16·EUC-KR) 저절로, 찾은 줄·파일 보기·CSV, 크롬·엣지는 폴더를 기억해 다시 열고 고친 파일도 다시 읽음(파일은 그 컴퓨터 안에서만) | `filefind/`(`node build.js 버전 --pages ../docs/filefind`) |
 | `/apps/mal/` | Mal(말) 프로그래밍 — 영어 낱말 키워드의 쉬운 문법(`if … end`·`repeat i = 1 to 5`·`show`·`표 \| where … \| sort …`)으로 쓰고 파이썬으로 바뀌어 실행되는 언어: 한국어 오류 설명(빨간 펜), 표(엑셀·CSV)·그림·머신러닝(scikit-learn)·파일 자동화·Claude AI(`ai()`), 브라우저 편집기(Pyodide 엔진, 실행 중 묻기, 내 컴퓨터 폴더 연결, 파이썬 보기, AI 도우미)와 PC 실행기(`mal.py`) | `mal/`(`node build.js 버전 --pages ../docs/mal`, 시험 `python3 -m pytest mal/test`·`node mal/test/e2e.js`) |
 | (윈도우 프로그램) | 유튜브 MP4 저장 — 유튜브 영상을 화질을 골라 MP4(또는 MP3)로 받기(yt-dlp 사용), 동영상 줄이기: MP4·MOV 등을 카톡 한도(300MB, 톡클라우드 1GB)·정한 크기·화질에 맞춰 H.264 MP4 로(FFmpeg) | `ytmp4/`(`./build.sh 버전` → `ytmp4/dist/*.exe`, 저장소에는 올리지 않음) |
+| (윈도우 프로그램) | 길잡이 비서 — 집 PC에서 늘 켜져 있으면서 텔레그램으로 일을 받는 개인 AI 비서(Claude): 웹 검색·자료 모으기(Word 보고서), 비서 전용 크롬으로 식당·병원 예약(확정·결제 버튼은 텔레그램 승인), KTX·SRT 조회만, Gmail·네이버 메일(보내기는 승인)·네이버·구글 캘린더, 예약 작업·알림 | `agent/`(`./build.sh 버전` → `agent/dist/*.exe`, 저장소에는 올리지 않음; 시험 `npm test`) |
 
 - 각 앱은 따로 설치되는 설치형 앱(PWA)이다. 서로의 범위 안에 두지 않으려고 `/apps/` 첫 화면(`docs/index.html`)은 manifest·서비스 워커 없이 링크만 둔다.
 - 앱 화면의 서비스 워커는 자기 폴더 바로 아래 파일만 다룬다.

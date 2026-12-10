@@ -1,0 +1,91 @@
+'use strict';
+// 길잡이 비서 — 시작점. 창 없이 돌고, 설정은 브라우저 화면(127.0.0.1)으로 한다.
+const { spawn } = require('child_process');
+const core = require('./core');
+const config = require('./config');
+const secrets = require('./secrets');
+const autostart = require('./autostart');
+const browser = require('./tools/browser');
+const { Bot } = require('./bot');
+const setup = require('./setup-server');
+const { IS_WIN, APP_ID, VERSION, dataPath, readJson, log, note, sleep } = core;
+
+function openUrl(url) {
+  try {
+    if (IS_WIN) spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    else if (!process.env.GILNAVI_NO_OPEN) spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+  } catch (e) { log('주소 열기 실패', e.message); }
+}
+
+async function ping(port) {
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/ping`, { signal: AbortSignal.timeout(1500) });
+    return await r.json();
+  } catch { return null; }
+}
+
+async function main() {
+  core.ensureDirs();
+  core.initLog();
+  const background = process.argv.includes('--background');
+  log(`길잡이 비서 v${VERSION} 시작 (pid ${process.pid}${background ? ', 자동 실행' : ''})`);
+  process.on('uncaughtException', e => log('처리 못 한 오류', e));
+  process.on('unhandledRejection', e => log('처리 못 한 약속 오류', e));
+
+  // 이미 켜져 있으면: 같은 판이면 설정 화면만 열고 끝, 다른 판이면 옛것을 끄고 이어받는다
+  const sess = readJson(dataPath('session.json'), null);
+  if (sess && sess.port) {
+    const p = await ping(sess.port);
+    if (p && p.app === APP_ID && p.pid !== process.pid) {
+      if (p.version === VERSION || background) {
+        if (!background) openUrl(`http://127.0.0.1:${sess.port}/?t=${sess.token}`);
+        log('이미 실행 중 — 설정 화면만 엽니다');
+        process.exit(0);
+      }
+      log(`다른 판(v${p.version}) 실행 중 — 끄고 이어받습니다`);
+      await fetch(`http://127.0.0.1:${sess.port}/api/quit`, { method: 'POST', headers: { 'x-token': sess.token, 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
+      for (let i = 0; i < 20 && (await ping(sess.port)); i++) await sleep(300);
+    }
+  }
+
+  config.load();
+  await secrets.load();
+  const bot = new Bot();
+  let quitting = false, tick = null;
+  const stopAll = async () => {
+    clearInterval(tick);
+    await bot.stop().catch(() => {});
+    await browser.shutdown(false).catch(() => {});
+    await server.close().catch(() => {});
+  };
+  const quit = async () => {
+    if (quitting) return;
+    quitting = true;
+    note('종료', '비서를 끕니다');
+    await stopAll();
+    setTimeout(() => process.exit(0), 200);
+  };
+  const server = setup.create({ bot, onQuit: quit });
+  try { await server.listen(config.get().port); }
+  catch (e) {
+    if (e.code !== 'EADDRINUSE') throw e;
+    log(`포트 ${config.get().port} 사용 중 — 다른 포트로`);
+    await server.listen(0);
+  }
+  log('설정 화면 포트', server.port);
+  await bot.start();
+  await autostart.refresh().catch(e => log('자동 실행 갱신 실패', e.message));
+  tick = setInterval(() => bot.tickSchedules().catch(e => log('예약 처리 오류', e)), 20000);
+  setTimeout(() => bot.tickSchedules().catch(() => {}), 3000);
+
+  const c = config.get();
+  if (!background || !secrets.get('anthropicKey') || !c.telegram.ownerChatId) {
+    if (!background) openUrl(server.url());
+  }
+  if (!c.firstRunDone) config.update({ firstRunDone: true });
+  process.on('SIGINT', quit);
+  process.on('SIGTERM', quit);
+  return { bot, server, quit, stopAll };
+}
+
+module.exports = { main };

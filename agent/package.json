@@ -1,0 +1,25 @@
+{
+  "name": "gilnavi-agent",
+  "private": true,
+  "version": "1.0.0",
+  "description": "길잡이 비서 — 집 PC에서 도는 개인 AI 비서(텔레그램으로 시키기)",
+  "main": "src/entry.js",
+  "scripts": {
+    "test": "node --test --test-timeout=90000 test/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "docx": "^9.16.2",
+    "imapflow": "^1.7.8",
+    "mailparser": "^3.15.4",
+    "nodemailer": "^7.0.13",
+    "tsdav": "^2.5.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "hoodiecrow-imap": "^3.3.1",
+    "postject": "^1.0.0-alpha.6",
+    "resedit": "^2.0.3",
+    "smtp-server": "^3.21.11"
+  }
+}

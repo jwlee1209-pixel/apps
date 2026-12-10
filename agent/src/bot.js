@@ -1,0 +1,260 @@
+'use strict';
+// 텔레그램 창구: 주인 연결(짝 코드), 명령, 승인 버튼, 파일 주고받기
+const crypto = require('crypto');
+const config = require('./config');
+const secrets = require('./secrets');
+const claude = require('./claude');
+const schedule = require('./tools/schedule');
+const memory = require('./tools/memory');
+const mail = require('./tools/mail');
+const calendar = require('./tools/calendar');
+const { Telegram } = require('./telegram');
+const { Agent } = require('./agent');
+const { log, note, sleep, clip, fmtKst } = require('./core');
+
+const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보내세요.
+예) 이번 토요일 저녁 7시 강남역 근처 한식당 4명 예약해 줘
+예) 내일 오전 서울→부산 KTX 남은 자리 알려 줘
+예) 안 읽은 메일 중 중요한 것만 정리해 줘
+예) 다음 주 일정 보여 줘 / 금요일 3시 치과 일정 넣어 줘
+예) 연말 휴진하는 동네 병원 조사해서 보고서로
+예) 평일 아침 7시에 날씨와 오늘 일정 알려 줘
+
+명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
+
+class Bot {
+  constructor() {
+    this.tg = null;
+    this.running = false;
+    this.pending = new Map(); // 승인 대기
+    this.badTries = new Map();
+    this.me = null;
+    this.status = '꺼짐';
+    this.agent = new Agent(this.channel());
+  }
+  owner() { return config.get().telegram.ownerChatId; }
+  channel() {
+    const to = () => this.owner();
+    return {
+      send: t => (this.tg && to() ? this.tg.sendText(to(), t).catch(e => log('보내기 실패', e.message)) : Promise.resolve()),
+      sendPhoto: (b, c) => (this.tg && to() ? this.tg.sendPhoto(to(), b, c).catch(e => log('사진 보내기 실패', e.message)) : Promise.resolve()),
+      sendDocument: (b, n, c) => (this.tg && to() ? this.tg.sendDocument(to(), b, n, c) : Promise.reject(new Error('텔레그램 연결 없음'))),
+      typing: () => (this.tg && to() ? this.tg.typing(to()) : null),
+      approve: q => this.approve(q),
+    };
+  }
+
+  async start() {
+    const token = secrets.get('telegramToken');
+    if (!token) { this.status = '봇 토큰 없음'; return; }
+    if (this.running) await this.stop();
+    this.tg = new Telegram(token);
+    try {
+      this.me = await this.tg.getMe();
+    } catch (e) {
+      this.status = '봇 토큰 확인 실패: ' + e.message;
+      log(this.status);
+      this.tg = null;
+      return;
+    }
+    this.running = true;
+    this.status = '연결됨';
+    this.ctl = new AbortController();
+    this.loop = this.poll(this.ctl.signal);
+    note('텔레그램', `@${this.me.username} 연결`);
+  }
+  async stop() {
+    this.running = false;
+    if (this.ctl) this.ctl.abort();
+    try { await this.loop; } catch {}
+    this.status = '꺼짐';
+  }
+
+  async poll(signal) {
+    let offset = config.get().telegram.offset || 0;
+    let backoff = 1000;
+    while (this.running) {
+      try {
+        const ups = await this.tg.getUpdates(offset, 50, signal);
+        backoff = 1000;
+        for (const u of ups) {
+          offset = u.update_id + 1;
+          config.update({ telegram: { offset } });
+          this.onUpdate(u).catch(e => log('업데이트 처리 오류', e));
+        }
+      } catch (e) {
+        if (!this.running) break;
+        if (e.code === 401 || e.code === 404) { this.status = '봇 토큰이 더는 맞지 않습니다'; this.running = false; break; }
+        if (e.code === 409) this.status = '같은 봇을 다른 곳에서도 쓰고 있습니다(한 곳에서만 실행)';
+        log('텔레그램 받기 오류', e.message);
+        await sleep(backoff);
+        backoff = Math.min(backoff * 2, 60000);
+      }
+    }
+  }
+
+  async onUpdate(u) {
+    if (u.callback_query) return this.onCallback(u.callback_query);
+    const m = u.message;
+    if (!m || !m.chat) return;
+    const chat = m.chat.id;
+    const owner = this.owner();
+    if (!owner) return this.tryPair(m);
+    if (chat !== owner) return; // 주인이 아니면 대답하지 않는다
+    const text = (m.text || m.caption || '').trim();
+    if (text.startsWith('/')) return this.command(text);
+    // 승인 대기 중 글로 답하기
+    if (this.pending.size && /^(예|네|응|ㅇㅇ|좋아|승인|확인|yes|ok|y)$/i.test(text)) return this.resolveLatest(true);
+    if (this.pending.size && /^(아니|아니요|아뇨|거절|취소|no|n)$/i.test(text)) return this.resolveLatest(false);
+    const content = await this.contentOf(m, text);
+    if (!content) return;
+    const r = this.agent.submit(content);
+    if (r === 'queued') await this.tg.sendPlain(owner, '(하던 일에 이어서 반영할게요. 멈추려면 /stop)');
+  }
+
+  async contentOf(m, text) {
+    const blocks = [];
+    try {
+      if (m.photo && m.photo.length) {
+        const best = m.photo[m.photo.length - 1];
+        const { buf } = await this.tg.download(best.file_id, 10 * 1024 * 1024);
+        blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: buf.toString('base64') } });
+      } else if (m.document) {
+        const d = m.document;
+        const mime = d.mime_type || '';
+        if (/^image\/(jpeg|png|gif|webp)$/.test(mime)) {
+          const { buf } = await this.tg.download(d.file_id, 10 * 1024 * 1024);
+          blocks.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
+        } else if (mime === 'application/pdf') {
+          const { buf } = await this.tg.download(d.file_id, 20 * 1024 * 1024);
+          blocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: d.file_name || 'PDF' });
+        } else if (/^text\//.test(mime) || /\.(txt|csv|md|json)$/i.test(d.file_name || '')) {
+          const { buf } = await this.tg.download(d.file_id, 2 * 1024 * 1024);
+          blocks.push({ type: 'text', text: `[첨부 파일 ${d.file_name}]\n${clip(buf.toString('utf8'), 60000)}` });
+        } else {
+          await this.tg.sendPlain(this.owner(), '이 파일 형식은 아직 못 읽습니다(사진·PDF·글 파일만). 내용을 글로 보내 주세요.');
+          return null;
+        }
+      } else if (m.voice || m.audio || m.video_note) {
+        await this.tg.sendPlain(this.owner(), '음성은 아직 못 알아듣습니다. 휴대폰 키보드의 마이크(받아쓰기)로 글을 보내 주세요.');
+        return null;
+      }
+    } catch (e) {
+      await this.tg.sendPlain(this.owner(), '파일을 받지 못했습니다: ' + e.message);
+      return null;
+    }
+    if (text) blocks.push({ type: 'text', text });
+    else if (blocks.length) blocks.push({ type: 'text', text: '(첨부를 보냈습니다. 무엇을 할지 모르면 짧게 물어보세요.)' });
+    return blocks.length ? blocks : null;
+  }
+
+  async tryPair(m) {
+    const text = String(m.text || '').trim();
+    const code = (text.match(/(\d{6})/) || [])[1];
+    const t = config.get().telegram;
+    const chat = m.chat.id;
+    const tries = this.badTries.get(chat) || 0;
+    if (tries >= 5) return;
+    if (m.chat.type !== 'private') return;
+    if (code && t.pairCode && code === t.pairCode && Date.now() < t.pairUntil) {
+      const name = [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ');
+      config.update({ telegram: { ownerChatId: chat, ownerName: name, pairCode: '', pairUntil: 0 } });
+      note('텔레그램', `주인 연결: ${name}`);
+      await this.tg.sendText(chat, `연결됐습니다, ${name}님. 이제 이 대화창으로 일을 시키시면 됩니다.\n\n${HELP}`);
+      return;
+    }
+    this.badTries.set(chat, tries + 1);
+    await this.tg.sendPlain(chat, '집 PC 설정 화면에 나온 6자리 연결 코드를 보내 주세요.');
+  }
+
+  async command(text) {
+    const [cmd, ...rest] = text.split(/\s+/);
+    const arg = rest.join(' ');
+    const owner = this.owner();
+    const say = t => this.tg.sendText(owner, t);
+    switch (cmd.replace(/@.*/, '').toLowerCase()) {
+      case '/start': case '/help': return say(HELP);
+      case '/new': this.agent.reset(); return say('새 대화를 시작합니다.');
+      case '/stop': return say(this.agent.stop() ? '멈추는 중입니다…' : '하고 있는 일이 없습니다.');
+      case '/status': {
+        const c = config.get();
+        const acc = Object.values(mail.accounts()).map(a => a.label).join('·') || '없음';
+        const cal = calendar.which();
+        return say(`상태: ${this.agent.busy ? '일하는 중' : '쉬는 중'}\n오늘 쓴 돈 약 $${claude.todayUsd().toFixed(2)} / 한도 $${c.dailyBudgetUsd} · 이번 달 약 $${claude.monthUsd().toFixed(2)}\n모델: ${c.model}\n메일: ${acc} · 일정: ${[cal.naver && '네이버', cal.google && '구글'].filter(Boolean).join('·') || '없음'}\n시각: ${fmtKst(new Date())}`);
+      }
+      case '/budget': {
+        const v = parseFloat(arg);
+        if (!(v > 0 && v <= 100)) return say('예) /budget 5  (하루 한도, 달러, 100 이하)');
+        config.update({ dailyBudgetUsd: v });
+        return say(`하루 한도를 $${v} 로 바꿨습니다.`);
+      }
+      case '/schedules': return say(schedule.listText());
+      case '/memory': return say(memory.text() || '기억한 것이 없습니다.');
+      default: return say('모르는 명령입니다. /help');
+    }
+  }
+
+  // ── 승인
+  approve({ title, detail = '', photo = null, timeoutMs = 20 * 60e3 }) {
+    const owner = this.owner();
+    if (!this.tg || !owner) return Promise.resolve(false);
+    const id = crypto.randomBytes(4).toString('hex');
+    const markup = { inline_keyboard: [[{ text: '✅ 승인', callback_data: `ap:${id}:y` }, { text: '❌ 거절', callback_data: `ap:${id}:n` }]] };
+    const text = `${title}\n\n${detail}`.trim();
+    return new Promise(async resolve => {
+      const entry = { resolve, msg: null, timer: null, title };
+      this.pending.set(id, entry);
+      entry.timer = setTimeout(() => this.finish(id, false, '시간이 지나 취소됨'), timeoutMs);
+      try {
+        if (photo) {
+          if (text.length > 900) await this.tg.sendText(owner, text);
+          entry.msg = await this.tg.sendPhoto(owner, photo, text.length > 900 ? title : text, { reply_markup: markup });
+        } else entry.msg = await this.tg.sendText(owner, text, { reply_markup: markup });
+      } catch (e) {
+        log('승인 요청 보내기 실패', e.message);
+        this.finish(id, false);
+      }
+    });
+  }
+  finish(id, ok, why) {
+    const e = this.pending.get(id);
+    if (!e) return;
+    this.pending.delete(id);
+    clearTimeout(e.timer);
+    note(ok ? '승인' : '거절', e.title + (why ? ` (${why})` : ''));
+    if (e.msg && this.tg) {
+      this.tg.editMarkup(this.owner(), e.msg.message_id, { inline_keyboard: [[{ text: ok ? '✅ 승인함' : `❌ ${why || '거절함'}`, callback_data: 'ap:done' }]] });
+    }
+    e.resolve(ok);
+  }
+  resolveLatest(ok) {
+    const id = [...this.pending.keys()].pop();
+    if (id) this.finish(id, ok);
+  }
+  async onCallback(q) {
+    if (!q.message || q.message.chat.id !== this.owner()) return this.tg.answer(q.id);
+    const m = String(q.data || '').match(/^ap:([0-9a-f]+):([yn])$/);
+    if (!m) return this.tg.answer(q.id);
+    if (!this.pending.has(m[1])) return this.tg.answer(q.id, '이미 끝난 요청입니다');
+    await this.tg.answer(q.id, m[2] === 'y' ? '승인' : '거절');
+    this.finish(m[1], m[2] === 'y');
+  }
+
+  // 예약 작업·알림
+  async tickSchedules() {
+    if (!this.tg || !this.owner()) return;
+    for (const it of schedule.due()) {
+      if (it.kind === 'remind') await this.tg.sendText(this.owner(), `⏰ ${it.text}${it.late ? ' (PC가 꺼져 있어 늦게 알림)' : ''}`).catch(() => {});
+      else this.agent.submit(it.text, { kind: 'schedule' });
+    }
+  }
+}
+
+async function testToken(token) {
+  try {
+    const me = await new Telegram(token).getMe();
+    return { ok: true, message: `@${me.username} (${me.first_name})`, username: me.username };
+  } catch (e) { return { ok: false, message: e.code === 401 || e.code === 404 ? '봇 토큰이 맞지 않습니다.' : e.message }; }
+}
+
+module.exports = { Bot, testToken, HELP };
