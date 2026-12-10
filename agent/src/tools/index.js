@@ -10,6 +10,7 @@ const memory = require('./memory');
 const race = require('./race');
 const daangn = require('./daangn');
 const price = require('./price');
+const shop = require('./shop');
 
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -64,6 +65,13 @@ const PRICE = [
   { name: 'price_watch_list', description: '가격 알림 목록(지금 가격·지금까지 최저)', input_schema: S({}), run: () => price.watchList() },
   { name: 'price_watch_remove', description: '가격 알림 지우기(번호 p… 또는 이름)', input_schema: S({ id: str('번호 또는 이름') }, ['id']), run: i => price.watchRemove(i) },
 ];
+const SHOP = [
+  { name: 'shop_search', description: `여러 쇼핑몰 검색 결과를 비서용 크롬 뒤 탭에서 읽어 비교합니다(광고 상품 제외): 가격·원래 가격·단가(단품/묶음, 100g·100ml·1개·1매당)·쿠폰·배송 표시·평점. kind='grocery'면 장보기용 쇼핑몰(쿠팡·SSG·컬리·홈플러스·G마켓). 쓸 수 있는 곳: ${Object.keys(shop.PLATFORMS).join(', ')}`, input_schema: S({ query: str('상품 검색어(용량·개수 포함하면 정확)'), platforms: arr('쇼핑몰 이름들(없으면 기본)'), kind: { type: 'string', enum: ['goods', 'grocery'] }, limit: num('쇼핑몰마다 몇 개(기본 5)') }, ['query']), run: i => shop.shopSearch(i).then(r => r.text) },
+  { name: 'review_check', description: '후기 글·영상(유튜브·블로그 등, 최대 8개)을 읽어 광고·협찬·제휴 표시를 가려내고, 실제 사용 후기의 핵심 줄을 돌려줍니다. 광고·협찬은 요약에서 빼세요.', input_schema: S({ urls: arr('후기 주소들') }, ['urls']), run: i => shop.reviewCheck(i) },
+  { name: 'owned_add', description: '주인이 가진 제품(사진으로 알아본 것 등)을 보유 제품 목록에 넣습니다.', input_schema: S({ items: { type: 'array', items: S({ name: str('제품 이름'), brand: str('브랜드'), category: str('종류(예: 스킨케어, 주방, 가전, 소모품)'), note: str('용량·남은 양·특징 등') }, ['name']) } }, ['items']), run: i => shop.ownedAdd(i) },
+  { name: 'owned_list', description: '보유 제품 목록(종류별)', input_schema: S({ category: str('종류(없으면 전체)') }), run: i => shop.ownedList(i) },
+  { name: 'owned_remove', description: '보유 제품에서 빼기(다 썼거나 버린 것)', input_schema: S({ name: str('제품 이름') }, ['name']), run: i => shop.ownedRemove(i) },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -76,7 +84,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP };

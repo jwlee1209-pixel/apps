@@ -108,6 +108,9 @@ function html(token) {
  <ul class="help"><li>텔레그램에서 “○○ 최저가 찾아 줘”라고 하면 웹에서 후보를 모아 상품 페이지의 실제 가격(배송비 포함)을 확인해 정리합니다. 설정할 것은 없습니다.</li><li>“이 상품 ○○원 아래로 내리면 알려 줘”라고 하면 가격 알림을 겁니다. 네이버 페이지는 약관상 자동 확인을 하지 않습니다.</li></ul>
  <div class="row"><label class="f" style="flex:0 1 180px">가격 확인 간격(시간)<input type="number" id="priceInterval" min="3" max="48" step="1"></label><button data-save="10">저장</button><span class="msg" id="m10"></span></div>
  <ul class="log" id="pwatches"></ul></li>
+<li class="stop" id="s11"><span class="dot">11</span><h2>장보기·후기·보유 제품</h2><div class="state"></div>
+ <ul class="help"><li>“우유·계란·라면 장보기 제일 싸게”처럼 시키면 여러 쇼핑몰의 단가·쿠폰·배송비를 비교하고, 원하면 장바구니에 담아 결제 화면까지 열어 둡니다(결제는 직접). 장바구니에 담으려면 6번의 비서용 크롬에서 쇼핑몰에 로그인해 두세요.</li><li>가진 제품 사진을 텔레그램으로 보내면 알아보고 아래 보유 제품에 넣어, 겹치는 구매를 막고 궁합을 따집니다.</li></ul>
+ <ul class="log" id="owned"></ul></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <div class="foot"><button class="danger" id="quit">비서 끄기</button><span>전화 대행(식당·병원에 전화 걸기)은 다음 단계에서 붙입니다.</span></div>
@@ -144,6 +147,9 @@ function render(s){S=s;$('ver').textContent='v'+s.version;
  const won=n=>n==null?'?':Math.round(n).toLocaleString('ko-KR')+'원';
  const pw=$('pwatches');pw.textContent='';
  for(const w of s.price.watches){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(w.last);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=won(w.price);const x=document.createElement('span');x.textContent=w.label+' · 최저 '+won(w.low)+(w.target?' · 목표 '+won(w.target):'')+' ';const del=document.createElement('button');del.className='danger';del.textContent='알림 끄기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/price/remove',{id:w.id})).state)};x.append(del);li.append(t,k,x);pw.append(li)}
+ step(11,s.owned.length,'보유 제품 '+s.owned.length+'개');
+ const ow=$('owned');ow.textContent='';
+ for(const x of s.owned){const li=document.createElement('li');const t=document.createElement('time');t.textContent=x.category;const k=document.createElement('span');k.className='k';k.textContent='보유';const y=document.createElement('span');y.textContent=(x.brand?x.brand+' ':'')+x.name+' ';const del=document.createElement('button');del.className='danger';del.textContent='빼기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/owned/remove',{id:x.id})).state)};y.append(del);li.append(t,k,y);ow.append(li)}
  const ml=$('models');ml.textContent='';
  for(const m of s.models.all){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(m.mtime);t.textContent=(d.getMonth()+1)+'/'+d.getDate();const k=document.createElement('span');k.className='k';k.textContent=s.models.active.includes(m.name)?'사용':'옛 판';const x=document.createElement('span');x.textContent=m.name+' ('+Math.round(m.size/1024)+'KB) ';const del=document.createElement('button');del.className='danger';del.textContent='지우기';del.style.padding='2px 8px';del.onclick=async()=>{if(!confirm(m.name+' 파일을 지울까요?'))return;render((await call('/api/models/remove',{name:m.name})).state)};x.append(del);li.append(t,k,x);ml.append(li)}
  const log=$('log');log.textContent='';

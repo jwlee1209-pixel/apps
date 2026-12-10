@@ -415,7 +415,8 @@ const GUIDE = `<!doctype html><meta charset="utf-8"><title>길잡이 비서 — 
 <ul><li><a href="https://nid.naver.com/nidlogin.login">네이버</a> — 네이버 예약·지도</li>
 <li><a href="https://app.catchtable.co.kr/">캐치테이블</a> — 식당 예약</li>
 <li><a href="https://www.ddocdoc.com/">똑닥</a> — 병원 접수·예약</li>
-<li><a href="https://accounts.google.com/">구글</a></li></ul>
+<li><a href="https://accounts.google.com/">구글</a></li>
+<li>장보기·쇼핑(장바구니에 담을 때): <a href="https://login.coupang.com/login/login.pang">쿠팡</a> · <a href="https://login.11st.co.kr/auth/front/login.tmall">11번가</a> · <a href="https://signinssl.gmarket.co.kr/login/login">G마켓</a> · <a href="https://member.ssg.com/member/login.ssg">SSG</a> · <a href="https://www.kurly.com/member/login">컬리</a></li></ul>
 <p>코레일·SRT는 로그인하지 않아도 됩니다(비서는 조회만 합니다).</p></body>`;
 async function openForLogin() {
   await ensure();

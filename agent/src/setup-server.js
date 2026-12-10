@@ -11,6 +11,7 @@ const calendar = require('./tools/calendar');
 const race = require('./tools/race');
 const daangn = require('./tools/daangn');
 const price = require('./tools/price');
+const shop = require('./tools/shop');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath } = require('./core');
@@ -42,6 +43,7 @@ function create({ bot, onQuit }) {
       models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
       daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
       price: { intervalHours: (c.price || {}).intervalHours || 6, watches: price.load().map(w => ({ id: w.id, label: w.label, url: w.url, price: w.price, low: w.low, target: w.target, last: w.last })) },
+      owned: shop.ownedAll().map(x => ({ id: x.id, name: x.name, brand: x.brand, category: x.category })),
     };
   }
 
@@ -119,6 +121,7 @@ function create({ bot, onQuit }) {
         } catch (e) { return json(res, 200, { ok: false, message: e.message }); }
       }
       case '/api/models/remove': race.removeModel(b.name); return json(res, 200, { ok: true, state: state() });
+      case '/api/owned/remove': try { shop.ownedRemove({ name: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });
       case '/api/price/remove': try { price.watchRemove({ id: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });
       case '/api/daangn/remove': try { daangn.watchRemove({ id: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });
       case '/api/quit': json(res, 200, { ok: true }); setTimeout(onQuit, 300); return;
