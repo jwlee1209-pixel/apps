@@ -10,14 +10,14 @@ class ApiError extends Error {
   constructor(status, type, message) { super(message); this.status = status; this.type = type; }
 }
 
-async function createMessage(key, body, { signal } = {}) {
+async function createMessage(key, body, { signal, beta } = {}) {
   let version = VERSION;
   for (let attempt = 0; ; attempt++) {
     let res;
     try {
       res = await fetch(base() + '/v1/messages', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': version },
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': version, ...(beta && beta.length ? { 'anthropic-beta': beta.join(',') } : {}) },
         body: JSON.stringify(body), signal,
       });
     } catch (e) {

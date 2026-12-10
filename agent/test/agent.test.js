@@ -103,6 +103,38 @@ test('도구 쓰고 답하기(예약 알림)·진행 글·출처', async () => {
   assert.match(tr.content, /예약했습니다/);
   assert.equal(second.body.messages.at(-1).content.at(-1).cache_control.type, 'ephemeral');
   assert.match(require('../src/tools/schedule').listText(), /치과 가기/);
+  // 생각 블록 묶음: 어긋나면 API가 버리게, 베타 머리글과 함께
+  assert.deepEqual(first.body.thinking, { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
+  assert.equal(first.headers['anthropic-beta'], 'thinking-binding-controls-2026-08-01');
+  // 한 차례 안에서는 시스템 안내가 같아야 한다(분 단위 시각을 넣지 않음), 시각은 주인 말 앞에
+  assert.equal(first.body.system[0].text, second.body.system[0].text);
+  assert.doesNotMatch(first.body.system[0].text, /\d{2}:\d{2}/);
+  assert.match(first.body.messages[0].content[0].text, /^\[받은 시각 \d{4}-\d{2}-\d{2}\(.\) \d{2}:\d{2}\]$/);
+  assert.match(first.body.messages[0].content[1].text, /치과 가라고/);
+});
+
+test('생각 블록 서명 오류·묶음 설정 거부에서 스스로 회복', async () => {
+  const sig = { type: 'thinking', thinking: '생각', signature: 'SIG1' };
+  const err = message => () => ({ status: 400, json: { type: 'error', error: { type: 'invalid_request_error', message } } });
+  // 1) 도구 차례 뒤 서명 오류 → 생각 블록을 빼고 다시 보내서 끝냄
+  cl.script.push(() => ({ id: 'm', type: 'message', role: 'assistant', stop_reason: 'tool_use',
+    content: [sig, { type: 'text', text: '찾아볼게요.' }, { type: 'tool_use', id: 'tu_x1', name: 'memory_list', input: {} }], usage: { input_tokens: 10, output_tokens: 5 } }));
+  cl.script.push(err('messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to "drop_block".'));
+  let retried = null;
+  cl.script.push(b => { retried = b; return cl.reply('메모를 확인했습니다.')(); });
+  const n = cl.calls.length;
+  tg.msg(OWNER, '메모 보여줘');
+  await until(() => texts().some(t => t === '메모를 확인했습니다.'), 8000, '회복한 답');
+  assert.equal(cl.calls.length, n + 3);
+  assert.ok(retried.messages.every(m => !Array.isArray(m.content) || m.content.every(b => b.type !== 'thinking')), '다시 보낼 때 생각 블록 없음');
+  assert.ok(retried.messages.some(m => m.role === 'assistant' && m.content.some(b => b.type === 'tool_use' && b.id === 'tu_x1')), '도구 짝은 그대로');
+  // 2) 묶음 설정을 받지 않는 계정 → 설정 없이 다시, 다음부터도 보내지 않음
+  cl.script.push(err('thinking.block_binding: Extra inputs are not permitted'));
+  cl.script.push(b => cl.reply(b.thinking ? '설정이 남아 있음' : '설정 없이 됨')());
+  tg.msg(OWNER, '안녕?');
+  await until(() => texts().some(t => /설정 없이 됨|설정이 남아 있음/.test(t)), 8000, '설정 끄고 다시');
+  assert.ok(texts().includes('설정 없이 됨'));
+  assert.equal(cl.calls.at(-1).headers['anthropic-beta'], undefined);
 });
 
 test('예약 버튼은 텔레그램 승인 후에만 누름', { skip: !CHROME }, async () => {

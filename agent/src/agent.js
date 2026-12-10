@@ -32,10 +32,11 @@ function systemPrompt() {
   const mem = memory.text();
   const owned = shop.ownedBrief(60);
   return `당신은 ‘길잡이 비서’입니다. ${owner}님의 집 PC에서 늘 켜져 있으면서 텔레그램으로 일을 받아 처리하는 개인 AI 비서입니다.
-지금: ${fmtKst(new Date())} (한국 시간)
+시각: ${owner}님 말 앞의 [받은 시각]이 지금 시각입니다(한국 시간).
 연결: 메일 ${mails} · 일정 ${cals} · 비서 전용 크롬
 
 일하는 방식
+- 답과 중간 안내는 모두 한국어로 씁니다.
 - 시킨 일은 끝까지 해냅니다. 꼭 필요한 정보(날짜·시간·인원·장소 등)가 빠졌으면 먼저 한 번에 짧게 묻고, 사소한 것은 합리적으로 정해 진행한 뒤 무엇을 정했는지 알립니다.
 - 사실은 찾아서 말합니다(web_search, read_url). 모르는 것을 지어내지 않습니다. 근거가 된 사이트 이름을 짧게 밝힙니다.
 - 사이트 조작: browser_open → 목록의 [번호]로 browser_click·browser_type·browser_select. 누른 뒤 결과를 확인하고, 화면이 이상하면 browser_screenshot 으로 봅니다.
@@ -111,8 +112,12 @@ class Agent {
     if (Date.now() - this.last > IDLE_RESET_MS) this.history = [];
     this.last = Date.now();
     const userContent = kind === 'schedule'
-      ? [{ type: 'text', text: `[예약 작업 — ${fmtKst(new Date())}] ${typeof content === 'string' ? content : ''}\n끝나면 결과를 짧게 보고하세요.` }]
-      : toBlocks(content);
+      ? [{ type: 'text', text: `[예약 작업 — 받은 시각 ${fmtKst(new Date())}] ${typeof content === 'string' ? content : ''}\n끝나면 결과를 짧게 보고하세요.` }]
+      : [{ type: 'text', text: `[받은 시각 ${fmtKst(new Date())}]` }, ...toBlocks(content)];
+    // 한 차례 동안은 시스템 안내·도구 목록을 바꾸지 않는다(생각 블록은 앞부분이 같아야 다시 쓸 수 있다)
+    this.sys = systemPrompt();
+    this.defs = null;
+    this.stripped = false;
     const mark = this.history.length;
     this.history.push({ role: 'user', content: userContent });
     browser.newTask();
@@ -172,16 +177,43 @@ class Agent {
     const c = config.get();
     const spent = claude.todayUsd();
     if (spent >= c.dailyBudgetUsd) throw new BudgetError(`오늘 쓸 수 있는 금액($${c.dailyBudgetUsd})을 다 썼습니다(약 $${spent.toFixed(2)}). /budget 5 처럼 한도를 올리거나 내일 다시 시켜 주세요.`);
-    const defs = tools.available().map(({ name, description, input_schema }) => ({ name, description, input_schema }));
-    if (this.webSearch) defs.unshift({ type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', country: 'KR', timezone: 'Asia/Seoul' } });
+    if (!this.defs || this.defsWeb !== this.webSearch) {
+      const defs = tools.available().map(({ name, description, input_schema }) => ({ name, description, input_schema }));
+      if (this.webSearch) defs.unshift({ type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', country: 'KR', timezone: 'Asia/Seoul' } });
+      this.defs = defs;
+      this.defsWeb = this.webSearch;
+    }
     this.trim();
-    const body = { model: c.model, max_tokens: 4096, system: [{ type: 'text', text: systemPrompt(), cache_control: { type: 'ephemeral' } }], tools: defs, messages: withCache(this.history) };
+    const body = { model: c.model, max_tokens: 16000, system: [{ type: 'text', text: this.sys || systemPrompt(), cache_control: { type: 'ephemeral' } }], tools: this.defs, messages: withCache(this.history) };
+    const opts = { signal: this.abort.signal };
+    if (this.binding !== false) {
+      body.thinking = { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } };
+      opts.beta = [THINKING_BINDING_BETA];
+    }
     try {
-      const r = await claude.createMessage(key, body, { signal: this.abort.signal });
+      const r = await claude.createMessage(key, body, opts);
       const usd = claude.addUsage(c.model, r.usage || {});
       log(`Claude 호출 ${r.stop_reason} $${usd.toFixed(4)}`);
       return r;
     } catch (e) {
+      if (e instanceof claude.ApiError && e.status === 400) {
+        const m = String(e.message || '');
+        const sig = /signature/i.test(m) && /thinking/i.test(m);
+        // 이 계정·모델이 생각 블록 묶음 설정을 받지 않으면: 설정을 끄고, 지난 생각 블록을 빼고 다시
+        if (this.binding !== false && !sig && /block_binding|prefix_mismatch|thinking-binding|anthropic-beta|thinking\.type|adaptive|thinking/i.test(m)) {
+          log('생각 블록 묶음 설정을 쓸 수 없어 끕니다:', clip(m, 200));
+          this.binding = false;
+          stripThinking(this.history);
+          return this.call(key);
+        }
+        // 생각 블록 서명이 안 맞으면(대화 앞부분이 바뀜 등) 생각 블록을 빼고 한 번 더
+        if (sig && !this.stripped) {
+          log('생각 블록 서명 오류 — 생각 블록을 빼고 다시 보냅니다:', clip(m, 200));
+          this.stripped = true;
+          stripThinking(this.history);
+          return this.call(key);
+        }
+      }
       if (e instanceof claude.ApiError && e.status === 400 && /web.?search/i.test(e.message) && this.webSearch) {
         this.webSearch = false;
         await this.ch.send('(웹 검색이 꺼져 있어 검색 없이 진행합니다. console.anthropic.com 의 설정에서 웹 검색을 켜면 더 정확해집니다.)');
@@ -271,6 +303,16 @@ class Agent {
       if (cut <= 0 || cut >= this.history.length - 1) break;
       this.history.splice(0, cut);
     }
+  }
+}
+
+const THINKING_BINDING_BETA = 'thinking-binding-controls-2026-08-01';
+// 지난 assistant 차례의 생각 블록을 뺀다(빈 차례가 되면 짧은 글로 채운다)
+function stripThinking(history) {
+  for (const m of history) {
+    if (m.role !== 'assistant' || !Array.isArray(m.content)) continue;
+    const kept = m.content.filter(b => b.type !== 'thinking' && b.type !== 'redacted_thinking');
+    m.content = kept.length ? kept : [{ type: 'text', text: '…' }];
   }
 }
 
