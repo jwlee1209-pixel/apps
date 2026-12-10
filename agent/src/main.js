@@ -45,11 +45,14 @@ async function main() {
       log(`다른 판(v${p.version}) 실행 중 — 끄고 이어받습니다`);
       await fetch(`http://127.0.0.1:${sess.port}/api/quit`, { method: 'POST', headers: { 'x-token': sess.token, 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
       for (let i = 0; i < 20 && (await ping(sess.port)); i++) await sleep(300);
+      await sleep(800); // 옛것이 파일을 다 닫고 끝날 때까지 조금 더 기다린다
     }
   }
 
   config.load();
   await secrets.load();
+  const ci = config.loadInfo(), si = secrets.loadInfo();
+  log(`저장 파일: 설정 ${ci.status}${ci.reason ? ' — ' + ci.reason : ''} · 비밀 값 ${si.status}${si.reason ? ' — ' + si.reason : ''}`);
   const bot = new Bot();
   let quitting = false, tick = null;
   const stopAll = async () => {
@@ -82,7 +85,7 @@ async function main() {
   if (!background || !secrets.get('anthropicKey') || !c.telegram.ownerChatId) {
     if (!background) openUrl(server.url());
   }
-  if (!c.firstRunDone) config.update({ firstRunDone: true });
+  if (ci.status === 'first' && !c.firstRunDone) config.update({ firstRunDone: true });
   process.on('SIGINT', quit);
   process.on('SIGTERM', quit);
   return { bot, server, quit, stopAll };

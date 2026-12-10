@@ -1,7 +1,9 @@
 'use strict';
 // 비밀이 아닌 설정(config.json). 비밀 값은 secrets.js
 const crypto = require('crypto');
-const { dataPath, readJson, writeJson } = require('./core');
+const fs = require('fs');
+const path = require('path');
+const { dataPath, readJsonInfo, keepCopy, writeJson, log } = require('./core');
 
 const DEFAULTS = {
   model: 'claude-sonnet-5-5',
@@ -32,9 +34,67 @@ function merge(base, over) {
   }
   return out;
 }
-function load() { cfg = merge(DEFAULTS, readJson(FILE(), {})); return cfg; }
+// 읽은 결과: ok(정상) · first(처음 실행) · recovered(백업에서 되살림) · unreadable(읽지 못함)
+let info = { status: 'ok' };
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const meaningful = c => !!(c.telegram.ownerChatId || c.gmail.address || c.naver.id || c.googleCal.clientId || c.daangn.regionUrl);
+
+// 설정 읽기. 읽지 못했다고 빈 설정으로 덮어쓰지 않는다:
+// 원본은 옆에 남기고, 마지막으로 잘 읽었던 판(.good) → 바로 전 판(.bak) 순서로 되살린다.
+function load() {
+  const f = FILE();
+  const r = readJsonInfo(f);
+  if (r.ok && isObj(r.value)) {
+    cfg = merge(DEFAULTS, r.value);
+    info = { status: 'ok' };
+    if (!meaningful(cfg)) healFromKept(f);
+    if (meaningful(cfg)) { try { fs.copyFileSync(f, f + '.good'); } catch {} }
+    return cfg;
+  }
+  const hasBackup = fs.existsSync(f + '.good') || fs.existsSync(f + '.bak');
+  if (r.missing && !hasBackup) { cfg = merge(DEFAULTS, {}); info = { status: 'first' }; return cfg; }
+  const why = r.missing ? 'config.json 이 없습니다' : r.ok ? 'config.json 내용이 설정 형식이 아닙니다' : `config.json 을 읽지 못했습니다(${r.error.code || r.error.message})`;
+  const kept = r.missing ? '' : keepCopy(f, 'unreadable');
+  for (const alt of [f + '.good', f + '.bak']) {
+    const b = readJsonInfo(alt, 1);
+    if (b.ok && isObj(b.value) && meaningful(merge(DEFAULTS, b.value))) {
+      cfg = merge(DEFAULTS, b.value);
+      info = { status: 'recovered', reason: `${why} — ${path.basename(alt)} 에서 되살렸습니다`, kept };
+      log('설정 되살림:', info.reason, kept ? `(원본은 ${kept})` : '');
+      writeJson(f, cfg);
+      return cfg;
+    }
+  }
+  cfg = merge(DEFAULTS, {});
+  // 원본을 남기지 못했으면(잠겨 있음) 덮어쓰지 않도록 저장을 막는다 — 설정 화면의 ‘다시 읽기’로 풀린다
+  info = { status: r.missing ? 'first' : 'unreadable', reason: why, kept, readOnly: !r.missing && !kept };
+  log('설정 읽기 실패:', why, kept ? `(원본은 ${kept})` : '');
+  return cfg;
+}
+// 지금 설정이 비어 있는데, 전에 읽지 못해 남겨 둔 원본(.unreadable-…)이 이제 읽히면 그것으로 되살린다
+function healFromKept(f) {
+  let kept = [];
+  try { kept = fs.readdirSync(path.dirname(f)).filter(n => n.startsWith(path.basename(f) + '.unreadable-')).sort().reverse(); } catch {}
+  for (const n of kept) {
+    const full = path.join(path.dirname(f), n);
+    const b = readJsonInfo(full, 1);
+    if (b.ok && isObj(b.value) && meaningful(merge(DEFAULTS, b.value))) {
+      cfg = merge(DEFAULTS, b.value);
+      info = { status: 'recovered', reason: `전에 읽지 못해 남겨 둔 ${n} 에서 되살렸습니다` };
+      log('설정 되살림:', info.reason);
+      writeJson(f, cfg);
+      try { fs.renameSync(full, full.replace('.unreadable-', '.restored-')); } catch {}
+      return true;
+    }
+  }
+  return false;
+}
 function get() { return cfg || load(); }
-function save() { writeJson(FILE(), get()); }
+function save() {
+  if (info.readOnly) { log('설정 파일을 읽지 못한 상태라 저장하지 않습니다'); return; }
+  writeJson(FILE(), get());
+}
+const loadInfo = () => ({ ...info });
 function update(patch) { cfg = merge(get(), patch); save(); return cfg; }
 
 function newPairCode() {
@@ -43,4 +103,4 @@ function newPairCode() {
   return code;
 }
 
-module.exports = { load, get, save, update, newPairCode, DEFAULTS };
+module.exports = { load, get, save, update, newPairCode, loadInfo, DEFAULTS };

@@ -6,7 +6,7 @@ const path = require('path');
 
 const IS_WIN = process.platform === 'win32';
 const APP_ID = 'gilnavi-agent';
-const VERSION = '1.5';
+const VERSION = '1.5.1';
 
 function dataDir() {
   if (process.env.GILNAVI_AGENT_HOME) return process.env.GILNAVI_AGENT_HOME;
@@ -18,13 +18,52 @@ function ensureDirs() {
   for (const d of [dataDir(), dataPath('reports'), dataPath('shots'), dataPath('inbox')]) fs.mkdirSync(d, { recursive: true });
 }
 
-function readJson(file, fallback) {
-  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
+// 잠깐 멈춤(시작할 때 파일이 잠겨 있으면 조금 기다렸다 다시 읽는다)
+function sleepSync(ms) { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch {} }
+const tsName = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+
+// 파일 읽기 결과를 자세히: 없으면 missing, 잠겼거나(백신 검사 등) 깨졌으면 몇 번 다시 읽고 error
+function readJsonInfo(file, tries = 5) {
+  let last = null;
+  for (let i = 0; i < tries; i++) {
+    try { return { ok: true, value: JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) }; }
+    catch (e) {
+      if (e.code === 'ENOENT') return { ok: false, missing: true };
+      last = e;
+      if (i < tries - 1) sleepSync(200 * (i + 1));
+    }
+  }
+  return { ok: false, error: last };
 }
+// 읽지 못한 파일은 지우지 않고 옆에 남긴다 → 남긴 파일 이름(못 남기면 '')
+function keepCopy(file, tag) {
+  const to = `${file}.${tag}-${tsName()}`;
+  try { fs.copyFileSync(file, to); return path.basename(to); } catch { return ''; }
+}
+// 목록·상태 파일용: 없으면 fallback. 읽지 못하면 바로 전 판(.bak)으로, 그것도 없으면 원본을 남기고 fallback
+function readJson(file, fallback) {
+  const r = readJsonInfo(file);
+  if (r.ok) return r.value;
+  if (r.error) {
+    log('파일 읽기 실패', path.basename(file), r.error.code || r.error.message);
+    const b = readJsonInfo(file + '.bak', 1);
+    if (b.ok) { log('바로 전 판(.bak)으로 읽음', path.basename(file)); return b.value; }
+    keepCopy(file, 'unreadable');
+  }
+  return fallback;
+}
+// 쓰기: 임시 파일에 쓰고 바꿔 넣는다. 바로 전 판은 .bak 으로 남긴다. 잠겨 있으면 몇 번 다시 시도
 function writeJson(file, obj) {
   const tmp = file + '.' + process.pid + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
+  try { fs.copyFileSync(file, file + '.bak'); } catch {}
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; }
+    catch (e) {
+      if (i >= 6 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) { try { fs.unlinkSync(tmp); } catch {} throw e; }
+      sleepSync(150 * (i + 1));
+    }
+  }
 }
 
 // ── 기록: 파일에만 쓴다(창 없는 프로그램이라 표준 출력이 없을 수 있음)
@@ -81,6 +120,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function clip(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + `…(이하 ${s.length - n}자 생략)` : s; }
 
 module.exports = {
-  IS_WIN, APP_ID, VERSION, dataDir, dataPath, ensureDirs, readJson, writeJson,
+  IS_WIN, APP_ID, VERSION, dataDir, dataPath, ensureDirs, readJson, readJsonInfo, keepCopy, writeJson, sleepSync,
   initLog, log, note, activity, kst, kstDate, fmtKst, parseTime, isDateOnly, kstIso, KST_MS, WD, p2, sleep, clip,
 };

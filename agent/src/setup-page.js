@@ -50,6 +50,15 @@ details.how>summary:focus-visible{outline:3px solid rgba(14,124,116,.35);outline
 .howb ol,.howb ul{margin:4px 0 6px;padding-left:22px}
 .howb li{margin:3px 0}
 .howb a{color:var(--go)}
+.alert{margin:0 0 16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.alert .it{margin:0 0 8px;padding-left:10px;border-left:3px solid var(--ok)}
+.alert .it.bad{border-left-color:var(--bad)}
+.alert .it b{display:block;font-size:14.5px}
+.alert .it span{font-size:13.5px;color:var(--sub);white-space:pre-line}
+.diag table{border-collapse:collapse;font-size:12.5px;margin:6px 0 10px}
+.diag td,.diag th{border-bottom:1px solid var(--line);padding:3px 10px 3px 0;text-align:left;font-weight:400}
+.diag th{color:var(--sub)}
+.diag pre{font-size:12px;white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0}
 
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .code{font:700 34px/1.1 Consolas,"Malgun Gothic",monospace;letter-spacing:6px;padding:10px 16px;border:2px dashed var(--go);border-radius:10px;display:inline-block;margin:6px 0}
@@ -69,6 +78,7 @@ function html(token) {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>길잡이 비서 — 설정</title><style>${CSS}</style></head><body><main>
 <header><h1>길잡이 비서</h1><span class="ver" id="ver"></span></header>
+<div class="alert" id="health" hidden></div>
 <div class="bar" id="bar"></div>
 <ol class="route">
 <li class="stop" id="s1"><span class="dot">1</span><h2>Claude API 키</h2><div class="state"></div>
@@ -174,16 +184,33 @@ function html(token) {
  <ul class="log" id="owned"></ul></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
+<details class="how diag" id="diag"><summary>진단 정보 — 문제가 생기면 이 부분을 펼쳐 캡처해 보내 주세요</summary><div class="howb" id="diagb"></div></details>
 <div class="foot"><button class="danger" id="quit">비서 끄기</button><span>전화 대행(식당·병원에 전화 걸기)은 다음 단계에서 붙입니다.</span></div>
 </main><script>
 const T=${JSON.stringify(token)};
 const $=id=>document.getElementById(id);
 async function call(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-token':T,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
-const say=(n,ok,t)=>{const m=$('m'+n);t=String(t);m.className='msg '+(ok?'ok':'bad')+(t.length>60||t.includes('\n')?' long':'');m.textContent=t};
+const say=(n,ok,t)=>{const m=$('m'+n);t=String(t);m.className='msg '+(ok?'ok':'bad')+(t.length>60||t.includes('\\n')?' long':'');m.textContent=t};
 const keyPh=(id,v,ph)=>{const e=$(id);e.value='';e.placeholder=v?'저장됨 '+v+' (바꿀 때만 입력)':ph};
 const step=(n,done,text)=>{const s=$('s'+n);s.classList.toggle('done',!!done);s.classList.toggle('todo',!done);s.querySelector('.state').textContent=text};
 let S=null,firstFill=true;
-function render(s){S=s;$('ver').textContent='v'+s.version;
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function health(h){const box=$('health');box.textContent='';const it=[];const c=h.config||{},k=h.secrets||{};
+ if(c.status==='recovered')it.push([1,'설정을 백업에서 되살렸습니다',c.reason+(c.kept?'\\n읽지 못한 원본은 '+c.kept+' 로 남겨 두었습니다.':'')]);
+ if(c.status==='unreadable')it.push([0,'설정 파일을 읽지 못했습니다',c.reason+(c.kept?'\\n원본은 '+c.kept+' 로 남겨 두었습니다.':'\\n원본을 덮어쓰지 않도록 설정 저장을 멈췄습니다.')+'\\n‘다시 읽기’를 눌러 보세요.']);
+ if(k.status==='failed')it.push([0,'저장된 키·비밀번호를 풀지 못했습니다',k.reason+'\\n파일은 지우지 않고 그대로 두었습니다. ‘다시 읽기’를 눌러 보세요.\\n그래도 안 되면 키를 다시 넣어도 됩니다. 예전 파일은 옆에 남겨 두고, 나중에 풀리면 빠진 값을 되살립니다.']);
+ if(k.restored&&k.restored.length)it.push([1,'예전 키·비밀번호를 되살렸습니다',k.restored.length+'개를 다시 넣었습니다.']);
+ if(k.kept)it.push([1,'풀지 못한 예전 키 파일을 남겨 두었습니다',k.kept+' — 나중에 풀리면 빠진 값을 되살립니다.']);
+ box.hidden=!it.length;
+ for(const [ok,t,d] of it){const p=el('div',null,'it'+(ok?'':' bad'));p.append(el('b',t),el('span',d));box.append(p)}
+ if(it.some(x=>!x[0])){const r=el('div',null,'row');const b=el('button','다시 읽기');const m=el('span','','msg');b.onclick=async()=>{b.disabled=true;m.textContent='읽는 중…';try{const r2=await call('/api/reload',{});firstFill=true;render(r2.state);}catch(e){m.className='msg bad';m.textContent=e.message}finally{b.disabled=false}};r.append(b,m);box.append(r)}
+ const d=$('diagb');d.textContent='';d.append(el('p','데이터 폴더: '+(h.dataDir||'')));
+ const tb=el('table');const hr=el('tr');for(const x of ['파일','크기','고친 시각','방식'])hr.append(el('th',x));tb.append(hr);
+ for(const f of h.files||[]){const tr=el('tr');tr.append(el('td',f.name),el('td',f.size<0?'?':f.size.toLocaleString()+' B'),el('td',f.mtime||''),el('td',f.kind||''));tb.append(tr)}
+ d.append(tb,el('p','설정 '+(c.status||'?')+' · 키·비밀번호 '+(k.status||'?')+(k.kind?' ('+k.kind+')':'')));
+ if((h.log||[]).length){d.append(el('p','최근 시작 기록'));d.append(el('pre',(h.log||[]).join('\\n')))}
+}
+function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  const bar=$('bar');bar.textContent='';
  const add=(k,v)=>{const sp=document.createElement('span');sp.append(k+' ');const b=document.createElement('b');b.textContent=v;sp.append(b);bar.append(sp)};
  add('상태',s.agent.busy?'일하는 중':'대기 중');add('오늘 쓴 돈','$'+s.todayUsd.toFixed(2)+' / $'+s.dailyBudgetUsd);add('이번 달','$'+s.monthUsd.toFixed(2));add('텔레그램',s.telegram.owner?s.telegram.owner+'님과 연결':s.telegram.status);

@@ -14,7 +14,8 @@ const price = require('./tools/price');
 const shop = require('./tools/shop');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
-const { activity, VERSION, APP_ID, log, note, writeJson, dataPath } = require('./core');
+const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
+const diag = require('./diag');
 const PAGE = require('./setup-page');
 
 function create({ bot, onQuit }) {
@@ -44,6 +45,7 @@ function create({ bot, onQuit }) {
       daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
       price: { intervalHours: (c.price || {}).intervalHours || 6, watches: price.load().map(w => ({ id: w.id, label: w.label, url: w.url, price: w.price, low: w.low, target: w.target, last: w.last })) },
       owned: shop.ownedAll().map(x => ({ id: x.id, name: x.name, brand: x.brand, category: x.category })),
+      health: { config: config.loadInfo(), secrets: secrets.loadInfo(), dataDir: dataDir(), files: diag.files(), log: diag.startLog() },
     };
   }
 
@@ -60,7 +62,7 @@ function create({ bot, onQuit }) {
         pick('naverAppPassword', b.naverAppPassword); pick('googleClientSecret', b.googleClientSecret);
         for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken'].includes(k)) sec[k] = null;
         const tokenChanged = 'telegramToken' in sec;
-        await secrets.set(sec);
+        try { await secrets.set(sec); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
         const patch = {};
         if (typeof b.model === 'string' && /^claude-[\w.-]+$/.test(b.model)) patch.model = b.model;
         if (b.dailyBudgetUsd != null) { const v = +b.dailyBudgetUsd; if (v > 0 && v <= 100) patch.dailyBudgetUsd = v; }
@@ -81,6 +83,14 @@ function create({ bot, onQuit }) {
         config.update(patch);
         if (tokenChanged) { config.update({ telegram: { ownerChatId: null, ownerName: '', offset: 0 } }); await bot.start(); }
         note('설정', '저장');
+        return json(res, 200, { ok: true, state: state() });
+      }
+      case '/api/reload': {
+        // 저장 파일을 다시 읽는다(잠겨 있었거나 보안 프로그램이 잠깐 막았던 경우)
+        config.load();
+        await secrets.load();
+        if (secrets.get('telegramToken')) await bot.start().catch(e => log('봇 다시 시작 실패', e.message));
+        note('설정', '저장 파일 다시 읽음');
         return json(res, 200, { ok: true, state: state() });
       }
       case '/api/test': {
