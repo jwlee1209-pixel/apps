@@ -449,6 +449,40 @@ async function evalTrusted(expression, timeout = 15000) {
   return p;
 }
 
+// ── 따로 쓰는 탭: 비서가 쓰는 탭을 건드리지 않고(예: 당근 새 매물 확인) 뒤에서 열어 보고 닫는다
+async function withTab(fn) {
+  await ensure();
+  const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank', background: true });
+  const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true });
+  const T = (m, p = {}, t) => conn.send(m, p, sessionId, t);
+  const onDlg = ev => { if (ev.sessionId === sessionId && ev.method === 'Page.javascriptDialogOpening') T('Page.handleJavaScriptDialog', { accept: false }).catch(() => {}); };
+  conn.handlers.add(onDlg);
+  const tab = {
+    async eval(expression, timeout = 15000) {
+      const r = await T('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeout);
+      if (r.exceptionDetails) throw new Error('페이지 스크립트 오류: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text || '').slice(0, 200));
+      return r.result ? r.result.value : undefined;
+    },
+    async goto(url) {
+      const r = await T('Page.navigate', { url }, 30000);
+      if (r.errorText) throw new Error('페이지를 열지 못했습니다: ' + r.errorText);
+      await sleep(500);
+      for (let i = 0; i < 50; i++) {
+        try { if ((await tab.eval('document.readyState', 3000)) === 'complete') break; } catch {}
+        await sleep(300);
+      }
+      await sleep(500);
+    },
+  };
+  try {
+    await T('Page.enable');
+    return await fn(tab);
+  } finally {
+    conn.handlers.delete(onDlg);
+    await conn.send('Target.closeTarget', { targetId }).catch(() => {});
+  }
+}
+
 function status() { return { running: !!(conn && !conn.closed), browser: findBrowser() }; }
 async function shutdown(closeBrowser = false) {
   if (conn && closeBrowser) await conn.send('Browser.close', {}, undefined, 5000).catch(() => {});
@@ -456,4 +490,4 @@ async function shutdown(closeBrowser = false) {
   conn = null; page = null;
 }
 
-module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, evalTrusted, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };
+module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, evalTrusted, withTab, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };

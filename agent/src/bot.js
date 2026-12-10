@@ -9,6 +9,7 @@ const memory = require('./tools/memory');
 const mail = require('./tools/mail');
 const calendar = require('./tools/calendar');
 const race = require('./tools/race');
+const daangn = require('./tools/daangn');
 const { Telegram } = require('./telegram');
 const { Agent } = require('./agent');
 const { log, note, sleep, clip, fmtKst } = require('./core');
@@ -22,6 +23,7 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) 평일 아침 7시에 날씨와 오늘 일정 알려 줘
 예) 이번 주 경마 예상 보여 줘 (출마표 예상기 HTML 파일을 이 대화에 한 번 보내 두세요)
 예) 배당판 사진 + ‘서울 5경주’ → 시장 5두와 예상기 결과
+예) 당근에서 접이식 자전거 15만원 이하 찾아서 정리해 줘 / 계속 찾아 줘(새 매물 알림)
 
 명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
 
@@ -42,6 +44,7 @@ class Bot {
       send: t => (this.tg && to() ? this.tg.sendText(to(), t).catch(e => log('보내기 실패', e.message)) : Promise.resolve()),
       sendPhoto: (b, c) => (this.tg && to() ? this.tg.sendPhoto(to(), b, c).catch(e => log('사진 보내기 실패', e.message)) : Promise.resolve()),
       sendDocument: (b, n, c) => (this.tg && to() ? this.tg.sendDocument(to(), b, n, c) : Promise.reject(new Error('텔레그램 연결 없음'))),
+      sendPhotos: items => (this.tg && to() ? this.tg.sendPhotoUrls(to(), items) : Promise.resolve()),
       typing: () => (this.tg && to() ? this.tg.typing(to()) : null),
       approve: q => this.approve(q),
     };
@@ -251,9 +254,15 @@ class Bot {
     this.finish(m[1], m[2] === 'y');
   }
 
-  // 예약 작업·알림
+  // 예약 작업·알림·당근 찾는 물건
   async tickSchedules() {
     if (!this.tg || !this.owner()) return;
+    if (!this.watching && daangn.loadW().length) {
+      this.watching = true;
+      const to = this.owner();
+      daangn.watchCheck({ send: t => this.tg.sendText(to, t), photos: items => this.tg.sendPhotoUrls(to, items) })
+        .catch(e => log('당근 확인 오류', e.message)).finally(() => { this.watching = false; });
+    }
     for (const it of schedule.due()) {
       if (it.kind === 'remind') await this.tg.sendText(this.owner(), `⏰ ${it.text}${it.late ? ' (PC가 꺼져 있어 늦게 알림)' : ''}`).catch(() => {});
       else this.agent.submit(it.text, { kind: 'schedule' });

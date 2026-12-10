@@ -9,6 +9,7 @@ const browser = require('./tools/browser');
 const mail = require('./tools/mail');
 const calendar = require('./tools/calendar');
 const race = require('./tools/race');
+const daangn = require('./tools/daangn');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath } = require('./core');
@@ -38,6 +39,7 @@ function create({ bot, onQuit }) {
       browser: { ...browser.status(), path: c.browser.path }, autostart: autostart.status(), exe: process.execPath,
       agent: bot.agent.status(), activity: activity.slice(-40).reverse(),
       models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
+      daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
     };
   }
 
@@ -65,6 +67,12 @@ function create({ bot, onQuit }) {
         if (typeof b.googleClientId === 'string') patch.googleCal = { clientId: b.googleClientId.trim() };
         if (typeof b.browserPath === 'string') patch.browser = { path: b.browserPath.trim() };
         if (b.clear && b.clear.includes('googleRefreshToken')) patch.googleCal = { ...(patch.googleCal || {}), connected: false };
+        if (typeof b.daangnRegionUrl === 'string') {
+          const v = b.daangnRegionUrl.trim();
+          if (v) { try { const u = new URL(v); if (!/(^|\.)daangn\.com$/i.test(u.hostname)) throw 0; } catch { return json(res, 200, { ok: false, message: '당근 주소는 daangn.com 주소여야 합니다.', state: state() }); } }
+          patch.daangn = { ...(patch.daangn || {}), regionUrl: v };
+        }
+        if (b.daangnInterval != null) { const h = Math.round(+b.daangnInterval); if (h >= 1 && h <= 24) patch.daangn = { ...(patch.daangn || {}), intervalHours: h }; }
         config.update(patch);
         if (tokenChanged) { config.update({ telegram: { ownerChatId: null, ownerName: '', offset: 0 } }); await bot.start(); }
         note('설정', '저장');
@@ -108,6 +116,7 @@ function create({ bot, onQuit }) {
         } catch (e) { return json(res, 200, { ok: false, message: e.message }); }
       }
       case '/api/models/remove': race.removeModel(b.name); return json(res, 200, { ok: true, state: state() });
+      case '/api/daangn/remove': try { daangn.watchRemove({ id: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });
       case '/api/quit': json(res, 200, { ok: true }); setTimeout(onQuit, 300); return;
       default: return json(res, 404, { error: 'not found' });
     }

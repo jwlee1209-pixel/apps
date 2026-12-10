@@ -8,6 +8,7 @@ const report = require('./report');
 const schedule = require('./schedule');
 const memory = require('./memory');
 const race = require('./race');
+const daangn = require('./daangn');
 
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -49,6 +50,13 @@ const RACE = [
   { name: 'race_detail', description: '마지막 예상에서 한 경주의 예상표(마번·마명·MSTN·확률 등 예상기 표 그대로)를 봅니다.', input_schema: S({ race: str("예: '서울 3경주', '12/12 부경 5R'") }, ['race']), run: i => race.detail(i) },
   { name: 'race_odds', description: "배당판(사진에서 읽은 숫자)으로 시장 우승·3착 내 확률과 시장 5두를 계산하고, 예상기 페이지의 그 경주 배당 칸에도 넣어 시장보정 5두 등을 받아 옵니다. win 은 {'1': 5.5, '2': 9.8, …} 마번별 단승 배당.", input_schema: S({ race: str("경주(예: '서울 5경주')"), win: { type: 'object', additionalProperties: { type: 'number' }, description: '마번 → 단승 배당' }, place: { type: 'object', additionalProperties: { type: 'number' }, description: '마번 → 연승 배당(있으면)' } }, ['win']), run: i => race.odds(i) },
 ];
+const DAANGN = [
+  { name: 'daangn_search', description: '당근(중고거래)에서 물건을 찾아 가격·동네·올린 때·상태·링크로 정리합니다(판매완료 제외, 기본 최신순). 결과의 가격 분포(최저·중간·최고)로 시세도 말해 주세요. photos=true 면 위 매물 사진을, report=true 면 Word 정리표를 주인에게 보냅니다.', input_schema: S({ query: str('찾을 물건(검색어)'), min_price: num('최저 가격(원)'), max_price: num('최고 가격(원)'), must: arr('제목에 꼭 있어야 할 낱말'), exclude: arr('제목에 있으면 뺄 낱말(예: 부품, 고장, 삽니다)'), sort: { type: 'string', enum: ['recent', 'price', 'relevance'] }, limit: num('보여 줄 개수(기본 12, 최대 30)'), include_sold: bool('판매완료도 포함(시세 볼 때)'), photos: bool('사진도 보내기'), report: bool('Word 정리표도 보내기') }, ['query']), run: null },
+  { name: 'daangn_watch_add', description: '‘찾는 물건’으로 걸어 두면 몇 시간마다 당근을 확인해 조건에 맞는 새 매물이 올라올 때 주인에게 알립니다(지금 있는 매물도 함께 돌려줌).', input_schema: S({ query: str('찾을 물건'), min_price: num('최저 가격'), max_price: num('최고 가격'), must: arr('꼭 있어야 할 낱말'), exclude: arr('뺄 낱말') }, ['query']), run: i => daangn.watchAdd(i).then(r => r.text) },
+  { name: 'daangn_watch_list', description: '걸어 둔 찾는 물건 목록', input_schema: S({}), run: () => daangn.watchList() },
+  { name: 'daangn_watch_remove', description: '찾는 물건 지우기(번호 d… 또는 검색어)', input_schema: S({ id: str('번호 또는 검색어') }, ['id']), run: i => daangn.watchRemove(i) },
+  { name: 'daangn_set_region', description: '당근 검색 동네 정하기: 주인이 당근 웹에서 동네를 고른 뒤 복사한 daangn.com 주소를 저장합니다.', input_schema: S({ url: str('daangn.com 주소') }, ['url']), run: i => daangn.setRegion(i) },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -61,7 +69,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN };

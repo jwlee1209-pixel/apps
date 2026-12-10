@@ -61,6 +61,12 @@ class Telegram {
     f.append('document', new Blob([buf]), filename);
     return this.call('sendDocument', f, { timeoutMs: 120000 });
   }
+  // 사진 여러 장(주소)을 한 묶음으로. 텔레그램 서버가 주소에서 직접 받아 간다.
+  sendPhotoUrls(chatId, items) {
+    const media = items.slice(0, 10).map(x => ({ type: 'photo', media: x.url, caption: String(x.caption || '').slice(0, 1000) }));
+    if (!media.length) return Promise.resolve(null);
+    return this.call('sendMediaGroup', { chat_id: chatId, media }, { timeoutMs: 60000 });
+  }
   typing(chatId) { return this.call('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {}); }
   answer(id, text) { return this.call('answerCallbackQuery', { callback_query_id: id, text: text || '' }).catch(() => {}); }
   editMarkup(chatId, messageId, markup) {

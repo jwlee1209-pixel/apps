@@ -98,6 +98,12 @@ function html(token) {
  <ul class="help"><li>직접 만든 출마표 예상 HTML 파일(예: 출마표_예상_S4·C)을 넣으면, 텔레그램에서 “이번 주 경마 예상”이라고 할 때 말혈통정보의 출전마분석정보를 모아 이 예상기로 계산해 보내 줍니다.</li><li>텔레그램으로 HTML 파일을 비서에게 보내도 저장됩니다. 같은 예상기의 여러 판이 있으면 가장 새 판(v 번호·날짜)을 씁니다.</li></ul>
  <div class="row"><input type="file" id="modelFiles" accept=".html,.htm" multiple><button class="plain" id="addModels">넣기</button><span class="msg" id="m8"></span></div>
  <ul class="log" id="models"></ul></li>
+<li class="stop" id="s9"><span class="dot">9</span><h2>당근 중고거래</h2><div class="state"></div>
+ <ul class="help"><li>텔레그램에서 “당근에서 ○○ 찾아 줘”라고 하면 매물을 가격·동네·올린 때로 정리해 보냅니다. “계속 찾아 줘”라고 하면 새 매물이 올라올 때 알려 줍니다.</li><li>내 동네 기준으로 찾으려면, 당근 웹(daangn.com)에서 동네를 고르고 아무 물건이나 검색한 뒤 주소창의 주소를 복사해 넣으세요(선택).</li></ul>
+ <div class="row"><label class="f">내 동네 당근 주소<input type="text" id="daangnRegionUrl" placeholder="https://www.daangn.com/kr/…"></label>
+ <label class="f" style="flex:0 1 150px">새 매물 확인 간격(시간)<input type="number" id="daangnInterval" min="1" max="24" step="1"></label></div>
+ <div class="row"><button data-save="9">저장</button><span class="msg" id="m9"></span></div>
+ <ul class="log" id="watches"></ul></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <div class="foot"><button class="danger" id="quit">비서 끄기</button><span>전화 대행(식당·병원에 전화 걸기)은 다음 단계에서 붙입니다.</span></div>
@@ -113,6 +119,7 @@ function render(s){S=s;$('ver').textContent='v'+s.version;
  const bar=$('bar');bar.textContent='';
  const add=(k,v)=>{const sp=document.createElement('span');sp.append(k+' ');const b=document.createElement('b');b.textContent=v;sp.append(b);bar.append(sp)};
  add('상태',s.agent.busy?'일하는 중':'대기 중');add('오늘 쓴 돈','$'+s.todayUsd.toFixed(2)+' / $'+s.dailyBudgetUsd);add('이번 달','$'+s.monthUsd.toFixed(2));add('텔레그램',s.telegram.owner?s.telegram.owner+'님과 연결':s.telegram.status);
+ if(firstFill){$('daangnRegionUrl').value=s.daangn.regionUrl||'';$('daangnInterval').value=s.daangn.intervalHours;}
  if(firstFill){firstFill=false;$('model').value=s.model;$('dailyBudgetUsd').value=s.dailyBudgetUsd;$('ownerName').value=s.ownerName||'';$('gmailAddress').value=s.gmail.address||'';$('naverId').value=s.naver.id||'';$('naverCal').checked=!!s.naverCal.enabled;$('googleClientId').value=s.googleCal.clientId||'';$('browserPath').value=s.browser.path||''}
  $('autostart').checked=!!s.autostart;$('exe').textContent=s.exe;
  keyPh('anthropicKey',s.keys.anthropic,'sk-ant-…');keyPh('telegramToken',s.keys.telegram,'123456789:AA…');keyPh('gmailAppPassword',s.keys.gmail,'xxxx xxxx xxxx xxxx');keyPh('naverAppPassword',s.keys.naver,'애플리케이션 비밀번호');keyPh('googleClientSecret',s.keys.googleSecret,'GOCSPX-…');
@@ -126,15 +133,18 @@ function render(s){S=s;$('ver').textContent='v'+s.version;
  step(6,s.browser.browser,s.browser.browser?('브라우저: '+s.browser.browser):'크롬·엣지를 찾지 못했습니다 — 위치를 넣어 주세요');
  step(7,s.autostart,s.autostart?'켜짐':'꺼짐');
  step(8,s.models.active.length,s.models.active.length?('쓰는 예상기: '+s.models.active.join(', ')):'선택 — 예상기 파일을 넣어 주세요');
+ step(9,s.daangn.regionUrl||s.daangn.watches.length,(s.daangn.regionUrl?'내 동네 주소 저장됨':'동네 미지정(당근 기본 지역)')+' · 찾는 물건 '+s.daangn.watches.length+'개 · '+s.daangn.intervalHours+'시간마다 확인');
+ const wl=$('watches');wl.textContent='';
+ for(const w of s.daangn.watches){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(w.last);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent='찾는 중';const x=document.createElement('span');x.textContent=w.query+(w.max_price!=null?' · '+Number(w.max_price).toLocaleString('ko-KR')+'원 이하':'')+' ';const del=document.createElement('button');del.className='danger';del.textContent='그만 찾기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/daangn/remove',{id:w.id})).state)};x.append(del);li.append(t,k,x);wl.append(li)}
  const ml=$('models');ml.textContent='';
  for(const m of s.models.all){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(m.mtime);t.textContent=(d.getMonth()+1)+'/'+d.getDate();const k=document.createElement('span');k.className='k';k.textContent=s.models.active.includes(m.name)?'사용':'옛 판';const x=document.createElement('span');x.textContent=m.name+' ('+Math.round(m.size/1024)+'KB) ';const del=document.createElement('button');del.className='danger';del.textContent='지우기';del.style.padding='2px 8px';del.onclick=async()=>{if(!confirm(m.name+' 파일을 지울까요?'))return;render((await call('/api/models/remove',{name:m.name})).state)};x.append(del);li.append(t,k,x);ml.append(li)}
  const log=$('log');log.textContent='';
  for(const a of s.activity){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(a.t);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=a.kind;const x=document.createElement('span');x.textContent=a.text;li.append(t,k,x);log.append(li)}
  if(!s.activity.length){const li=document.createElement('li');li.textContent='아직 없습니다.';log.append(li)}}
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
-const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath']};
+const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],9:['daangnRegionUrl','daangnInterval']};
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
- b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,true,'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
+ b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
 const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5};
 document.querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{const w=b.dataset.test;b.disabled=true;say(TN[w],true,'확인하는 중…');try{const r=await call('/api/test',{what:w});say(TN[w],r.ok,r.message)}catch(e){say(TN[w],false,e.message)}b.disabled=false});
 $('pair').onclick=async()=>{try{const r=await call('/api/pair',{});if(!r.ok)return say(2,false,r.message);await refresh();say(2,true,'코드를 봇에게 보내세요.')}catch(e){say(2,false,e.message)}};

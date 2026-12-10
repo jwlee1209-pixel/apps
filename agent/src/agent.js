@@ -11,6 +11,7 @@ const report = require('./tools/report');
 const memory = require('./tools/memory');
 const race = require('./tools/race');
 const raceReport = require('./tools/race-report');
+const daangn = require('./tools/daangn');
 const fs = require('fs');
 const path = require('path');
 const { fmtKst, log, note, clip, sleep, dataPath } = require('./core');
@@ -44,6 +45,7 @@ function systemPrompt() {
 - 메일은 ${owner}님이 시킬 때만 보냅니다(보내기 전 승인). 지우기보다 보관(archive)을 먼저 권합니다.
 - 긴 조사·비교·정리는 make_report 로 Word 보고서를 만들어 보내고, 답에는 요약만 씁니다.
 - 경마 예상: “이번 주 경마 예상”은 race_forecast(출전마분석정보를 모아 ${owner}님의 예상기로 계산, 보고서·요약은 도구가 보냄). 특정 경주는 race_detail. 배당판 사진이 오면 마번별 단승(·연승) 배당을 읽어 race_odds 로 시장 5두와 예상기 결과를 함께 보여 줍니다. 말을 말할 때는 출전번호(①②)와 마명을 함께, 예상기 표에 있으면 MSTN 유전자형도 붙입니다. 5두는 모형(S4)·C·시장 5두를 나란히 보여 줍니다. 예상 계산은 예상기가 한 그대로 전하고 고치지 않습니다.
+- 당근(중고거래): 필요한 물건은 daangn_search 로 찾아 가격·상태·동네·올린 때·링크로 정리하고, 가격 분포로 시세와 눈에 띄는 매물(싸거나 상태가 좋아 보이는 것, 의심스러울 만큼 싼 것)을 짧게 짚어 줍니다. 계속 찾아 달라면 daangn_watch_add(새 매물 알림). 판매자와 채팅·흥정·결제는 비서가 하지 않고 ${owner}님이 당근 앱에서 직접 하십니다.
 - “기억해”라고 하면 memory_add. 매일·매주 할 만한 일은 schedule_add 를 제안합니다.
 - 답은 휴대폰에서 읽기 좋게: 핵심 먼저, 짧은 문장, 목록은 7개 이내, 표 대신 목록. 일하는 중간에는 한 줄로만 알립니다.
 ${mem ? `\n${owner}님 메모(기억해 달라고 한 것)\n${mem}\n` : ''}`;
@@ -201,6 +203,23 @@ class Agent {
         await this.ch.sendDocument(doc.buf, doc.name, '경마 예상 보고서');
         await this.ch.send(sum);
         return res(clip(`${r.text}\n보고서 ${doc.name} 와 아래 요약을 주인에게 이미 보냈습니다. 같은 내용을 되풀이하지 말고 눈에 띄는 점만 짧게 덧붙이세요.\n\n${sum}`, 12000));
+      }
+      if (u.name === 'daangn_search') {
+        const r = await daangn.search(u.input || {});
+        const extra = [];
+        if (u.input.photos) {
+          const ph = r.shown.filter(x => x.img).slice(0, 6).map(x => ({ url: x.img, caption: `${x.title} — ${daangn.won(x.price)}${x.region ? ' · ' + x.region : ''}` }));
+          try { if (ph.length) { await this.ch.sendPhotos(ph); extra.push(`사진 ${ph.length}장을 보냈습니다.`); } } catch (e) { extra.push('사진은 보내지 못했습니다.'); }
+        }
+        if (u.input.report && r.list.length) {
+          const cell = t => String(t).replace(/[|\n]/g, '/');
+          const body = '| 번호 | 매물 | 가격 | 동네 | 올린 때 | 상태 |\n|---|---|---|---|---|---|\n' +
+            r.list.slice(0, 60).map((x, i) => `| ${i + 1} | [${cell(x.title)}](${x.url}) | ${daangn.won(x.price)} | ${cell(x.region)} | ${cell(x.ago)} | ${cell(x.status || '판매중')} |`).join('\n');
+          const rep = await report.makeReport({ title: `당근 ‘${r.query}’ 매물 정리`, summary: r.text.split('\n')[0], sections: [{ heading: '매물', body }], sources: [{ title: '당근 검색', url: r.url }] });
+          await this.ch.sendDocument(rep.buf, rep.name, `당근 ‘${r.query}’ 매물 정리`);
+          extra.push(`Word 정리표 ${rep.name} 를 보냈습니다.`);
+        }
+        return res(clip(r.text + (extra.length ? '\n\n' + extra.join(' ') : ''), 12000));
       }
       if (u.name === 'race_collect') {
         const r = await race.collect(u.input || {});

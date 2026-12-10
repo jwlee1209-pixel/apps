@@ -13,6 +13,7 @@ const DEFAULTS = {
   naverCal: { enabled: false },
   googleCal: { clientId: '', connected: false, calendarId: 'primary' },
   browser: { path: '' },
+  daangn: { regionUrl: '', intervalHours: 3 },
   autostart: false,
   port: 47615,
   firstRunDone: false,
