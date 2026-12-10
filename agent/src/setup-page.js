@@ -132,6 +132,7 @@ function html(token) {
  <ul><li><b>“아이디와 비밀번호는 … 맞습니다. 메일 쪽 설정만 남았습니다”</b>: 다 단계(IMAP/SMTP 사용함 → 저장)를 다시 해 보세요.</li>
  <li><b>“아이디나 비밀번호가 맞지 않습니다”</b>: 로그인 비밀번호를 넣지 않았는지, 아이디 철자가 맞는지 보세요. 헷갈리면 나 단계에서 애플리케이션 비밀번호를 새로 만들어 넣으세요.</li>
  <li><b>“연결하지 못했습니다”</b>: 인터넷 연결과 백신·방화벽을 확인하세요.</li>
+ <li><b>“네이버 캘린더 주소를 찾지 못했습니다”</b>: 아래에 나온 서버 응답을 캡처해 보내 주세요. 메일은 캘린더와 따로 동작합니다.</li>
  <li>VPN을 쓰는 PC라면 내정보 → 보안설정의 <b>해외 로그인 차단</b>에 막힐 수 있습니다.</li></ul></div></details>
  <div class="row"><label class="f">네이버 아이디<input type="text" id="naverId" placeholder="아이디(@naver.com 앞)"></label><label class="f">애플리케이션 비밀번호<input type="password" id="naverAppPassword" autocomplete="off"></label></div>
  <label class="check"><input type="checkbox" id="naverCal"> 네이버 캘린더도 쓰기</label>

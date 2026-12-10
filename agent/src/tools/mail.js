@@ -82,16 +82,21 @@ function failMessage(acc, e, verdict, part) {
 }
 // 네이버: 같은 아이디·비밀번호를 네이버 캘린더(CalDAV) 서버에 대 보고, 메일 쪽 설정 문제인지 비밀번호 문제인지 가른다
 async function naverPasswordOk(acc) {
-  const url = (config.get().endpoints || {}).naverCalDav || 'https://caldav.calendar.naver.com/';
-  try {
-    const r = await fetch(url, { method: 'PROPFIND', redirect: 'manual', signal: AbortSignal.timeout(15000),
-      headers: { Authorization: 'Basic ' + Buffer.from(`${acc.user}:${acc.pass}`).toString('base64'), Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' },
-      body: '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>' });
-    await r.arrayBuffer().catch(() => {});
-    if (r.status === 401) return false;
-    if (r.status >= 200 && r.status < 400) return true;
-    return null;
-  } catch { return null; }
+  const base = String((config.get().endpoints || {}).naverCalDav || 'https://caldav.calendar.naver.com').replace(/\/+$/, '');
+  const auth = 'Basic ' + Buffer.from(`${acc.user}:${acc.pass}`).toString('base64');
+  let verdict = null;
+  // 네이버 캘린더의 사용자 주소가 먼저(루트는 비밀번호와 상관없이 막혀 있을 수 있다)
+  for (const url of [`${base}/principals/users/${encodeURIComponent(acc.user)}/`, base + '/']) {
+    try {
+      const r = await fetch(url, { method: 'PROPFIND', redirect: 'manual', signal: AbortSignal.timeout(15000),
+        headers: { Authorization: auth, Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' },
+        body: '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>' });
+      await r.arrayBuffer().catch(() => {});
+      if (r.status === 401) verdict = verdict === null ? false : verdict;
+      else if (r.status >= 200 && r.status < 400) return true;
+    } catch {}
+  }
+  return verdict;
 }
 
 async function withClient(acc, fn) {

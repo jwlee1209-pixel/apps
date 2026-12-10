@@ -69,6 +69,53 @@ test('네이버(CalDAV): 넣기·보기·지우기', async () => {
   assert.match(l, /일정 1개/);
 });
 
+// 네이버처럼: 루트·.well-known 의 표준 찾기는 막혀 있고, /principals/users/<아이디>/ 로만 사용자 주소를 준다
+test('네이버식 주소: 표준 찾기가 막혀도 /principals/users/아이디/ 로 연결, 못 찾으면 시도한 것을 알려 줌', async () => {
+  let mode = 'naver';
+  const seen = [];
+  const proxy = await serve(async (req, res) => {
+    let body = Buffer.alloc(0);
+    for await (const c of req) body = Buffer.concat([body, c]);
+    const u = new URL(req.url, 'http://x');
+    seen.push(`${req.method} ${u.pathname}`);
+    if (u.pathname === '/' || u.pathname.startsWith('/.well-known/')) { res.writeHead(403); return res.end('forbidden'); }
+    let target = u.pathname;
+    if (target.startsWith('/principals/users/naverid')) {
+      if (mode === 'none') { res.writeHead(404); return res.end('nf'); }
+      target = '/naverid/';
+    }
+    const h = {};
+    for (const k of ['authorization', 'depth', 'content-type', 'if-match', 'if-none-match']) if (req.headers[k]) h[k] = req.headers[k];
+    const r = await fetch(`http://127.0.0.1:${RPORT}${target}${u.search}`, { method: req.method, headers: h, body: ['GET', 'HEAD'].includes(req.method) ? undefined : body });
+    const out = Buffer.from(await r.arrayBuffer());
+    const oh = {};
+    for (const k of ['content-type', 'etag', 'location']) if (r.headers.get(k)) oh[k] = r.headers.get(k);
+    res.writeHead(r.status, oh);
+    res.end(out);
+  });
+  try {
+    config.update({ endpoints: { naverCalDav: proxy.url } });
+    const t = await cal.test('naver');
+    assert.ok(t.ok, t.message);
+    assert.match(t.message, /내 캘린더/);
+    assert.ok(seen.some(x => /^PROPFIND \/principals\/users\/naverid\/$/.test(x)), seen.join(', '));
+    const l = await cal.list({ from: '2026-12-11', to: '2026-12-31' });
+    assert.match(l, /12\/24\(목\) 종일 연차/);
+    // 사용자 주소도 없으면: 무엇을 시도했고 서버가 뭐라고 했는지
+    mode = 'none';
+    cal._resetNaverCache();   // 찾아 둔 주소를 잊고 다시 찾게
+    const f = await cal.test('naver');
+    assert.equal(f.ok, false);
+    assert.match(f.message, /네이버 캘린더 주소를 찾지 못했습니다/);
+    assert.match(f.message, /네이버 사용자 주소: 응답 404/);
+    assert.match(f.message, /표준 찾기 \/: 응답 403/);
+    assert.match(f.message, /서버 응답: \/ → 403 \/ \/\.well-known\/caldav → 403 \/ \/principals\/users\/naverid\/ → 404/);
+  } finally {
+    config.update({ endpoints: { naverCalDav: `http://127.0.0.1:${RPORT}/` } });
+    proxy.srv.close();
+  }
+});
+
 test('구글: OAuth 연결·넣기·보기', async () => {
   const st = cal.oauthStart('http://127.0.0.1:47615/oauth/google');
   assert.match(st.url, /code_challenge_method=S256/);
@@ -97,4 +144,21 @@ test('네이버 캘린더 시험 실패 안내', async () => {
   assert.match(t.message, /체크하고 저장/);
   config.update({ naverCal: { enabled: true } });
   await secrets.set({ naverAppPassword: 'apppw123' });
+});
+
+test('CalDAV 응답을 너그럽게 읽기(접두어 없음·다른 접두어)', async () => {
+  assert.equal(cal._davHref('<multistatus xmlns="DAV:"><response><propstat><prop><current-user-principal><href>/principals/users/gildong/</href></current-user-principal></prop></propstat></response></multistatus>', 'current-user-principal'), '/principals/users/gildong/');
+  assert.equal(cal._davHref('<A:prop><B:calendar-home-set xmlns:B="urn:ietf:params:xml:ns:caldav">\n  <A:href>https://cal.example/calendars/gildong/</A:href></B:calendar-home-set></A:prop>', 'calendar-home-set'), 'https://cal.example/calendars/gildong/');
+  const srv = await serve((req, res) => {
+    res.writeHead(207, { 'content-type': 'text/xml' });
+    res.end(`<?xml version="1.0"?><multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+<response><href>/calendars/gildong/</href><propstat><prop><resourcetype><collection/></resourcetype><displayname>모음</displayname></prop></propstat></response>
+<response><href>/calendars/gildong/a1/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype><displayname>내 캘린더</displayname><C:supported-calendar-component-set><C:comp name="VEVENT"/></C:supported-calendar-component-set></prop></propstat></response>
+<response><href>/calendars/gildong/t1/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype><displayname>할 일</displayname><C:supported-calendar-component-set><C:comp name="VTODO"/></C:supported-calendar-component-set></prop></propstat></response>
+</multistatus>`);
+  });
+  try {
+    const list = await cal._davCalendars(srv.url + '/calendars/gildong/', {});
+    assert.deepEqual(list.map(c => [new URL(c.url).pathname, c.displayName, c.components.join()]), [['/calendars/gildong/a1/', '내 캘린더', 'VEVENT'], ['/calendars/gildong/t1/', '할 일', 'VTODO']]);
+  } finally { srv.srv.close(); }
 });

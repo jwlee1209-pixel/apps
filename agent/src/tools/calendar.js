@@ -133,15 +133,129 @@ function fmtEvent(e) {
 }
 
 // ── 네이버(CalDAV)
+// 네이버는 표준 찾기(루트의 current-user-principal)에 답하지 않아 tsdav 기본 로그인이
+// ‘cannot find principalUrl’ 로 실패한다. 네이버가 쓰는 사용자 주소 /principals/users/<아이디>/ 로 바로 가고,
+// 안 되면 표준 찾기 → 그래도 안 되면 무엇을 시도했는지 우리말로 알려 준다.
+const DAV_KO = [
+  [/cannot find principalUrl/i, '사용자 주소를 찾지 못함'],
+  [/cannot find homeUrl/i, '캘린더 모음 주소를 찾지 못함'],
+  [/Calendar discovery failed/i, '캘린더 목록을 받지 못함'],
+];
+const davKo = m => { for (const [re, ko] of DAV_KO) if (re.test(m)) return ko; return m; };
+let naverAccCache = null;   // { key, account } — 같은 아이디·서버면 다시 찾지 않는다
+
+// 실패했을 때만: 주요 주소에 PROPFIND 를 대 보고 응답 코드와 들어 있는 항목을 적는다(비밀 값은 적지 않음)
+async function davProbe(base, id, headers) {
+  const body = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:current-user-principal/><c:calendar-home-set/><d:resourcetype/></d:prop></d:propfind>';
+  const out = [];
+  for (const [label, url] of [['/', base + '/'], ['/.well-known/caldav', base + '/.well-known/caldav'], [`/principals/users/${id}/`, `${base}/principals/users/${encodeURIComponent(id)}/`]]) {
+    try {
+      const r = await fetch(url, { method: 'PROPFIND', redirect: 'manual', signal: AbortSignal.timeout(15000), headers: { ...headers, Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' }, body });
+      const t = await r.text().catch(() => '');
+      const has = [/current-user-principal>\s*<[^>]*href/i.test(t) && '사용자 주소', /calendar-home-set>\s*<[^>]*href/i.test(t) && '캘린더 모음', /<[^>]*:?calendar\s*\/>/i.test(t) && '캘린더'].filter(Boolean);
+      out.push(`${label} → ${r.status}${r.headers.get('location') ? ' ' + r.headers.get('location') : ''}${has.length ? ' (' + has.join('·') + ')' : ''}`);
+    } catch (e) { out.push(`${label} → 연결 실패(${(e.cause && e.cause.code) || e.name})`); }
+  }
+  return out;
+}
+
+// 응답 XML 에서 <…:태그><…:href>값</…:href> 을 너그럽게 찾는다(접두어·공백·따옴표가 서버마다 달라서)
+function davHref(xml, tag) {
+  const m = String(xml || '').match(new RegExp(`<(?:[\\w-]+:)?${tag}\\b[^>]*>\\s*<(?:[\\w-]+:)?href\\b[^>]*>\\s*([^<\\s][^<]*?)\\s*<`, 'i'));
+  return m ? m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'") : null;
+}
+async function davPropfind(url, headers, depth, props) {
+  const body = `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>${props}</d:prop></d:propfind>`;
+  const r = await fetch(url, { method: 'PROPFIND', redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { ...headers, Depth: depth, 'Content-Type': 'application/xml; charset=utf-8' }, body });
+  return { status: r.status, location: r.headers.get('location'), text: await r.text().catch(() => '') };
+}
+const credErr = url => Object.assign(new Error(`Invalid credentials: PROPFIND ${url} returned 401 Unauthorized`), { status: 401 });
+
+// 사용자 주소(principal)와 캘린더 모음 주소(calendar-home-set)를 직접 찾는다.
+// 1) 네이버가 쓰는 /principals/users/<아이디>/  2) 표준 찾기(.well-known → 루트의 current-user-principal)
+async function naverAccount(base, id, credentials, headers) {
+  const key = require('crypto').createHash('sha256').update(`${base}|${id}|${credentials.password}`).digest('hex');
+  if (naverAccCache && naverAccCache.key === key) return naverAccCache.account;
+  const tried = [];
+  const homeOf = async (principalUrl, label) => {
+    const r = await davPropfind(principalUrl, headers, '0', '<d:current-user-principal/><c:calendar-home-set/>');
+    if (r.status === 401) throw credErr(principalUrl);
+    if (r.status < 200 || r.status >= 300) { tried.push(`${label}: 응답 ${r.status}`); return null; }
+    const home = davHref(r.text, 'calendar-home-set');
+    if (!home) { tried.push(`${label}: 캘린더 모음 주소가 없음`); return null; }
+    return new URL(home, principalUrl).href;
+  };
+  const found = async (principalUrl, label) => {
+    const homeUrl = await homeOf(principalUrl, label);
+    if (!homeUrl) return null;
+    const account = { serverUrl: base, rootUrl: base + '/', principalUrl, homeUrl, accountType: 'caldav', credentials };
+    naverAccCache = { key, account };
+    return account;
+  };
+  // 1) 네이버 사용자 주소
+  let acc = await found(`${base}/principals/users/${encodeURIComponent(id)}/`, '네이버 사용자 주소');
+  if (acc) return acc;
+  // 2) 표준 찾기
+  const roots = [];
+  try {
+    const w = await davPropfind(base + '/.well-known/caldav', headers, '0', '<d:resourcetype/>');
+    if (w.status === 401) throw credErr(base + '/.well-known/caldav');
+    if (w.status >= 300 && w.status < 400 && w.location) roots.push(new URL(w.location, base + '/').href);
+  } catch (e) { if (e.status === 401) throw e; }
+  roots.push(base + '/');
+  for (const root of [...new Set(roots)]) {
+    let r;
+    try { r = await davPropfind(root, headers, '0', '<d:current-user-principal/>'); } catch (e) { tried.push(`표준 찾기 ${new URL(root).pathname}: 연결 실패`); continue; }
+    if (r.status === 401) throw credErr(root);
+    const p = r.status >= 200 && r.status < 300 ? davHref(r.text, 'current-user-principal') : null;
+    if (!p) { tried.push(`표준 찾기 ${new URL(root).pathname}: ${r.status >= 200 && r.status < 300 ? '사용자 주소가 없음' : '응답 ' + r.status}`); continue; }
+    acc = await found(new URL(p, root).href, `표준 찾기 → ${new URL(p, root).pathname}`);
+    if (acc) return acc;
+  }
+  const probe = await davProbe(base, id, headers);
+  const err = new Error(['네이버 캘린더 주소를 찾지 못했습니다.', ...tried.map(t => '· ' + t), '서버 응답: ' + probe.join(' / ')].join('\n'));
+  err.davTrace = true;
+  throw err;
+}
+
+// 캘린더 모음 주소 아래의 캘린더들을 직접 읽는다: <response> 마다 href·이름·종류
+async function davCalendars(homeUrl, headers) {
+  const r = await davPropfind(homeUrl, headers, '1', '<d:displayname/><d:resourcetype/><c:supported-calendar-component-set/>');
+  if (r.status === 401) throw credErr(homeUrl);
+  if (r.status < 200 || r.status >= 300) throw new Error(`캘린더 모음 주소가 응답 ${r.status}`);
+  const out = [];
+  for (const blk of r.text.split(/<(?:[\w-]+:)?response\b[^>]*>/i).slice(1)) {
+    const href = (blk.match(/<(?:[\w-]+:)?href\b[^>]*>\s*([^<]+?)\s*</i) || [])[1];
+    const rt = (blk.match(/<(?:[\w-]+:)?resourcetype\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?resourcetype>/i) || [])[1] || '';
+    if (!href || !/<(?:[\w-]+:)?calendar\b/i.test(rt)) continue;
+    const name = (blk.match(/<(?:[\w-]+:)?displayname\b[^>]*>([^<]*)</i) || [])[1] || '';
+    const comps = [...blk.matchAll(/<(?:[\w-]+:)?comp\b[^>]*name="([^"]+)"/gi)].map(m => m[1].toUpperCase());
+    out.push({ url: new URL(href.replace(/&amp;/g, '&'), homeUrl).href, displayName: name.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), components: comps.length ? comps : undefined, resourcetype: ['calendar'] });
+  }
+  if (!out.length) throw new Error('캘린더 모음 주소 아래에 캘린더가 없음');
+  return out;
+}
+
 async function naverClient() {
   const c = config.get();
   const id = String(c.naver.id || '').replace(/@naver\.com$/i, '');
   const pw = secrets.get('naverAppPassword').replace(/\s+/g, '');
   if (!c.naverCal.enabled || !id || !pw) throw new Error('네이버 캘린더가 연결되어 있지 않습니다(설정 화면).');
-  const { createDAVClient } = require('tsdav');
-  const client = await createDAVClient({ serverUrl: (c.endpoints || {}).naverCalDav || 'https://caldav.calendar.naver.com', credentials: { username: id, password: pw }, authMethod: 'Basic', defaultAccountType: 'caldav' });
-  const cals = (await client.fetchCalendars()).filter(x => !x.components || x.components.includes('VEVENT'));
-  if (!cals.length) throw new Error('네이버 캘린더 목록을 받지 못했습니다');
+  const { DAVClient, getBasicAuthHeaders } = require('tsdav');
+  const base = String((c.endpoints || {}).naverCalDav || 'https://caldav.calendar.naver.com').replace(/\/+$/, '');
+  const credentials = { username: id, password: pw };
+  const client = new DAVClient({ serverUrl: base, credentials, authMethod: 'Basic', defaultAccountType: 'caldav' });
+  client.authHeaders = getBasicAuthHeaders(credentials);
+  client.account = await naverAccount(base, id, credentials, client.authHeaders);
+  let all = [], firstErr = null;
+  try { all = await client.fetchCalendars(); } catch (e) { firstErr = e; }
+  // tsdav 가 응답을 못 알아들으면(서버마다 XML 모양이 달라서) 직접 읽는다
+  if (!all.length) {
+    try { all = await davCalendars(client.account.homeUrl, client.authHeaders); }
+    catch (e) { naverAccCache = null; throw new Error(`네이버 캘린더 목록을 받지 못했습니다: ${davKo(String((firstErr || e).message || e))}`); }
+  }
+  const cals = all.filter(x => !x.components || x.components.includes('VEVENT'));
+  if (!cals.length) throw new Error('네이버 캘린더 목록을 받지 못했습니다(일정 캘린더가 없음)');
   const want = c.naverCal.calendarUrl;
   const cal = cals.find(x => x.url === want) || cals.find(x => /내 ?캘린더|기본/.test(String(x.displayName || ''))) || cals[0];
   return { client, cal, cals };
@@ -314,9 +428,10 @@ async function test(kind) {
     if (kind === 'naver' && /Invalid credentials|\b401\b/i.test(m)) return { ok: false, message: ['네이버 캘린더가 로그인을 거부했습니다. 확인할 것:',
       '① 네이버 로그인 비밀번호가 아니라 ‘애플리케이션 비밀번호’를 넣었는지(내정보 → 보안설정 → 2단계 인증 관리)',
       '② 아이디가 맞는지(@naver.com 앞부분)', '③ 애플리케이션 비밀번호를 지웠거나 새로 만들었다면 새 것으로 다시 저장했는지'].join('\n') };
+    if (e.davTrace) return { ok: false, message: m };
     if (/fetch failed|ENOTFOUND|ETIMEDOUT|ECONNREFUSED|ECONNRESET|EAI_AGAIN|aborted|timeout/i.test(m + ' ' + ((e.cause && e.cause.code) || ''))) return { ok: false, message: `${kind === 'naver' ? '네이버' : '구글'} 캘린더 서버에 연결하지 못했습니다. 인터넷 연결과 방화벽·백신을 확인해 주세요.` };
     return { ok: false, message: m };
   }
 }
 
-module.exports = { setApprover, buildIcs, parseIcs, expand, list, add, remove, test, which, oauthStart, oauthFinish, fmtEvent, _reset: () => { access = null; } };
+module.exports = { _davCalendars: davCalendars, _davHref: davHref, _resetNaverCache: () => { naverAccCache = null; }, setApprover, buildIcs, parseIcs, expand, list, add, remove, test, which, oauthStart, oauthFinish, fmtEvent, _reset: () => { access = null; } };
