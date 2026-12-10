@@ -9,6 +9,7 @@ const schedule = require('./schedule');
 const memory = require('./memory');
 const race = require('./race');
 const daangn = require('./daangn');
+const price = require('./price');
 
 const S = (props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -57,6 +58,12 @@ const DAANGN = [
   { name: 'daangn_watch_remove', description: '찾는 물건 지우기(번호 d… 또는 검색어)', input_schema: S({ id: str('번호 또는 검색어') }, ['id']), run: i => daangn.watchRemove(i) },
   { name: 'daangn_set_region', description: '당근 검색 동네 정하기: 주인이 당근 웹에서 동네를 고른 뒤 복사한 daangn.com 주소를 저장합니다.', input_schema: S({ url: str('daangn.com 주소') }, ['url']), run: i => daangn.setRegion(i) },
 ];
+const PRICE = [
+  { name: 'price_check', description: '상품 페이지(최대 6개)의 지금 가격을 비서용 크롬으로 열어 확인합니다(구조화 자료·페이지 정보·화면 글, 배송비·품절 표시). 웹 검색으로 찾은 후보의 실제 가격 확인용.', input_schema: S({ urls: arr('상품 페이지 주소들') }, ['urls']), run: i => price.check(i) },
+  { name: 'price_watch_add', description: '상품 페이지에 가격 알림을 겁니다. 몇 시간마다 확인해 목표 가격 이하가 되거나 3% 넘게 내리면 주인에게 알립니다. 네이버 페이지는 안 됨(약관).', input_schema: S({ url: str('상품 페이지 주소'), target_price: num('목표 가격(원, 없으면 내릴 때마다)'), label: str('알아보기 쉬운 이름') }, ['url']), run: i => price.watchAdd(i) },
+  { name: 'price_watch_list', description: '가격 알림 목록(지금 가격·지금까지 최저)', input_schema: S({}), run: () => price.watchList() },
+  { name: 'price_watch_remove', description: '가격 알림 지우기(번호 p… 또는 이름)', input_schema: S({ id: str('번호 또는 이름') }, ['id']), run: i => price.watchRemove(i) },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -69,7 +76,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE };

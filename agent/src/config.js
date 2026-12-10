@@ -14,6 +14,7 @@ const DEFAULTS = {
   googleCal: { clientId: '', connected: false, calendarId: 'primary' },
   browser: { path: '' },
   daangn: { regionUrl: '', intervalHours: 3 },
+  price: { intervalHours: 6 },
   autostart: false,
   port: 47615,
   firstRunDone: false,

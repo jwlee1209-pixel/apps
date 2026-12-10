@@ -104,6 +104,10 @@ function html(token) {
  <label class="f" style="flex:0 1 150px">새 매물 확인 간격(시간)<input type="number" id="daangnInterval" min="1" max="24" step="1"></label></div>
  <div class="row"><button data-save="9">저장</button><span class="msg" id="m9"></span></div>
  <ul class="log" id="watches"></ul></li>
+<li class="stop" id="s10"><span class="dot">10</span><h2>인터넷 최저가·가격 알림</h2><div class="state"></div>
+ <ul class="help"><li>텔레그램에서 “○○ 최저가 찾아 줘”라고 하면 웹에서 후보를 모아 상품 페이지의 실제 가격(배송비 포함)을 확인해 정리합니다. 설정할 것은 없습니다.</li><li>“이 상품 ○○원 아래로 내리면 알려 줘”라고 하면 가격 알림을 겁니다. 네이버 페이지는 약관상 자동 확인을 하지 않습니다.</li></ul>
+ <div class="row"><label class="f" style="flex:0 1 180px">가격 확인 간격(시간)<input type="number" id="priceInterval" min="3" max="48" step="1"></label><button data-save="10">저장</button><span class="msg" id="m10"></span></div>
+ <ul class="log" id="pwatches"></ul></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <div class="foot"><button class="danger" id="quit">비서 끄기</button><span>전화 대행(식당·병원에 전화 걸기)은 다음 단계에서 붙입니다.</span></div>
@@ -119,7 +123,7 @@ function render(s){S=s;$('ver').textContent='v'+s.version;
  const bar=$('bar');bar.textContent='';
  const add=(k,v)=>{const sp=document.createElement('span');sp.append(k+' ');const b=document.createElement('b');b.textContent=v;sp.append(b);bar.append(sp)};
  add('상태',s.agent.busy?'일하는 중':'대기 중');add('오늘 쓴 돈','$'+s.todayUsd.toFixed(2)+' / $'+s.dailyBudgetUsd);add('이번 달','$'+s.monthUsd.toFixed(2));add('텔레그램',s.telegram.owner?s.telegram.owner+'님과 연결':s.telegram.status);
- if(firstFill){$('daangnRegionUrl').value=s.daangn.regionUrl||'';$('daangnInterval').value=s.daangn.intervalHours;}
+ if(firstFill){$('daangnRegionUrl').value=s.daangn.regionUrl||'';$('daangnInterval').value=s.daangn.intervalHours;$('priceInterval').value=s.price.intervalHours;}
  if(firstFill){firstFill=false;$('model').value=s.model;$('dailyBudgetUsd').value=s.dailyBudgetUsd;$('ownerName').value=s.ownerName||'';$('gmailAddress').value=s.gmail.address||'';$('naverId').value=s.naver.id||'';$('naverCal').checked=!!s.naverCal.enabled;$('googleClientId').value=s.googleCal.clientId||'';$('browserPath').value=s.browser.path||''}
  $('autostart').checked=!!s.autostart;$('exe').textContent=s.exe;
  keyPh('anthropicKey',s.keys.anthropic,'sk-ant-…');keyPh('telegramToken',s.keys.telegram,'123456789:AA…');keyPh('gmailAppPassword',s.keys.gmail,'xxxx xxxx xxxx xxxx');keyPh('naverAppPassword',s.keys.naver,'애플리케이션 비밀번호');keyPh('googleClientSecret',s.keys.googleSecret,'GOCSPX-…');
@@ -136,13 +140,17 @@ function render(s){S=s;$('ver').textContent='v'+s.version;
  step(9,s.daangn.regionUrl||s.daangn.watches.length,(s.daangn.regionUrl?'내 동네 주소 저장됨':'동네 미지정(당근 기본 지역)')+' · 찾는 물건 '+s.daangn.watches.length+'개 · '+s.daangn.intervalHours+'시간마다 확인');
  const wl=$('watches');wl.textContent='';
  for(const w of s.daangn.watches){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(w.last);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent='찾는 중';const x=document.createElement('span');x.textContent=w.query+(w.max_price!=null?' · '+Number(w.max_price).toLocaleString('ko-KR')+'원 이하':'')+' ';const del=document.createElement('button');del.className='danger';del.textContent='그만 찾기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/daangn/remove',{id:w.id})).state)};x.append(del);li.append(t,k,x);wl.append(li)}
+ step(10,s.price.watches.length,'가격 알림 '+s.price.watches.length+'개 · '+s.price.intervalHours+'시간마다 확인');
+ const won=n=>n==null?'?':Math.round(n).toLocaleString('ko-KR')+'원';
+ const pw=$('pwatches');pw.textContent='';
+ for(const w of s.price.watches){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(w.last);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=won(w.price);const x=document.createElement('span');x.textContent=w.label+' · 최저 '+won(w.low)+(w.target?' · 목표 '+won(w.target):'')+' ';const del=document.createElement('button');del.className='danger';del.textContent='알림 끄기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/price/remove',{id:w.id})).state)};x.append(del);li.append(t,k,x);pw.append(li)}
  const ml=$('models');ml.textContent='';
  for(const m of s.models.all){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(m.mtime);t.textContent=(d.getMonth()+1)+'/'+d.getDate();const k=document.createElement('span');k.className='k';k.textContent=s.models.active.includes(m.name)?'사용':'옛 판';const x=document.createElement('span');x.textContent=m.name+' ('+Math.round(m.size/1024)+'KB) ';const del=document.createElement('button');del.className='danger';del.textContent='지우기';del.style.padding='2px 8px';del.onclick=async()=>{if(!confirm(m.name+' 파일을 지울까요?'))return;render((await call('/api/models/remove',{name:m.name})).state)};x.append(del);li.append(t,k,x);ml.append(li)}
  const log=$('log');log.textContent='';
  for(const a of s.activity){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(a.t);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=a.kind;const x=document.createElement('span');x.textContent=a.text;li.append(t,k,x);log.append(li)}
  if(!s.activity.length){const li=document.createElement('li');li.textContent='아직 없습니다.';log.append(li)}}
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
-const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],9:['daangnRegionUrl','daangnInterval']};
+const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval']};
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
  b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
 const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5};
