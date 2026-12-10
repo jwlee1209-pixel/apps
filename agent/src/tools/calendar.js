@@ -299,12 +299,24 @@ async function remove({ id, title } = {}) {
   return '지웠습니다.';
 }
 async function test(kind) {
+  if (kind === 'naver') {
+    const c = config.get();
+    if (!c.naver.id || !secrets.get('naverAppPassword')) return { ok: false, message: '네이버 아이디와 애플리케이션 비밀번호를 먼저 저장해 주세요.' };
+    if (!c.naverCal.enabled) return { ok: false, message: '‘네이버 캘린더도 쓰기’에 체크하고 저장한 뒤 시험해 주세요.' };
+  }
   try {
     if (kind === 'naver') { const { cals } = await naverClient(); return { ok: true, message: `연결됨 — 캘린더 ${cals.length}개(${cals.map(c => c.displayName).filter(Boolean).slice(0, 4).join(', ')})` }; }
     const now = new Date();
     const n = (await googleList(now, new Date(now.getTime() + 7 * 86400e3))).length;
     return { ok: true, message: `연결됨 — 앞으로 7일 일정 ${n}개` };
-  } catch (e) { return { ok: false, message: e.message }; }
+  } catch (e) {
+    const m = String(e.message || e);
+    if (kind === 'naver' && /Invalid credentials|\b401\b/i.test(m)) return { ok: false, message: ['네이버 캘린더가 로그인을 거부했습니다. 확인할 것:',
+      '① 네이버 로그인 비밀번호가 아니라 ‘애플리케이션 비밀번호’를 넣었는지(내정보 → 보안설정 → 2단계 인증 관리)',
+      '② 아이디가 맞는지(@naver.com 앞부분)', '③ 애플리케이션 비밀번호를 지웠거나 새로 만들었다면 새 것으로 다시 저장했는지'].join('\n') };
+    if (/fetch failed|ENOTFOUND|ETIMEDOUT|ECONNREFUSED|ECONNRESET|EAI_AGAIN|aborted|timeout/i.test(m + ' ' + ((e.cause && e.cause.code) || ''))) return { ok: false, message: `${kind === 'naver' ? '네이버' : '구글'} 캘린더 서버에 연결하지 못했습니다. 인터넷 연결과 방화벽·백신을 확인해 주세요.` };
+    return { ok: false, message: m };
+  }
 }
 
 module.exports = { setApprover, buildIcs, parseIcs, expand, list, add, remove, test, which, oauthStart, oauthFinish, fmtEvent, _reset: () => { access = null; } };

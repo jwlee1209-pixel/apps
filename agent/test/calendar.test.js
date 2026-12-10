@@ -85,3 +85,16 @@ test('구글: OAuth 연결·넣기·보기', async () => {
   const l = await cal.list({ from: '2026-12-14', to: '2026-12-15' });
   assert.match(l, /\[구글\] 12\/14\(월\) 10:00~11:30 회의/);
 });
+
+test('네이버 캘린더 시험 실패 안내', async () => {
+  await secrets.set({ naverAppPassword: 'wrongpw' });
+  let t = await cal.test('naver');
+  assert.equal(t.ok, false);
+  assert.match(t.message, /로그인을 거부했습니다/);
+  assert.match(t.message, /애플리케이션 비밀번호/);
+  config.update({ naverCal: { enabled: false } });
+  t = await cal.test('naver');
+  assert.match(t.message, /체크하고 저장/);
+  config.update({ naverCal: { enabled: true } });
+  await secrets.set({ naverAppPassword: 'apppw123' });
+});

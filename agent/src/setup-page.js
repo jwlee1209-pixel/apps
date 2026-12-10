@@ -34,7 +34,23 @@ button.plain{background:#fff;color:var(--go)}
 button.plain:hover{background:var(--soft)}
 button.danger{background:#fff;color:var(--bad);border-color:#e7b9a5}
 button:disabled{opacity:.55;cursor:default}
-.msg{font-size:13.5px;min-height:1em}
+.msg{font-size:13.5px;min-height:1em;white-space:pre-line;flex:1 1 200px}
+.msg.long{flex-basis:100%;padding:8px 12px;border-radius:6px;background:#f2f8f6;border-left:3px solid var(--ok)}
+.msg.bad.long{background:#fdf1ec;border-left-color:var(--bad)}
+details.how{margin:2px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+details.how>summary{cursor:pointer;padding:8px 12px;font-size:14px;font-weight:600;color:var(--go);list-style:none}
+details.how>summary::-webkit-details-marker{display:none}
+details.how>summary:before{content:"▸";display:inline-block;width:1.1em}
+details.how[open]>summary:before{content:"▾"}
+details.how>summary:focus-visible{outline:3px solid rgba(14,124,116,.35);outline-offset:1px;border-radius:10px}
+.howb{padding:0 16px 12px;font-size:13.5px;line-height:1.65}
+.howb p{margin:4px 0 8px}
+.howb h4{font-size:14px;margin:14px 0 2px}
+.howb h4 span{font-weight:400;color:var(--sub);font-size:12.5px;margin-left:6px}
+.howb ol,.howb ul{margin:4px 0 6px;padding-left:22px}
+.howb li{margin:3px 0}
+.howb a{color:var(--go)}
+
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .code{font:700 34px/1.1 Consolas,"Malgun Gothic",monospace;letter-spacing:6px;padding:10px 16px;border:2px dashed var(--go);border-radius:10px;display:inline-block;margin:6px 0}
 .check{display:flex;gap:8px;align-items:center;font-size:14px}
@@ -71,17 +87,62 @@ function html(token) {
 
 <li class="stop" id="s3"><span class="dot">3</span><h2>Gmail</h2><div class="state"></div>
  <ul class="help"><li>구글 계정 → 보안 → 2단계 인증을 켠 뒤 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">앱 비밀번호</a>를 만들어 16자리를 넣으세요(계정 비밀번호가 아님).</li><li>Gmail 의 IMAP 은 늘 켜져 있어 따로 켤 필요가 없습니다.</li></ul>
+ <details class="how" id="how3"><summary>설정 방법 자세히 보기 — 처음이거나 시험이 실패할 때</summary><div class="howb">
+ <ol><li><a href="https://myaccount.google.com/signinoptions/two-step-verification" target="_blank" rel="noopener">구글 2단계 인증</a>을 켭니다. 이미 켜져 있으면 건너뛰세요.</li>
+ <li><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">앱 비밀번호</a> 페이지에서 앱 이름(예: 길잡이비서)을 넣고 <b>만들기</b>를 누릅니다.</li>
+ <li>나온 16자리(4글자씩 네 묶음)를 복사해 위 칸에 Gmail 주소와 함께 넣고 <b>저장 → 시험</b>을 누릅니다. 띄어쓰기가 섞여도 괜찮습니다.</li></ol>
+ <h4>시험이 실패하면</h4>
+ <ul><li>앱 비밀번호 페이지에서 ‘설정을 사용할 수 없다’는 안내가 나오면 2단계 인증이 꺼져 있거나, 회사·학교 계정이거나, 고급 보호 프로그램을 쓰는 계정입니다.</li>
+ <li><b>“로그인을 거부했습니다”</b>: 구글 계정 비밀번호가 아니라 앱 비밀번호를 넣었는지 보세요. 구글 비밀번호를 바꾸면 앱 비밀번호가 모두 취소되니 새로 만들어 넣으세요.</li>
+ <li><b>“연결하지 못했습니다”</b>: 인터넷 연결과 백신·방화벽을 확인하세요.</li></ul></div></details>
  <div class="row"><label class="f">Gmail 주소<input type="text" id="gmailAddress" placeholder="name@gmail.com"></label><label class="f">앱 비밀번호<input type="password" id="gmailAppPassword" autocomplete="off"></label></div>
  <div class="row"><button data-save="3">저장</button><button class="plain" data-test="gmail">시험</button><span class="msg" id="m3"></span></div></li>
 
 <li class="stop" id="s4"><span class="dot">4</span><h2>네이버 메일·캘린더</h2><div class="state"></div>
- <ul class="help"><li>네이버 내정보 → 보안설정 → 2단계 인증 → <b>애플리케이션 비밀번호</b>를 만들어 넣으세요.</li><li>네이버 메일 → 환경설정 → POP3/IMAP 설정 → IMAP/SMTP 사용함.</li></ul>
+ <ul class="help"><li>필요한 것 두 가지: 네이버 <b>애플리케이션 비밀번호</b>(로그인 비밀번호가 아님)와, 네이버 메일 환경설정의 <b>IMAP/SMTP 사용함</b>.</li><li>처음이면 아래 ‘설정 방법 자세히 보기’를 순서대로 따라 하세요.</li></ul>
+ <details class="how" id="how4"><summary>설정 방법 자세히 보기 — 처음이거나 시험이 실패할 때</summary><div class="howb">
+ <p>준비물: 휴대폰에 설치한 <b>네이버 앱</b>(같은 아이디로 로그인). 순서대로 하면 10분쯤 걸립니다.</p>
+ <h4>가. 2단계 인증 켜기<span>이미 켜져 있으면 건너뛰세요</span></h4>
+ <ol><li>PC에서 네이버에 로그인하고 <a href="https://nid.naver.com/" target="_blank" rel="noopener">내정보</a>를 엽니다.</li>
+ <li><b>보안설정</b>에서 <b>2단계 인증</b>을 설정합니다.</li>
+ <li>휴대폰 네이버 앱에 온 알림에서 확인을 누르고, PC에서 비밀번호를 한 번 더 넣으면 끝납니다.</li></ol>
+ <h4>나. 애플리케이션 비밀번호 만들기</h4>
+ <ol><li>내정보 → <b>보안설정</b> → 2단계 인증의 <b>관리</b>를 누르고 비밀번호를 다시 확인합니다.</li>
+ <li><b>애플리케이션 비밀번호</b> 칸에서 종류를 하나 고릅니다. 무엇을 골라도 됩니다.</li>
+ <li><b>생성</b>을 누르면 영문·숫자로 된 비밀번호가 나옵니다. <b>바로 복사</b>하세요. 창을 닫으면 다시 볼 수 없습니다.</li></ol>
+ <h4>다. 네이버 메일에서 IMAP 켜기<span>가장 많이 빠뜨리는 단계</span></h4>
+ <ol><li><a href="https://mail.naver.com/" target="_blank" rel="noopener">네이버 메일</a>에서 왼쪽 아래 <b>환경설정</b>(톱니바퀴)을 누릅니다.</li>
+ <li>위쪽 <b>POP3/IMAP 설정</b> 탭에서 <b>IMAP/SMTP 설정</b> 탭을 엽니다.</li>
+ <li><b>IMAP/SMTP 사용</b>을 <b>사용함</b>으로 바꾸고 맨 아래 <b>저장</b>을 누릅니다.</li></ol>
+ <h4>라. 여기에 넣고 시험하기</h4>
+ <ol><li>네이버 아이디(@naver.com 앞부분)와 복사한 애플리케이션 비밀번호를 넣습니다. 띄어쓰기가 섞여도 괜찮습니다.</li>
+ <li>캘린더도 쓰려면 <b>네이버 캘린더도 쓰기</b>에 체크합니다. 메일과 같은 비밀번호를 씁니다.</li>
+ <li><b>저장</b>을 누른 뒤 <b>메일 시험</b>과 <b>캘린더 시험</b>을 누릅니다.</li></ol>
+ <h4>시험이 실패하면</h4>
+ <ul><li><b>“아이디와 비밀번호는 … 맞습니다. 메일 쪽 설정만 남았습니다”</b>: 다 단계(IMAP/SMTP 사용함 → 저장)를 다시 해 보세요.</li>
+ <li><b>“아이디나 비밀번호가 맞지 않습니다”</b>: 로그인 비밀번호를 넣지 않았는지, 아이디 철자가 맞는지 보세요. 헷갈리면 나 단계에서 애플리케이션 비밀번호를 새로 만들어 넣으세요.</li>
+ <li><b>“연결하지 못했습니다”</b>: 인터넷 연결과 백신·방화벽을 확인하세요.</li>
+ <li>VPN을 쓰는 PC라면 내정보 → 보안설정의 <b>해외 로그인 차단</b>에 막힐 수 있습니다.</li></ul></div></details>
  <div class="row"><label class="f">네이버 아이디<input type="text" id="naverId" placeholder="아이디(@naver.com 앞)"></label><label class="f">애플리케이션 비밀번호<input type="password" id="naverAppPassword" autocomplete="off"></label></div>
  <label class="check"><input type="checkbox" id="naverCal"> 네이버 캘린더도 쓰기</label>
  <div class="row"><button data-save="4">저장</button><button class="plain" data-test="naver">메일 시험</button><button class="plain" data-test="naverCal">캘린더 시험</button><span class="msg" id="m4"></span></div></li>
 
 <li class="stop" id="s5"><span class="dot">5</span><h2>구글 캘린더</h2><div class="state"></div>
  <ul class="help"><li>구글 클라우드 콘솔에서 Calendar API 를 켜고 <b>OAuth 클라이언트(데스크톱 앱)</b>를 만들어 ID·보안 비밀을 넣으세요(안내서 참고). 보안 비밀은 만들 때 한 번만 보이니 바로 복사해 두세요.</li><li>OAuth 동의 화면은 ‘프로덕션’으로 게시해야 연결이 7일 뒤 끊기지 않습니다.</li></ul>
+ <details class="how" id="how5"><summary>설정 방법 자세히 보기 — 10분쯤 걸립니다</summary><div class="howb">
+ <p>구글 캘린더는 앱 비밀번호로 열리지 않아, 내 구글 계정에 나만 쓰는 연결 열쇠(OAuth 클라이언트)를 한 번 만들어야 합니다.</p>
+ <ol><li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">구글 클라우드 콘솔</a>에 로그인하고 위쪽 프로젝트 선택 → <b>새 프로젝트</b>(이름 예: gilnavi) → 만들기.</li>
+ <li><b>API 및 서비스 → 라이브러리</b>에서 <b>Google Calendar API</b>를 찾아 <b>사용</b>을 누릅니다.</li>
+ <li><b>Google 인증 플랫폼</b> → <b>시작하기</b>: 앱 이름(길잡이 비서), 지원 이메일(내 Gmail), 대상 <b>외부</b>, 연락처 이메일 → 만들기.</li>
+ <li><b>대상</b>에서 <b>앱 게시</b> → 확인. ‘테스트’로 두면 7일마다 연결이 끊깁니다.</li>
+ <li><b>클라이언트 → 클라이언트 만들기</b> → 애플리케이션 유형 <b>데스크톱 앱</b> → 만들기.</li>
+ <li>나오는 <b>클라이언트 ID</b>와 <b>클라이언트 보안 비밀번호</b>를 위 칸에 넣고 <b>저장</b>. 보안 비밀번호는 이때만 보이니 JSON도 내려받아 두세요.</li>
+ <li><b>구글 계정 연결</b>을 누르고 내 계정을 고릅니다. “Google에서 확인하지 않은 앱” 경고는 내가 만든 개인용 앱이라 정상입니다. <b>고급 → 길잡이 비서(으)로 이동 → 허용</b>.</li>
+ <li>“구글 캘린더 연결됨”이 뜨면 창을 닫고 <b>시험</b>을 누릅니다.</li></ol>
+ <h4>시험이 실패하면</h4>
+ <ul><li><b>redirect_uri_mismatch</b>: 클라이언트 유형이 ‘데스크톱 앱’인지 확인하세요. ‘웹 애플리케이션’으로 만들면 이 오류가 납니다.</li>
+ <li><b>access_denied·액세스 차단됨</b>: 4번(앱 게시)을 했는지, 아니면 대상의 테스트 사용자에 내 Gmail이 들어 있는지 보세요.</li>
+ <li><b>“구글 연결이 만료되었습니다”</b>: 구글 계정 연결을 다시 누르세요. 앱이 ‘테스트’ 상태면 7일마다 끊깁니다.</li></ul></div></details>
  <div class="row"><label class="f">클라이언트 ID<input type="text" id="googleClientId"></label><label class="f">클라이언트 보안 비밀<input type="password" id="googleClientSecret" autocomplete="off"></label></div>
  <div class="row"><button data-save="5">저장</button><button class="plain" id="gconnect">구글 계정 연결</button><button class="plain" data-test="googleCal">시험</button><span class="msg" id="m5"></span></div></li>
 
@@ -118,7 +179,7 @@ function html(token) {
 const T=${JSON.stringify(token)};
 const $=id=>document.getElementById(id);
 async function call(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-token':T,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
-const say=(n,ok,t)=>{const m=$('m'+n);m.className='msg '+(ok?'ok':'bad');m.textContent=t};
+const say=(n,ok,t)=>{const m=$('m'+n);t=String(t);m.className='msg '+(ok?'ok':'bad')+(t.length>60||t.includes('\n')?' long':'');m.textContent=t};
 const keyPh=(id,v,ph)=>{const e=$(id);e.value='';e.placeholder=v?'저장됨 '+v+' (바꿀 때만 입력)':ph};
 const step=(n,done,text)=>{const s=$('s'+n);s.classList.toggle('done',!!done);s.classList.toggle('todo',!done);s.querySelector('.state').textContent=text};
 let S=null,firstFill=true;
@@ -160,7 +221,7 @@ const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegr
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
  b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
 const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5};
-document.querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{const w=b.dataset.test;b.disabled=true;say(TN[w],true,'확인하는 중…');try{const r=await call('/api/test',{what:w});say(TN[w],r.ok,r.message)}catch(e){say(TN[w],false,e.message)}b.disabled=false});
+document.querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{const w=b.dataset.test;b.disabled=true;say(TN[w],true,'확인하는 중…');try{const r=await call('/api/test',{what:w});say(TN[w],r.ok,r.message);const h=$('how'+TN[w]);if(h&&!r.ok)h.open=true}catch(e){say(TN[w],false,e.message)}b.disabled=false});
 $('pair').onclick=async()=>{try{const r=await call('/api/pair',{});if(!r.ok)return say(2,false,r.message);await refresh();say(2,true,'코드를 봇에게 보내세요.')}catch(e){say(2,false,e.message)}};
 $('unpair').onclick=async()=>{if(!confirm('텔레그램 연결을 끊을까요?'))return;await call('/api/unpair',{});refresh()};
 $('gconnect').onclick=async()=>{const r=await call('/api/google/start',{});if(!r.ok)return say(5,false,r.message);window.open(r.url,'_blank','noopener');say(5,true,'열린 창에서 구글 계정을 고르고 허용하세요.')};

@@ -6,7 +6,7 @@ const path = require('path');
 
 const IS_WIN = process.platform === 'win32';
 const APP_ID = 'gilnavi-agent';
-const VERSION = '1.4';
+const VERSION = '1.5';
 
 function dataDir() {
   if (process.env.GILNAVI_AGENT_HOME) return process.env.GILNAVI_AGENT_HOME;
