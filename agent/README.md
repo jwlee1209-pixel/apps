@@ -18,6 +18,7 @@
 | 저장 파일 지키기(v1.5.1) | 설정(config.json)·비밀 값(secrets.dat)을 읽지 못해도 빈 값으로 덮어쓰지 않음: 잠겨 있으면 몇 번 다시 읽고, 원본은 `.unreadable-시각` 으로 남기고, 마지막으로 잘 읽힌 판(`.good`)·바로 전 판(`.bak`)으로 되살림. PowerShell(DPAPI)이 막히면 이유를 보여 주고 파일은 그대로 둠 — 나중에 풀리면 빠진 값만 합침. 설정 화면 맨 위 안내와 ‘다시 읽기’, 맨 아래 ‘진단 정보’(데이터 폴더·파일·최근 시작 기록). 설정 화면 스크립트 문법 시험 추가(v1.5 는 줄바꿈 한 곳 때문에 화면 스크립트가 통째로 멈췄음) |
 | 네이버 캘린더 연결(v1.5.2) | 네이버는 tsdav 기본 로그인(루트의 current-user-principal)이 ‘cannot find principalUrl’ 로 실패 → 사용자 주소 `/principals/users/<아이디>/` 에서 calendar-home-set 을 직접 찾고(접두어·모양에 너그러운 XML 읽기), 안 되면 표준 찾기(.well-known → 루트). tsdav 가 캘린더 목록을 못 읽으면 PROPFIND Depth 1 을 직접 읽음. 찾은 주소는 실행 중 기억. 모두 실패하면 시도별 결과와 서버 응답 코드(/ · /.well-known/caldav · /principals/users/아이디/)를 보여 줌. 메일 시험의 비밀번호 대조도 사용자 주소를 먼저 씀 |
 | 생각 블록 묶음(v1.5.3) | Sonnet·Opus 5.5 는 생각 블록 서명을 앞부분(시스템 안내·도구·이전 메시지)에 묶어, 앞부분이 바뀐 채 다시 보내면 400(‘bound to a different conversation’). 시스템 안내에서 분 단위 시각을 빼고(시각은 주인 말 앞 [받은 시각]) 한 차례 동안 안내·도구 목록을 고정, 요청에 `thinking: {type: adaptive, block_binding: {prefix_mismatch_behavior: drop_block}}` + `anthropic-beta: thinking-binding-controls-2026-08-01`. 그래도 서명 오류면 생각 블록을 빼고 한 번 더, 묶음 설정을 받지 않는 계정이면 설정을 끄고 다시. max_tokens 16000. 답·중간 안내는 한국어로 |
+| 특정 경주 예상(v1.5.4) | race_forecast 의 `race`(예: ‘서울 1경주’, ‘12/13 부경 5R’, ‘서울 1·3경주’): 그 경주 페이지만 열어 모으고(날짜 없으면 그 경마장의 가장 가까운 경주일), 그 경주만 예상기에 넣어 보고서(`경마예상_날짜_서울1경주.docx`)·요약도 그 경주만. 모은 파일은 `날짜_서울_1R_출전마분석정보.txt` 로 따로 두어 하루 전체 파일을 덮지 않고, 결과는 이번 주 예상(forecast.json)에 합침. `use_saved` 면 지난 예상에서 그 경주를 꺼냄 |
 | 메모 | “기억해” → 시스템 안내에 붙음 |
 
 ## 안전장치(코드로 강제)

@@ -93,9 +93,45 @@ async function fetchRace(date, meet, no, raw) {
   return { date, meet, no, venue: h[1], header: h[0].trim().replace(/^\*\s*/, ''), body };
 }
 
-async function collect({ from, to, meets } = {}) {
+// 경주 지정 읽기: '서울 1경주', '12/12 부경 5R', '서울 1·3경주' → { venue, date, nos }
+function parseSpec(q) {
+  const s = String(q || '');
+  const v = (s.match(/서울|부경|부산|영천|제주/) || [])[0];
+  let date = null, rest = s, m;
+  if ((m = s.match(/(20\d{2})[-./](\d{1,2})[-./](\d{1,2})/))) { date = `${m[1]}-${p2(+m[2])}-${p2(+m[3])}`; rest = s.replace(m[0], ' '); }
+  else if ((m = s.match(/(\d{1,2})\s*(?:\/|월)\s*(\d{1,2})\s*일?/))) {
+    const k = kst(new Date());
+    let y = k.y;
+    if (dayMs(`${y}-${p2(+m[1])}-${p2(+m[2])}`) < dayMs(kstDate()) - 180 * 86400e3) y++;
+    date = `${y}-${p2(+m[1])}-${p2(+m[2])}`;
+    rest = s.replace(m[0], ' ');
+  }
+  const nos = [...new Set([...rest.matchAll(/\d{1,2}/g)].map(x => +x[0]).filter(n => n >= 1 && n <= 20))];
+  return { q: s.trim(), venue: v === '부산' ? '부경' : v || null, date, nos };
+}
+const specLabel = sp => `${sp.date ? sp.date.slice(5).replace('-', '/') + ' ' : ''}${sp.venue || ''} ${compress(sp.nos)}경주`.trim();
+
+async function collect({ from, to, meets, only } = {}) {
+  const specs = only && only.length ? only.map(sp => ({ ...sp, found: null })) : null;
+  if (specs) {
+    const dates = specs.map(sp => sp.date).filter(Boolean).sort();
+    if (dates.length === specs.length) { from = from || dates[0]; to = to || dates[dates.length - 1]; }
+    if (specs.every(sp => sp.venue)) meets = [...new Set(specs.map(sp => sp.venue))];
+  }
   const days = weekDays(from, to);
   const codes = [...new Set((meets && meets.length ? meets : ['서울', '부경']).map(m => MEET_CODE[String(m).trim()] || String(m).trim()).filter(x => /^\d$/.test(x)))];
+  // 이 날·경마장에서 모을 경주 번호(지정이 없으면 null = 모두). 날짜 없는 지정은 그 경마장의 가장 가까운 경주일 하나만
+  const wantNos = (date, meet) => {
+    if (!specs) return null;
+    const nos = new Set();
+    for (const sp of specs) {
+      if (sp.venue && MEET_CODE[sp.venue] !== meet) continue;
+      if (sp.date ? sp.date !== date : sp.found && sp.found !== `${date}|${meet}`) continue;
+      sp.nos.forEach(n => nos.add(n));
+    }
+    return nos;
+  };
+  const mark = (date, meet, no) => { if (specs) for (const sp of specs) if (!sp.date && !sp.found && (!sp.venue || MEET_CODE[sp.venue] === meet) && sp.nos.includes(no)) sp.found = `${date}|${meet}`; };
   let listed = new Map();
   try {
     await browser.gotoTrusted(`${base()}${DIR}s_rc_program_list.jsp`);
@@ -106,6 +142,19 @@ async function collect({ from, to, meets } = {}) {
     for (const date of days) {
       for (const meet of codes) {
         const entry = listed.get(`${date}|${meet}`);
+        const want = wantNos(date, meet);
+        if (want && !want.size) continue;
+        if (want) {
+          // 지정한 경주만: 목록에 있으면 그 안에서, 목록이 없으면 바로 열어 본다
+          if (entry && entry.races.size && ![...want].some(n => entry.races.has(n))) continue;
+          for (const no of [...want].sort((a, b) => a - b)) {
+            if (entry && entry.races.size && !entry.races.has(no)) continue;
+            const r = await fetchRace(date, meet, no, entry && entry.raw);
+            await sleep(PACE());
+            if (!r.none) { got.push(r); mark(date, meet, no); }
+          }
+          continue;
+        }
         if (entry && entry.races.size) {
           for (const no of [...entry.races].sort((a, b) => a - b)) {
             const r = await fetchRace(date, meet, no, entry.raw);
@@ -127,7 +176,7 @@ async function collect({ from, to, meets } = {}) {
     if (e instanceof LoginNeeded) throw new Error('말혈통정보 사이트가 로그인을 요구합니다. 집 PC의 비서용 크롬에서 studbook.kra.co.kr 에 로그인해 두면 다시 모을 수 있습니다.');
     throw e;
   }
-  if (!got.length) return { files: [], races: [], days, text: `${days[0]}~${days[days.length - 1]} 기간에 올라온 출전마분석정보가 없습니다(보통 경주 2~3일 전에 올라옵니다).` };
+  if (!got.length) return { files: [], races: [], days, text: specs ? `${days[0]}~${days[days.length - 1]} 기간에 ${specs.map(specLabel).join(', ')} 출전마분석정보가 없습니다(경주일·번호를 확인해 주세요. 보통 경주 2~3일 전에 올라옵니다).` : `${days[0]}~${days[days.length - 1]} 기간에 올라온 출전마분석정보가 없습니다(보통 경주 2~3일 전에 올라옵니다).` };
   // 경주일·경마장별 파일(수집기와 같은 모양: 구분줄 + 본문)
   const groups = new Map();
   for (const r of got) {
@@ -140,7 +189,8 @@ async function collect({ from, to, meets } = {}) {
     const [date, venue] = k.split('|');
     rs.sort((a, b) => a.no - b.no);
     const txt = rs.map(r => `==================== ${date} (${wdOf(date)}) ${venue} ${r.no}경주 ====================\n${r.body}`).join('\n\n') + '\n';
-    const name = `${date.replace(/-/g, '')}_${venue}_출전마분석정보.txt`;
+    // 일부 경주만 모았으면 이름에 번호를 붙여, 하루 전체를 모은 파일을 덮지 않게
+    const name = `${date.replace(/-/g, '')}_${venue}${specs ? '_' + compress(rs.map(r => r.no)).replace(/·/g, ',') + 'R' : ''}_출전마분석정보.txt`;
     fs.writeFileSync(path.join(dirOf('races'), name), txt.replace(/\n/g, '\r\n'));
     files.push({ name, date, venue, races: rs.map(r => r.no) });
   }
@@ -270,13 +320,65 @@ function brief(r) {
   return [r.title, ...keys.map(l => '  ' + clip(l, 160))].join('\n');
 }
 
-async function forecast({ from, to, meets, use_saved = false } = {}) {
+// 경주가 지정과 맞는지(예상기 결과의 경주 제목·첫 줄로)
+function raceMatches(race, sp) {
+  const t = race.title + ' ' + (race.lines[0] || '');
+  if (sp.venue && !t.includes(sp.venue)) return false;
+  if (sp.nos.length && !sp.nos.some(n => new RegExp(`(^|[^0-9])${n}\\s*(R|경주)`).test(t))) return false;
+  if (sp.date) {
+    const [, mm, dd] = sp.date.split('-').map(Number);
+    if (!new RegExp(`(^|[^0-9])0?${mm}[/.-]0?${dd}([^0-9]|$)|-${p2(mm)}-${p2(dd)}`).test(t)) return false;
+  }
+  return true;
+}
+const raceKey = race => {
+  const t = race.title + ' ' + (race.lines[0] || '');
+  const d = (t.match(/(\d{4}-\d{2}-\d{2})|(\d{1,2})[/.](\d{1,2})/) || [])[0] || '';
+  return `${d.replace(/^\d{4}-/, '').replace(/[/.]/, '-')}|${(t.match(/서울|부경|영천|제주/) || [''])[0]}|${(t.match(/(\d{1,2})\s*(R|경주)/) || [])[1] || ''}`;
+};
+// 지정한 경주만 남긴다. 결과 복사 글은 모든 경주를 담고 있을 수 있어 뺀다
+function filterResults(results, specs) {
+  return results.map(r => {
+    if (r.error) return r;
+    const races = (r.races || []).filter(race => specs.some(sp => raceMatches(race, sp)));
+    const overview = r.overview && r.overview.length > 1 ? [r.overview[0], ...r.overview.slice(1).filter(row => specs.some(sp => sp.nos.some(n => new RegExp(`(^|[^0-9])${n}\\s*(R|경주)?($|[^0-9])`).test(row.join(' ')))))] : r.overview;
+    return { ...r, races, overview: overview && overview.length > 1 ? overview : null, copy: null };
+  });
+}
+// 일부 경주 결과를 지난 예상에 합친다(이번 주 전체 예상을 덮지 않게)
+function mergeStore(saved, files, races, results) {
+  if (!saved || !saved.results || Date.now() - (saved.made || 0) > 7 * 86400e3) return { made: Date.now(), files, races, results };
+  for (const r of results) {
+    if (r.error) continue;
+    const old = saved.results.find(x => x.model === r.model && !x.error);
+    if (!old) { saved.results.push(r); continue; }
+    for (const race of r.races) {
+      const i = old.races.findIndex(x => raceKey(x) === raceKey(race));
+      if (i >= 0) old.races[i] = race; else old.races.push(race);
+    }
+  }
+  saved.files = [...(saved.files || []), ...files.filter(f => !(saved.files || []).some(g => g.name === f.name))];
+  saved.races = [...(saved.races || []), ...races];
+  saved.made = Date.now();
+  return saved;
+}
+
+async function forecast({ from, to, meets, use_saved = false, race } = {}) {
   const ms = models();
   if (!ms.length) throw new Error('예상기 파일이 없습니다. 출마표 예상 HTML 파일을 텔레그램으로 비서에게 보내거나, 설정 화면 ⑧에서 넣어 주세요.');
-  let col;
+  const asked = (Array.isArray(race) ? race : race ? [race] : []).map(String).filter(x => x.trim());
+  const specs = asked.map(parseSpec);
+  const bad = specs.find(sp => !sp.nos.length);
+  if (bad) throw new Error(`‘${bad.q}’에서 경주 번호를 찾지 못했습니다. 예: ‘서울 1경주’, ‘12/12 부경 5R’`);
   const saved = readJson(STORE(), null);
-  if (use_saved && saved && saved.files && saved.files.length) col = { files: saved.files, text: '저장해 둔 출전마분석정보를 썼습니다.', races: saved.races || [] };
-  else col = await collect({ from, to, meets });
+  // 경주를 지정했고 지난 예상에 그 경주가 있으면 다시 모으지 않고 그 결과만
+  if (specs.length && use_saved && saved && saved.results) {
+    const hit = filterResults(saved.results, specs);
+    if (hit.some(r => !r.error && r.races.length)) return { text: '저장해 둔 예상에서 골랐습니다.', files: saved.files || [], results: hit, only: specs.map(specLabel) };
+  }
+  let col;
+  if (!specs.length && use_saved && saved && saved.files && saved.files.length) col = { files: saved.files, text: '저장해 둔 출전마분석정보를 썼습니다.', races: saved.races || [] };
+  else col = await collect({ from, to, meets, only: specs.length ? specs : null });
   if (!col.files.length) return { text: col.text, files: [], results: [] };
   const text = readCollected(col.files);
   const results = [];
@@ -284,9 +386,11 @@ async function forecast({ from, to, meets, use_saved = false } = {}) {
     try { results.push(await runModel(m, text)); }
     catch (e) { results.push({ model: m.name, error: e.message }); }
   }
-  writeJson(STORE(), { made: Date.now(), files: col.files, races: col.races, results });
-  note('경마', `예상 ${results.filter(r => !r.error).length}개 예상기 × ${col.races.length}경주`);
-  return { text: col.text, files: col.files, results };
+  // 지정한 경주만 넣어 돌렸으니 결과도 그 경주뿐 — 지난 이번 주 예상에 합쳐 둔다
+  if (specs.length) writeJson(STORE(), mergeStore(saved, col.files, col.races, results));
+  else writeJson(STORE(), { made: Date.now(), files: col.files, races: col.races, results });
+  note('경마', `예상 ${results.filter(r => !r.error).length}개 예상기 × ${col.races.length}경주${specs.length ? ' (' + specs.map(specLabel).join(', ') + ')' : ''}`);
+  return { text: col.text, files: col.files, results, only: specs.length ? specs.map(specLabel) : null };
 }
 
 function summaryText(res) {
@@ -396,4 +500,4 @@ async function odds({ race, win, place }) {
   return lines.join('\n') + (pageOut || (race ? '\n\n(예상기 페이지에서 이 경주의 배당 칸을 찾지 못해 시장 계산만 했습니다)' : ''));
 }
 
-module.exports = { collect, forecast, summaryText, detail, odds, market, models, allModels, saveModel, removeModel, weekDays, parseList, trimBody, family, newer, STORE };
+module.exports = { parseSpec, raceMatches, collect, forecast, summaryText, detail, odds, market, models, allModels, saveModel, removeModel, weekDays, parseList, trimBody, family, newer, STORE };

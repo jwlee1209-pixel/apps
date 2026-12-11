@@ -64,7 +64,9 @@ async function build(res, { title } = {}) {
     sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: PageOrientation.LANDSCAPE }, margin: { top: 900, bottom: 900, left: 1000, right: 1000 } } }, children: kids }],
   });
   const buf = await Packer.toBuffer(doc);
-  const name = `경마예상_${kstDate().replace(/-/g, '')}_${res.files.map(f => f.venue).filter((v, i, a) => a.indexOf(v) === i).join('·')}.docx`;
+  const venues = res.files.map(f => f.venue).filter((v, i, a) => a.indexOf(v) === i).join('·');
+  const only = res.only && res.only.length ? res.only.join('·').replace(/\//g, '.').replace(/\s+/g, '') : '';
+  const name = `경마예상_${kstDate().replace(/-/g, '')}_${only || venues}.docx`;
   fs.mkdirSync(dataPath('reports'), { recursive: true });
   fs.writeFileSync(path.join(dataPath('reports'), name), buf);
   return { name, buf };

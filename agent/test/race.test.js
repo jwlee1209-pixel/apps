@@ -125,6 +125,36 @@ test('예상기로 예상·요약·경주 찾기·배당', { skip: !CHROME }, as
   assert.match(doc.name, /^경마예상_\d{8}_서울·부경\.docx$/);
 });
 
+test('특정 경주만: 그 경주만 모아 계산·보고하고, 이번 주 예상은 그대로 둠', { skip: !CHROME }, async () => {
+  const full = fs.readFileSync(core.dataPath('races', '20261212_서울_출전마분석정보.txt'), 'utf8');
+  const before = hits.length;
+  const r = await race.forecast({ race: ['서울 2경주'], from: '2026-12-12', to: '2026-12-13' });
+  const fetched = hits.slice(before).filter(h => h.includes('s_rc_program3.jsp'));
+  assert.deepEqual(fetched.map(h => new URLSearchParams(h.split('?')[1]).get('rc_race')), ['2'], '그 경주 한 페이지만 열기');
+  assert.deepEqual(r.files.map(f => f.name), ['20261212_서울_2R_출전마분석정보.txt']);
+  assert.equal(fs.readFileSync(core.dataPath('races', '20261212_서울_출전마분석정보.txt'), 'utf8'), full, '하루 전체 파일은 덮지 않음');
+  for (const x of r.results) { assert.equal(x.races.length, 1); assert.match(x.races[0].title, /서울 12\/12\(토\) 2R/); }
+  assert.deepEqual(r.only, ['서울 2경주']);
+  const sum = race.summaryText(r);
+  assert.match(sum, /2R/);
+  assert.doesNotMatch(sum, /1R|3R/, '다른 경주는 요약에 없음');
+  const doc = await require('../src/tools/race-report').build(r);
+  assert.match(doc.name, /^경마예상_\d{8}_서울2경주\.docx$/);
+  // 이번 주 예상(5경주)은 남아 있고 2경주만 새로
+  assert.match(race.detail({ race: '서울 3경주' }), /서울 12\/12\(토\) 3R/);
+  assert.match(race.detail({ race: '부경 2경주' }), /부경 12\/13\(일\) 2R/);
+  // 날짜 없이 ‘부경 1경주’ → 기간 안에서 부경 경주가 있는 가장 가까운 날(12/13)
+  const b = await race.forecast({ race: '부경 1경주', from: '2026-12-12', to: '2026-12-13' });
+  assert.deepEqual(b.files.map(f => f.name), ['20261213_부경_1R_출전마분석정보.txt']);
+  // 지난 예상에서 꺼내기(다시 모으지 않음)
+  const n = hits.length;
+  const c = await race.forecast({ race: '서울 3경주', use_saved: true });
+  assert.equal(hits.length, n, '사이트를 다시 열지 않음');
+  assert.match(c.text, /저장해 둔 예상에서 골랐습니다/);
+  for (const x of c.results) { assert.equal(x.races.length, 1); assert.equal(x.copy, null); }
+  await assert.rejects(race.forecast({ race: '서울 경주' }), /경주 번호를 찾지 못했습니다/);
+});
+
 test('비서 두뇌에서 race_forecast: 보고서·요약을 주인에게 보내고 짧은 결과를 돌려줌', { skip: !CHROME }, async () => {
   const sent = [];
   const { Agent } = require('../src/agent');
