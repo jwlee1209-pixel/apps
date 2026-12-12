@@ -11,6 +11,7 @@ const calendar = require('./tools/calendar');
 const race = require('./tools/race');
 const daangn = require('./tools/daangn');
 const price = require('./tools/price');
+const phone = require('./tools/phone');
 const { Telegram } = require('./telegram');
 const { Agent } = require('./agent');
 const { log, note, sleep, clip, fmtKst } = require('./core');
@@ -28,6 +29,7 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) 인터넷에서 에어팟 프로 최저가 찾아 줘 / 이 상품 30만원 아래로 내리면 알려 줘(가격 알림)
 예) 우유 2L·계란 30구·신라면 멀티팩 장보기 — 제일 싸게 장바구니에 담아 줘
 예) 이 선크림 실제 사용 후기만(광고·협찬 빼고) 정리해 줘 / (가진 화장품 사진) 이거 보유 제품에 넣어 줘
+예) 가온식당에 전화해서 토요일 저녁 7시 4명 예약해 줘 — 걸기 전에 승인을 받고, AI 비서라고 밝히고 겁니다(설정 화면 ⑫에서 연결)
 
 명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
 
@@ -198,7 +200,9 @@ class Bot {
         const c = config.get();
         const acc = Object.values(mail.accounts()).map(a => a.label).join('·') || '없음';
         const cal = calendar.which();
-        return say(`상태: ${this.agent.busy ? '일하는 중' : '쉬는 중'}\n오늘 쓴 돈 약 $${claude.todayUsd().toFixed(2)} / 한도 $${c.dailyBudgetUsd} · 이번 달 약 $${claude.monthUsd().toFixed(2)}\n모델: ${c.model}\n메일: ${acc} · 일정: ${[cal.naver && '네이버', cal.google && '구글'].filter(Boolean).join('·') || '없음'}\n시각: ${fmtKst(new Date())}`);
+        const ph = phone.status();
+        const tel = ph.ready ? `연결됨(${ph.number}) · 오늘 ${ph.today}/${ph.dailyMax}통${ph.busy ? ' · 통화 중' : ''}` : '연결 안 됨';
+        return say(`상태: ${this.agent.busy ? '일하는 중' : '쉬는 중'}\n오늘 쓴 돈 약 $${claude.todayUsd().toFixed(2)} / 한도 $${c.dailyBudgetUsd} · 이번 달 약 $${claude.monthUsd().toFixed(2)}\n모델: ${c.model}\n메일: ${acc} · 일정: ${[cal.naver && '네이버', cal.google && '구글'].filter(Boolean).join('·') || '없음'}\n전화: ${tel}\n시각: ${fmtKst(new Date())}`);
       }
       case '/budget': {
         const v = parseFloat(arg);

@@ -17,6 +17,9 @@ const DEFAULTS = {
   browser: { path: '' },
   daangn: { regionUrl: '', intervalHours: 3 },
   price: { intervalHours: 6 },
+  // 전화 대행(ElevenLabs 음성 에이전트 + Twilio 또는 SIP 번호). 비밀 값(키·토큰·SIP 비밀번호)은 secrets.js
+  phone: { provider: 'twilio', number: '', twilioSid: '', sipAddress: '', sipUser: '', sipTransport: 'auto', callback: '', bookingName: '', voiceId: '', voiceName: '',
+    llm: 'claude-haiku-5-5', maxMinutes: 5, dailyMax: 10, hours: '9-21', agentId: '', agentVersion: 0, phoneNumberId: '', numberKey: '' },
   autostart: false,
   port: 47615,
   firstRunDone: false,

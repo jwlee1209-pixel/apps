@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 const CSS = `
 :root{--ink:#1b2430;--sub:#5b6675;--line:#dfe3e8;--rail:#cfd6dd;--go:#0e7c74;--go2:#0a5f59;--ok:#1f8a4c;--warn:#b7791f;--bad:#c2410c;--bg:#fff;--soft:#f3f6f7}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 main{max-width:780px;margin:0 auto;padding:28px 20px 60px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:6px}
@@ -183,10 +183,48 @@ function html(token) {
 <li class="stop" id="s11"><span class="dot">11</span><h2>장보기·후기·보유 제품</h2><div class="state"></div>
  <ul class="help"><li>“우유·계란·라면 장보기 제일 싸게”처럼 시키면 여러 쇼핑몰의 단가·쿠폰·배송비를 비교하고, 원하면 장바구니에 담아 결제 화면까지 열어 둡니다(결제는 직접). 장바구니에 담으려면 6번의 비서용 크롬에서 쇼핑몰에 로그인해 두세요.</li><li>가진 제품 사진을 텔레그램으로 보내면 알아보고 아래 보유 제품에 넣어, 겹치는 구매를 막고 궁합을 따집니다.</li></ul>
  <ul class="log" id="owned"></ul></li>
+<li class="stop" id="s12"><span class="dot">12</span><h2>전화 대행(AI 음성 전화)</h2><div class="state"></div>
+ <ul class="help"><li>“○○식당에 전화해서 토요일 7시 4명 예약해 줘”라고 하면 비서가 AI 목소리로 전화를 걸고 결과와 통화기록(Word)을 보내 줍니다. <b>전화마다 걸기 전에 텔레그램으로 승인</b>을 받고, 첫마디에 ‘○○ 님의 AI 비서’라고 밝히며, 상대가 원하지 않으면 바로 끊고 그 번호에는 다시 걸지 않습니다.</li><li>필요한 것: <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">ElevenLabs</a> API 키(음성 AI)와 발신 번호 — <a href="https://console.twilio.com/" target="_blank" rel="noopener">Twilio</a> 번호(개인 가입 가능, 상대에게 해외 번호로 보임) 또는 국내 070 등 SIP 번호. 둘 다 유료입니다(1분에 약 0.15달러).</li></ul>
+ <details class="how" id="how12"><summary>설정 방법 자세히 보기 — 30분쯤 걸립니다</summary><div class="howb">
+ <h4>가. ElevenLabs(음성 AI)</h4>
+ <ol><li><a href="https://elevenlabs.io/" target="_blank" rel="noopener">elevenlabs.io</a>에 가입합니다. 무료로 짧게 시험할 수 있고, 계속 쓰려면 Starter(월 6달러) 이상 요금제를 고르세요.</li>
+ <li>왼쪽 <b>Developers → API Keys</b>(또는 <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">이 주소</a>)에서 <b>Create API key</b> → 이름(길잡이비서) → 권한은 기본값 그대로(또는 ElevenAgents·Voices 쓰기, User 읽기를 켬) → 만들기.</li>
+ <li>나온 키를 복사해 아래 <b>ElevenLabs API 키</b>에 넣습니다. 키는 이때만 보입니다.</li></ol>
+ <h4>나. Twilio(전화 연결)<span>국내 070 SIP 번호가 있으면 ‘다’로</span></h4>
+ <ol><li><a href="https://www.twilio.com/try-twilio" target="_blank" rel="noopener">twilio.com</a>에 가입하고, 콘솔 위쪽 <b>Upgrade</b>에서 결제 정보를 넣어 정식 계정으로 바꿉니다. 체험 계정은 확인된 번호에만 걸 수 있습니다.</li>
+ <li><b>Phone Numbers → Buy a number</b>에서 Voice 가 되는 번호(예: 미국 번호, 월 1~2달러)를 삽니다.</li>
+ <li><b>Voice → Settings → Geo permissions</b>에서 <b>South Korea</b>를 켜고 저장합니다. 이걸 빠뜨리면 한국 번호로 걸리지 않습니다.</li>
+ <li>콘솔 첫 화면 <b>Account Info</b>의 <b>Account SID</b>(AC…)와 <b>Auth Token</b>을 복사해 아래에 넣고, 산 번호를 +1… 꼴로 넣습니다.</li></ol>
+ <h4>다. SIP(국내 070 등)<span>선택</span></h4>
+ <ol><li>SIP 접속을 허용하는 인터넷전화(070) 서비스에 가입해 <b>SIP 서버 주소·아이디·비밀번호</b>와 번호를 받습니다. 국내 번호라 상대가 받기 쉽습니다.</li>
+ <li>전화 방식을 <b>SIP</b>로 바꾸고 번호·서버 주소·아이디·비밀번호를 넣습니다.</li></ol>
+ <h4>라. 연결하고 시험하기</h4>
+ <ol><li><b>예약자 이름</b>(전화로 밝힐 이름)과 <b>회신 번호</b>(내 휴대폰 — 가게가 확인 전화를 할 번호, 전화마다 알릴지 승인 화면에 나옴)를 넣고 <b>저장</b>.</li>
+ <li><b>연결하기</b>: 한국어 목소리를 고르고 ElevenLabs 에 음성 에이전트와 발신 번호를 넣습니다.</li>
+ <li><b>시험 통화</b>: 내 휴대폰으로 1분 안쪽의 시험 전화가 옵니다. 받아서 목소리를 들어 보세요.</li></ol>
+ <h4>안 될 때</h4>
+ <ul><li><b>“Twilio 가 한국으로 거는 것을 막고 있습니다”</b>: Geo permissions 에서 South Korea 를 켜세요.</li>
+ <li><b>“체험(trial) 계정은…”</b>: Twilio 콘솔에서 Upgrade 하세요.</li>
+ <li><b>“번호를 찾지 못했습니다”</b>: Twilio 에서 산 번호를 +국가번호 꼴로 넣었는지, SID·토큰이 같은 계정 것인지 보세요.</li>
+ <li><b>상대가 받지 않음</b>: 해외 번호(+1)는 낯선 번호라 받지 않는 곳이 많습니다. 국내 070 SIP 번호를 쓰면 나아집니다.</li>
+ <li>목소리를 바꾸려면 ElevenLabs 목소리 라이브러리에서 한국어 목소리를 내 목소리에 넣고, 그 <b>Voice ID</b>를 아래 칸에 넣은 뒤 저장 → 연결하기.</li></ul></div></details>
+ <div class="row"><label class="f">ElevenLabs API 키<input type="password" id="elevenlabsKey" autocomplete="off"></label>
+ <label class="f" style="flex:0 1 190px">전화 방식<select id="phoneProvider"><option value="twilio">Twilio(해외 번호)</option><option value="sip">SIP(국내 070 등)</option></select></label></div>
+ <div class="row" id="twilioRow"><label class="f">Twilio Account SID<input type="text" id="twilioSid" placeholder="AC…"></label><label class="f">Twilio Auth Token<input type="password" id="twilioToken" autocomplete="off"></label></div>
+ <div class="row" id="sipRow" hidden><label class="f">SIP 서버 주소<input type="text" id="sipAddress" placeholder="sip.example.com:5060"></label><label class="f">SIP 아이디<input type="text" id="sipUser"></label><label class="f">SIP 비밀번호<input type="password" id="sipPassword" autocomplete="off"></label>
+ <label class="f" style="flex:0 1 120px">전송<select id="sipTransport"><option value="auto">자동</option><option value="udp">UDP</option><option value="tcp">TCP</option><option value="tls">TLS</option></select></label></div>
+ <div class="row"><label class="f">발신 번호<input type="text" id="phoneNumber" placeholder="+1 202 555 0123 또는 070-…"></label><label class="f">예약자 이름(전화로 밝힐 이름)<input type="text" id="bookingName" placeholder="예: 홍길동"></label><label class="f">회신 번호(내 휴대폰)<input type="text" id="phoneCallback" placeholder="010-…"></label></div>
+ <div class="row"><label class="f">목소리 ID(비우면 한국어 목소리 자동)<input type="text" id="voiceId"></label>
+ <label class="f">통화 두뇌<select id="phoneLlm"><option value="claude-haiku-5-5">Claude Haiku 5.5(빠름·권장)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5(더 똑똑·조금 느림)</option></select></label></div>
+ <div class="row"><label class="f" style="flex:0 1 150px">최대 통화 시간(분)<input type="number" id="phoneMaxMinutes" min="1" max="10" step="1"></label><label class="f" style="flex:0 1 150px">하루 최대 통화 수<input type="number" id="phoneDailyMax" min="1" max="50" step="1"></label>
+ <label class="f" style="flex:0 1 130px">거는 시간(부터)<input type="number" id="phoneHourFrom" min="0" max="23" step="1"></label><label class="f" style="flex:0 1 130px">거는 시간(까지)<input type="number" id="phoneHourTo" min="1" max="24" step="1"></label></div>
+ <div class="row"><button data-save="12">저장</button><button class="plain" id="phoneConnect">연결하기</button><button class="plain" data-test="phone">키 확인</button><button class="plain" id="phoneTest">시험 통화(내 휴대폰)</button><span class="msg" id="m12"></span></div>
+ <ul class="log" id="calls"></ul>
+ <div class="help" id="noAiHead" hidden>AI 전화를 원하지 않은 곳(비서가 다시 걸지 않음)</div><ul class="log" id="noAi"></ul></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <details class="how diag" id="diag"><summary>진단 정보 — 문제가 생기면 이 부분을 펼쳐 캡처해 보내 주세요</summary><div class="howb" id="diagb"></div></details>
-<div class="foot"><button class="danger" id="quit">비서 끄기</button><span>전화 대행(식당·병원에 전화 걸기)은 다음 단계에서 붙입니다.</span></div>
+<div class="foot"><button class="danger" id="quit">비서 끄기</button></div>
 </main><script>
 const T=${JSON.stringify(token)};
 const $=id=>document.getElementById(id);
@@ -216,6 +254,8 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  const add=(k,v)=>{const sp=document.createElement('span');sp.append(k+' ');const b=document.createElement('b');b.textContent=v;sp.append(b);bar.append(sp)};
  add('상태',s.agent.busy?'일하는 중':'대기 중');add('오늘 쓴 돈','$'+s.todayUsd.toFixed(2)+' / $'+s.dailyBudgetUsd);add('이번 달','$'+s.monthUsd.toFixed(2));add('텔레그램',s.telegram.owner?s.telegram.owner+'님과 연결':s.telegram.status);
  if(firstFill){$('daangnRegionUrl').value=s.daangn.regionUrl||'';$('daangnInterval').value=s.daangn.intervalHours;$('priceInterval').value=s.price.intervalHours;}
+ const ph=s.phone||{};
+ if(firstFill){$('phoneProvider').value=ph.provider||'twilio';$('twilioSid').value=ph.twilioSid||'';$('sipAddress').value=ph.sipAddress||'';$('sipUser').value=ph.sipUser||'';$('sipTransport').value=ph.sipTransport||'auto';$('phoneNumber').value=ph.number||'';$('bookingName').value=ph.bookingName||'';$('phoneCallback').value=ph.callback||'';$('voiceId').value=ph.voiceId||'';$('phoneLlm').value=ph.llm||'claude-haiku-5-5';$('phoneMaxMinutes').value=ph.maxMinutes||5;$('phoneDailyMax').value=ph.dailyMax||10;const hh=String(ph.hours||'9-21').split('-');$('phoneHourFrom').value=hh[0];$('phoneHourTo').value=hh[1];provRows()}
  if(firstFill){firstFill=false;$('model').value=s.model;$('dailyBudgetUsd').value=s.dailyBudgetUsd;$('ownerName').value=s.ownerName||'';$('gmailAddress').value=s.gmail.address||'';$('naverId').value=s.naver.id||'';$('naverCal').checked=!!s.naverCal.enabled;$('googleClientId').value=s.googleCal.clientId||'';$('browserPath').value=s.browser.path||''}
  $('autostart').checked=!!s.autostart;$('exe').textContent=s.exe;
  keyPh('anthropicKey',s.keys.anthropic,'sk-ant-…');keyPh('telegramToken',s.keys.telegram,'123456789:AA…');keyPh('gmailAppPassword',s.keys.gmail,'xxxx xxxx xxxx xxxx');keyPh('naverAppPassword',s.keys.naver,'애플리케이션 비밀번호');keyPh('googleClientSecret',s.keys.googleSecret,'GOCSPX-…');
@@ -239,16 +279,24 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  step(11,s.owned.length,'보유 제품 '+s.owned.length+'개');
  const ow=$('owned');ow.textContent='';
  for(const x of s.owned){const li=document.createElement('li');const t=document.createElement('time');t.textContent=x.category;const k=document.createElement('span');k.className='k';k.textContent='보유';const y=document.createElement('span');y.textContent=(x.brand?x.brand+' ':'')+x.name+' ';const del=document.createElement('button');del.className='danger';del.textContent='빼기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/owned/remove',{id:x.id})).state)};y.append(del);li.append(t,k,y);ow.append(li)}
+ keyPh('elevenlabsKey',s.keys.elevenlabs,'ElevenLabs API 키');keyPh('twilioToken',s.keys.twilio,'Auth Token');keyPh('sipPassword',s.keys.sip,'SIP 비밀번호');
+ step(12,ph.ready,ph.ready?('연결됨 · '+ph.number+(ph.voiceName?' · 목소리 '+ph.voiceName:'')+' · 오늘 '+ph.today+'/'+ph.dailyMax+'통'+(ph.busy?' · 통화 중':'')):(ph.problem?'선택 — '+ph.problem:'저장한 뒤 ‘연결하기’를 눌러 주세요'));
+ const cl=$('calls');cl.textContent='';
+ for(const x of ph.calls||[]){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(x.at);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=x.status;const y=document.createElement('span');y.textContent=x.name+' '+x.display+(x.outcome?' · '+x.outcome:'')+(x.confirmed?' · '+x.confirmed:'');li.append(t,k,y);cl.append(li)}
+ const na=$('noAi');na.textContent='';$('noAiHead').hidden=!(ph.noAi||[]).length;
+ for(const x of ph.noAi||[]){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(x.at);t.textContent=(d.getMonth()+1)+'/'+d.getDate();const k=document.createElement('span');k.className='k';k.textContent='걸지 않음';const y=document.createElement('span');y.textContent=(x.name||'')+' '+x.display+' ';const del=document.createElement('button');del.className='danger';del.textContent='목록에서 빼기';del.style.padding='2px 8px';del.onclick=async()=>{if(!confirm(x.display+' 번호를 목록에서 뺄까요? 비서가 다시 걸 수 있게 됩니다.'))return;render((await call('/api/phone/noai/remove',{to:x.to})).state)};y.append(del);li.append(t,k,y);na.append(li)}
  const ml=$('models');ml.textContent='';
  for(const m of s.models.all){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(m.mtime);t.textContent=(d.getMonth()+1)+'/'+d.getDate();const k=document.createElement('span');k.className='k';k.textContent=s.models.active.includes(m.name)?'사용':'옛 판';const x=document.createElement('span');x.textContent=m.name+' ('+Math.round(m.size/1024)+'KB) ';const del=document.createElement('button');del.className='danger';del.textContent='지우기';del.style.padding='2px 8px';del.onclick=async()=>{if(!confirm(m.name+' 파일을 지울까요?'))return;render((await call('/api/models/remove',{name:m.name})).state)};x.append(del);li.append(t,k,x);ml.append(li)}
  const log=$('log');log.textContent='';
  for(const a of s.activity){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(a.t);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=a.kind;const x=document.createElement('span');x.textContent=a.text;li.append(t,k,x);log.append(li)}
  if(!s.activity.length){const li=document.createElement('li');li.textContent='아직 없습니다.';log.append(li)}}
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
-const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval']};
+const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval'],
+ 12:['elevenlabsKey','phoneProvider','twilioSid','twilioToken','sipAddress','sipUser','sipPassword','sipTransport','phoneNumber','bookingName','phoneCallback','voiceId','phoneLlm','phoneMaxMinutes','phoneDailyMax','phoneHourFrom','phoneHourTo']};
+function provRows(){const sip=$('phoneProvider').value==='sip';$('sipRow').hidden=!sip;$('twilioRow').hidden=sip}
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
  b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
-const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5};
+const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5,phone:12};
 document.querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{const w=b.dataset.test;b.disabled=true;say(TN[w],true,'확인하는 중…');try{const r=await call('/api/test',{what:w});say(TN[w],r.ok,r.message);const h=$('how'+TN[w]);if(h&&!r.ok)h.open=true}catch(e){say(TN[w],false,e.message)}b.disabled=false});
 $('pair').onclick=async()=>{try{const r=await call('/api/pair',{});if(!r.ok)return say(2,false,r.message);await refresh();say(2,true,'코드를 봇에게 보내세요.')}catch(e){say(2,false,e.message)}};
 $('unpair').onclick=async()=>{if(!confirm('텔레그램 연결을 끊을까요?'))return;await call('/api/unpair',{});refresh()};
@@ -256,6 +304,9 @@ $('gconnect').onclick=async()=>{const r=await call('/api/google/start',{});if(!r
 $('openBrowser').onclick=async()=>{say(6,true,'여는 중…');const r=await call('/api/browser',{});say(6,r.ok,r.ok?'열었습니다. 필요한 사이트에 로그인해 두세요.':r.message)};
 $('autostart').onchange=async e=>{const r=await call('/api/autostart',{on:e.target.checked});if(!r.ok){say(7,false,r.message);e.target.checked=!e.target.checked}else{render(r.state);say(7,true,e.target.checked?'켰습니다.':'껐습니다.')}};
 $('addModels').onclick=async()=>{const fs=[...$('modelFiles').files];if(!fs.length)return say(8,false,'파일을 고르세요.');say(8,true,'넣는 중…');const files=[];for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));files.push({name:f.name,data:btoa(s)})}const r=await call('/api/models/add',{files});if(!r.ok)return say(8,false,r.message);render(r.state);say(8,true,'넣었습니다: '+r.saved.join(', '));$('modelFiles').value=''};
+$('phoneProvider').onchange=provRows;
+$('phoneConnect').onclick=async()=>{const b=$('phoneConnect');b.disabled=true;say(12,true,'연결하는 중… (1분쯤 걸릴 수 있음)');try{const r=await call('/api/phone/connect',{});render(r.state);say(12,r.ok,r.message);if(!r.ok)$('how12').open=true}catch(e){say(12,false,e.message)}b.disabled=false};
+$('phoneTest').onclick=async()=>{if(!confirm('회신 번호(내 휴대폰)로 시험 전화를 걸까요? 1분 안쪽의 짧은 통화입니다(요금이 조금 듭니다).'))return;const b=$('phoneTest');b.disabled=true;try{const r=await call('/api/phone/testcall',{});render(r.state);say(12,r.ok,r.message)}catch(e){say(12,false,e.message)}b.disabled=false};
 $('quit').onclick=async()=>{if(!confirm('비서를 끌까요? 텔레그램으로 일을 받지 못합니다.'))return;await call('/api/quit',{});document.body.innerHTML='<main><h1>길잡이 비서를 껐습니다</h1><p>다시 켜려면 길잡이비서 프로그램을 실행하세요.</p></main>'};
 refresh();setInterval(refresh,4000);
 </script></body></html>`;

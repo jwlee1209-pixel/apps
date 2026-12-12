@@ -11,8 +11,9 @@ const race = require('./race');
 const daangn = require('./daangn');
 const price = require('./price');
 const shop = require('./shop');
+const phone = require('./phone');
 
-const S = (props, required = []) => ({ type: 'object', properties: props, required });
+const S =(props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
 const num = d => ({ type: 'integer', description: d });
 const bool = d => ({ type: 'boolean', description: d });
@@ -72,6 +73,15 @@ const SHOP = [
   { name: 'owned_list', description: '보유 제품 목록(종류별)', input_schema: S({ category: str('종류(없으면 전체)') }), run: i => shop.ownedList(i) },
   { name: 'owned_remove', description: '보유 제품에서 빼기(다 썼거나 버린 것)', input_schema: S({ name: str('제품 이름') }, ['name']), run: i => shop.ownedRemove(i) },
 ];
+const PHONE = [
+  { name: 'phone_call', description: '주인을 대신해 AI 음성으로 전화를 겁니다(국내 번호만). 프로그램이 걸기 전에 주인 승인을 받고, 첫마디에 ‘○○님의 AI 비서’라고 밝히며, 상대가 원하지 않으면 바로 끊습니다. 통화가 끝날 때까지(최대 몇 분) 기다렸다가 결과(확정 내용·상대가 제시한 것·주인이 할 일·통화 내용)를 돌려주고, 결과와 통화기록 Word 파일은 주인에게 바로 보냅니다. 한 번에 한 곳씩.', input_schema: S({
+    to: str('걸 번호(국내, 예: 02-123-4567, 010-1234-5678)'), name: str('받는 곳 이름(가게·병원 등)'), topic: str("첫마디에 넣을 짧은 용건(예: '저녁 예약', '진료 예약 변경', '영업시간 문의')"),
+    goal: str('맡은 일 한두 문장(무엇을 하면 성공인지. 예: 12월 13일(토) 저녁 7시 4명 예약)'), details: str('상대에게 전할 내용·물어볼 것(줄마다 하나)'),
+    limits: str("확정해도 되는 범위(예: '18:30~20:00 사이면 확정, 4명 고정, 예약금이 있으면 확정하지 말 것'). 비우면 아무것도 확정하지 않고 알아보기만"),
+    name_for_booking: str('전화로 밝힐 예약자 이름(기본: 설정의 예약자 이름)'), share_callback: bool('주인의 회신 번호를 알려 줘도 되는지(예약처럼 연락처를 물을 일이면 true)'), max_minutes: num('최대 통화 시간(분, 설정 이하)'),
+  }, ['to', 'name', 'topic', 'goal']), run: null },
+  { name: 'phone_log', description: '최근 전화 기록(결과·확정 내용)과 AI 전화를 원하지 않은 곳 목록', input_schema: S({}), run: () => phone.logText(15) },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -84,7 +94,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...(phone.ready() ? PHONE : []), ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP, PHONE };

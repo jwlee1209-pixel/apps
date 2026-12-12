@@ -12,11 +12,46 @@ const race = require('./tools/race');
 const daangn = require('./tools/daangn');
 const price = require('./tools/price');
 const shop = require('./tools/shop');
+const phone = require('./tools/phone');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
 const diag = require('./diag');
 const PAGE = require('./setup-page');
+
+// 설정 화면 ⑫(전화 대행) 값 확인 → config.phone 에 넣을 조각. 전화 칸이 하나도 없으면 null. 잘못된 값이면 이유와 함께 throw
+const PHONE_KEYS = ['phoneProvider', 'phoneNumber', 'twilioSid', 'sipAddress', 'sipUser', 'sipTransport', 'phoneCallback', 'bookingName', 'voiceId', 'phoneLlm', 'phoneMaxMinutes', 'phoneDailyMax', 'phoneHourFrom', 'phoneHourTo'];
+function phonePatch(b) {
+  if (!PHONE_KEYS.some(k => k in b)) return null;
+  const cur = config.get().phone;
+  const out = {};
+  const s = k => (typeof b[k] === 'string' ? b[k].trim() : null);
+  if (s('phoneProvider') !== null) { if (!['twilio', 'sip'].includes(s('phoneProvider'))) throw new Error('전화 방식은 Twilio 또는 SIP 중 하나입니다.'); out.provider = s('phoneProvider'); }
+  if (s('phoneNumber') !== null) out.number = phone.normalizeOwn(s('phoneNumber'));
+  if (s('twilioSid') !== null) { if (s('twilioSid') && !/^AC[0-9a-zA-Z]{8,64}$/.test(s('twilioSid'))) throw new Error('Twilio Account SID 는 AC 로 시작합니다(Twilio 콘솔 첫 화면의 Account Info).'); out.twilioSid = s('twilioSid'); }
+  if (s('sipAddress') !== null) { const v = s('sipAddress').replace(/^sips?:/i, ''); if (v && !/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(v)) throw new Error('SIP 서버 주소는 sip.example.com 또는 sip.example.com:5060 꼴로 넣어 주세요.'); out.sipAddress = v; }
+  if (s('sipUser') !== null) { if (/\s/.test(s('sipUser')) || s('sipUser').length > 64) throw new Error('SIP 아이디에 띄어쓰기를 넣을 수 없습니다.'); out.sipUser = s('sipUser'); }
+  if (s('sipTransport') !== null) { if (!['auto', 'udp', 'tcp', 'tls'].includes(s('sipTransport'))) throw new Error('SIP 전송 방식이 맞지 않습니다.'); out.sipTransport = s('sipTransport'); }
+  if (s('phoneCallback') !== null) out.callback = s('phoneCallback') ? phone.normalize(s('phoneCallback')).display : '';
+  if (s('bookingName') !== null) out.bookingName = s('bookingName').slice(0, 20);
+  if (s('voiceId') !== null) {
+    if (s('voiceId') && !/^[A-Za-z0-9_-]{4,64}$/.test(s('voiceId'))) throw new Error('목소리 ID는 영문·숫자로 된 ID입니다(ElevenLabs 목소리의 ID 복사).');
+    out.voiceId = s('voiceId');
+    if (out.voiceId !== cur.voiceId) out.voiceName = '';
+  }
+  if (s('phoneLlm') !== null) { if (!phone.LLMS.includes(s('phoneLlm'))) throw new Error('통화 두뇌 모델이 맞지 않습니다.'); out.llm = s('phoneLlm'); }
+  const n = (k, lo, hi, what) => { if (b[k] == null || b[k] === '') return null; const v = Math.round(+b[k]); if (!(v >= lo && v <= hi)) throw new Error(`${what}는 ${lo}~${hi} 사이로 넣어 주세요.`); return v; };
+  const mm = n('phoneMaxMinutes', 1, 10, '최대 통화 시간(분)'); if (mm != null) out.maxMinutes = mm;
+  const dm = n('phoneDailyMax', 1, 50, '하루 최대 통화 수'); if (dm != null) out.dailyMax = dm;
+  const hf = n('phoneHourFrom', 0, 23, '전화 거는 시작 시각'), ht = n('phoneHourTo', 1, 24, '전화 거는 끝 시각');
+  if (hf != null || ht != null) {
+    const [a0, b0] = phone.hoursOf(cur);
+    const a = hf != null ? hf : a0, z = ht != null ? ht : b0;
+    if (z <= a) throw new Error('전화 거는 끝 시각은 시작 시각보다 늦어야 합니다.');
+    out.hours = `${a}-${z}`;
+  }
+  return out;
+}
 
 function create({ bot, onQuit }) {
   const token = crypto.randomBytes(24).toString('hex');
@@ -35,7 +70,8 @@ function create({ bot, onQuit }) {
     const acc = mail.accounts();
     return {
       version: VERSION, model: c.model, dailyBudgetUsd: c.dailyBudgetUsd, todayUsd: claude.todayUsd(), monthUsd: claude.monthUsd(),
-      ownerName: c.ownerName, keys: { anthropic: s.anthropicKey || '', telegram: s.telegramToken || '', gmail: s.gmailAppPassword || '', naver: s.naverAppPassword || '', googleSecret: s.googleClientSecret || '' },
+      ownerName: c.ownerName, keys: { anthropic: s.anthropicKey || '', telegram: s.telegramToken || '', gmail: s.gmailAppPassword || '', naver: s.naverAppPassword || '', googleSecret: s.googleClientSecret || '', elevenlabs: s.elevenlabsKey || '', twilio: s.twilioToken || '', sip: s.sipPassword || '' },
+      phone: phone.status(),
       telegram: { status: bot.status, bot: bot.me ? bot.me.username : '', owner: c.telegram.ownerChatId ? (c.telegram.ownerName || '연결됨') : '', pairCode: c.telegram.pairUntil > Date.now() ? c.telegram.pairCode : '' },
       gmail: { address: c.gmail.address, ready: !!acc.gmail }, naver: { id: c.naver.id, ready: !!acc.naver },
       naverCal: { enabled: c.naverCal.enabled }, googleCal: { clientId: c.googleCal.clientId, connected: c.googleCal.connected, redirect: redirectUri() },
@@ -60,10 +96,19 @@ function create({ bot, onQuit }) {
         const pick = (k, v) => { if (typeof v === 'string' && v.trim()) sec[k] = v.trim(); };
         pick('anthropicKey', b.anthropicKey); pick('telegramToken', b.telegramToken); pick('gmailAppPassword', b.gmailAppPassword);
         pick('naverAppPassword', b.naverAppPassword); pick('googleClientSecret', b.googleClientSecret);
-        for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken'].includes(k)) sec[k] = null;
+        pick('elevenlabsKey', b.elevenlabsKey); pick('twilioToken', b.twilioToken); pick('sipPassword', b.sipPassword);
+        for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken', 'elevenlabsKey', 'twilioToken', 'sipPassword'].includes(k)) sec[k] = null;
         const tokenChanged = 'telegramToken' in sec;
+        // 전화 설정은 저장 전에 모두 확인한다(잘못된 값이면 아무것도 바꾸지 않음)
+        let ph = null;
+        try { ph = phonePatch(b); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
         try { await secrets.set(sec); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
         const patch = {};
+        if (ph) {
+          const cur = config.get().phone;
+          const changed = Object.keys(ph).some(k => ph[k] !== cur[k]) || ['twilioToken', 'sipPassword', 'elevenlabsKey'].some(k => k in sec);
+          patch.phone = changed ? { ...ph, agentVersion: 0 } : ph;   // 바뀌면 다음 통화 때 에이전트를 다시 맞춘다
+        }
         if (typeof b.model === 'string' && /^claude-[\w.-]+$/.test(b.model)) patch.model = b.model;
         if (b.dailyBudgetUsd != null) { const v = +b.dailyBudgetUsd; if (v > 0 && v <= 100) patch.dailyBudgetUsd = v; }
         if (typeof b.ownerName === 'string') patch.ownerName = b.ownerName.trim().slice(0, 30);
@@ -100,9 +145,17 @@ function create({ bot, onQuit }) {
         else if (b.what === 'gmail' || b.what === 'naver') r = await mail.test(b.what);
         else if (b.what === 'naverCal') r = await calendar.test('naver');
         else if (b.what === 'googleCal') r = await calendar.test('google');
+        else if (b.what === 'phone') r = await phone.test();
         else r = { ok: false, message: '?' };
         return json(res, 200, r);
       }
+      case '/api/phone/connect': { const r = await phone.connect(); return json(res, 200, { ...r, state: state() }); }
+      case '/api/phone/testcall': {
+        const ch = bot.channel();
+        const r = phone.testCall({ send: t => ch.send(t), sendDocument: (bf, n, c) => ch.sendDocument(bf, n, c).catch(() => {}) });
+        return json(res, 200, { ...r, state: state() });
+      }
+      case '/api/phone/noai/remove': phone.noAiRemove(String(b.to || '')); return json(res, 200, { ok: true, state: state() });
       case '/api/pair': {
         if (!bot.tg) await bot.start();
         if (!bot.tg) return json(res, 200, { ok: false, message: '텔레그램 봇 토큰을 먼저 저장해 주세요.' });
