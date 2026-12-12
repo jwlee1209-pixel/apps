@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const browser = require('./browser');
+const training = require('./training');
 const config = require('../config');
 const { dataPath, readJson, writeJson, kst, kstDate, p2, WD, sleep, log, note, clip, fmtKst } = require('../core');
 
@@ -309,6 +310,26 @@ async function runModel(m, text) {
   return { model: m.name, ...out };
 }
 
+// 예상기 엔진(KRA)으로 서울 출전마·지난 경주일을 읽는다 — 조교표 채우기용(예상기 코드는 브라우저 안에서만 돈다)
+const RUNNERS = `(text) => {
+  if (typeof KRA === 'undefined' || !KRA || typeof KRA.analyzeText !== 'function') return null;
+  const out = [];
+  for (const r of KRA.analyzeText(text, { model: 'S4T' }) || []) {
+    if (!r || r.error || !r.race || r.race.meet !== '서울') continue;
+    out.push({ date: r.race.date, run: (r.run || []).map(h => ({ name: h.name, no: h.no, runs: (h.runs || []).map(x => x.day).filter(x => typeof x === 'number') })) });
+  }
+  return out;
+}`;
+async function readRunners(m, text) {
+  await browser.gotoTrusted(pathToFileURL(m.path).href);
+  return browser.evalTrusted(`(${RUNNERS})(${JSON.stringify(text)})`, 60000);
+}
+// 최신 조교를 넣은 예상기 사본 만들기 → { paths: {예상기 이름: 사본}, note }. 실패해도 예상은 그대로 한다
+async function withTraining(text, ms) {
+  try { return await training.prepare(text, ms, { runners: m => readRunners(m, text) }); }
+  catch (e) { log('조교 넣기 실패', e.message); return { paths: {}, note: `조교: 최신 조교를 넣지 못해 예상기에 들어 있는 조교표로 계산했습니다 — ${e.message}` }; }
+}
+
 function readCollected(files) {
   return files.map(f => fs.readFileSync(path.join(dirOf('races'), f.name), 'utf8').replace(/\r\n/g, '\n')).join('\n\n');
 }
@@ -346,8 +367,8 @@ function filterResults(results, specs) {
   });
 }
 // 일부 경주 결과를 지난 예상에 합친다(이번 주 전체 예상을 덮지 않게)
-function mergeStore(saved, files, races, results) {
-  if (!saved || !saved.results || Date.now() - (saved.made || 0) > 7 * 86400e3) return { made: Date.now(), files, races, results };
+function mergeStore(saved, files, races, results, trn) {
+  if (!saved || !saved.results || Date.now() - (saved.made || 0) > 7 * 86400e3) return { made: Date.now(), files, races, results, trn };
   for (const r of results) {
     if (r.error) continue;
     const old = saved.results.find(x => x.model === r.model && !x.error);
@@ -360,6 +381,7 @@ function mergeStore(saved, files, races, results) {
   saved.files = [...(saved.files || []), ...files.filter(f => !(saved.files || []).some(g => g.name === f.name))];
   saved.races = [...(saved.races || []), ...races];
   saved.made = Date.now();
+  if (trn) saved.trn = trn;
   return saved;
 }
 
@@ -374,23 +396,25 @@ async function forecast({ from, to, meets, use_saved = false, race } = {}) {
   // 경주를 지정했고 지난 예상에 그 경주가 있으면 다시 모으지 않고 그 결과만
   if (specs.length && use_saved && saved && saved.results) {
     const hit = filterResults(saved.results, specs);
-    if (hit.some(r => !r.error && r.races.length)) return { text: '저장해 둔 예상에서 골랐습니다.', files: saved.files || [], results: hit, only: specs.map(specLabel) };
+    if (hit.some(r => !r.error && r.races.length)) return { text: '저장해 둔 예상에서 골랐습니다.', files: saved.files || [], results: hit, only: specs.map(specLabel), trn: saved.trn || '' };
   }
   let col;
   if (!specs.length && use_saved && saved && saved.files && saved.files.length) col = { files: saved.files, text: '저장해 둔 출전마분석정보를 썼습니다.', races: saved.races || [] };
   else col = await collect({ from, to, meets, only: specs.length ? specs : null });
   if (!col.files.length) return { text: col.text, files: [], results: [] };
   const text = readCollected(col.files);
+  const trn = await withTraining(text, ms);   // 서울 경주: 예상기 조교표에 없는 날의 최신 조교를 채운 사본으로 계산
   const results = [];
   for (const m of ms) {
-    try { results.push(await runModel(m, text)); }
+    const use = trn.paths[m.name] ? { ...m, path: trn.paths[m.name] } : m;
+    try { const r = await runModel(use, text); if (use !== m) r.trnFile = use.path; results.push(r); }
     catch (e) { results.push({ model: m.name, error: e.message }); }
   }
   // 지정한 경주만 넣어 돌렸으니 결과도 그 경주뿐 — 지난 이번 주 예상에 합쳐 둔다
-  if (specs.length) writeJson(STORE(), mergeStore(saved, col.files, col.races, results));
-  else writeJson(STORE(), { made: Date.now(), files: col.files, races: col.races, results });
+  if (specs.length) writeJson(STORE(), mergeStore(saved, col.files, col.races, results, trn.note));
+  else writeJson(STORE(), { made: Date.now(), files: col.files, races: col.races, results, trn: trn.note });
   note('경마', `예상 ${results.filter(r => !r.error).length}개 예상기 × ${col.races.length}경주${specs.length ? ' (' + specs.map(specLabel).join(', ') + ')' : ''}`);
-  return { text: col.text, files: col.files, results, only: specs.length ? specs.map(specLabel) : null };
+  return { text: col.text, files: col.files, results, only: specs.length ? specs.map(specLabel) : null, trn: trn.note };
 }
 
 function summaryText(res) {
@@ -402,6 +426,7 @@ function summaryText(res) {
     else if (r.overview) out.push(r.overview.map(row => row.join(' | ')).join('\n'));
     else out.push(r.races.map(brief).join('\n'));
   }
+  if (res.trn) out.push(res.trn);
   return out.join('\n\n');
 }
 
@@ -483,7 +508,8 @@ async function odds({ race, win, place }) {
         const res = st.results.find(r => (r.title || r.model) === h.model);
         if (!res || done.has(res.model)) continue;
         done.add(res.model);
-        const mfile = models().find(x => x.name === res.model) || allModels().find(x => x.name === res.model);
+        // 조교를 넣어 계산했으면 그 사본으로(같은 계산에 배당만 더함)
+        const mfile = (res.trnFile && fs.existsSync(res.trnFile) && { name: res.model, path: res.trnFile }) || models().find(x => x.name === res.model) || allModels().find(x => x.name === res.model);
         if (!mfile) continue;
         await browser.gotoTrusted(pathToFileURL(mfile.path).href);
         await browser.evalTrusted(`(${FILL})(${JSON.stringify(readCollected(st.files))})`, 60000);
@@ -500,4 +526,4 @@ async function odds({ race, win, place }) {
   return lines.join('\n') + (pageOut || (race ? '\n\n(예상기 페이지에서 이 경주의 배당 칸을 찾지 못해 시장 계산만 했습니다)' : ''));
 }
 
-module.exports = { parseSpec, raceMatches, collect, forecast, summaryText, detail, odds, market, models, allModels, saveModel, removeModel, weekDays, parseList, trimBody, family, newer, STORE };
+module.exports = { parseSpec, raceMatches, collect, forecast, summaryText, detail, odds, market, models, allModels, saveModel, removeModel, weekDays, parseList, trimBody, family, newer, STORE, _readRunners: readRunners, _runModel: runModel };

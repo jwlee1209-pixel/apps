@@ -167,9 +167,11 @@ function html(token) {
  <label class="check"><input type="checkbox" id="autostart"> 윈도우 시작 시 자동 실행</label><div class="msg" id="m7"></div>
  <div class="help">프로그램 위치: <span class="mono" id="exe"></span></div></li>
 <li class="stop" id="s8"><span class="dot">8</span><h2>경마 예상기</h2><div class="state"></div>
- <ul class="help"><li>직접 만든 출마표 예상 HTML 파일(예: 출마표_예상_S4·C)을 넣으면, 텔레그램에서 “이번 주 경마 예상”이라고 할 때 말혈통정보의 출전마분석정보를 모아 이 예상기로 계산해 보내 줍니다.</li><li>텔레그램으로 HTML 파일을 비서에게 보내도 저장됩니다. 같은 예상기의 여러 판이 있으면 가장 새 판(v 번호·날짜)을 씁니다.</li></ul>
- <div class="row"><input type="file" id="modelFiles" accept=".html,.htm" multiple><button class="plain" id="addModels">넣기</button><span class="msg" id="m8"></span></div>
- <ul class="log" id="models"></ul></li>
+ <ul class="help"><li>직접 만든 출마표 예상 HTML 파일(예: 출마표_예상_S4·C)을 넣으면, 텔레그램에서 “이번 주 경마 예상”이라고 할 때 말혈통정보의 출전마분석정보를 모아 이 예상기로 계산해 보내 줍니다.</li><li>텔레그램으로 HTML 파일을 비서에게 보내도 저장됩니다. 같은 예상기의 여러 판이 있으면 가장 새 판(v 번호·날짜)을 씁니다.</li><li><b>최신 조교 반영(선택)</b>: 공공데이터포털(data.go.kr)에서 「한국마사회_소속조훈련정보」를 활용신청하고 받은 <b>일반 인증키</b>를 넣으면, 서울 경주를 예상할 때 전날까지의 일별 조교(습보·구보·조교 시간)를 예상기 조교표에 채워 ‘조교 반영’ 계수로 계산합니다(조교표가 든 예상기, 예: S4 v1.32).</li><li>‘조교 자료 확인’은 예상기에 이미 들어 있는 조교표를 공공데이터로 다시 계산해 맞는지 봅니다. 처음에는 두세 달치를 받느라 몇 분 걸립니다.</li></ul>
+ <div class="row"><input type="file" id="modelFiles" accept=".html,.htm" multiple><button class="plain" id="addModels">넣기</button></div>
+ <ul class="log" id="models"></ul>
+ <div class="row"><label class="f">공공데이터포털 일반 인증키(조교 자료)<input type="password" id="dataGoKey" autocomplete="off"></label></div>
+ <div class="row"><button data-save="8">저장</button><button class="plain" id="trnCheck">조교 자료 확인</button><span class="msg" id="m8"></span></div></li>
 <li class="stop" id="s9"><span class="dot">9</span><h2>당근 중고거래</h2><div class="state"></div>
  <ul class="help"><li>텔레그램에서 “당근에서 ○○ 찾아 줘”라고 하면 매물을 가격·동네·올린 때로 정리해 보냅니다. “계속 찾아 줘”라고 하면 새 매물이 올라올 때 알려 줍니다.</li><li>내 동네 기준으로 찾으려면, 당근 웹(daangn.com)에서 동네를 고르고 아무 물건이나 검색한 뒤 주소창의 주소를 복사해 넣으세요(선택).</li></ul>
  <div class="row"><label class="f">내 동네 당근 주소<input type="text" id="daangnRegionUrl" placeholder="https://www.daangn.com/kr/…"></label>
@@ -230,7 +232,7 @@ const T=${JSON.stringify(token)};
 const $=id=>document.getElementById(id);
 async function call(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-token':T,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 const say=(n,ok,t)=>{const m=$('m'+n);t=String(t);m.className='msg '+(ok?'ok':'bad')+(t.length>60||t.includes('\\n')?' long':'');m.textContent=t};
-const keyPh=(id,v,ph)=>{const e=$(id);e.value='';e.placeholder=v?'저장됨 '+v+' (바꿀 때만 입력)':ph};
+const keyPh=(id,v,ph)=>{const e=$(id),k=String(v||'');if(e.dataset.v!==k){e.value='';e.dataset.v=k}e.placeholder=v?'저장됨 '+v+' (바꿀 때만 입력)':ph};   // 저장된 값이 바뀔 때만 비운다(4초마다 새로 그려도 입력 중인 키는 그대로)
 const step=(n,done,text)=>{const s=$('s'+n);s.classList.toggle('done',!!done);s.classList.toggle('todo',!done);s.querySelector('.state').textContent=text};
 let S=null,firstFill=true;
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -268,7 +270,9 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  step(5,s.googleCal.connected,s.googleCal.connected?'구글 캘린더 연결됨':'선택 — 리디렉션 주소: '+s.googleCal.redirect);
  step(6,s.browser.browser,s.browser.browser?('브라우저: '+s.browser.browser):'크롬·엣지를 찾지 못했습니다 — 위치를 넣어 주세요');
  step(7,s.autostart,s.autostart?'켜짐':'꺼짐');
- step(8,s.models.active.length,s.models.active.length?('쓰는 예상기: '+s.models.active.join(', ')):'선택 — 예상기 파일을 넣어 주세요');
+ const tr=s.trn||{},tmd=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):'';
+ keyPh('dataGoKey',s.keys.dataGo,'일반 인증키');
+ step(8,s.models.active.length,(s.models.active.length?('쓰는 예상기: '+s.models.active.join(', ')):'선택 — 예상기 파일을 넣어 주세요')+(tr.key?' · 조교 '+(tr.last?tmd(tr.last)+'까지 받음':'받기 전')+(tr.check?(tr.check.pass?' (계산식 맞음)':' (계산식 확인 필요)'):''):' · 조교 인증키 없음'));
  step(9,s.daangn.regionUrl||s.daangn.watches.length,(s.daangn.regionUrl?'내 동네 주소 저장됨':'동네 미지정(당근 기본 지역)')+' · 찾는 물건 '+s.daangn.watches.length+'개 · '+s.daangn.intervalHours+'시간마다 확인');
  const wl=$('watches');wl.textContent='';
  for(const w of s.daangn.watches){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(w.last);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent='찾는 중';const x=document.createElement('span');x.textContent=w.query+(w.max_price!=null?' · '+Number(w.max_price).toLocaleString('ko-KR')+'원 이하':'')+' ';const del=document.createElement('button');del.className='danger';del.textContent='그만 찾기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/daangn/remove',{id:w.id})).state)};x.append(del);li.append(t,k,x);wl.append(li)}
@@ -291,7 +295,7 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  for(const a of s.activity){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(a.t);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=a.kind;const x=document.createElement('span');x.textContent=a.text;li.append(t,k,x);log.append(li)}
  if(!s.activity.length){const li=document.createElement('li');li.textContent='아직 없습니다.';log.append(li)}}
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
-const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval'],
+const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],8:['dataGoKey'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval'],
  12:['elevenlabsKey','phoneProvider','twilioSid','twilioToken','sipAddress','sipUser','sipPassword','sipTransport','phoneNumber','bookingName','phoneCallback','voiceId','phoneLlm','phoneMaxMinutes','phoneDailyMax','phoneHourFrom','phoneHourTo']};
 function provRows(){const sip=$('phoneProvider').value==='sip';$('sipRow').hidden=!sip;$('twilioRow').hidden=sip}
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
@@ -304,6 +308,7 @@ $('gconnect').onclick=async()=>{const r=await call('/api/google/start',{});if(!r
 $('openBrowser').onclick=async()=>{say(6,true,'여는 중…');const r=await call('/api/browser',{});say(6,r.ok,r.ok?'열었습니다. 필요한 사이트에 로그인해 두세요.':r.message)};
 $('autostart').onchange=async e=>{const r=await call('/api/autostart',{on:e.target.checked});if(!r.ok){say(7,false,r.message);e.target.checked=!e.target.checked}else{render(r.state);say(7,true,e.target.checked?'켰습니다.':'껐습니다.')}};
 $('addModels').onclick=async()=>{const fs=[...$('modelFiles').files];if(!fs.length)return say(8,false,'파일을 고르세요.');say(8,true,'넣는 중…');const files=[];for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));files.push({name:f.name,data:btoa(s)})}const r=await call('/api/models/add',{files});if(!r.ok)return say(8,false,r.message);render(r.state);say(8,true,'넣었습니다: '+r.saved.join(', '));$('modelFiles').value=''};
+$('trnCheck').onclick=async()=>{const b=$('trnCheck');b.disabled=true;say(8,true,'확인하는 중… 처음에는 두세 달치 조교 자료를 받느라 몇 분 걸립니다.');try{const r=await call('/api/race/trncheck',{});render(r.state);say(8,r.ok,r.message)}catch(e){say(8,false,e.message)}b.disabled=false};
 $('phoneProvider').onchange=provRows;
 $('phoneConnect').onclick=async()=>{const b=$('phoneConnect');b.disabled=true;say(12,true,'연결하는 중… (1분쯤 걸릴 수 있음)');try{const r=await call('/api/phone/connect',{});render(r.state);say(12,r.ok,r.message);if(!r.ok)$('how12').open=true}catch(e){say(12,false,e.message)}b.disabled=false};
 $('phoneTest').onclick=async()=>{if(!confirm('회신 번호(내 휴대폰)로 시험 전화를 걸까요? 1분 안쪽의 짧은 통화입니다(요금이 조금 듭니다).'))return;const b=$('phoneTest');b.disabled=true;try{const r=await call('/api/phone/testcall',{});render(r.state);say(12,r.ok,r.message)}catch(e){say(12,false,e.message)}b.disabled=false};

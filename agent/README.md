@@ -19,6 +19,7 @@
 | 네이버 캘린더 연결(v1.5.2) | 네이버는 tsdav 기본 로그인(루트의 current-user-principal)이 ‘cannot find principalUrl’ 로 실패 → 사용자 주소 `/principals/users/<아이디>/` 에서 calendar-home-set 을 직접 찾고(접두어·모양에 너그러운 XML 읽기), 안 되면 표준 찾기(.well-known → 루트). tsdav 가 캘린더 목록을 못 읽으면 PROPFIND Depth 1 을 직접 읽음. 찾은 주소는 실행 중 기억. 모두 실패하면 시도별 결과와 서버 응답 코드(/ · /.well-known/caldav · /principals/users/아이디/)를 보여 줌. 메일 시험의 비밀번호 대조도 사용자 주소를 먼저 씀 |
 | 생각 블록 묶음(v1.5.3) | Sonnet·Opus 5.5 는 생각 블록 서명을 앞부분(시스템 안내·도구·이전 메시지)에 묶어, 앞부분이 바뀐 채 다시 보내면 400(‘bound to a different conversation’). 시스템 안내에서 분 단위 시각을 빼고(시각은 주인 말 앞 [받은 시각]) 한 차례 동안 안내·도구 목록을 고정, 요청에 `thinking: {type: adaptive, block_binding: {prefix_mismatch_behavior: drop_block}}` + `anthropic-beta: thinking-binding-controls-2026-08-01`. 그래도 서명 오류면 생각 블록을 빼고 한 번 더, 묶음 설정을 받지 않는 계정이면 설정을 끄고 다시. max_tokens 16000. 답·중간 안내는 한국어로 |
 | 특정 경주 예상(v1.5.4) | race_forecast 의 `race`(예: ‘서울 1경주’, ‘12/13 부경 5R’, ‘서울 1·3경주’): 그 경주 페이지만 열어 모으고(날짜 없으면 그 경마장의 가장 가까운 경주일), 그 경주만 예상기에 넣어 보고서(`경마예상_날짜_서울1경주.docx`)·요약도 그 경주만. 모은 파일은 `날짜_서울_1R_출전마분석정보.txt` 로 따로 두어 하루 전체 파일을 덮지 않고, 결과는 이번 주 예상(forecast.json)에 합침. `use_saved` 면 지난 예상에서 그 경주를 꺼냄 |
+| 최신 조교 반영(v1.7) | 서울 경주를 예상하기 전에 공공데이터포털 「한국마사회_소속조훈련정보」(API49 `dalyTrngDtlInfo`, `meet=1`·`tr_date`, 개발계정 하루 3,000번 — 2,800번에서 멈춤)로 일별 조교(구보·습보 수, 조교 초, 기승자 구분)를 날짜별로 받아 두고(`races/trn/days`, 이틀 지난 날은 다시 받지 않음), 예상기 엔진(`KRA.analyzeText`, 비서용 크롬 안에서)으로 읽은 서울 출전마·지난 경주일로 예상기 조교표(TRN 12항목: 경주 전날까지 습보 7·14·28일, 구보 7·28일, 14일 조교 분·일수, 마지막 습보 날수(60 상한), 28일 기수 습보, 28일 습보·구보의 평소 대비, 28일 기록 없음)에 없는 경주일 행을 채운 사본(`races/trn/models`)으로 계산 → 예상기가 ‘S4+ 서울 계수 · 조교 반영’으로 계산. 계산식은 처음에(예상기 조교표가 바뀌면 다시) 표의 마지막 두 경주일(표 만든 날 오전 자료로 만든 날은 빼고)을 같은 자료로 다시 계산해 맞춰 보고 셈 방식을 고름(9항목 평균 일치 90%·각 75%·이름 85% 이상이어야 씀, 설정 ⑧ ‘조교 자료 확인’). 평소 대비는 예상기 표 값으로 그때까지의 평균과 경주 수(소수 자리로 추정)를 되살려 이어 계산하고, 표에 없는 말은 받아 둔 기간의 지난 경주만 평균(근사). 28일 기록 없는 말은 표에서 빼서 예상기가 ‘조교 기록 없음’으로 계산. 전날 자료가 아직 없으면 그날은 조교 없이. 요약·보고서에 ‘조교:’ 줄, 배당 넣기도 같은 사본으로 |
 | 전화 대행(v1.6) | `phone_call`: ElevenLabs 음성 에이전트(한국어, 통화 두뇌 Claude Haiku 5.5·Sonnet 5.5)가 Twilio 번호(`/v1/convai/twilio/outbound-call`) 또는 SIP 트렁크(국내 070 등, `/v1/convai/sip-trunk/outbound-call`)로 건다. 에이전트는 한 번 만들어 두고(목소리 라이브러리에서 한국어 목소리 자동 선택, 끝내기·번호 누르기(ARS)·음성사서함 감지, 통화 뒤 분석: 결과·확정·상대 제시·할 일·AI 거절 여부, 녹음 안 남김) 통화마다 첫마디·안내·시간만 바꿔 씀. 걸기 전 텔레그램 승인(받는 곳·용건·확정 범위·밝힐 정보·첫마디·예상 비용) → 고정 첫마디 “○○ 님의 AI 비서입니다 … 통화 내용은 기록됩니다” → 통화 끝까지 기다렸다 결과 카드·통화기록 Word(`reports`)를 보내고 Claude 에게 통화 내용을 돌려줌. `/stop` 이면 Twilio 통화 끊기. 설정 화면 ⑫: 키·번호·예약자 이름·회신 번호·목소리·두뇌·최대 시간·하루 통화 수·거는 시간, 연결하기·키 확인·시험 통화(내 휴대폰), 최근 통화·거절 목록. `phone_log` 로 기록 보기 |
 | 메모 | “기억해” → 시스템 안내에 붙음 |
 
@@ -34,12 +35,13 @@
 ```bash
 cd agent
 npm ci
-npm test                 # 가짜 Claude·텔레그램, 헤드리스 크로미움, 가짜 IMAP·SMTP, Radicale(CalDAV), 가짜 구글, 가짜 ElevenLabs·Twilio
+npm test                 # 가짜 Claude·텔레그램, 헤드리스 크로미움, 가짜 IMAP·SMTP, Radicale(CalDAV), 가짜 구글, 가짜 ElevenLabs·Twilio, 가짜 공공데이터(조교)
 ./build.sh 1.0           # → dist/길잡이비서_v1.0.exe (저장소에는 올리지 않음)
 node scripts/guide.js 1.0  # → dist/길잡이비서_설정안내서_v1.0.docx
 ```
 - `build.sh`: esbuild 로 한 파일 → Node 22 SEA blob → npm `node-win-x64@22.23.5` 의 node.exe(OpenJS Foundation Authenticode 서명 확인 후 sha256 고정)에 postject 로 주입 → resedit 로 서명 떼고 아이콘·버전 → PE 서브시스템을 GUI 로(검은 창 없음) → `scripts/check-exe.py` 로 점검.
 - 개발 실행: `node src/entry.js` (데이터 폴더는 `GILNAVI_AGENT_HOME` 으로 바꿀 수 있음).
 - Claude API 는 `anthropic-version: 2026-10-21`(temperature 등은 보내지 않음), 웹 검색이 꺼진 조직이면 빼고 다시 부른다. `pause_turn` 은 같은 assistant 차례에 이어 붙인다.
-- 예상기 파일은 텔레그램으로 HTML 을 보내거나 설정 화면 ⑧에서 넣는다. 모형 계산은 예상기 페이지가 하고 비서는 고치지 않는다.
+- 예상기 파일은 텔레그램으로 HTML 을 보내거나 설정 화면 ⑧에서 넣는다. 모형 계산은 예상기 페이지가 하고 비서는 고치지 않는다(조교표 값만 채운 사본을 쓰고 주인 파일은 그대로). 예상기 코드는 비서용 크롬 안에서만 돌린다.
+- 저장소는 공개라서 주인의 예상기 파일·계수·조교표는 올리지 않는다(시험은 가짜 예상기·가짜 조교로).
 - 시험 준비: `pip install radicale`(캘린더 시험). 만들기 준비: Node v22.23.5, `pip install pefile`(exe 점검).

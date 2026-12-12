@@ -9,6 +9,7 @@ const browser = require('./tools/browser');
 const mail = require('./tools/mail');
 const calendar = require('./tools/calendar');
 const race = require('./tools/race');
+const training = require('./tools/training');
 const daangn = require('./tools/daangn');
 const price = require('./tools/price');
 const shop = require('./tools/shop');
@@ -70,7 +71,7 @@ function create({ bot, onQuit }) {
     const acc = mail.accounts();
     return {
       version: VERSION, model: c.model, dailyBudgetUsd: c.dailyBudgetUsd, todayUsd: claude.todayUsd(), monthUsd: claude.monthUsd(),
-      ownerName: c.ownerName, keys: { anthropic: s.anthropicKey || '', telegram: s.telegramToken || '', gmail: s.gmailAppPassword || '', naver: s.naverAppPassword || '', googleSecret: s.googleClientSecret || '', elevenlabs: s.elevenlabsKey || '', twilio: s.twilioToken || '', sip: s.sipPassword || '' },
+      ownerName: c.ownerName, keys: { anthropic: s.anthropicKey || '', telegram: s.telegramToken || '', gmail: s.gmailAppPassword || '', naver: s.naverAppPassword || '', googleSecret: s.googleClientSecret || '', elevenlabs: s.elevenlabsKey || '', twilio: s.twilioToken || '', sip: s.sipPassword || '', dataGo: s.dataGoKey || '' },
       phone: phone.status(),
       telegram: { status: bot.status, bot: bot.me ? bot.me.username : '', owner: c.telegram.ownerChatId ? (c.telegram.ownerName || '연결됨') : '', pairCode: c.telegram.pairUntil > Date.now() ? c.telegram.pairCode : '' },
       gmail: { address: c.gmail.address, ready: !!acc.gmail }, naver: { id: c.naver.id, ready: !!acc.naver },
@@ -78,6 +79,7 @@ function create({ bot, onQuit }) {
       browser: { ...browser.status(), path: c.browser.path }, autostart: autostart.status(), exe: process.execPath,
       agent: bot.agent.status(), activity: activity.slice(-40).reverse(),
       models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
+      trn: training.status(),
       daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
       price: { intervalHours: (c.price || {}).intervalHours || 6, watches: price.load().map(w => ({ id: w.id, label: w.label, url: w.url, price: w.price, low: w.low, target: w.target, last: w.last })) },
       owned: shop.ownedAll().map(x => ({ id: x.id, name: x.name, brand: x.brand, category: x.category })),
@@ -96,8 +98,8 @@ function create({ bot, onQuit }) {
         const pick = (k, v) => { if (typeof v === 'string' && v.trim()) sec[k] = v.trim(); };
         pick('anthropicKey', b.anthropicKey); pick('telegramToken', b.telegramToken); pick('gmailAppPassword', b.gmailAppPassword);
         pick('naverAppPassword', b.naverAppPassword); pick('googleClientSecret', b.googleClientSecret);
-        pick('elevenlabsKey', b.elevenlabsKey); pick('twilioToken', b.twilioToken); pick('sipPassword', b.sipPassword);
-        for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken', 'elevenlabsKey', 'twilioToken', 'sipPassword'].includes(k)) sec[k] = null;
+        pick('elevenlabsKey', b.elevenlabsKey); pick('twilioToken', b.twilioToken); pick('sipPassword', b.sipPassword); pick('dataGoKey', b.dataGoKey);
+        for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken', 'elevenlabsKey', 'twilioToken', 'sipPassword', 'dataGoKey'].includes(k)) sec[k] = null;
         const tokenChanged = 'telegramToken' in sec;
         // 전화 설정은 저장 전에 모두 확인한다(잘못된 값이면 아무것도 바꾸지 않음)
         let ph = null;
@@ -184,6 +186,11 @@ function create({ bot, onQuit }) {
         } catch (e) { return json(res, 200, { ok: false, message: e.message }); }
       }
       case '/api/models/remove': race.removeModel(b.name); return json(res, 200, { ok: true, state: state() });
+      case '/api/race/trncheck': {
+        // 조교 자료 확인: 공공데이터 일별 조교로 예상기 조교표를 다시 계산해 맞춰 본다(처음에는 두세 달치를 받아 몇 분 걸림)
+        try { const r = await training.check(race.models()); return json(res, 200, { ok: !!r.pass, message: r.text, state: state() }); }
+        catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
+      }
       case '/api/owned/remove': try { shop.ownedRemove({ name: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });
       case '/api/price/remove': try { price.watchRemove({ id: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });
       case '/api/daangn/remove': try { daangn.watchRemove({ id: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });

@@ -33,8 +33,10 @@ async function build(res, { title } = {}) {
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: title || '이번 주 경마 예상', font: FONT })] }),
     P(`만든 때: ${fmtKst(new Date())} · 자료: 말혈통정보 출전마분석정보(${res.files.map(f => `${f.date} ${f.venue} ${f.races.length}경주`).join(', ')}) · 계산: 주인의 출마표 예상기`, { color: '5B6675' }),
   ];
+  if (res.trn) kids.push(P(res.trn, { color: '0F5E56' }));   // 조교: 최신 일별 조교를 넣었는지
+  const head = kids.length;
   for (const r of res.results) {
-    kids.push(new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: kids.length > 2, children: [new TextRun({ text: r.title || r.model, font: FONT })] }));
+    kids.push(new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: kids.length > head, children: [new TextRun({ text: r.title || r.model, font: FONT })] }));
     kids.push(P(`예상기 파일: ${r.model}`, { color: '5B6675' }));
     if (r.error) { kids.push(P('오류: ' + r.error, { color: 'C2410C' })); continue; }
     if (r.copy) {
