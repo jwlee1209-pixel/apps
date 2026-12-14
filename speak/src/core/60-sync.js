@@ -4,7 +4,7 @@ function mergeStore(a, b) {
   const cp = x => JSON.parse(JSON.stringify(x || {}));
   const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
   const o = cp(newer), old = cp(older);
-  for (const k of ['days', 'cards', 'log', 'weak', 'focus']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
   o.mine = Array.isArray(o.mine) ? o.mine : [];
   o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
   for (const [d, e] of Object.entries(old.days)) {
@@ -23,6 +23,7 @@ function mergeStore(a, b) {
     o.weak[w] = x ? Object.assign({}, e, x, { n: Math.max(x.n || 0, e.n || 0), ok: Math.max(x.ok || 0, e.ok || 0), l: Math.max(x.l || 0, e.l || 0) }) : e;
   }
   for (const [f, e] of Object.entries(old.focus)) { const x = o.focus[f]; if (!x || (e.n || 0) > (x.n || 0)) o.focus[f] = e; }
+  for (const [id, e] of Object.entries(old.fol)) { const x = o.fol[id]; if (!x || (e.n || 0) > (x.n || 0)) o.fol[id] = e; }
   const ids = new Set(o.mine.map(m => m && m.id));
   for (const m of old.mine || []) if (m && m.id && !ids.has(m.id)) o.mine.push(m);
   const s1 = o.streak || {}, s2 = old.streak || {};

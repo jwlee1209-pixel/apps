@@ -202,6 +202,25 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plegend .ku::before{background:var(--acc)}
 .plegend .km::before{background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 9px)}
 .intofb{margin:8px 0;padding-left:18px;font-size:14.5px}
+/* 따라하기 코치 */
+.coach{margin-top:12px;padding:14px 16px 6px;border-radius:16px;background:var(--acc-soft)}
+.coachttl{margin:0 0 6px;font-size:16px;font-weight:800;color:var(--acc)}
+.coachtips{margin:0;padding-left:18px;font-size:14.5px}
+.coachtips li{margin:4px 0}
+.coachhow{margin:10px 0 4px;font-size:13.5px;color:var(--ink2)}
+.coachsteps{list-style:none;margin:0;padding:0}
+.cstep{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--acc-line)}
+.cstep:first-child{border-top:0}
+.cnum{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--acc);border:1.5px solid var(--acc-line);background:var(--surface)}
+.cstep.cur .cnum{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.cstep.done .cnum{background:var(--ok);border-color:var(--ok);color:#fff}
+.cbody{min-width:0}
+.ckind{display:block;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.2}
+.cstep .score-sm{font-size:18px}
+.cres{grid-column:2/-1;font-size:14px}
+.cres:empty{display:none}
+.coachok{display:flex;gap:6px;align-items:center;color:var(--ok);font-weight:650;font-size:14.5px;margin:10px 0 0}
+.stepfoot .btn:not(.wide){flex:none}
 /* 발음 포인트 */
 .ftitle{font-size:24px;line-height:1.3;margin:0 0 10px;letter-spacing:-.02em}
 .fwhat{margin:0 0 10px;color:var(--ink2)}

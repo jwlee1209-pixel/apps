@@ -212,6 +212,25 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plegend .ku::before{background:var(--acc)}
 .plegend .km::before{background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 9px)}
 .intofb{margin:8px 0;padding-left:18px;font-size:14.5px}
+/* 따라하기 코치 */
+.coach{margin-top:12px;padding:14px 16px 6px;border-radius:16px;background:var(--acc-soft)}
+.coachttl{margin:0 0 6px;font-size:16px;font-weight:800;color:var(--acc)}
+.coachtips{margin:0;padding-left:18px;font-size:14.5px}
+.coachtips li{margin:4px 0}
+.coachhow{margin:10px 0 4px;font-size:13.5px;color:var(--ink2)}
+.coachsteps{list-style:none;margin:0;padding:0}
+.cstep{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--acc-line)}
+.cstep:first-child{border-top:0}
+.cnum{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--acc);border:1.5px solid var(--acc-line);background:var(--surface)}
+.cstep.cur .cnum{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.cstep.done .cnum{background:var(--ok);border-color:var(--ok);color:#fff}
+.cbody{min-width:0}
+.ckind{display:block;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.2}
+.cstep .score-sm{font-size:18px}
+.cres{grid-column:2/-1;font-size:14px}
+.cres:empty{display:none}
+.coachok{display:flex;gap:6px;align-items:center;color:var(--ok);font-weight:650;font-size:14.5px;margin:10px 0 0}
+.stepfoot .btn:not(.wide){flex:none}
 /* 발음 포인트 */
 .ftitle{font-size:24px;line-height:1.3;margin:0 0 10px;letter-spacing:-.02em}
 .fwhat{margin:0 0 10px;color:var(--ink2)}
@@ -283,7 +302,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.1";
+const APP_VER = "1.2";
 // ── src/core/00-text.js
 // ───────────────────────── 문장 표기 읽기 · 비교용 낱말 만들기 ─────────────────────────
 // 표기: *강세*(낱말 일부도: a*gain*), 낱말_낱말 = 이어 말하기(‿), | = 쉬는 곳, ↗ ↘ = 억양(맨 끝이 끝 억양)
@@ -487,11 +506,12 @@ function align(exp, got) {
   }
   return { st, got: heard, extra };
 }
-function alignScore(a) {
+// 점수: 맞음 1, 비슷함 0.5(원인을 아는 소리 실수면 0.25), 다름·빠짐 0. 덧붙은 낱말은 조금 깎는다
+function alignScore(a, cats) {
   const n = a.st.length;
   if (!n) return 0;
   let s = 0;
-  for (const x of a.st) s += x === 'ok' ? 1 : x === 'near' ? 0.5 : 0;
+  a.st.forEach((x, i) => { s += x === 'ok' ? 1 : x === 'near' ? (cats && cats[i] ? 0.25 : 0.5) : 0; });
   return Math.max(0, Math.min(1, s / n - Math.min(0.15, 0.04 * a.extra)));
 }
 // 약하게 말하는 낱말(빠뜨려도 뜻은 통하지만 소리는 내야 함)
@@ -503,7 +523,9 @@ function judge(sent, alts) {
   sent.words.forEach((w, wi) => { for (const t of wordTokens(w.t)) exp.push({ w: t, o: wi }); });
   let best = null;
   for (const alt of (alts || []).slice(0, 5)) for (const g of normVariants(alt)) {
-    const a = align(exp.map(x => x.w), g), sc = alignScore(a);
+    const a = align(exp.map(x => x.w), g);
+    const cats = a.st.map((st, k) => (st === 'near' || st === 'sub' ? whyWrong(exp[k].w, a.got[k]) : ''));
+    const sc = alignScore(a, cats);
     if (!best || sc > best.sc + 1e-9) best = { sc, a, heard: alt };
   }
   const a = best ? best.a : { st: exp.map(() => 'miss'), got: exp.map(() => ''), extra: 0 };
@@ -519,7 +541,11 @@ function judge(sent, alts) {
     return 'near';
   });
   const score = Math.round((best ? best.sc : 0) * 100);
-  return { score, words, toks, heard: best ? best.heard : '', tips: tipsOf(toks), verdict: verdictOf(score), cats: [...new Set(toks.map(t => t.cat).filter(Boolean))] };
+  const cats = [...new Set(toks.map(t => t.cat).filter(Boolean))];
+  // 소리 실수(원인을 아는 것)가 있으면 점수가 높아도 ‘잘 말함’이 아니다
+  const good = score >= 80 && !cats.length;
+  const verdict = cats.length && score >= 55 ? (cats.length === 1 ? '소리 하나만 고쳐 봐요' : '소리 몇 개만 고쳐 봐요') : verdictOf(score);
+  return { score, words, toks, heard: best ? best.heard : '', tips: tipsOf(toks), verdict, cats, good };
 }
 // 고칠 점(많아야 셋): 원인을 아는 것 먼저, 그다음 빠뜨린 낱말
 function tipsOf(toks) {
@@ -1388,7 +1414,7 @@ function mergeStore(a, b) {
   const cp = x => JSON.parse(JSON.stringify(x || {}));
   const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
   const o = cp(newer), old = cp(older);
-  for (const k of ['days', 'cards', 'log', 'weak', 'focus']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
   o.mine = Array.isArray(o.mine) ? o.mine : [];
   o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
   for (const [d, e] of Object.entries(old.days)) {
@@ -1407,6 +1433,7 @@ function mergeStore(a, b) {
     o.weak[w] = x ? Object.assign({}, e, x, { n: Math.max(x.n || 0, e.n || 0), ok: Math.max(x.ok || 0, e.ok || 0), l: Math.max(x.l || 0, e.l || 0) }) : e;
   }
   for (const [f, e] of Object.entries(old.focus)) { const x = o.focus[f]; if (!x || (e.n || 0) > (x.n || 0)) o.focus[f] = e; }
+  for (const [id, e] of Object.entries(old.fol)) { const x = o.fol[id]; if (!x || (e.n || 0) > (x.n || 0)) o.fol[id] = e; }
   const ids = new Set(o.mine.map(m => m && m.id));
   for (const m of old.mine || []) if (m && m.id && !ids.has(m.id)) o.mine.push(m);
   const s1 = o.streak || {}, s2 = old.streak || {};
@@ -1420,6 +1447,125 @@ function streakFromLog(log, t) {
   while (log && log[k] && log[k].done) { n++; k--; }
   return n;
 }
+
+;
+// ── src/core/70-coach.js
+// ───────────────────────── 따라하기 코치: 잘 못 따라 했을 때 요령 + 단계(낱말 → 덩어리 → 뒤에서부터 늘려 가기 → 전체) ─────────────────────────
+// 덩어리 나누기: 쉬는 곳(|)·쉼표에서 먼저 자르고, 긴 덩어리는 전치사·접속사 앞에서 더 나눈다. 이어 말하는 곳(‿)과 관사·전치사 바로 뒤는 자르지 않는다
+const PHRASE_START = new Set('to for in on at with and but about of from by if when because so or after before until than'.split(' '));
+const NO_CUT_AFTER = new Set('a an the my your his her its our their this that these those to of for in on at with from by some any very so if when because'.split(' '));
+const firstTok = t => normWords(t)[0] || '';
+const lastTok = t => { const w = normWords(t); return w[w.length - 1] || ''; };
+function chunksOf(P) {
+  const n = P.words.length, segs = [], out = [];
+  if (!n) return out;
+  let s = 0;
+  for (let i = 0; i < n; i++) {
+    const w = P.words[i];
+    if (i === n - 1 || (!w.link && (w.pause || /[,;:]$/.test(w.t)))) { segs.push([s, i]); s = i + 1; }
+  }
+  for (const [a, b] of segs) {
+    let st = a;
+    for (let i = a; i < b; i++) {
+      const w = P.words[i], len = i - st + 1;
+      if (w.link || NO_CUT_AFTER.has(lastTok(w.t))) continue;
+      // 전치사·접속사 앞에서(뒤에 세 낱말 넘게 남을 때), 아니면 다섯 낱말이 차면(뒤에 셋 넘게 남을 때)
+      const nextStarts = PHRASE_START.has(firstTok(P.words[i + 1].t));
+      if (b - i >= 3 && ((len >= 2 && nextStarts) || len >= 5)) { out.push([st, i]); st = i + 1; }
+    }
+    out.push([st, b]);
+  }
+  // 한 낱말짜리 덩어리는 이웃과 합친다(앞 덩어리, 맨 앞이면 뒤 덩어리)
+  for (let k = 0; k < out.length && out.length > 1;) {
+    if (out[k][0] === out[k][1]) {
+      if (k > 0) { out[k - 1][1] = out[k][1]; out.splice(k, 1); }
+      else { out[1][0] = out[0][0]; out.splice(0, 1); }
+    } else k++;
+  }
+  return out;
+}
+// 문장의 a~b 낱말만 떼어 낸 것(소리 악보·채점에 그대로 씀)
+function subSent(P, a, b) {
+  const n = P.words.length;
+  if (a <= 0 && b >= n - 1) return P;
+  const words = P.words.slice(a, b + 1).map((w, i, arr) => {
+    const last = i === arr.length - 1, x = Object.assign({}, w, { link: !last && w.link, pause: !last && w.pause });
+    if (last && b < n - 1) {
+      x.arrow = '';
+      const parts = w.parts.map(p => Object.assign({}, p));
+      const lp = parts[parts.length - 1];
+      lp.s = lp.s.replace(/[,;:]+$/, '');
+      x.parts = parts.filter(p => p.s);
+      x.t = x.parts.map(p => p.s).join('');
+    }
+    return x;
+  });
+  return { words, text: words.map(w => w.t).join(' '), end: b >= n - 1 ? P.end : '↘', q: false };
+}
+const plainWord = t => String(t).replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '');
+// 이어 말하는 낱말 묶음(‿)의 처음·끝
+function linkRun(P, i) {
+  let a = i, b = i;
+  while (a > 0 && P.words[a - 1].link) a--;
+  while (b < P.words.length - 1 && P.words[b].link) b++;
+  return [a, b];
+}
+// 코치 계획. r: judge 결과, note: 그 문장의 발음 도움말(있으면)
+function coachOf(P, r, note) {
+  const n = P.words.length;
+  const bad = r.words.map((s, i) => (s === 'ok' ? -1 : i)).filter(i => i >= 0);
+  const fnOnly = i => normWords(P.words[i].t).every(w => FN_WORDS.has(w));
+  const badContent = bad.filter(i => !fnOnly(i));
+  const tips = [];
+  const add = (cat, text) => { if (tips.length < 3 && !tips.some(t => t.cat === cat)) tips.push({ cat, text }); };
+  const ch = chunksOf(P);
+  // 거의 다 다르게 들렸으면 낱말 하나하나보다 듣기부터
+  if (r.score < 35) {
+    add('listen', '먼저 ‘천천히’로 두세 번 듣고, 입으로 작게 따라 해 본 다음 마이크를 눌러요. 처음엔 느려도 괜찮아요.');
+    if (ch.length >= 2) add('chunk', '한 번에 다 하려 하지 말고 아래 단계대로 덩어리로 나눠, 뒤에서부터 늘려 가요.');
+  }
+  // 1) 원인을 아는 소리(r/l·th …)
+  for (const tk of r.toks) if (tk.cat && CAT[tk.cat]) add(tk.cat, `‘${tk.w}’이 ‘${tk.got}’처럼 들렸어요. ${CAT[tk.cat].tip}`);
+  // 2) 이어 말하기(‿)에서 틀림
+  const li = bad.find(i => P.words[i].link || (i > 0 && P.words[i - 1].link));
+  if (li != null) {
+    const [a, b] = linkRun(P, li);
+    const run = P.words.slice(a, b + 1).map(w => plainWord(w.t)).join('‿');
+    add('link', `‘${run}’처럼 ‿로 이은 곳은 낱말 사이를 띄지 말고 한 낱말처럼 이어요.${note && /‿/.test(note) ? ` 도움말: ${note}` : ''}`);
+  }
+  // 3) 빠진 중심 낱말 / 4) 빠진 약한 낱말
+  const missC = badContent.filter(i => r.words[i] === 'miss').map(i => `‘${plainWord(P.words[i].t)}’`);
+  if (missC.length) add('stress', `${missC.slice(0, 2).join(' ')}이 들리지 않았어요. 문장의 중심 낱말이라 보라색 강세 음절을 길고 크게 말해요.`);
+  const missF = r.toks.filter(t => t.st === 'miss' && FN_WORDS.has(t.w)).map(t => `‘${t.w}’`);
+  if (missF.length) add('weak', `약한 낱말 ${[...new Set(missF)].slice(0, 3).join(' ')}도 짧게 ‘어’처럼이라도 소리 내요. 빠뜨리면 문장이 끊겨 들려요.`);
+  // 5) 뒷부분이 통째로 빠짐(중간에 오래 쉬어 끝난 것으로 들림)
+  let tail = 0;
+  for (let i = n - 1; i >= 0 && r.words[i] === 'miss'; i--) tail++;
+  if (tail >= 2 && tail < n) add('tail', '뒷부분이 들리지 않았어요. 끝까지 한 호흡으로 말하고, 덩어리 사이에서 1초 넘게 쉬지 마세요(오래 쉬면 말이 끝난 것으로 알아요).');
+  // 6) 긴 문장 / 7) 거의 다 됨
+  if (ch.length >= 3 && r.score < 75) add('chunk', '긴 문장은 한 번에 하지 말고 아래 단계대로 덩어리로 나눠, 뒤에서부터 늘려 가요.');
+  if (!tips.length) add('near', r.score >= 70 ? '거의 다 됐어요. 표시된 낱말만 천천히 듣고 또렷하게 다시 해 봐요.' : '천천히 듣고 보라색 강세를 살려 다시 해 봐요.');
+  // 단계: 틀린 중심 낱말(이어 말하는 묶음은 통째로) → 그 덩어리 → 뒤에서부터 늘려 가기 → 전체
+  const steps = [];
+  const has = (a, b) => steps.some(s => s.a === a && s.b === b);
+  for (const i of badContent) {
+    if (steps.length >= 2) break;
+    const [a, b] = linkRun(P, i);
+    if (!has(a, b) && b - a + 1 < n) steps.push({ kind: 'word', a, b });
+  }
+  const ci = ch.findIndex(([a, b]) => bad.some(i => i >= a && i <= b));
+  if (ch.length > 1 && ci >= 0 && !has(ch[ci][0], ch[ci][1])) steps.push({ kind: 'chunk', a: ch[ci][0], b: ch[ci][1] });
+  if (ch.length >= 3 ? r.score < 70 || bad.length >= 3 : ch.length === 2 && r.score < 35) {
+    let built = 0;
+    for (let k = ch.length - 1; k >= 1 && built < 3; k--) {
+      const a = ch[k][0];
+      if (!has(a, n - 1)) { steps.push({ kind: 'build', a, b: n - 1 }); built++; }
+    }
+  }
+  steps.push({ kind: 'all', a: 0, b: n - 1 });
+  return { tips, steps, chunks: ch };
+}
+const COACH_LABEL = { word: '낱말', chunk: '덩어리', build: '늘려 가기', all: '전체' };
 
 ;
 // ── src/js/00-util.js
@@ -1492,6 +1638,7 @@ function freshStore(d) {
   d.streak = Object.assign({ last: 0, n: 0 }, obj(d.streak));
   d.weak = obj(d.weak);       // 낱말 → { n 틀림, ok 맞음, c 원인, g 들린 말, l 날 }
   d.focus = obj(d.focus);     // 발음 포인트 → { n 연습 횟수, l 날 }
+  d.fol = obj(d.fol);         // 문장 → 따라 말하기 점수 { b 최고, l 마지막, n 횟수 }
   d.ses = d.ses && typeof d.ses === 'object' && Array.isArray(d.ses.steps) ? d.ses : null;
   d.mine = Array.isArray(d.mine) ? d.mine.filter(x => x && x.en) : [];
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
@@ -2134,12 +2281,13 @@ function playBtn(getText, o = {}) {
   return b;
 }
 // 결과: 점수 + 들린 글 + 고칠 점
-function resultEl(r, P) {
-  const lv = r.score >= 75 ? 'ok' : r.score >= 55 ? 'near' : 'bad';
+function resultEl(r, P, o = {}) {
+  const lv = r.cats && r.cats.length && r.score >= 55 ? 'near' : r.score >= 75 ? 'ok' : r.score >= 55 ? 'near' : 'bad';
   const box = h('div', { class: 'result lv-' + lv, role: 'status' });
   box.append(h('div', { class: 'rhead' }, h('b', { class: 'rnum' }, String(r.score)), h('span', { class: 'rverd' }, r.verdict)));
   if (r.heard) box.append(h('p', { class: 'heard' }, h('span', { class: 'lbl' }, '들린 말 '), h('span', { lang: 'en' }, `“${r.heard}”`)));
-  if (r.tips.length) box.append(h('ul', { class: 'tips' }, r.tips.map(t => h('li', null, t.text))));
+  if (o.noTips) { /* 코치가 요령을 보여 줌 */ }
+  else if (r.tips.length) box.append(h('ul', { class: 'tips' }, r.tips.map(t => h('li', null, t.text))));
   else if (r.score >= 90) box.append(h('p', { class: 'tipok' }, '낱말이 모두 또렷하게 들렸어요.'));
   return box;
 }
@@ -2206,7 +2354,8 @@ function noRecordEl() {
 // ───────────────────────── 연습 진행: 발음 포인트 → 따라 말하기 → 우리말 보고 말하기 → 복습 → 마침 ─────────────────────────
 const SS = { ses: null, tick: 0 };
 const STAGE = { fi: '발음 포인트', fq: '발음 포인트', fs: '발음 포인트', fr: '발음 포인트', s: '따라 말하기', k: '우리말 보고 말하기', r: '복습', done: '마침' };
-const GOOD = 80;    // 따라 말하기 ‘잘 말함’ 점수
+const GOOD = 80;    // 따라 말하기 ‘잘 말함’ 점수(소리 실수 없이)
+const isGood = j => (j.good != null ? j.good : j.score >= GOOD);
 function sentP(step) {
   if (step.mine) { const m = store.mine.find(x => x.id === step.mine); return m ? plainSent(m.en) : plainSent(''); }
   const s = sentOf(step.id);
@@ -2233,6 +2382,14 @@ function startReview() {
 }
 function startFocus(fid) { newSession('focus', [...focusSteps(fid, { quiz: 3 }), { t: 'done' }], { fid }); }
 function startMine(ids) { newSession('mine', [...ids.map(id => ({ t: 's', mine: id })), { t: 'done' }]); }
+// 문장 따라하기만(발음 포인트·우리말 보고 말하기·복습 없이)
+function startFollow(ids, label = '') { if (ids.length) newSession('follow', [...ids.map(id => ({ t: 's', id })), { t: 'done' }], { label }); }
+function hardIds(max = 10) {
+  const sc = {};
+  for (const [id, e] of Object.entries(store.fol)) if (sentOf(id) && e.n) sc[id] = Math.min(sc[id] ?? 100, e.g === false ? Math.min(e.l, GOOD - 1) : e.l);
+  for (const [id, c] of Object.entries(store.cards)) if (sentOf(id) && c.n && c.last != null) sc[id] = Math.min(sc[id] ?? 100, c.last);
+  return Object.keys(sc).filter(id => sc[id] < GOOD).sort((a, b) => sc[a] - sc[b] || ALL_IDS.indexOf(a) - ALL_IDS.indexOf(b)).slice(0, max);
+}
 function startRetry(ids) { newSession('retry', [...ids.map(id => ({ t: 's', id })), ...shuffled(ids).map(id => ({ t: 'k', id })), { t: 'done' }]); }
 function persistSes() {
   const s = SS.ses;
@@ -2482,24 +2639,30 @@ function viewLearn(st, body, foot) {
   body.append(h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => P.text, { text: '천천히', slow: true, cls: 'ghost' })));
   const out = h('div', { class: 'out' });
   const dots = h('div', { class: 'dots', 'aria-label': '잘 말한 횟수' });
+  // 한 번 따라 말한 결과(큰 마이크·코치의 ‘전체’ 단계 모두)
+  const take = j => {
+    r.tries = (r.tries || 0) + 1;
+    r.best = Math.max(r.best || 0, j.score);
+    if (j.good) r.good = (r.good || 0) + 1;
+    else r.coach = { at: r.tries, st: {} };   // 새로 틀리면 코치 단계를 새로
+    r.last = j;
+    noteSaid(j);
+    noteRepeat(st, j);
+    drawScore(); drawOut();
+    persistSes();
+  };
   const drawOut = () => {
     out.innerHTML = '';
-    if (r.last) out.append(resultEl(r.last, P));
+    const coaching = !!(r.last && !isGood(r.last) && canListen());
+    if (r.last) out.append(resultEl(r.last, P, { noTips: coaching }));
+    if (coaching) out.append(coachEl(P, r, info.note, take));
+    else if (r.last && r.coach && r.tries > 1) out.append(h('p', { class: 'coachok' }, icEl('check', 16), h('span', null, '요령이 통했어요! 같은 느낌으로 한두 번 더 하면 입에 붙어요.')));
     dots.innerHTML = '';
     for (let k = 0; k < 3; k++) dots.append(h('i', { class: k < (r.good || 0) ? 'on' : '' }));
-    dots.append(h('span', null, (r.good || 0) >= 3 ? '세 번 잘 말했어요!' : `잘 말한 횟수 ${r.good || 0}/3 (80점 이상)`));
+    dots.append(h('span', null, (r.good || 0) >= 3 ? '세 번 잘 말했어요!' : `잘 말한 횟수 ${r.good || 0}/3 (80점 이상, 소리 실수 없이)`));
   };
   if (canListen()) {
-    body.append(micButton({ hint: r.tries ? '다시 따라 말하기' : '누르고 따라 말하기', maxMs: maxMsFor(P), onResult: alts => {
-      const j = judge(P, alts);
-      r.tries = (r.tries || 0) + 1;
-      r.best = Math.max(r.best || 0, j.score);
-      if (j.score >= GOOD) r.good = (r.good || 0) + 1;
-      r.last = j;
-      noteSaid(j);
-      drawScore(); drawOut();
-      persistSes();
-    } }), dots, out);
+    body.append(micButton({ hint: r.tries ? '다시 따라 말하기' : '누르고 따라 말하기', maxMs: maxMsFor(P), onResult: alts => take(judge(P, alts)) }), dots, out);
   } else {
     body.append(h('p', { class: 'warn' }, noListenMsg() + (canRecord() ? ' 아래 ‘녹음해서 억양 비교’로 내 소리를 들어 볼 수 있어요.' : ' 듣고 소리 내어 따라 해 보세요.')));
   }
@@ -2507,6 +2670,57 @@ function viewLearn(st, body, foot) {
   drawOut();
   foot.append(nextBtn(nextLabel()));
   if (store.settings.auto && !r.heardOnce) { r.heardOnce = true; autoSpeak(P.text); }
+}
+// 문장마다 따라 말하기 점수(어려웠던 문장 고르기에 씀): fol[id] = { b 최고, l 마지막, g 마지막이 잘 말함인지, n 횟수 }
+function noteRepeat(st, j) {
+  if (!st || !st.id) return;
+  const e = (store.fol[st.id] = store.fol[st.id] || { b: 0, l: 0, n: 0 });
+  e.b = Math.max(e.b || 0, j.score); e.l = j.score; e.g = isGood(j); e.n = (e.n || 0) + 1;
+}
+// 따라하기 코치: 요령(많아야 셋) + 단계(낱말 → 덩어리 → 뒤에서부터 늘려 가기 → 전체). 단계마다 천천히 듣고 따라 말하기
+function coachEl(P, r, note, take) {
+  const plan = coachOf(P, r.last, note);
+  if (!r.coach) r.coach = { at: r.tries || 0, st: {} };
+  const state = r.coach.st;
+  const box = h('section', { class: 'coach', 'aria-label': '따라하기 요령' });
+  box.append(h('h3', { class: 'coachttl' }, '이렇게 해 보세요'));
+  box.append(h('ul', { class: 'coachtips' }, plan.tips.map(t => h('li', null, t.text))));
+  box.append(h('p', { class: 'coachhow' }, '아래 단계를 차례로 해요. 천천히 듣고 따라 말해서 80점이 넘으면 다음 단계로.'));
+  const list = h('ol', { class: 'coachsteps' });
+  const nextOpen = () => plan.steps.findIndex((s, k) => !(state[k] && state[k].good));
+  plan.steps.forEach((s, k) => {
+    const SP = s.kind === 'all' ? P : subSent(P, s.a, s.b);
+    const done = !!(state[k] && state[k].good);
+    const li = h('li', { class: 'cstep' + (done ? ' done' : '') + (k === nextOpen() ? ' cur' : ''), dataset: { kind: s.kind } });
+    const res = h('div', { class: 'cres', role: 'status' });
+    const drawRes = () => {
+      res.innerHTML = '';
+      const x = state[k];
+      if (!x) return;
+      if (x.good) res.append(h('span', { class: 'good' }, `${x.score}점, 좋아요${s.kind === 'all' ? '' : '. 다음 단계로'}`));
+      else res.append(h('span', { class: x.score >= 55 ? 'near' : 'bad' }, `${x.score}점 `), h('span', { class: 'muted' }, x.tip || '천천히 한 번 더 듣고 다시 해 봐요.'));
+    };
+    const label = s.kind === 'build' ? `${COACH_LABEL.build} ${plan.steps.filter(x => x.kind === 'build').indexOf(s) + 1}` : COACH_LABEL[s.kind];
+    li.append(
+      h('span', { class: 'cnum', 'aria-hidden': 'true' }, done ? h('span', { html: ic('check', 14) }) : String(k + 1)),
+      h('div', { class: 'cbody' }, h('span', { class: 'ckind' }, label), scoreEl(SP, { size: 'sm' })),
+      h('div', { class: 'sayctl' },
+        playBtn(() => SP.text, { text: '', cls: 'ghost round', slow: s.kind !== 'all', label: s.kind === 'all' ? '보통 빠르기로 듣기' : '천천히 듣기' }),
+        micButton({ small: true, label: `${label} 따라 말하기`, maxMs: maxMsFor(SP), onResult: alts => {
+          const j = judge(SP, alts);
+          if (s.kind === 'all') { state[k] = { score: j.score, good: isGood(j) }; take(j); return; }
+          state[k] = { score: j.score, good: isGood(j), tip: j.tips[0] ? j.tips[0].text : '' };
+          noteSaid(j);
+          persistSes();
+          const fresh = coachEl(P, r, note, take);
+          box.replaceWith(fresh);
+        } })),
+      res);
+    drawRes();
+    list.append(li);
+  });
+  box.append(list);
+  return box;
 }
 // 녹음해서 억양 비교: 내 곡선 + (구글 목소리면) 원어민 곡선, 끝 억양·높낮이·빠르기 풀이, 번갈아 듣기
 function intonationPanel(P, r) {
@@ -2624,7 +2838,7 @@ function renderDone() {
   const redo = [...low, ...skipped];
   const redoLabel = low.length && skipped.length ? `덜 익힌 ${redo.length}문장 다시` : low.length ? `75점 안 된 ${low.length}문장 다시` : `건너뛴 ${skipped.length}문장 연습`;
   const nd = nextDayNum(store);
-  const title = s.kind === 'day' ? `Day ${s.d} 마침` : s.kind === 'review' ? '복습 마침' : s.kind === 'focus' ? '발음 연습 마침' : '연습 마침';
+  const title = s.kind === 'day' ? `Day ${s.d} 마침` : s.kind === 'review' ? '복습 마침' : s.kind === 'focus' ? '발음 연습 마침' : s.kind === 'follow' ? '문장 따라하기 마침' : '연습 마침';
   const stats = h('dl', { class: 'stats' });
   const stat = (k, v) => stats.append(h('div', null, h('dt', null, k), h('dd', null, v)));
   if (avg != null) stat('따라 말하기 평균', `${avg}점`);
@@ -2639,7 +2853,7 @@ function renderDone() {
       missed.length ? h('div', { class: 'missed' }, h('h3', { class: 'sub' }, '오늘 잘 안 들린 낱말'), h('div', { class: 'chips' }, missed.map(w => wordChip(w)))) : null,
       s.kind === 'day' && nd ? h('p', { class: 'tomorrow' }, `내일은 Day ${nd} ${DAYS[nd - 1].t} — 발음 포인트 ${FOCUS[DAYS[nd - 1].f].name}`) : null),
     h('footer', { class: 'stepfoot col' },
-      redo.length ? h('button', { id: 'redoBtn', class: 'btn', type: 'button', onclick: () => startRetry(redo) }, icEl('retry', 18), h('span', null, redoLabel)) : null,
+      redo.length ? h('button', { id: 'redoBtn', class: 'btn', type: 'button', onclick: () => (s.kind === 'follow' ? startFollow(redo) : startRetry(redo)) }, icEl('retry', 18), h('span', null, redoLabel)) : null,
       h('button', { id: 'doneHome', class: 'btn primary wide', type: 'button', onclick: () => go('home') }, h('span', null, '처음 화면으로'))));
   el.dataset.kind = s.kind;
 }
@@ -2658,7 +2872,7 @@ function viewHome() {
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
-    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : '연습';
+    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : '연습';
     el.append(h('section', { class: 'resume' },
       h('p', null, h('b', null, '하던 연습이 있어요'), h('span', { class: 'muted' }, ` ${what} — ${s.i + 1}/${s.steps.length - 1}단계`)),
       h('div', { class: 'row' },
@@ -2703,6 +2917,7 @@ function viewHome() {
     h('div', { class: 'chips' }, weak.map(x => h('button', { class: 'chip', type: 'button', lang: 'en', title: x.g ? `‘${x.g}’처럼 들렸어요` : '', onclick: () => { speak(x.w, store.settings.rate * 0.9); if (x.c && CAT[x.c]) toast(`${x.w}${x.g ? ` — ‘${x.g}’처럼 들렸어요` : ''}. ${CAT[x.c].tip}`, 6500); } }, icEl('sound', 16), h('span', null, x.w), x.c ? h('small', null, CAT[x.c].name) : null)))));
   // 도구
   el.append(h('section', { class: 'tools' },
+    toolBtn('follow', '문장 따라하기', '문장을 골라 듣고 따라 말하기만. 잘 안 되면 요령과 단계별 연습', () => go('follow')),
     toolBtn('lab', '발음 연습실', '헷갈리는 소리 30가지를 따로 연습', () => go('lab')),
     toolBtn('mine', '내 문장 연습', '회의·통화에 쓸 문장을 넣고 연습', () => go('mine')),
     p.dueAll ? toolBtn('review', `복습만 하기`, `오늘 복습할 문장 ${p.dueAll}개`, startReview) : null));
@@ -2739,7 +2954,9 @@ function viewDay(d) {
     list.append(h('li', null, playBtn(() => P.text, { text: '', cls: 'ghost round', label: '듣기' }), h('div', null, scoreEl(P, { size: 'sm' }), h('p', { class: 'ko' }, ko), c ? h('small', { class: 'muted' }, `복습 상자 ${c.b + 1} · 다음 ${c.d <= today() ? '오늘' : dateOfNo(c.d).slice(5).replace('-', '/')}`) : null)));
   });
   el.append(list);
-  el.append(h('footer', { class: 'stepfoot' }, h('button', { id: 'dayStart', class: 'btn primary wide', type: 'button', onclick: () => startDay(d) }, h('span', null, '이 날 연습하기'))));
+  el.append(h('footer', { class: 'stepfoot' },
+    h('button', { id: 'dayFollow', class: 'btn', type: 'button', onclick: () => startFollow(day.s.map((_, i) => `${d}-${i + 1}`), `Day ${d}`) }, icEl('mic', 18), h('span', null, '따라하기만')),
+    h('button', { id: 'dayStart', class: 'btn primary wide', type: 'button', onclick: () => startDay(d) }, h('span', null, '이 날 연습하기'))));
 }
 // 발음 연습실: 30가지 발음 포인트
 function viewLab() {
@@ -2777,6 +2994,28 @@ function viewMine() {
       h('button', { class: 'minetxt', type: 'button', onclick: () => startMine([m.id]) }, h('span', { lang: 'en' }, m.en), m.ko ? h('small', null, m.ko) : null),
       h('button', { class: 'iconbtn', type: 'button', 'aria-label': '지우기', html: ic('trash', 18), onclick: () => { store.mine = store.mine.filter(x => x.id !== m.id); save(); viewMine(); } })))));
   } else el.append(h('p', { class: 'muted pad' }, '아직 넣은 문장이 없어요.'));
+}
+
+// 문장 따라하기: 어려웠던 문장 · 오늘 문장 · 날마다 열 문장
+function viewFollow() {
+  const el = screen('follow', topBar('문장 따라하기', { back: () => history.back() }));
+  const p = todayPlan(), hard = hardIds(10);
+  el.append(h('p', { class: 'muted pad' }, '듣고 바로 따라 말하는 연습만 해요. 80점이 안 되거나 소리 실수가 있으면 무엇이 문제였는지 요령을 알려 주고, 낱말 → 덩어리 → 전체 순서로 단계별로 따라 하게 해요.'));
+  const quick = h('section', { class: 'tools' });
+  if (hard.length) quick.append(toolBtn('hard', `어려웠던 문장 ${hard.length}개`, '점수가 낮았던 문장부터', () => startFollow(hard, '어려웠던 문장')));
+  quick.append(toolBtn('today', `오늘 문장 (Day ${p.d})`, DAYS[p.d - 1].t, () => startFollow(DAYS[p.d - 1].s.map((_, i) => `${p.d}-${i + 1}`), `Day ${p.d}`)));
+  el.append(quick);
+  const list = h('ol', { class: 'course' });
+  DAYS.forEach((dy, i) => {
+    const d = i + 1, ids = dy.s.map((_, k) => `${d}-${k + 1}`), sc = ids.map(id => store.fol[id]).filter(Boolean);
+    const avg = sc.length ? Math.round(sc.reduce((a, e) => a + (e.b || 0), 0) / sc.length) : null;
+    const learned = store.days[d] && store.days[d].cy;
+    list.append(h('li', { class: learned ? 'done' : '' }, h('button', { type: 'button', class: 'dayrow', dataset: { fd: d }, onclick: () => startFollow(ids, `Day ${d}`) },
+      h('span', { class: 'dnum' }, learned ? h('span', { html: ic('check', 16) }) : String(d)),
+      h('span', { class: 'dtxt' }, h('b', null, dy.t), h('small', null, `${dy.s.length}문장${sc.length ? ` · ${sc.length}문장 따라 해 봄` : ''}`)),
+      h('span', { class: 'dsc' }, avg != null ? `${avg}점` : ''))));
+  });
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '날마다 열 문장'), list));
 }
 
 ;
@@ -2944,7 +3183,7 @@ function gcSection() {
 // ── src/js/90-main.js
 // ───────────────────────── 화면 이동·시작 ─────────────────────────
 let VIEW = '', VIEW_ARG;
-const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings };
+const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings, follow: viewFollow };
 function go(name, push = true, arg) {
   if (!VIEWS[name]) name = 'home';
   if (VIEW === 'lesson' && name !== 'lesson' && SS.ses) { addTime(); persistSes(); }
@@ -2982,7 +3221,7 @@ if (IN_CLAUDE) {
   Promise.all([use('db'), use('user')]).then(([db, user]) => dbInit(db, user)).catch(() => { DB.state = 'off'; }).then(() => { if (VIEW !== 'lesson') refreshView(); });
 }
 // 시험·디버깅용
-window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB, engine, refreshView, mergeStore, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX };
+window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB, engine, refreshView, mergeStore, coachOf, hardIds, startFollow, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

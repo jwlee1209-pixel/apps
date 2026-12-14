@@ -52,11 +52,12 @@ function align(exp, got) {
   }
   return { st, got: heard, extra };
 }
-function alignScore(a) {
+// 점수: 맞음 1, 비슷함 0.5(원인을 아는 소리 실수면 0.25), 다름·빠짐 0. 덧붙은 낱말은 조금 깎는다
+function alignScore(a, cats) {
   const n = a.st.length;
   if (!n) return 0;
   let s = 0;
-  for (const x of a.st) s += x === 'ok' ? 1 : x === 'near' ? 0.5 : 0;
+  a.st.forEach((x, i) => { s += x === 'ok' ? 1 : x === 'near' ? (cats && cats[i] ? 0.25 : 0.5) : 0; });
   return Math.max(0, Math.min(1, s / n - Math.min(0.15, 0.04 * a.extra)));
 }
 // 약하게 말하는 낱말(빠뜨려도 뜻은 통하지만 소리는 내야 함)
@@ -68,7 +69,9 @@ function judge(sent, alts) {
   sent.words.forEach((w, wi) => { for (const t of wordTokens(w.t)) exp.push({ w: t, o: wi }); });
   let best = null;
   for (const alt of (alts || []).slice(0, 5)) for (const g of normVariants(alt)) {
-    const a = align(exp.map(x => x.w), g), sc = alignScore(a);
+    const a = align(exp.map(x => x.w), g);
+    const cats = a.st.map((st, k) => (st === 'near' || st === 'sub' ? whyWrong(exp[k].w, a.got[k]) : ''));
+    const sc = alignScore(a, cats);
     if (!best || sc > best.sc + 1e-9) best = { sc, a, heard: alt };
   }
   const a = best ? best.a : { st: exp.map(() => 'miss'), got: exp.map(() => ''), extra: 0 };
@@ -84,7 +87,11 @@ function judge(sent, alts) {
     return 'near';
   });
   const score = Math.round((best ? best.sc : 0) * 100);
-  return { score, words, toks, heard: best ? best.heard : '', tips: tipsOf(toks), verdict: verdictOf(score), cats: [...new Set(toks.map(t => t.cat).filter(Boolean))] };
+  const cats = [...new Set(toks.map(t => t.cat).filter(Boolean))];
+  // 소리 실수(원인을 아는 것)가 있으면 점수가 높아도 ‘잘 말함’이 아니다
+  const good = score >= 80 && !cats.length;
+  const verdict = cats.length && score >= 55 ? (cats.length === 1 ? '소리 하나만 고쳐 봐요' : '소리 몇 개만 고쳐 봐요') : verdictOf(score);
+  return { score, words, toks, heard: best ? best.heard : '', tips: tipsOf(toks), verdict, cats, good };
 }
 // 고칠 점(많아야 셋): 원인을 아는 것 먼저, 그다음 빠뜨린 낱말
 function tipsOf(toks) {

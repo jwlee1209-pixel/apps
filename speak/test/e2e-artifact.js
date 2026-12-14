@@ -153,9 +153,29 @@ async function dictate(page, sel, final, partials) {
     await page.waitForTimeout(60);
     await dictate(page, '.step > .micwrap .mic', 'How are you going?');
     assert.ok(+(await page.textContent('.result .rnum')) < 100);
-    assert.ok((await page.textContent('.result .tips')).includes('doing'));
+    assert.ok((await page.textContent('.result')).includes('doing') || (await page.textContent('.out')).includes('doing'));
+  });
+  await t('따라하기 코치(Claude 음성 입력): 소리 실수 → 요령 → 낱말 단계 → 전체', async () => {
+    await page.evaluate(() => window.__speak.startFollow(['5-5'], '시험'));
+    await page.waitForSelector('#lesson');
+    await dictate(page, '.step > .micwrap .mic', "It's on your light.");
+    assert.ok((await page.textContent('.coachtips')).includes('light'));
+    await page.click('.cstep[data-kind="word"] .btn');
+    await page.waitForTimeout(100);
+    const x = await lastTts(page);
+    assert.strictEqual(x.text, 'right.');
+    assert.strictEqual(x.opts.rate, 0.7, '천천히는 Claude 목소리 0.7배');
+    await dictate(page, '.cstep[data-kind="word"] .mic', 'Right.');
+    assert.ok(await page.$('.cstep.done[data-kind="word"]'));
+    await dictate(page, '.cstep[data-kind="all"] .mic', "It's on your right.");
+    assert.ok(!(await page.$('.coach')));
+    assert.strictEqual(await page.textContent('.result .rnum'), '100');
+    await page.click('.top .iconbtn');
+    await page.click('.resume .btn.ghost');
   });
   await t('녹음해서 억양 비교: 아티팩트에서는 웹 판 안내(마이크 막힘)', async () => {
+    await page.evaluate(() => window.__speak.startFollow(['1-1'], '시험'));
+    await page.waitForSelector('#lesson');
     await page.click('.into summary');
     const txt = await page.textContent('.into');
     assert.ok(txt.includes('웹 판'), txt);
@@ -163,6 +183,8 @@ async function dictate(page, sel, final, partials) {
     assert.ok(!(await page.$('.intoctl .mic')));
   });
   await t('기록이 Claude 저장소에 저장됨(하루 마침)', async () => {
+    await page.evaluate(() => window.__speak.startDay(1));
+    await page.waitForSelector('#lesson');
     await jumpTo(page, 'k');
     const s = await step(page);
     const txt = await page.evaluate(id => window.__speak.parseMarkup(window.__speak.sentOf(id).src).text, s.id);

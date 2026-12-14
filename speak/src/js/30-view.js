@@ -46,12 +46,13 @@ function playBtn(getText, o = {}) {
   return b;
 }
 // 결과: 점수 + 들린 글 + 고칠 점
-function resultEl(r, P) {
-  const lv = r.score >= 75 ? 'ok' : r.score >= 55 ? 'near' : 'bad';
+function resultEl(r, P, o = {}) {
+  const lv = r.cats && r.cats.length && r.score >= 55 ? 'near' : r.score >= 75 ? 'ok' : r.score >= 55 ? 'near' : 'bad';
   const box = h('div', { class: 'result lv-' + lv, role: 'status' });
   box.append(h('div', { class: 'rhead' }, h('b', { class: 'rnum' }, String(r.score)), h('span', { class: 'rverd' }, r.verdict)));
   if (r.heard) box.append(h('p', { class: 'heard' }, h('span', { class: 'lbl' }, '들린 말 '), h('span', { lang: 'en' }, `“${r.heard}”`)));
-  if (r.tips.length) box.append(h('ul', { class: 'tips' }, r.tips.map(t => h('li', null, t.text))));
+  if (o.noTips) { /* 코치가 요령을 보여 줌 */ }
+  else if (r.tips.length) box.append(h('ul', { class: 'tips' }, r.tips.map(t => h('li', null, t.text))));
   else if (r.score >= 90) box.append(h('p', { class: 'tipok' }, '낱말이 모두 또렷하게 들렸어요.'));
   return box;
 }

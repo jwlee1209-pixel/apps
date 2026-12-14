@@ -315,5 +315,60 @@ t('연속 학습 일수(날 기록에서)', () => {
   assert.strictEqual(C.streakFromLog(log, 103), 0, '하루 건너뛰면 0');
   assert.strictEqual(C.streakFromLog({}, 5), 0);
 });
+t('따라하기 코치: 덩어리 나누기(이어 말하는 곳·관사 뒤는 자르지 않음, 한 낱말 덩어리 없음)', () => {
+  for (const id of C.ALL_IDS) {
+    const P = C.parseMarkup(C.sentOf(id).src), ch = C.chunksOf(P);
+    assert.ok(ch.length >= 1, id);
+    assert.strictEqual(ch[0][0], 0, id);
+    assert.strictEqual(ch[ch.length - 1][1], P.words.length - 1, id);
+    for (let k = 1; k < ch.length; k++) assert.strictEqual(ch[k][0], ch[k - 1][1] + 1, id);
+    for (const [, b] of ch.slice(0, -1)) {
+      assert.ok(!P.words[b].link, `이어 말하는 곳에서 자름: ${id}`);
+      const atMark = P.words[b].pause || /[,;:]$/.test(P.words[b].t);
+      if (!atMark) assert.ok(!['a', 'an', 'the', 'to'].includes(C.normWords(P.words[b].t).pop()), `관사·to 뒤에서 자름: ${id}`);
+    }
+    if (ch.length > 1) assert.ok(ch.every(([a, b]) => b > a), `한 낱말 덩어리: ${id}`);
+  }
+  const P = C.parseMarkup(C.sentOf('30-3').src);
+  assert.deepStrictEqual([...C.chunksOf(P).map(([a, b]) => P.words.slice(a, b + 1).map(w => w.t).join(' '))], ["I'm looking forward", 'to seeing you', 'at the sale next month.']);
+});
+t('따라하기 코치: 떼어 낸 덩어리(쉼표 빼고, 그대로 말하면 100점)', () => {
+  const P = C.parseMarkup(C.sentOf('16-5').src), ch = C.chunksOf(P);
+  const sub = C.subSent(P, ch[1][0], ch[1][1]);
+  assert.strictEqual(sub.text, 'in my email');
+  assert.strictEqual(C.judge(sub, ['in my email']).score, 100);
+  assert.strictEqual(C.subSent(P, 0, P.words.length - 1), P);
+});
+t('따라하기 코치: 요령과 단계', () => {
+  const S = id => C.parseMarkup(C.sentOf(id).src);
+  // r/l: 원인 요령 + 낱말 → 전체
+  let P = S('5-5'), r = C.judge(P, ["it's on your light"]), c = C.coachOf(P, r, C.sentOf('5-5').note);
+  assert.strictEqual(c.tips[0].cat, 'rl');
+  assert.ok(c.tips[0].text.includes('right') && c.tips[0].text.includes('light'));
+  assert.deepStrictEqual([...c.steps.map(s => s.kind)], ['word', 'all']);
+  assert.strictEqual(P.words[c.steps[0].a].t, 'right.');
+  // 이어 말하기에서 빠짐(get‿it)
+  P = S('18-2'); r = C.judge(P, ['did I get right']); c = C.coachOf(P, r, C.sentOf('18-2').note);
+  assert.ok(c.tips.some(x => x.cat === 'link' && x.text.includes('get‿it')), JSON.stringify(c.tips));
+  // 약한 낱말 빠짐
+  P = S('1-1'); r = C.judge(P, ['nice meet you']); c = C.coachOf(P, r);
+  assert.ok(c.tips.some(x => x.cat === 'weak' && x.text.includes('to')));
+  // 긴 문장 뒷부분이 통째로 빠짐 → 뒤에서부터 늘려 가기
+  P = S('30-3'); r = C.judge(P, ["I'm looking forward to"]); c = C.coachOf(P, r);
+  assert.ok(c.tips.some(x => x.cat === 'tail'), JSON.stringify(c.tips));
+  const kinds = c.steps.map(s => s.kind);
+  assert.ok(kinds.includes('build') && kinds[kinds.length - 1] === 'all', kinds.join(','));
+  const builds = c.steps.filter(s => s.kind === 'build');
+  assert.ok(builds.every(s => s.b === P.words.length - 1), '늘려 가기는 끝까지');
+  assert.ok(builds.length === 1 || builds[0].a > builds[1].a, '뒤에서부터');
+  // 거의 다 다름 → 천천히 듣기 요령
+  P = S('2-2'); r = C.judge(P, ['banana']); c = C.coachOf(P, r);
+  assert.ok(c.tips.some(x => x.cat === 'listen'));
+  assert.ok(c.tips.length <= 3);
+  // 거의 다 됨
+  P = S('1-2'); r = C.judge(P, ['how are you going']); c = C.coachOf(P, r);
+  assert.ok(c.tips.length >= 1);
+  assert.strictEqual(c.steps[c.steps.length - 1].kind, 'all');
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

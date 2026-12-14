@@ -67,6 +67,7 @@ function freshStore(d) {
   d.streak = Object.assign({ last: 0, n: 0 }, obj(d.streak));
   d.weak = obj(d.weak);       // 낱말 → { n 틀림, ok 맞음, c 원인, g 들린 말, l 날 }
   d.focus = obj(d.focus);     // 발음 포인트 → { n 연습 횟수, l 날 }
+  d.fol = obj(d.fol);         // 문장 → 따라 말하기 점수 { b 최고, l 마지막, n 횟수 }
   d.ses = d.ses && typeof d.ses === 'object' && Array.isArray(d.ses.steps) ? d.ses : null;
   d.mine = Array.isArray(d.mine) ? d.mine.filter(x => x && x.en) : [];
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때

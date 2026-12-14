@@ -10,7 +10,7 @@ function viewHome() {
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
-    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : '연습';
+    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : '연습';
     el.append(h('section', { class: 'resume' },
       h('p', null, h('b', null, '하던 연습이 있어요'), h('span', { class: 'muted' }, ` ${what} — ${s.i + 1}/${s.steps.length - 1}단계`)),
       h('div', { class: 'row' },
@@ -55,6 +55,7 @@ function viewHome() {
     h('div', { class: 'chips' }, weak.map(x => h('button', { class: 'chip', type: 'button', lang: 'en', title: x.g ? `‘${x.g}’처럼 들렸어요` : '', onclick: () => { speak(x.w, store.settings.rate * 0.9); if (x.c && CAT[x.c]) toast(`${x.w}${x.g ? ` — ‘${x.g}’처럼 들렸어요` : ''}. ${CAT[x.c].tip}`, 6500); } }, icEl('sound', 16), h('span', null, x.w), x.c ? h('small', null, CAT[x.c].name) : null)))));
   // 도구
   el.append(h('section', { class: 'tools' },
+    toolBtn('follow', '문장 따라하기', '문장을 골라 듣고 따라 말하기만. 잘 안 되면 요령과 단계별 연습', () => go('follow')),
     toolBtn('lab', '발음 연습실', '헷갈리는 소리 30가지를 따로 연습', () => go('lab')),
     toolBtn('mine', '내 문장 연습', '회의·통화에 쓸 문장을 넣고 연습', () => go('mine')),
     p.dueAll ? toolBtn('review', `복습만 하기`, `오늘 복습할 문장 ${p.dueAll}개`, startReview) : null));
@@ -91,7 +92,9 @@ function viewDay(d) {
     list.append(h('li', null, playBtn(() => P.text, { text: '', cls: 'ghost round', label: '듣기' }), h('div', null, scoreEl(P, { size: 'sm' }), h('p', { class: 'ko' }, ko), c ? h('small', { class: 'muted' }, `복습 상자 ${c.b + 1} · 다음 ${c.d <= today() ? '오늘' : dateOfNo(c.d).slice(5).replace('-', '/')}`) : null)));
   });
   el.append(list);
-  el.append(h('footer', { class: 'stepfoot' }, h('button', { id: 'dayStart', class: 'btn primary wide', type: 'button', onclick: () => startDay(d) }, h('span', null, '이 날 연습하기'))));
+  el.append(h('footer', { class: 'stepfoot' },
+    h('button', { id: 'dayFollow', class: 'btn', type: 'button', onclick: () => startFollow(day.s.map((_, i) => `${d}-${i + 1}`), `Day ${d}`) }, icEl('mic', 18), h('span', null, '따라하기만')),
+    h('button', { id: 'dayStart', class: 'btn primary wide', type: 'button', onclick: () => startDay(d) }, h('span', null, '이 날 연습하기'))));
 }
 // 발음 연습실: 30가지 발음 포인트
 function viewLab() {
@@ -129,4 +132,26 @@ function viewMine() {
       h('button', { class: 'minetxt', type: 'button', onclick: () => startMine([m.id]) }, h('span', { lang: 'en' }, m.en), m.ko ? h('small', null, m.ko) : null),
       h('button', { class: 'iconbtn', type: 'button', 'aria-label': '지우기', html: ic('trash', 18), onclick: () => { store.mine = store.mine.filter(x => x.id !== m.id); save(); viewMine(); } })))));
   } else el.append(h('p', { class: 'muted pad' }, '아직 넣은 문장이 없어요.'));
+}
+
+// 문장 따라하기: 어려웠던 문장 · 오늘 문장 · 날마다 열 문장
+function viewFollow() {
+  const el = screen('follow', topBar('문장 따라하기', { back: () => history.back() }));
+  const p = todayPlan(), hard = hardIds(10);
+  el.append(h('p', { class: 'muted pad' }, '듣고 바로 따라 말하는 연습만 해요. 80점이 안 되거나 소리 실수가 있으면 무엇이 문제였는지 요령을 알려 주고, 낱말 → 덩어리 → 전체 순서로 단계별로 따라 하게 해요.'));
+  const quick = h('section', { class: 'tools' });
+  if (hard.length) quick.append(toolBtn('hard', `어려웠던 문장 ${hard.length}개`, '점수가 낮았던 문장부터', () => startFollow(hard, '어려웠던 문장')));
+  quick.append(toolBtn('today', `오늘 문장 (Day ${p.d})`, DAYS[p.d - 1].t, () => startFollow(DAYS[p.d - 1].s.map((_, i) => `${p.d}-${i + 1}`), `Day ${p.d}`)));
+  el.append(quick);
+  const list = h('ol', { class: 'course' });
+  DAYS.forEach((dy, i) => {
+    const d = i + 1, ids = dy.s.map((_, k) => `${d}-${k + 1}`), sc = ids.map(id => store.fol[id]).filter(Boolean);
+    const avg = sc.length ? Math.round(sc.reduce((a, e) => a + (e.b || 0), 0) / sc.length) : null;
+    const learned = store.days[d] && store.days[d].cy;
+    list.append(h('li', { class: learned ? 'done' : '' }, h('button', { type: 'button', class: 'dayrow', dataset: { fd: d }, onclick: () => startFollow(ids, `Day ${d}`) },
+      h('span', { class: 'dnum' }, learned ? h('span', { html: ic('check', 16) }) : String(d)),
+      h('span', { class: 'dtxt' }, h('b', null, dy.t), h('small', null, `${dy.s.length}문장${sc.length ? ` · ${sc.length}문장 따라 해 봄` : ''}`)),
+      h('span', { class: 'dsc' }, avg != null ? `${avg}점` : ''))));
+  });
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '날마다 열 문장'), list));
 }
