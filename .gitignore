@@ -15,3 +15,5 @@ mal/dist/
 mal/test/out/
 mal/lang/__pycache__/
 mal/test/__pycache__/
+speak/dist/
+speak/test/out/

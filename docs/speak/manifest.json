@@ -1,0 +1,37 @@
+{
+  "id": "/apps/speak/",
+  "name": "영어 입 트기",
+  "short_name": "영어 입 트기",
+  "description": "자주 쓰는 영어 문장 10개를 하루 15분씩 듣고 따라 말하고 우리말 보고 말하며 강세·억양·발음을 바로잡는 말하기 훈련 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F3F8",
+  "theme_color": "#5B3FD9",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

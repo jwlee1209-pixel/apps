@@ -1,0 +1,288 @@
+// 영어 입 트기 핵심 시험: node test/unit.js
+//  · 내용: 30일 × 10문장, 표기(강세 *·이어 말하기 _·쉼 |·억양 ↗↘) 짝 맞음, 물음표 문장엔 끝 억양, 발음 포인트 모두 있음
+//  · 비교용 낱말: 줄임말·숫자·시각·서수·하이픈·약어
+//  · 채점: 맞음·비슷함·다름·빠짐, 붙여 쓴 말(check out ↔ checkout), 같은 소리 낱말, 원인 찾기(r/l·th·f/p·v/b·sh/s·-ed·-s·13/30·work/walk·모음)
+//  · 복습 일정·연속 학습·약한 낱말·하루 학습 짜기
+//  · 억양: 합성한 오름·내림 소리에서 끝 억양 찾기, 곡선 닮음
+const assert = require('assert');
+const load = require('./load');
+const C = load();
+let fails = 0, n = 0;
+const t = (name, fn) => { n++; try { fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
+
+t('30일 × 10문장, 뜻·도움말 모두 있음', () => {
+  assert.strictEqual(C.DAYS.length, 30);
+  for (const [d, day] of C.DAYS.entries()) {
+    assert.strictEqual(day.s.length, 10, `Day ${d + 1}`);
+    assert.ok(C.FOCUS[day.f], `Day ${d + 1} 발음 포인트 ${day.f}`);
+    for (const s of day.s) { assert.strictEqual(s.length, 3); assert.ok(s[1] && s[2], s[0]); }
+  }
+  assert.strictEqual(C.ALL_IDS.length, 300);
+  assert.strictEqual(new Set(C.DAYS.map(d => d.f)).size, 30, '날마다 다른 발음 포인트');
+});
+t('표기 짝 맞음: * 짝수, 빈 낱말 없음, 화살표는 따로', () => {
+  const all = [...C.DAYS.flatMap(d => d.s.map(s => s[0])), ...Object.values(C.FOCUS).flatMap(f => f.items || [])];
+  for (const src of all) {
+    for (const raw of src.split(/\s+/)) {
+      if (raw === '|' || raw === '↗' || raw === '↘') continue;
+      assert.ok(!/[↗↘|]/.test(raw), `붙은 기호: ${raw} in ${src}`);
+      for (const p of raw.split('_')) { assert.ok(p, `빈 조각: ${src}`); assert.strictEqual((p.match(/\*/g) || []).length % 2, 0, `* 짝: ${p} in ${src}`); }
+    }
+    const P = C.parseMarkup(src);
+    assert.ok(P.words.length > 0 && P.words.every(w => w.t), src);
+    assert.ok(P.words.some(w => w.parts.some(x => x.st)), `강세 없음: ${src}`);
+  }
+});
+t('물음표 문장엔 반드시 끝 억양, 질문 아닌 문장엔 끝 ↗ 없음', () => {
+  for (const day of C.DAYS) for (const [src] of day.s) {
+    const P = C.parseMarkup(src), last = P.words[P.words.length - 1];
+    if (P.q) assert.ok(last.arrow, `끝 억양 없음: ${src}`);
+    else assert.ok(last.arrow !== '↗', `평서문 끝 ↗: ${src}`);
+  }
+});
+t('같은 문장 두 번 없음', () => {
+  const seen = new Map();
+  for (const id of C.ALL_IDS) { const k = C.parseMarkup(C.sentOf(id).src).text.toLowerCase(); assert.ok(!seen.has(k), `${id} = ${seen.get(k)}: ${k}`); seen.set(k, id); }
+});
+t('표기 읽기: 부분 강세·이어 말하기·쉼·가운데 화살표', () => {
+  const P = C.parseMarkup('Is_it thir*teen*, ↗ | or *thir*ty? ↘');
+  assert.strictEqual(P.text, 'Is it thirteen, or thirty?');
+  assert.strictEqual(P.words[0].link, true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(P.words[2].parts.map(x => [x.s, x.st]))), [['thir', false], ['teen', true], [',', false]]);
+  assert.strictEqual(P.words[2].arrow, '↗');
+  assert.strictEqual(P.words[2].pause, true);
+  assert.strictEqual(P.end, '↘');
+  assert.strictEqual(C.parseMarkup('*Take*_*care*.').words[0].link, true);
+  assert.strictEqual(C.parseMarkup('Are_you *free*?').end, '↗');
+  assert.strictEqual(C.parseMarkup('*Take*_it_*eas*y.').text, 'Take it easy.');
+});
+t('비교용 낱말: 줄임말·숫자·시각·서수·약어·하이픈', () => {
+  const N = s => C.normWords(s).join(' ');
+  assert.strictEqual(N("I'm doing well, thanks."), 'i am doing well thanks');
+  assert.strictEqual(N("Let's meet at 3:30."), 'let us meet at three thirty');
+  assert.strictEqual(N('The flight is at 6:15'), 'the flight is at six fifteen');
+  assert.strictEqual(N("It's the 21st."), 'it is the twenty first');
+  assert.strictEqual(N("It's the twenty-first."), 'it is the twenty first');
+  assert.strictEqual(N('May I speak to Mr. Brown?'), 'may i speak to mister brown');
+  assert.strictEqual(N('The Wi-Fi doesn\'t work'), 'the wifi does not work');
+  assert.strictEqual(N('a ten-minute walk'), 'a ten minute walk');
+  assert.strictEqual(N('$90 a day'), 'ninety dollars a day');
+  assert.strictEqual(N('20% down'), 'twenty percent down');
+  assert.strictEqual(N("I'm gonna go"), 'i am going to go');
+  assert.strictEqual(N('OK'), 'okay');
+  assert.strictEqual(N('The X-rays look clean.'), 'the xrays look clean');
+  assert.strictEqual(N('It’s 50,000'), 'it is fifty thousand');
+  const v = C.normVariants('hip 240').map(x => x.join(' '));
+  assert.ok(v.includes('hip two hundred forty') && v.includes('hip two forty'), v.join(' / '));
+  assert.strictEqual(C.ordWords(12), 'twelfth');
+  assert.strictEqual(C.ordWords(30), 'thirtieth');
+  assert.strictEqual(C.ordWords(8), 'eighth');
+});
+const S = id => C.parseMarkup(C.sentOf(id).src);
+t('채점: 그대로 말하면 100점', () => {
+  for (const id of C.ALL_IDS) {
+    const P = S(id), r = C.judge(P, [P.text]);
+    assert.strictEqual(r.score, 100, `${id}: ${P.text} → ${r.score}`);
+    assert.ok(r.words.every(w => w === 'ok'));
+  }
+});
+t('채점: 인식기 표기 차이(숫자·줄임·붙여 쓰기·같은 소리)는 맞음', () => {
+  assert.strictEqual(C.judge(S('4-2'), ["let's meet at 3:30"]).score, 100);
+  assert.strictEqual(C.judge(S('4-7'), ['the flight is at 6:15']).score, 100);
+  assert.strictEqual(C.judge(S('8-7'), ['what time is check out']).score, 100);
+  assert.strictEqual(C.judge(S('22-2'), ["I'd like to see hip 240"]).score, 100);
+  assert.strictEqual(C.judge(S('19-5'), ["it's the 21st"]).score, 100);
+  assert.strictEqual(C.judge(S('25-3'), ['he one his last 2 starts']).score, 100);
+  assert.strictEqual(C.judge(S('12-2'), ["it's gonna rain this afternoon"]).score, 100);
+  assert.strictEqual(C.judge(S('8-9'), ["the wifi doesn't work"]).score, 100);
+});
+t('채점: 틀린 낱말 표시와 원인', () => {
+  let r = C.judge(S('5-5'), ["it's on your light"]);
+  assert.ok(r.score < 100 && r.score >= 50, String(r.score));
+  const w = r.toks.find(x => x.w === 'right');
+  assert.strictEqual(w.got, 'light'); assert.strictEqual(w.cat, 'rl');
+  assert.ok(r.tips[0].text.includes('right') && r.tips[0].text.includes('light'));
+  r = C.judge(S('3-1'), ['I sink so too']);
+  assert.strictEqual(r.toks.find(x => x.w === 'think').cat, 'th');
+  r = C.judge(S('20-1'), ['I just check my email']);
+  assert.strictEqual(r.toks.find(x => x.w === 'checked').cat, 'ed');
+  r = C.judge(S('4-3'), ["I'll be there in fifty minutes"]);
+  assert.strictEqual(r.toks.find(x => x.w === 'fifteen').cat, 'teen');
+  r = C.judge(S('6-1'), ['can I get a copy please']);
+  assert.strictEqual(r.toks.find(x => x.w === 'coffee').cat, 'fp');
+  r = C.judge(S('7-5'), ["it's a berry good value"]);
+  assert.strictEqual(r.toks.find(x => x.w === 'very').cat, 'vb');
+  r = C.judge(S('25-2'), ['he needs a little more walk']);
+  assert.strictEqual(r.toks.find(x => x.w === 'work').cat, 'er');
+  r = C.judge(S('11-1'), ["I don't fill well"]);
+  assert.strictEqual(r.toks.find(x => x.w === 'feel').cat, 'ii');
+  r = C.judge(S('10-2'), ["that's too bed"]);
+  assert.strictEqual(r.toks.find(x => x.w === 'bad').cat, 'ae');
+  r = C.judge(S('1-4'), ["I'm doing well thank"]);
+  assert.strictEqual(r.toks.find(x => x.w === 'thanks').cat, 's');
+});
+t('채점: 빠진 낱말·덧붙은 낱말·엉뚱한 말', () => {
+  let r = C.judge(S('1-1'), ['nice meet you']);
+  assert.strictEqual(r.toks.find(x => x.w === 'to').st, 'miss');
+  assert.ok(r.score >= 70 && r.score < 100);
+  assert.ok(r.tips.some(x => x.text.includes('to')));
+  r = C.judge(S('1-1'), ['banana']);
+  assert.ok(r.score <= 25, String(r.score));
+  r = C.judge(S('1-1'), []);
+  assert.strictEqual(r.score, 0);
+  assert.ok(r.words.every(w => w === 'miss'));
+  const a = C.judge(S('1-1'), ['nice to meet you uh']).score;
+  assert.ok(a >= 90 && a < 100, String(a));
+});
+t('채점: 후보 여럿 중 가장 맞는 것', () => {
+  const r = C.judge(S('5-5'), ["it's on your light", "it's on your right"]);
+  assert.strictEqual(r.score, 100);
+  assert.strictEqual(r.heard, "it's on your right");
+});
+t('원인 찾기 낱말 단위', () => {
+  const W = C.whyWrong;
+  assert.strictEqual(W('right', 'light'), 'rl');
+  assert.strictEqual(W('correct', 'collect'), 'rl');
+  assert.strictEqual(W('three', 'tree'), 'th');
+  assert.strictEqual(W('mouth', 'mouse'), 'th');
+  assert.strictEqual(W('they', 'day'), 'th');
+  assert.strictEqual(W('see', 'she'), 'shs');
+  assert.strictEqual(W('sheep', 'ship'), 'ii');
+  assert.strictEqual(W('leave', 'live'), 'ii');
+  assert.strictEqual(W('man', 'men'), 'ae');
+  assert.strictEqual(W('sad', 'said'), 'ae');
+  assert.strictEqual(W('bag', 'back'), 'fin');
+  assert.strictEqual(W('need', 'neat'), 'fin');
+  assert.strictEqual(W('prize', 'price'), 'z');
+  assert.strictEqual(W('shipped', 'ship'), 'ed');
+  assert.strictEqual(W('updated', 'update'), 'ed');
+  assert.strictEqual(W('vote', 'boat'), 'vb');
+  assert.strictEqual(W('fork', 'pork'), 'fp');
+  assert.strictEqual(W('word', 'ward'), 'er');
+  assert.strictEqual(W('hello', 'yellow'), '');
+  assert.strictEqual(W('right', 'right'), '');
+});
+t('낱말 판정(최소 대립쌍)', () => {
+  assert.strictEqual(C.judgeWord('right', 'light', ['Right.']).ok, true);
+  assert.strictEqual(C.judgeWord('right', 'light', ['write']).ok, true);
+  const r = C.judgeWord('right', 'light', ['light']);
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.cat, 'rl');
+  assert.strictEqual(C.judgeWord('right', 'light', ['bright side']).ok, null);
+  assert.strictEqual(C.judgeWord("can't", 'can', ["I can't"]).ok, true);
+  assert.strictEqual(C.judgeWord('can', "can't", ["can't"]).ok, false);
+  assert.strictEqual(C.judgeWord('thirteen', 'thirty', ['13']).ok, true);
+  assert.strictEqual(C.judgeWord('thirteen', 'thirty', ['30']).ok, false);
+  assert.strictEqual(C.judgeWord('fifth', 'five', ['5th']).ok, true);
+  assert.strictEqual(C.judgeWord('x', 'y', []).ok, null);
+});
+t('복습 상자', () => {
+  const today = 20000;
+  let c = C.newCard(90, today);
+  assert.strictEqual(c.b, 1); assert.strictEqual(c.d, today + 2);
+  c = C.newCard(60, today);
+  assert.strictEqual(c.b, 0); assert.strictEqual(c.d, today + 1);
+  c = C.gradeCard(c, true, 80, today + 1);
+  assert.strictEqual(c.b, 1); assert.strictEqual(c.d, today + 3);
+  c = C.gradeCard(c, true, 80, today + 3);
+  assert.strictEqual(c.b, 2); assert.strictEqual(c.d, today + 7);
+  c = C.gradeCard(c, false, 40, today + 7);
+  assert.strictEqual(c.b, 0); assert.strictEqual(c.d, today + 8);
+  const cards = { '1-1': { b: 0, d: today - 1 }, '1-2': { b: 2, d: today - 3 }, '2-1': { b: 0, d: today + 1 }, '3-4': { b: 1, d: today - 3 }, 'x-9': { b: 0, d: 0 } };
+  assert.deepStrictEqual([...C.dueIds(cards, today, 10)], ['3-4', '1-2', '1-1']);
+  assert.deepStrictEqual([...C.dueIds(cards, today, 2)], ['3-4', '1-2']);
+  assert.deepStrictEqual([...C.dueIds(cards, today, 10, 1)], ['3-4']);
+});
+t('다음 날·연속 학습', () => {
+  const st = { cycle: 1, days: { 1: { cy: 1 }, 2: { cy: 1 }, 4: { cy: 1 } } };
+  assert.strictEqual(C.nextDayNum(st), 3);
+  const all = { cycle: 1, days: {} };
+  for (let d = 1; d <= 30; d++) all.days[d] = { cy: 1, n: 3 };
+  assert.strictEqual(C.nextDayNum(all), 0);
+  all.cycle = 2;
+  assert.strictEqual(C.nextDayNum(all), 1);
+  const s = { last: 0, n: 0 };
+  C.bumpStreak(s, 100); assert.strictEqual(s.n, 1);
+  C.bumpStreak(s, 100); assert.strictEqual(s.n, 1);
+  C.bumpStreak(s, 101); assert.strictEqual(s.n, 2);
+  assert.strictEqual(C.streakNow(s, 102), 2);
+  assert.strictEqual(C.streakNow(s, 103), 0);
+  C.bumpStreak(s, 105); assert.strictEqual(s.n, 1);
+  assert.strictEqual(C.dateOfNo(C.dayNo(new Date(2026, 11, 14, 23, 50))), '2026-12-14');
+  assert.strictEqual(C.dateOfNo(C.dayNo(new Date(2026, 11, 15, 0, 10))), '2026-12-15');
+});
+t('약한 낱말', () => {
+  const weak = {};
+  C.noteWeak(weak, C.judge(S('5-5'), ["it's on your light"]).toks, 1);
+  C.noteWeak(weak, C.judge(S('5-5'), ["it's on your light"]).toks, 2);
+  assert.strictEqual(weak.right.n, 2); assert.strictEqual(weak.right.c, 'rl'); assert.strictEqual(weak.right.g, 'light');
+  assert.ok(!weak.on && !weak.your, '기능어는 넣지 않음');
+  C.noteWeak(weak, C.judge(S('5-5'), ["it's on your right"]).toks, 3);
+  assert.strictEqual(weak.right.ok, 1);
+  assert.strictEqual(C.weakList(weak)[0].w, 'right');
+  C.noteWeak(weak, C.judge(S('5-5'), ["it's on your right"]).toks, 4);
+  C.noteWeak(weak, C.judge(S('5-5'), ["it's on your right"]).toks, 5);
+  assert.strictEqual(C.weakList(weak).length, 0, '세 번 맞히면 빠짐');
+});
+t('하루 학습 짜기', () => {
+  let k = 0;
+  const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
+  const steps = C.planDay(5, { review: ['1-1', '2-3'], rnd });
+  const kinds = steps.map(s => s.t);
+  assert.strictEqual(kinds[0], 'fi');
+  assert.strictEqual(kinds.filter(x => x === 'fq').length, 2);
+  assert.strictEqual(kinds.filter(x => x === 'fs').length, 1);
+  assert.strictEqual(kinds.filter(x => x === 's').length, 10);
+  assert.strictEqual(kinds.filter(x => x === 'k').length, 10);
+  assert.deepStrictEqual([...steps.filter(s => s.t === 'r').map(s => s.id)], ['1-1', '2-3']);
+  assert.strictEqual(kinds[kinds.length - 1], 'done');
+  assert.deepStrictEqual([...steps.filter(s => s.t === 'k').map(s => s.id).sort()], [...steps.filter(s => s.t === 's').map(s => s.id).sort()]);
+  const noWarm = C.planDay(9, { warm: false });
+  assert.strictEqual(noWarm[0].t, 's');
+  const q = C.focusSteps('qint');
+  assert.deepStrictEqual([...q.map(s => s.t)], ['fi', 'fr']);
+  for (const fid of C.FOCUS_IDS) assert.ok(C.focusSteps(fid).length >= 2, fid);
+});
+// 억양: 소리를 만들어 재 본다
+function tone(segs, sr = 16000) {
+  const total = segs.reduce((a, s) => a + s.d, 0), x = new Float32Array(Math.round(total * sr));
+  let i = 0, ph = 0;
+  for (const s of segs) {
+    const n = Math.round(s.d * sr);
+    for (let k = 0; k < n; k++, i++) {
+      if (!s.f0) { x[i] = (Math.random() - 0.5) * 0.002; continue; }
+      const f = s.f0 + (s.f1 - s.f0) * (k / n);
+      ph += 2 * Math.PI * f / sr;
+      x[i] = 0.3 * Math.sin(ph) + 0.12 * Math.sin(2 * ph) + 0.06 * Math.sin(3 * ph);
+    }
+  }
+  return x;
+}
+t('억양: 오름·내림·평평 찾기', () => {
+  const sr = 16000;
+  const up = C.analyzeTrack(C.pitchTrack(tone([{ d: 0.2 }, { d: 0.9, f0: 140, f1: 130 }, { d: 0.5, f0: 130, f1: 210 }, { d: 0.2 }], sr), sr));
+  assert.strictEqual(up.dir, 'up', `delta ${up.delta}`);
+  const down = C.analyzeTrack(C.pitchTrack(tone([{ d: 0.2 }, { d: 0.6, f0: 200, f1: 210 }, { d: 0.6, f0: 210, f1: 130 }, { d: 0.2 }], sr), sr));
+  assert.strictEqual(down.dir, 'down', `delta ${down.delta}`);
+  const flat = C.analyzeTrack(C.pitchTrack(tone([{ d: 0.2 }, { d: 1.2, f0: 160, f1: 162 }, { d: 0.2 }], sr), sr));
+  assert.strictEqual(flat.dir, 'flat', `delta ${flat.delta}`);
+  assert.ok(Math.abs(flat.med - 161) < 6, `med ${flat.med}`);
+  assert.ok(flat.dur > 1.0 && flat.dur < 1.4, `dur ${flat.dur}`);
+  // 48kHz 도 줄여서 잰다
+  const up48 = C.analyzeTrack(C.pitchTrack(tone([{ d: 0.2 }, { d: 0.8, f0: 120, f1: 118 }, { d: 0.5, f0: 118, f1: 190 }, { d: 0.2 }], 48000), 48000));
+  assert.strictEqual(up48.dir, 'up');
+  const fb = C.intoFeedback('↗', up, 6, 0);
+  assert.ok(fb[0].ok, fb[0].text);
+  assert.ok(!C.intoFeedback('↘', up, 6, 0)[0].ok);
+  assert.ok(C.intoFeedback('↘', null, 6, 0)[0].text.includes('마이크'));
+  const ca = C.contourOf(up, 40), cb = C.contourOf(up, 40);
+  assert.strictEqual(C.contourMatch(ca, cb), 100);
+  assert.ok(C.contourMatch(C.contourOf(up, 40), C.contourOf(down, 40)) < 50);
+});
+t('음절 세기', () => {
+  assert.strictEqual(C.syllables('computer'), 3);
+  assert.strictEqual(C.syllables('nice'), 1);
+  assert.strictEqual(C.syllables('beautiful'), 3);
+  assert.ok(C.textSyllables('Nice to meet you.') === 4);
+});
+console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
+process.exit(fails ? 1 : 0);
