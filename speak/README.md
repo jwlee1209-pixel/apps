@@ -1,7 +1,8 @@
 # 영어 입 트기
 
 자주 쓰는 영어 문장 10개를 하루 15분씩 **듣고 → 따라 말하고 → 우리말 보고 말하며** 강세·억양·발음을 바로잡는 말하기 훈련 앱.
-주소: https://jwlee1209-pixel.github.io/apps/speak/ (설치형 웹앱, 인터넷이 끊겨도 열림 — 음성 인식만 인터넷 필요)
+- 웹 판: https://jwlee1209-pixel.github.io/apps/speak/ (설치형 웹앱, 인터넷이 끊겨도 열림 — 음성 인식만 인터넷 필요)
+- Claude 아티팩트 판(같은 소스, `dist/artifact/index.html`): claude.ai 안에서 **Claude 목소리**(4가지)로 듣고 **Claude 음성 입력**으로 채점, 기록은 **Claude 저장소의 내 칸**에 두어 PC·휴대폰 어디서 열어도 이어짐(두 기기에서 따로 하면 합침). 크롬·엣지 탭과 Claude 데스크톱 앱에서 됨(Claude 휴대폰 앱·사파리는 Claude 목소리·음성 입력이 없어 기기 목소리·스스로 확인으로). 아티팩트 틀은 마이크와 바깥 주소를 막아 녹음(억양 곡선)·구글 목소리는 웹 판에서만.
 
 ## 하루 학습(약 15분)
 
@@ -32,8 +33,9 @@
 ## 빌드·시험
 
 ```
-node build.js 1.0 --pages ../docs/speak   # dist/영어입트기_v1.0.html(파일 판) + dist/web/speak → docs/speak
+node build.js 1.1 --pages ../docs/speak   # dist/영어입트기_v1.1.html(파일 판) + dist/web/speak → docs/speak + dist/artifact/index.html(아티팩트 판)
 node test/unit.js                          # 내용 표기·채점·원인 찾기·복습 일정·억양
 node test/e2e.js                           # 화면 전체(가짜 음성 인식·가짜 마이크, 웹 판 오프라인)
+node test/e2e-artifact.js                  # 아티팩트 판(가짜 claude.use: Claude 목소리·음성 입력·저장소·다운로드, 기기 사이 이어짐·합침)
 node tools/icons.js                        # 아이콘 다시 그리기
 ```

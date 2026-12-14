@@ -45,18 +45,23 @@ const IC = {
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
 
-// 저장(이 브라우저). 못 쓰면(비공개 창 등) 메모리에만
+// claude.ai 아티팩트 안에서 열렸는지: 그러면 Claude 목소리·Claude 음성 입력·Claude 저장소(내 칸)를 쓴다
+const IN_CLAUDE = typeof window !== 'undefined' && !!(window.claude && typeof window.claude.use === 'function');
+// tts·dict: Claude 기능(없으면 null), *Ready: 알아봤는지, dictOff: 음성 입력을 허락하지 않음, dictLang: 음성 입력 언어
+const CL = { tts: null, dict: null, perm: null, dl: null, ttsReady: !IN_CLAUDE, dictReady: !IN_CLAUDE, dictOff: false, dictLang: '' };
+
+// 저장: 이 브라우저(localStorage) + 아티팩트 안에서는 Claude 저장소의 내 칸(기기끼리 이어짐)
 const STORE_KEY = 'speak.v1';
 const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function freshStore(d) {
   d = obj(d);
-  // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc', gvoice 구글 목소리,
-  // auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻 보기, notes 발음 도움말 보기, warm 발음 포인트로 시작, rev 하루 복습 최대
-  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, theme: 'auto' }, obj(d.settings));
+  // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지,
+  // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대
+  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
-  if (d.settings.vSrc !== 'gc') d.settings.vSrc = 'dev';
+  if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
-  d.days = obj(d.days);       // '4' → { n 마친 횟수, at 마지막 날, sc 따라 말하기 평균, rc 우리말 보고 말하기 통과 수 }
+  d.days = obj(d.days);       // '4' → { n 마친 횟수, cy 마친 바퀴, at 마지막 날, sc 따라 말하기 평균, rc 우리말 보고 말하기 통과 수 }
   d.cards = obj(d.cards);     // '4-2' → { b 상자, d 다음 날, n, best, last, ok }
   d.log = obj(d.log);         // 날 번호 → { said 말한 횟수, sec 연습 초, done 그날 학습 마침 }
   d.streak = Object.assign({ last: 0, n: 0 }, obj(d.streak));
@@ -64,14 +69,75 @@ function freshStore(d) {
   d.focus = obj(d.focus);     // 발음 포인트 → { n 연습 횟수, l 날 }
   d.ses = d.ses && typeof d.ses === 'object' && Array.isArray(d.ses.steps) ? d.ses : null;
   d.mine = Array.isArray(d.mine) ? d.mine.filter(x => x && x.en) : [];
+  d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
+  d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
 }
 let store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();
-let saveWarned = false;
-function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
-  catch (e) { if (!saveWarned) { saveWarned = true; toast('기록을 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 이번에 연습한 것은 창을 닫으면 사라져요.', 6000); } }
+// 기록이 한없이 커지지 않게(Claude 저장소 한 문서는 256 KiB까지): 날 기록 400일, 약한 낱말 400개, 내 문장 200개
+function trimStore(st) {
+  const days = Object.keys(st.log).map(Number).sort((a, b) => a - b);
+  for (const k of days.slice(0, Math.max(0, days.length - 400))) delete st.log[k];
+  const ws = Object.keys(st.weak);
+  if (ws.length > 400) ws.sort((a, b) => ((st.weak[a].n || 0) - (st.weak[a].ok || 0)) - ((st.weak[b].n || 0) - (st.weak[b].ok || 0)) || (st.weak[a].l || 0) - (st.weak[b].l || 0)).slice(0, ws.length - 400).forEach(w => delete st.weak[w]);
+  if (st.mine.length > 200) st.mine = st.mine.slice(0, 200);
 }
+let saveWarned = false;
+const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };
+function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
+function save() {
+  store.ts = Date.now();
+  trimStore(store);
+  const ok = saveLocal();
+  if (DB.doc) { DB.pending = true; clearTimeout(DB.t); DB.t = setTimeout(dbFlush, 1200); return; }
+  if (!ok && !saveWarned && DB.state === 'off') { saveWarned = true; toast('기록을 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 이번에 연습한 것은 창을 닫으면 사라져요.', 6000); }
+}
+// Claude 저장소에 쓰기: 한 번에 하나씩. 쓰기 전에 읽어서 다른 기기가 그새 바꿨으면 합친 뒤 쓴다
+async function dbFlush() {
+  if (!DB.doc || !DB.pending) return;
+  if (DB.busy) { DB.again = true; return; }
+  DB.busy = true; DB.again = false; DB.pending = false;
+  try {
+    const snap = await DB.doc.get();
+    if (snap && snap.metadata && snap.metadata.fromCache) { DB.pending = true; setTimeout(dbFlush, 5000); return; }
+    const d = snap && snap.exists ? snap.data() : null, rts = d ? +d.ts || 0 : 0;
+    if (d && rts && rts !== store.syncTs && typeof d.state === 'string') {
+      let remote = null;
+      try { remote = freshStore(JSON.parse(d.state)); remote.ts = rts; } catch (e) { remote = null; }
+      if (remote) { const ses = store.ses; store = freshStore(mergeStore(store, remote)); store.ses = ses; store.ts = Date.now(); }
+    }
+    store.syncTs = store.ts;
+    const json = JSON.stringify(store);
+    await DB.doc.set({ state: json, ts: store.ts });
+    saveLocal();
+  } catch (e) { DB.pending = true; }
+  finally { DB.busy = false; if (DB.again || DB.pending) { DB.again = false; if (DB.pending) setTimeout(dbFlush, 3000); else { DB.pending = true; dbFlush(); } } }
+}
+// 처음 열 때: Claude 저장소의 내 기록과 이 브라우저의 기록을 맞춘다
+async function dbInit(db, user) {
+  if (!db || !user) { DB.state = 'off'; return; }
+  let id = null;
+  try { id = await user.id(); } catch (e) { id = null; }
+  if (!id) { DB.state = 'off'; return; }
+  let doc = null, snap = null;
+  try {
+    doc = db.collection('data/users/' + id).doc('state');
+    snap = await Promise.race([doc.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+  } catch (e) { DB.state = 'off'; return; }
+  DB.doc = doc; DB.state = 'on';
+  const d = snap && snap.exists ? snap.data() : null;
+  let remote = null;
+  if (d && typeof d.state === 'string') { try { remote = freshStore(JSON.parse(d.state)); remote.ts = +d.ts || remote.ts || 0; } catch (e) { remote = null; } }
+  const cached = !!(snap && snap.metadata && snap.metadata.fromCache);
+  if (remote) {
+    const localChanged = (store.ts || 0) > (store.syncTs || 0);
+    if (!localChanged) { store = remote; store.syncTs = remote.ts; saveLocal(); }
+    else if (remote.ts === store.syncTs) { DB.pending = true; dbFlush(); }
+    else { const ses = store.ses; store = freshStore(mergeStore(store, remote)); store.ses = ses || store.ses; store.syncTs = remote.ts; store.ts = Date.now(); saveLocal(); DB.pending = true; dbFlush(); }
+  } else if (!cached && store.ts) { DB.pending = true; dbFlush(); }
+  applyTheme();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && DB.pending) { clearTimeout(DB.t); dbFlush(); } });
 const today = () => dayNo();
 function logToday() { const k = today(); return (store.log[k] = Object.assign({ said: 0, sec: 0, done: false }, obj(store.log[k]))); }
 

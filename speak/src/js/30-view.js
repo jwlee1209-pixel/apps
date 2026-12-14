@@ -97,3 +97,18 @@ function screen(id, ...kids) {
   window.scrollTo(0, 0);
   return el;
 }
+
+// 음성 인식(채점)을 쓸 수 없을 때의 안내 — 웹 판과 Claude 아티팩트가 다르다
+const WEB_URL = 'https://jwlee1209-pixel.github.io/apps/speak/';
+function noListenMsg() {
+  if (IN_CLAUDE) {
+    if (CL.dictOff) return '음성 입력이 꺼져 있어 점수는 볼 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요. 그동안은 소리 내어 말한 뒤 스스로 확인해요.';
+    return '이 화면에서는 Claude 음성 입력을 쓸 수 없어 점수는 볼 수 없어요. 컴퓨터의 크롬·엣지나 Claude 데스크톱 앱에서 열거나, 휴대폰은 크롬 브라우저로 claude.ai에 들어가 열어 주세요(Claude 휴대폰 앱·사파리는 안 돼요).';
+  }
+  return '이 브라우저는 음성 인식을 지원하지 않아 점수는 볼 수 없어요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요.';
+}
+// 아티팩트 안에서는 마이크를 직접 쓸 수 없어 녹음(억양 곡선)은 웹 판에서
+function noRecordEl() {
+  if (!IN_CLAUDE) return h('p', { class: 'muted' }, '이 브라우저는 녹음을 지원하지 않아요.');
+  return h('p', { class: 'muted' }, 'Claude 안에서는 페이지가 마이크를 직접 쓸 수 없어 녹음해서 억양 곡선을 비교하는 것은 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '에서 할 수 있어요(기록은 따로예요). 여기서는 따라 말하기 점수로 연습해요.');
+}

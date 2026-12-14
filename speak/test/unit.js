@@ -284,5 +284,36 @@ t('음절 세기', () => {
   assert.strictEqual(C.syllables('beautiful'), 3);
   assert.ok(C.textSyllables('Nice to meet you.') === 4);
 });
+t('두 기기 기록 합치기', () => {
+  const A = { ts: 200, cycle: 1, days: { 1: { n: 1, cy: 1, sc: 80 } }, cards: { '1-1': { b: 2, n: 3 }, '1-2': { b: 0, n: 1 } }, log: { 100: { said: 10, sec: 300, done: true } },
+    streak: { last: 100, n: 3 }, weak: { right: { n: 2, ok: 0, l: 100 } }, focus: { rl: { n: 1 } }, mine: [{ id: 'm1', en: 'Hello there.' }], settings: { cvoice: 'airy' } };
+  const B = { ts: 300, cycle: 1, days: { 2: { n: 1, cy: 1, sc: 70 } }, cards: { '1-1': { b: 1, n: 2 }, '2-1': { b: 1, n: 1 } }, log: { 100: { said: 4, sec: 500, done: false }, 101: { said: 3, sec: 60, done: true } },
+    streak: { last: 101, n: 1 }, weak: { right: { n: 1, ok: 2, l: 101 }, think: { n: 1, ok: 0 } }, focus: {}, mine: [{ id: 'm2', en: 'See you.' }], settings: { cvoice: 'glassy' } };
+  const o = JSON.parse(JSON.stringify(C.mergeStore(A, B)));
+  assert.strictEqual(o.ts, 300);
+  assert.strictEqual(o.settings.cvoice, 'glassy', '설정은 나중 것');
+  assert.ok(o.days[1] && o.days[2], '두 날 모두');
+  assert.strictEqual(o.cards['1-1'].n, 3, '더 많이 한 카드');
+  assert.ok(o.cards['1-2'] && o.cards['2-1']);
+  assert.deepStrictEqual(o.log[100], { said: 10, sec: 500, done: true });
+  assert.ok(o.log[101].done);
+  assert.deepStrictEqual([o.weak.right.n, o.weak.right.ok], [2, 2]);
+  assert.ok(o.weak.think);
+  assert.ok(o.focus.rl);
+  assert.deepStrictEqual(o.mine.map(m => m.id).sort(), ['m1', 'm2']);
+  assert.strictEqual(o.streak.last, 101);
+  // 차례가 바뀌어도 결과가 같은 내용
+  const o2 = JSON.parse(JSON.stringify(C.mergeStore(B, A)));
+  assert.deepStrictEqual(Object.keys(o2.days).sort(), ['1', '2']);
+  assert.strictEqual(o2.cards['1-1'].n, 3);
+});
+t('연속 학습 일수(날 기록에서)', () => {
+  const log = { 98: { done: true }, 99: { done: true }, 100: { done: true }, 101: { said: 3, done: false } };
+  assert.strictEqual(C.streakFromLog(log, 101), 3, '오늘 아직 안 했으면 어제까지');
+  log[101].done = true;
+  assert.strictEqual(C.streakFromLog(log, 101), 4);
+  assert.strictEqual(C.streakFromLog(log, 103), 0, '하루 건너뛰면 0');
+  assert.strictEqual(C.streakFromLog({}, 5), 0);
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

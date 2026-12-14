@@ -11,6 +11,15 @@ function viewSettings() {
   const el = screen('settings', topBar('설정', { back: () => history.back() }));
   // 목소리
   const voice = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '목소리'));
+  if (CL.tts) {
+    const eng = engine();
+    voice.append(h('div', { class: 'srow' }, h('span', null, '읽는 목소리'), seg('읽는 목소리', [['claude', 'Claude'], ['dev', '기기']], eng === 'claude' ? 'claude' : 'dev', v => { S.vSrc = v; S.vSet = true; save(); viewSettings(); })));
+    if (eng === 'claude') {
+      voice.append(h('div', { class: 'srow col' }, h('span', { class: 'lbl2' }, 'Claude 목소리'),
+        h('div', { class: 'chips', id: 'clVoices' }, CL_VOICES.map(v => h('button', { type: 'button', class: 'chip vchip' + (clVoice() === v ? ' on' : ''), 'aria-pressed': String(clVoice() === v), dataset: { v }, onclick: () => { S.cvoice = v; S.vSrc = 'claude'; S.vSet = true; save(); viewSettings(); speak('Nice to meet you. How are you doing?'); } }, icEl('sound', 16), h('span', null, CL_NAME[v]))))));
+      voice.append(h('p', { class: 'muted small' }, '많이 들으면 Claude 목소리가 잠시 쉬어야 할 때가 있어요. 그때는 기기 목소리로 이어서 들려 드려요. 빠르기는 0.7~1.5배 안에서 적용돼요.'));
+    }
+  }
   voice.append(h('div', { class: 'srow' }, h('span', null, '억양'), seg('억양', [['us', '미국'], ['gb', '영국']], S.accent, v => { S.accent = v; save(); loadVoices(); viewSettings(); })));
   const devSel = h('select', { id: 'devVoice', 'aria-label': '기기 목소리' });
   const fillDev = () => {
@@ -28,14 +37,17 @@ function viewSettings() {
   voice.append(h('div', { class: 'srow col' }, h('label', { for: 'rate' }, '보통 빠르기 ', rateLbl), h('input', { id: 'rate', type: 'range', min: 0.8, max: 1.2, step: 0.05, value: S.rate, oninput: e => { S.rate = +e.target.value; rateLbl.textContent = `${S.rate.toFixed(2)}배`; save(); }, onchange: () => speak('Could you speak a little slower?') })));
   voice.append(h('div', { class: 'srow col' }, h('label', { for: 'slow' }, '천천히 ', slowLbl), h('input', { id: 'slow', type: 'range', min: 0.5, max: 0.85, step: 0.05, value: S.slow, oninput: e => { S.slow = +e.target.value; slowLbl.textContent = `${S.slow.toFixed(2)}배`; save(); }, onchange: () => speak('Could you speak a little slower?', S.slow, 'slow') })));
   el.append(voice);
-  el.append(gcSection());
+  if (!IN_CLAUDE) el.append(gcSection());
   // 마이크 시험
   const test = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '마이크 시험'));
   const P = parseMarkup('*Nice* to *meet*_you.');
   const out = h('div', { class: 'out' });
-  test.append(h('p', { class: 'muted' }, canListen() ? '단추를 누르고 “Nice to meet you.”라고 말해 보세요.' : '이 브라우저는 음성 인식을 지원하지 않아요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요.'));
+  test.append(h('p', { class: 'muted' }, canListen() ? `단추를 누르고 “Nice to meet you.”라고 말해 보세요.${CL.dict ? ' 처음 한 번은 Claude가 음성 입력을 허락할지 물어요.' : ''}` : noListenMsg()));
   if (canListen()) test.append(micButton({ hint: '누르고 말하기', maxMs: 6000, onResult: alts => { out.innerHTML = ''; out.append(resultEl(judge(P, alts), P)); } }), out);
   el.append(test);
+  if (IN_CLAUDE && CL.perm) el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, 'Claude 기능 권한'),
+    h('p', { class: 'muted' }, 'Claude 목소리와 음성 입력을 이 아티팩트에서 켜고 끌 수 있어요.'),
+    h('button', { id: 'permBtn', class: 'btn ghost', type: 'button', onclick: () => { CL.perm.manage().then(async () => { try { const st = await CL.perm.state('dictation'); if (st === 'granted' || (st && st.dictation === 'granted')) CL.dictOff = false; } catch (e) { /* 무시 */ } viewSettings(); }).catch(() => toast('아티팩트 위쪽의 권한 메뉴에서 바꿀 수 있어요.')); } }, h('span', null, '권한 보기'))));
   // 학습 방식
   const learn = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '학습 방식'));
   learn.append(toggleRow('optWarm', '발음 포인트로 시작', '하루 학습 앞에 그날의 발음 연습(2분)', 'warm'),
@@ -52,23 +64,33 @@ function viewSettings() {
   let wipeArmed = false;
   const wipe = h('button', { id: 'wipeBtn', class: 'btn ghost danger', type: 'button', onclick: () => {
     if (!wipeArmed) { wipeArmed = true; wipe.lastChild.textContent = '한 번 더 누르면 모두 지워요'; setTimeout(() => { if (wipe.isConnected) { wipeArmed = false; wipe.lastChild.textContent = '기록 모두 지우기'; } }, 4000); return; }
-    const keep = store.settings;
+    const keep = store.settings, syncTs = store.syncTs;
     store = freshStore({ settings: keep });
+    store.syncTs = syncTs;
     save();
     toast('기록을 모두 지웠어요.');
     go('home', false);
   } }, icEl('trash', 18), h('span', null, '기록 모두 지우기'));
+  const canExport = !IN_CLAUDE || !!CL.dl;
   el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, '기록 옮기기'),
-    h('p', { class: 'muted' }, '기록은 이 브라우저에만 있어요. 다른 기기로 옮기려면 내보낸 파일을 그 기기에서 가져오세요(구글 키는 넣지 않아요).'),
+    h('p', { class: 'muted' }, IN_CLAUDE
+      ? (DB.state === 'on' ? '기록은 Claude 저장소의 내 칸에 저장돼 PC·휴대폰 어디서 이 아티팩트를 열어도 이어져요. 웹 판에서 내보낸 기록 파일을 가져와 합칠 수도 있어요.' : '지금은 기록이 이 브라우저에만 있어요. 웹 판에서 내보낸 기록 파일을 가져올 수 있어요.')
+      : '기록은 이 브라우저에만 있어요. 다른 기기로 옮기려면 내보낸 파일을 그 기기에서 가져오세요(구글 키는 넣지 않아요). Claude 아티팩트 판으로 옮길 때도 이 파일을 써요.'),
     h('div', { class: 'row wrap' },
-      h('button', { id: 'exportBtn', class: 'btn ghost', type: 'button', onclick: exportRecords }, icEl('save', 18), h('span', null, '내보내기')),
+      canExport ? h('button', { id: 'exportBtn', class: 'btn ghost', type: 'button', onclick: exportRecords }, icEl('save', 18), h('span', null, '내보내기')) : null,
       h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, icEl('load', 18), h('span', null, '가져오기')), file),
     h('div', { class: 'row' }, wipe)));
   el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}`)));
 }
 function exportRecords() {
-  const data = JSON.stringify({ app: 'speak', v: 1, at: new Date().toISOString(), store: Object.assign({}, store, { ses: null }) }, null, 1);
-  const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: `영어입트기_기록_${dateOfNo(today())}.json` });
+  const data = JSON.stringify({ app: 'speak', v: 1, at: new Date().toISOString(), store: Object.assign({}, store, { ses: null, syncTs: 0 }) }, null, 1);
+  const fname = `영어입트기_기록_${dateOfNo(today())}.json`;
+  if (IN_CLAUDE) {
+    if (!CL.dl) { toast('이 화면에서는 파일로 내보낼 수 없어요.'); return; }
+    CL.dl.save({ filename: fname, data }).then(() => toast('기록 파일을 내려받았어요.')).catch(e => { const c = e && e.code; if (c !== 'declined') toast(c === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.' : '내보내지 못했어요. 잠시 뒤 다시 해 보세요.'); });
+    return;
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: fname });
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -82,7 +104,9 @@ function importRecords(input) {
     try {
       const j = JSON.parse(String(rd.result || ''));
       if (!j || j.app !== 'speak' || !j.store) throw new Error('bad');
-      store = freshStore(j.store);
+      const inc = freshStore(j.store), syncTs = store.syncTs, ses = store.ses;
+      store = IN_CLAUDE ? freshStore(mergeStore(store, Object.assign(inc, { ts: 0 }))) : inc;
+      store.syncTs = syncTs; store.ses = ses;
       save();
       toast('기록을 가져왔어요.');
       go('home', false);

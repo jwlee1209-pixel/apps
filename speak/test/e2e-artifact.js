@@ -1,0 +1,288 @@
+// 영어 입 트기 Claude 아티팩트 판 시험(Playwright): node test/e2e-artifact.js
+//  · claude.use 를 흉내 낸다: Claude 목소리(tts)·Claude 음성 입력(dictation)·Claude 저장소(db, user)·권한·다운로드
+//  · 아티팩트 틀처럼 마이크를 막는다(document.featurePolicy): 녹음(억양 곡선)은 웹 판 안내로
+//  · Claude 목소리로 자동 듣기 → Claude 음성 입력으로 채점(말이 멈추면 저절로 끝) → 기록이 Claude 저장소에 → 다른 기기에서 이어짐·합침
+//  · Claude 목소리가 쉬어야 하면 기기 목소리로, 꺼 두었으면 대신 읽지 않음 · 음성 입력 거절 → 스스로 확인 · Claude 기능이 없는 화면(휴대폰 앱)
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const assert = require('assert');
+const { SPEECH_MOCK } = require('./mocks');
+const OUT = path.join(__dirname, 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const FILE = 'file://' + path.join(__dirname, '..', 'dist', 'artifact', 'index.html');
+let fails = 0;
+const t = async (name, fn) => { try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', (e && e.message || String(e)).split('\n').filter(Boolean).slice(0, 4).join(' | ')); } };
+const CLAUDE_MOCK = `(() => {
+  const log = { tts: [], dictStarts: [], db: [], dl: null };
+  window.__claudeLog = log;
+  window.__dictQueue = [];
+  window.__dbDocs = window.__dbDocs || {};
+  const tts = Object.freeze({
+    speak(what, opts) {
+      const lines = typeof what === 'string' ? [{ text: what }] : what;
+      log.tts.push({ text: lines.map(l => l.text).join(' '), voice: lines[0] && lines[0].voice, opts: opts || {} });
+      if (window.__ttsFail) return Promise.reject({ code: window.__ttsFail, message: 'mock' });
+      return new Promise(res => setTimeout(() => res({ playedMs: 1500 }), 30));
+    },
+    add() { return Promise.resolve({ playedMs: 0 }); }, stop() { return Promise.resolve(); }, pause() { return Promise.resolve(); }, resume() { return Promise.resolve(); },
+    setRate() { return Promise.resolve(); }, active() { return false; }, voices() { return Promise.resolve(['buttery', 'airy', 'glassy', 'rounded']); },
+    onState() { return () => {}; }, onLine() { return () => {}; }, onPosition() { return () => {}; },
+  });
+  const H = { p: new Set(), f: new Set(), s: new Set() };
+  let state = 'idle', cur = null;
+  const emit = (set, e) => { for (const h of [...set]) h(e); };
+  const setState = (s, reason) => { state = s; emit(H.s, reason ? { state: s, reason } : { state: s }); };
+  const dict = Object.freeze({
+    start(opts) {
+      log.dictStarts.push(opts || {});
+      const item = window.__dictQueue.shift() || { partials: [], final: '' };
+      setState('starting');
+      if (item.error) { setTimeout(() => setState('idle', item.error), 5); return Promise.reject({ code: item.error, message: 'mock' }); }
+      return new Promise(res => setTimeout(() => {
+        setState('listening'); res(); cur = item;
+        let t = 20;
+        for (const p of item.partials || []) { setTimeout(() => { if (cur === item) emit(H.p, { text: p }); }, t); t += 40; }
+      }, 10));
+    },
+    stop() {
+      if (state === 'idle') return Promise.resolve();
+      setState('finishing');
+      return new Promise(res => setTimeout(() => {
+        const it = cur; cur = null;
+        if (it && it.final) { emit(H.p, { text: '' }); emit(H.f, { text: it.final }); }
+        setState('idle', 'stopped'); res();
+      }, 20));
+    },
+    active() { return state !== 'idle'; },
+    onPartial(h) { H.p.add(h); return () => H.p.delete(h); },
+    onFinal(h) { H.f.add(h); return () => H.f.delete(h); },
+    onState(h) { H.s.add(h); if (state !== 'idle') setTimeout(() => h({ state }), 0); return () => H.s.delete(h); },
+  });
+  const docs = window.__dbDocs;
+  const mkDoc = p => Object.freeze({
+    id: p.split('/').pop(), path: p,
+    get() { log.db.push(['get', p]); const d = docs[p]; return Promise.resolve(Object.freeze({ id: p.split('/').pop(), exists: !!d, data: () => (d ? JSON.parse(JSON.stringify(d)) : undefined), metadata: { fromCache: false, hasPendingWrites: false } })); },
+    set(data) { log.db.push(['set', p]); docs[p] = JSON.parse(JSON.stringify(data)); return Promise.resolve(); },
+    update(data) { Object.assign(docs[p], data); return Promise.resolve(); },
+    delete() { delete docs[p]; return Promise.resolve(); },
+    onSnapshot() { return () => {}; },
+  });
+  const db = Object.freeze({
+    doc: p => mkDoc(p),
+    collection: c => { if (c.split('/').length % 2 === 0) throw new TypeError('collection path parity'); return Object.freeze({ path: c, doc: id => mkDoc(c + '/' + id) }); },
+  });
+  const user = Object.freeze({ id: () => Promise.resolve('u1'), me: () => Promise.resolve({ id: 'u1' }), isOwner: () => Promise.resolve(true), canEdit: () => Promise.resolve(true), can: () => Promise.resolve(true) });
+  const permissions = Object.freeze({ state: () => Promise.resolve('granted'), request: () => Promise.resolve({}), manage: () => Promise.resolve() });
+  const downloads = Object.freeze({ save: r => { log.dl = { filename: r.filename, data: String(r.data) }; return Promise.resolve({ status: 'saved' }); } });
+  const caps = { tts, dictation: dict, db, user, permissions, downloads };
+  window.claude = Object.freeze({ use: n => new Promise(res => setTimeout(() => res((window.__capsOff || []).includes(n) ? null : caps[n] || null), 40)) });
+  // 아티팩트 틀처럼 마이크 막기
+  try { Object.defineProperty(document, 'featurePolicy', { configurable: true, value: { allowsFeature: f => f !== 'microphone' } }); } catch (e) {}
+  try { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; } catch (e) {}
+})();`;
+async function open(browser, { pre = '', width = 390, height = 844, ctx: oldCtx } = {}) {
+  const ctx = oldCtx || await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'ko-KR' });
+  if (!oldCtx) {
+    if (pre) await ctx.addInitScript(pre);
+    await ctx.addInitScript(SPEECH_MOCK);
+    await ctx.addInitScript(CLAUDE_MOCK);
+  }
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
+  await page.goto(FILE);
+  await page.waitForSelector('#home');
+  await page.waitForFunction(() => window.__speak.CL.dictReady && window.__speak.CL.ttsReady && window.__speak.DB.state !== 'wait');
+  await page.waitForTimeout(250);
+  return { ctx, page, errors };
+}
+const step = page => page.evaluate(() => { const s = window.__speak.SS.ses; return s ? Object.assign({ i: s.i, len: s.steps.length }, s.steps[s.i]) : null; });
+const jumpTo = (page, type) => page.evaluate(ty => { const S = window.__speak; S.SS.ses.i = S.SS.ses.steps.findIndex(x => x.t === ty); S.go('lesson', false); }, type);
+const lastTts = page => page.evaluate(() => window.__claudeLog.tts[window.__claudeLog.tts.length - 1]);
+const store = page => page.evaluate(() => JSON.parse(JSON.stringify(window.__speak.store)));
+const remote = page => page.evaluate(() => { const d = window.__dbDocs['data/users/u1/state']; return d ? { ts: d.ts, state: JSON.parse(d.state) } : null; });
+async function dictate(page, sel, final, partials) {
+  await page.evaluate(([f, p]) => window.__dictQueue.push({ partials: p || [f.toLowerCase()], final: f }), [final, partials]);
+  await page.click(sel);
+  await page.waitForFunction(() => !window.__speak.MIC.on, null, { timeout: 8000 });
+  await page.waitForTimeout(80);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const A = await open(browser);
+  const { page } = A;
+  let docsAfter = null;
+
+  await t('아티팩트: Claude 기능이 켜지고 기록은 Claude 저장소로', async () => {
+    const foot = await page.textContent('.foot');
+    assert.ok(foot.includes('Claude 판') && foot.includes('Claude 저장소'), foot);
+    assert.ok(!(await page.$('.cta .warn')), '음성 입력 안내가 뜨지 않아야 함');
+    assert.strictEqual(await page.evaluate(() => window.__speak.DB.state), 'on');
+    assert.strictEqual(await page.evaluate(() => window.__speak.engine()), 'claude');
+  });
+  await t('들어 보기: Claude 목소리(기본 목소리·영어)로, 기기 목소리는 쓰지 않음', async () => {
+    await page.click('.hero .herofoot .btn');
+    await page.waitForTimeout(120);
+    const x = await lastTts(page);
+    assert.strictEqual(x.text, 'Nice to meet you.');
+    assert.strictEqual(x.voice, 'buttery');
+    assert.strictEqual(x.opts.language, 'en-US');
+    assert.strictEqual(x.opts.rate, 1);
+    assert.strictEqual(await page.evaluate(() => window.__speech.length), 0);
+  });
+  await t('따라 말하기: Claude 목소리로 먼저 들려주고, Claude 음성 입력으로 채점(말이 멈추면 저절로 끝)', async () => {
+    await page.click('#startToday');
+    await jumpTo(page, 's');
+    await page.waitForTimeout(550);
+    assert.strictEqual((await lastTts(page)).text, 'Nice to meet you.', '자동 듣기');
+    const t0 = Date.now();
+    await dictate(page, '.step > .micwrap .mic', 'Nice to meet you.', ['nice to', 'nice to meet you']);
+    const took = Date.now() - t0;
+    assert.ok(took > 1200 && took < 4000, `저절로 멈춤 ${took}ms`);
+    assert.strictEqual(await page.textContent('.result .rnum'), '100');
+    assert.strictEqual(await page.$$eval('.scorebox .w.m-ok', els => els.length), 4);
+    const st = await page.evaluate(() => window.__claudeLog.dictStarts[window.__claudeLog.dictStarts.length - 1]);
+    assert.strictEqual(st.language, 'en-US');
+    await page.screenshot({ path: path.join(OUT, 'art-learn.png'), fullPage: true });
+  });
+  await t('틀린 낱말·원인 풀이도 그대로', async () => {
+    await page.click('#sNext');
+    await page.waitForTimeout(60);
+    await dictate(page, '.step > .micwrap .mic', 'How are you going?');
+    assert.ok(+(await page.textContent('.result .rnum')) < 100);
+    assert.ok((await page.textContent('.result .tips')).includes('doing'));
+  });
+  await t('녹음해서 억양 비교: 아티팩트에서는 웹 판 안내(마이크 막힘)', async () => {
+    await page.click('.into summary');
+    const txt = await page.textContent('.into');
+    assert.ok(txt.includes('웹 판'), txt);
+    assert.strictEqual(await page.$eval('.into a', a => a.href), 'https://jwlee1209-pixel.github.io/apps/speak/');
+    assert.ok(!(await page.$('.intoctl .mic')));
+  });
+  await t('기록이 Claude 저장소에 저장됨(하루 마침)', async () => {
+    await jumpTo(page, 'k');
+    const s = await step(page);
+    const txt = await page.evaluate(id => window.__speak.parseMarkup(window.__speak.sentOf(id).src).text, s.id);
+    await dictate(page, '.step > .micwrap .mic', txt);
+    assert.ok((await page.textContent('.grade')).includes('통과'));
+    await page.evaluate(() => { const S = window.__speak; S.SS.ses.i = S.SS.ses.steps.length - 1; S.go('lesson', false); });
+    await page.waitForSelector('#done');
+    await page.waitForFunction(() => { const d = window.__dbDocs['data/users/u1/state']; return d && JSON.parse(d.state).days[1]; }, null, { timeout: 8000 });
+    const r = await remote(page);
+    assert.strictEqual(r.state.days[1].cy, 1);
+    assert.ok(Object.keys(r.state.cards).length >= 10);
+    assert.strictEqual(r.ts, (await store(page)).syncTs);
+    docsAfter = await page.evaluate(() => JSON.parse(JSON.stringify(window.__dbDocs)));
+    await page.click('#doneHome');
+  });
+  await t('설정: Claude 목소리 고르기 → 기기 목소리로 바꾸기 → 다시 Claude', async () => {
+    await page.click('.home-top .iconbtn');
+    await page.waitForSelector('#settings');
+    assert.strictEqual(await page.$$eval('#clVoices .vchip', els => els.length), 4);
+    assert.ok(!(await page.$('#gcSet')), '구글 목소리는 숨김');
+    assert.ok(await page.$('#permBtn'));
+    await page.click('#clVoices .vchip[data-v="airy"]');
+    await page.waitForTimeout(120);
+    assert.strictEqual((await lastTts(page)).voice, 'airy');
+    assert.strictEqual((await store(page)).settings.cvoice, 'airy');
+    await page.click('.seg[aria-label="읽는 목소리"] button[data-v="dev"]');
+    assert.strictEqual(await page.evaluate(() => window.__speak.engine()), 'dev');
+    await page.evaluate(() => window.__speak.speak('Testing device voice.'));
+    await page.waitForTimeout(100);
+    assert.ok((await page.evaluate(() => window.__speech.map(x => x.text))).includes('Testing device voice.'));
+    await page.click('.seg[aria-label="읽는 목소리"] button[data-v="claude"]');
+    assert.strictEqual(await page.evaluate(() => window.__speak.engine()), 'claude');
+    await page.screenshot({ path: path.join(OUT, 'art-settings.png'), fullPage: true });
+  });
+  await t('Claude 목소리가 쉬어야 하면 기기 목소리로, 꺼 두었으면 대신 읽지 않음', async () => {
+    await page.evaluate(() => { window.__ttsFail = 'rate_limited'; });
+    const n0 = await page.evaluate(() => window.__speech.length);
+    await page.evaluate(() => window.__speak.speak('Rate limited line.'));
+    await page.waitForTimeout(120);
+    assert.ok((await page.evaluate(() => window.__speech.map(x => x.text))).includes('Rate limited line.'));
+    assert.ok((await page.textContent('#toast')).includes('기기 목소리'));
+    await page.evaluate(() => { window.__ttsFail = 'not_granted'; });
+    const n1 = await page.evaluate(() => window.__speech.length);
+    await page.evaluate(() => window.__speak.speak('Not granted line.'));
+    await page.waitForTimeout(120);
+    assert.strictEqual(await page.evaluate(() => window.__speech.length), n1, '대신 읽지 않음');
+    assert.ok((await page.textContent('#toast')).includes('꺼져'));
+    assert.ok(n1 > n0);
+    await page.evaluate(() => { window.__ttsFail = ''; });
+  });
+  await t('내보내기: Claude 다운로드 기능으로 기록 파일', async () => {
+    await page.click('#exportBtn');
+    await page.waitForTimeout(100);
+    const dl = await page.evaluate(() => window.__claudeLog.dl);
+    assert.ok(dl && /\.json$/.test(dl.filename), JSON.stringify(dl));
+    const j = JSON.parse(dl.data);
+    assert.strictEqual(j.app, 'speak');
+    assert.ok(j.store.days[1]);
+  });
+  await t('다른 기기(빈 브라우저): Claude 저장소의 기록으로 이어짐', async () => {
+    await page.waitForFunction(() => { const d = window.__dbDocs['data/users/u1/state']; return d && JSON.parse(d.state).settings.cvoice === 'airy' && !window.__speak.DB.pending && !window.__speak.DB.busy; }, null, { timeout: 8000 });
+    docsAfter = await page.evaluate(() => JSON.parse(JSON.stringify(window.__dbDocs)));
+    const B = await open(browser, { pre: `window.__dbDocs = ${JSON.stringify(docsAfter)};` });
+    assert.strictEqual(await B.page.textContent('.daypill'), 'Day 2');
+    assert.ok(await B.page.$('.course li.done'));
+    assert.ok(await B.page.$('.donebadge'), '오늘 마침도 이어짐');
+    assert.strictEqual((await store(B.page)).settings.cvoice, 'airy', '설정도');
+    assert.deepStrictEqual(B.errors, []);
+    await B.ctx.close();
+  });
+  await t('다른 기기에서 따로 바꾼 것은 합침(내 문장 + 하루 기록)', async () => {
+    const local = { ts: 5, syncTs: 0, mine: [{ id: 'mX', en: 'Could you send me the details?' }], settings: { vSet: false } };
+    const C = await open(browser, { pre: `window.__dbDocs = ${JSON.stringify(docsAfter)}; try { localStorage.setItem('speak.v1', ${JSON.stringify(JSON.stringify(local))}); } catch (e) {}` });
+    await C.page.waitForFunction(() => { const d = window.__dbDocs['data/users/u1/state']; return d && JSON.parse(d.state).mine.length === 1; }, null, { timeout: 8000 });
+    const st = await store(C.page);
+    assert.ok(st.days[1] && st.mine.length === 1, JSON.stringify({ days: Object.keys(st.days), mine: st.mine.length }));
+    const r = await remote(C.page);
+    assert.ok(r.state.days[1] && r.state.mine[0].id === 'mX');
+    assert.deepStrictEqual(C.errors, []);
+    await C.ctx.close();
+  });
+  await t('음성 입력을 거절하면: 안내 → 마이크 대신 스스로 확인', async () => {
+    const D = await open(browser);
+    await D.page.click('#startToday');
+    await jumpTo(D.page, 'k');
+    await D.page.evaluate(() => window.__dictQueue.push({ error: 'not_granted' }));
+    await D.page.click('.step > .micwrap .mic');
+    await D.page.waitForTimeout(400);
+    assert.ok((await D.page.textContent('#toast')).includes('꺼져'));
+    assert.ok(!(await D.page.$('.step > .micwrap')), '마이크 숨김');
+    await D.page.click('.step .center .btn');
+    assert.ok(await D.page.$('.ans .selfgrade'));
+    assert.deepStrictEqual(D.errors, []);
+    await D.ctx.close();
+  });
+  await t('Claude 기능이 없는 화면(휴대폰 앱 등): 기기 목소리·안내·이 브라우저에 저장', async () => {
+    const E = await open(browser, { pre: `window.__capsOff = ['tts', 'dictation', 'db', 'user', 'downloads', 'permissions'];` });
+    const warn = await E.page.textContent('.cta .warn');
+    assert.ok(warn.includes('Claude 휴대폰 앱'), warn);
+    assert.strictEqual(await E.page.evaluate(() => window.__speak.engine()), 'dev');
+    await E.page.click('.hero .herofoot .btn');
+    await E.page.waitForTimeout(120);
+    assert.ok((await E.page.evaluate(() => window.__speech.map(x => x.text))).includes('Nice to meet you.'));
+    assert.ok((await E.page.textContent('.foot')).includes('이 브라우저에만'));
+    await E.page.click('.home-top .iconbtn');
+    assert.ok(!(await E.page.$('#exportBtn')), '다운로드 기능이 없으면 내보내기 숨김');
+    await E.page.screenshot({ path: path.join(OUT, 'art-nocaps.png'), fullPage: true });
+    assert.deepStrictEqual(E.errors, []);
+    await E.ctx.close();
+  });
+  await t('320px: 넘침 없음', async () => {
+    const F = await open(browser, { width: 320, height: 640 });
+    assert.ok(await F.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await F.page.click('.home-top .iconbtn');
+    assert.ok(await F.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'settings');
+    await F.ctx.close();
+  });
+  await t('쪽 오류 없음', async () => { assert.deepStrictEqual(A.errors, []); });
+  await A.ctx.close();
+  await browser.close();
+  console.log(fails ? `\n${fails} 실패` : '\n모두 통과');
+  process.exit(fails ? 1 : 0);
+})();

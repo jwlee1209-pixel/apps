@@ -141,13 +141,37 @@ function audioEl() { if (!PLAY.el && typeof Audio !== 'undefined') { PLAY.el = n
 // 화면에 들어올 때 저절로 들려주기(사용자가 먼저 무언가 누르면 취소)
 const AUTO = { t: 0 };
 function autoSpeak(text, ms = 400) { clearTimeout(AUTO.t); AUTO.t = setTimeout(() => { AUTO.t = 0; speak(text, store.settings.rate, 'norm'); }, ms); }
-function stopSpeak() {
+// 소리를 내는 곳: 'claude'(아티팩트 안 Claude 목소리) · 'gc'(구글 클라우드) · 'dev'(기기 목소리)
+// 아티팩트 안에서는 따로 고르지 않았으면 Claude 목소리, 고른 사람은 고른 대로
+const CL_VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
+const CL_NAME = { buttery: '버터리', airy: '에어리', glassy: '글래시', rounded: '라운디드' };
+function engine() {
+  const s = store.settings;
+  if (CL.tts && (s.vSrc === 'claude' || (!s.vSet && IN_CLAUDE))) return 'claude';
+  if (s.vSrc === 'gc' && GC.on()) return 'gc';
+  return 'dev';
+}
+const clVoice = () => (CL_VOICES.includes(store.settings.cvoice) ? store.settings.cvoice : 'buttery');
+const clLang = () => (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
+function stopSpeak(replacingClaude) {
   clearTimeout(AUTO.t);
   PLAY.gen++;
   if (hasSynth) try { speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
   if (PLAY.el) try { PLAY.el.pause(); } catch (e) { /* 무시 */ }
+  if (CL.tts && !replacingClaude) try { if (CL.tts.active()) CL.tts.stop().catch(() => {}); } catch (e) { /* 무시 */ }
   if (PLAY.on) setPlaying(false);
 }
+// Claude 목소리가 못 읽었을 때: 'stopped' 멈춤 · 'off' 안내만(기기 목소리로 대신 읽지 않음) · 'fallback' 이번엔 기기 목소리로
+function claudeErr(e) {
+  const c = e && e.code;
+  if (c === 'stopped') return 'stopped';
+  if (c === 'not_granted') { toast('이 아티팩트의 Claude 목소리가 꺼져 있어요. 설정 → ‘Claude 기능 권한’에서 켜거나, 설정에서 ‘기기 목소리’를 고르세요.', 7000); return 'off'; }
+  if (c === 'no_gesture') { toast('듣기 단추를 눌러 들어 보세요.'); return 'off'; }
+  if (c === 'busy') { toast('마이크를 쓰는 중이에요. 끝난 뒤 다시 들어 보세요.'); return 'off'; }
+  return 'fallback';
+}
+let fbNoteT = 0;
+function fallbackNote() { if (Date.now() - fbNoteT > 60000) { fbNoteT = Date.now(); toast('Claude 목소리를 잠시 쓸 수 없어 기기 목소리로 들려 드려요.'); } }
 function devSay(text, rate, my) {
   return new Promise(res => {
     const u = new SpeechSynthesisUtterance(text), v = devVoice();
@@ -188,12 +212,25 @@ function playBuf(buf, rate, my) {
 }
 // 한 문장 들려주기. 소리를 못 냈으면 false
 async function speak(text, rate = store.settings.rate, tag = 'norm') {
-  stopSpeak();
+  const eng = engine();
+  stopSpeak(eng === 'claude');
+  stopListen();
   const my = ++PLAY.gen;
   PLAY.rate = tag;
   setPlaying(true, text);
   try {
-    if (GC.on()) {
+    if (eng === 'claude') {
+      const r = clamp(rate, 0.7, 1.5);
+      try {
+        const res = await CL.tts.speak([{ text, voice: clVoice() }], { rate: r, language: clLang() });
+        if (res && res.playedMs > 0) PLAY.dur.set(text, (res.playedMs / 1000) * r);   // 보통 빠르기로 환산한 길이(초)
+        return true;
+      } catch (e) {
+        if (my !== PLAY.gen || claudeErr(e) !== 'fallback' || !hasSynth) return false;
+        fallbackNote();
+      }
+    }
+    if (eng === 'gc') {
       try {
         const b = await gcClip(text);
         if (my !== PLAY.gen) return false;

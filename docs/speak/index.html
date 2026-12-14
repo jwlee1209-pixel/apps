@@ -116,6 +116,11 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font:600 17px var(--serif)}
 .chip small{font:600 12px var(--sans);color:var(--near);margin-left:2px}
 .chip:hover{border-color:var(--acc-line)}
+.vchip{font:650 15px var(--sans)}
+.vchip.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.lbl2{font-weight:600;font-size:15px}
+.small{font-size:13.5px}
+.muted a{color:var(--acc);font-weight:650}
 .tools{display:grid;gap:10px;margin:24px 0 6px}
 .tool{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);gap:0 10px}
 .tool b{font-size:16px}
@@ -278,7 +283,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.0";
+const APP_VER = "1.1";
 // ── src/core/00-text.js
 // ───────────────────────── 문장 표기 읽기 · 비교용 낱말 만들기 ─────────────────────────
 // 표기: *강세*(낱말 일부도: a*gain*), 낱말_낱말 = 이어 말하기(‿), | = 쉬는 곳, ↗ ↘ = 억양(맨 끝이 끝 억양)
@@ -1376,6 +1381,47 @@ function intoFeedback(want, an, sylls, modelDur) {
 }
 
 ;
+// ── src/core/60-sync.js
+// ───────────────────────── 기록 합치기(두 기기에서 따로 연습했을 때) · 연속 학습 일수 ─────────────────────────
+// a·b: 같은 꼴의 기록. 더 나중에 바뀐 쪽을 바탕으로, 다른 쪽에만 있거나 더 많이 한 것을 더한다
+function mergeStore(a, b) {
+  const cp = x => JSON.parse(JSON.stringify(x || {}));
+  const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
+  const o = cp(newer), old = cp(older);
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  o.mine = Array.isArray(o.mine) ? o.mine : [];
+  o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
+  for (const [d, e] of Object.entries(old.days)) {
+    const x = o.days[d];
+    if (!x) o.days[d] = e;
+    else if ((e.n || 0) > (x.n || 0)) o.days[d] = Object.assign({}, e, { cy: Math.max(e.cy || 0, x.cy || 0) });
+    else x.cy = Math.max(x.cy || 0, e.cy || 0);
+  }
+  for (const [k, c] of Object.entries(old.cards)) { const x = o.cards[k]; if (!x || (c.n || 0) > (x.n || 0)) o.cards[k] = c; }
+  for (const [k, l] of Object.entries(old.log)) {
+    const x = o.log[k];
+    o.log[k] = x ? { said: Math.max(x.said || 0, l.said || 0), sec: Math.max(x.sec || 0, l.sec || 0), done: !!(x.done || l.done) } : l;
+  }
+  for (const [w, e] of Object.entries(old.weak)) {
+    const x = o.weak[w];
+    o.weak[w] = x ? Object.assign({}, e, x, { n: Math.max(x.n || 0, e.n || 0), ok: Math.max(x.ok || 0, e.ok || 0), l: Math.max(x.l || 0, e.l || 0) }) : e;
+  }
+  for (const [f, e] of Object.entries(old.focus)) { const x = o.focus[f]; if (!x || (e.n || 0) > (x.n || 0)) o.focus[f] = e; }
+  const ids = new Set(o.mine.map(m => m && m.id));
+  for (const m of old.mine || []) if (m && m.id && !ids.has(m.id)) o.mine.push(m);
+  const s1 = o.streak || {}, s2 = old.streak || {};
+  if ((s2.last || 0) > (s1.last || 0)) o.streak = s2;
+  o.ts = Math.max(a && a.ts || 0, b && b.ts || 0);
+  return o;
+}
+// 연속 학습 일수: 날마다 남긴 기록(마친 날)에서 센다 — 오늘 안 했으면 어제까지
+function streakFromLog(log, t) {
+  let k = log && log[t] && log[t].done ? t : t - 1, n = 0;
+  while (log && log[k] && log[k].done) { n++; k--; }
+  return n;
+}
+
+;
 // ── src/js/00-util.js
 // ───────────────────────── 화면 도우미·저장 ─────────────────────────
 const $ = (q, el = document) => el.querySelector(q);
@@ -1424,18 +1470,23 @@ const IC = {
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
 
-// 저장(이 브라우저). 못 쓰면(비공개 창 등) 메모리에만
+// claude.ai 아티팩트 안에서 열렸는지: 그러면 Claude 목소리·Claude 음성 입력·Claude 저장소(내 칸)를 쓴다
+const IN_CLAUDE = typeof window !== 'undefined' && !!(window.claude && typeof window.claude.use === 'function');
+// tts·dict: Claude 기능(없으면 null), *Ready: 알아봤는지, dictOff: 음성 입력을 허락하지 않음, dictLang: 음성 입력 언어
+const CL = { tts: null, dict: null, perm: null, dl: null, ttsReady: !IN_CLAUDE, dictReady: !IN_CLAUDE, dictOff: false, dictLang: '' };
+
+// 저장: 이 브라우저(localStorage) + 아티팩트 안에서는 Claude 저장소의 내 칸(기기끼리 이어짐)
 const STORE_KEY = 'speak.v1';
 const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function freshStore(d) {
   d = obj(d);
-  // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc', gvoice 구글 목소리,
-  // auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻 보기, notes 발음 도움말 보기, warm 발음 포인트로 시작, rev 하루 복습 최대
-  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, theme: 'auto' }, obj(d.settings));
+  // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지,
+  // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대
+  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
-  if (d.settings.vSrc !== 'gc') d.settings.vSrc = 'dev';
+  if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
-  d.days = obj(d.days);       // '4' → { n 마친 횟수, at 마지막 날, sc 따라 말하기 평균, rc 우리말 보고 말하기 통과 수 }
+  d.days = obj(d.days);       // '4' → { n 마친 횟수, cy 마친 바퀴, at 마지막 날, sc 따라 말하기 평균, rc 우리말 보고 말하기 통과 수 }
   d.cards = obj(d.cards);     // '4-2' → { b 상자, d 다음 날, n, best, last, ok }
   d.log = obj(d.log);         // 날 번호 → { said 말한 횟수, sec 연습 초, done 그날 학습 마침 }
   d.streak = Object.assign({ last: 0, n: 0 }, obj(d.streak));
@@ -1443,14 +1494,75 @@ function freshStore(d) {
   d.focus = obj(d.focus);     // 발음 포인트 → { n 연습 횟수, l 날 }
   d.ses = d.ses && typeof d.ses === 'object' && Array.isArray(d.ses.steps) ? d.ses : null;
   d.mine = Array.isArray(d.mine) ? d.mine.filter(x => x && x.en) : [];
+  d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
+  d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
 }
 let store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();
-let saveWarned = false;
-function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
-  catch (e) { if (!saveWarned) { saveWarned = true; toast('기록을 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 이번에 연습한 것은 창을 닫으면 사라져요.', 6000); } }
+// 기록이 한없이 커지지 않게(Claude 저장소 한 문서는 256 KiB까지): 날 기록 400일, 약한 낱말 400개, 내 문장 200개
+function trimStore(st) {
+  const days = Object.keys(st.log).map(Number).sort((a, b) => a - b);
+  for (const k of days.slice(0, Math.max(0, days.length - 400))) delete st.log[k];
+  const ws = Object.keys(st.weak);
+  if (ws.length > 400) ws.sort((a, b) => ((st.weak[a].n || 0) - (st.weak[a].ok || 0)) - ((st.weak[b].n || 0) - (st.weak[b].ok || 0)) || (st.weak[a].l || 0) - (st.weak[b].l || 0)).slice(0, ws.length - 400).forEach(w => delete st.weak[w]);
+  if (st.mine.length > 200) st.mine = st.mine.slice(0, 200);
 }
+let saveWarned = false;
+const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };
+function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
+function save() {
+  store.ts = Date.now();
+  trimStore(store);
+  const ok = saveLocal();
+  if (DB.doc) { DB.pending = true; clearTimeout(DB.t); DB.t = setTimeout(dbFlush, 1200); return; }
+  if (!ok && !saveWarned && DB.state === 'off') { saveWarned = true; toast('기록을 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 이번에 연습한 것은 창을 닫으면 사라져요.', 6000); }
+}
+// Claude 저장소에 쓰기: 한 번에 하나씩. 쓰기 전에 읽어서 다른 기기가 그새 바꿨으면 합친 뒤 쓴다
+async function dbFlush() {
+  if (!DB.doc || !DB.pending) return;
+  if (DB.busy) { DB.again = true; return; }
+  DB.busy = true; DB.again = false; DB.pending = false;
+  try {
+    const snap = await DB.doc.get();
+    if (snap && snap.metadata && snap.metadata.fromCache) { DB.pending = true; setTimeout(dbFlush, 5000); return; }
+    const d = snap && snap.exists ? snap.data() : null, rts = d ? +d.ts || 0 : 0;
+    if (d && rts && rts !== store.syncTs && typeof d.state === 'string') {
+      let remote = null;
+      try { remote = freshStore(JSON.parse(d.state)); remote.ts = rts; } catch (e) { remote = null; }
+      if (remote) { const ses = store.ses; store = freshStore(mergeStore(store, remote)); store.ses = ses; store.ts = Date.now(); }
+    }
+    store.syncTs = store.ts;
+    const json = JSON.stringify(store);
+    await DB.doc.set({ state: json, ts: store.ts });
+    saveLocal();
+  } catch (e) { DB.pending = true; }
+  finally { DB.busy = false; if (DB.again || DB.pending) { DB.again = false; if (DB.pending) setTimeout(dbFlush, 3000); else { DB.pending = true; dbFlush(); } } }
+}
+// 처음 열 때: Claude 저장소의 내 기록과 이 브라우저의 기록을 맞춘다
+async function dbInit(db, user) {
+  if (!db || !user) { DB.state = 'off'; return; }
+  let id = null;
+  try { id = await user.id(); } catch (e) { id = null; }
+  if (!id) { DB.state = 'off'; return; }
+  let doc = null, snap = null;
+  try {
+    doc = db.collection('data/users/' + id).doc('state');
+    snap = await Promise.race([doc.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+  } catch (e) { DB.state = 'off'; return; }
+  DB.doc = doc; DB.state = 'on';
+  const d = snap && snap.exists ? snap.data() : null;
+  let remote = null;
+  if (d && typeof d.state === 'string') { try { remote = freshStore(JSON.parse(d.state)); remote.ts = +d.ts || remote.ts || 0; } catch (e) { remote = null; } }
+  const cached = !!(snap && snap.metadata && snap.metadata.fromCache);
+  if (remote) {
+    const localChanged = (store.ts || 0) > (store.syncTs || 0);
+    if (!localChanged) { store = remote; store.syncTs = remote.ts; saveLocal(); }
+    else if (remote.ts === store.syncTs) { DB.pending = true; dbFlush(); }
+    else { const ses = store.ses; store = freshStore(mergeStore(store, remote)); store.ses = ses || store.ses; store.syncTs = remote.ts; store.ts = Date.now(); saveLocal(); DB.pending = true; dbFlush(); }
+  } else if (!cached && store.ts) { DB.pending = true; dbFlush(); }
+  applyTheme();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && DB.pending) { clearTimeout(DB.t); dbFlush(); } });
 const today = () => dayNo();
 function logToday() { const k = today(); return (store.log[k] = Object.assign({ said: 0, sec: 0, done: false }, obj(store.log[k]))); }
 
@@ -1615,13 +1727,37 @@ function audioEl() { if (!PLAY.el && typeof Audio !== 'undefined') { PLAY.el = n
 // 화면에 들어올 때 저절로 들려주기(사용자가 먼저 무언가 누르면 취소)
 const AUTO = { t: 0 };
 function autoSpeak(text, ms = 400) { clearTimeout(AUTO.t); AUTO.t = setTimeout(() => { AUTO.t = 0; speak(text, store.settings.rate, 'norm'); }, ms); }
-function stopSpeak() {
+// 소리를 내는 곳: 'claude'(아티팩트 안 Claude 목소리) · 'gc'(구글 클라우드) · 'dev'(기기 목소리)
+// 아티팩트 안에서는 따로 고르지 않았으면 Claude 목소리, 고른 사람은 고른 대로
+const CL_VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
+const CL_NAME = { buttery: '버터리', airy: '에어리', glassy: '글래시', rounded: '라운디드' };
+function engine() {
+  const s = store.settings;
+  if (CL.tts && (s.vSrc === 'claude' || (!s.vSet && IN_CLAUDE))) return 'claude';
+  if (s.vSrc === 'gc' && GC.on()) return 'gc';
+  return 'dev';
+}
+const clVoice = () => (CL_VOICES.includes(store.settings.cvoice) ? store.settings.cvoice : 'buttery');
+const clLang = () => (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
+function stopSpeak(replacingClaude) {
   clearTimeout(AUTO.t);
   PLAY.gen++;
   if (hasSynth) try { speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
   if (PLAY.el) try { PLAY.el.pause(); } catch (e) { /* 무시 */ }
+  if (CL.tts && !replacingClaude) try { if (CL.tts.active()) CL.tts.stop().catch(() => {}); } catch (e) { /* 무시 */ }
   if (PLAY.on) setPlaying(false);
 }
+// Claude 목소리가 못 읽었을 때: 'stopped' 멈춤 · 'off' 안내만(기기 목소리로 대신 읽지 않음) · 'fallback' 이번엔 기기 목소리로
+function claudeErr(e) {
+  const c = e && e.code;
+  if (c === 'stopped') return 'stopped';
+  if (c === 'not_granted') { toast('이 아티팩트의 Claude 목소리가 꺼져 있어요. 설정 → ‘Claude 기능 권한’에서 켜거나, 설정에서 ‘기기 목소리’를 고르세요.', 7000); return 'off'; }
+  if (c === 'no_gesture') { toast('듣기 단추를 눌러 들어 보세요.'); return 'off'; }
+  if (c === 'busy') { toast('마이크를 쓰는 중이에요. 끝난 뒤 다시 들어 보세요.'); return 'off'; }
+  return 'fallback';
+}
+let fbNoteT = 0;
+function fallbackNote() { if (Date.now() - fbNoteT > 60000) { fbNoteT = Date.now(); toast('Claude 목소리를 잠시 쓸 수 없어 기기 목소리로 들려 드려요.'); } }
 function devSay(text, rate, my) {
   return new Promise(res => {
     const u = new SpeechSynthesisUtterance(text), v = devVoice();
@@ -1662,12 +1798,25 @@ function playBuf(buf, rate, my) {
 }
 // 한 문장 들려주기. 소리를 못 냈으면 false
 async function speak(text, rate = store.settings.rate, tag = 'norm') {
-  stopSpeak();
+  const eng = engine();
+  stopSpeak(eng === 'claude');
+  stopListen();
   const my = ++PLAY.gen;
   PLAY.rate = tag;
   setPlaying(true, text);
   try {
-    if (GC.on()) {
+    if (eng === 'claude') {
+      const r = clamp(rate, 0.7, 1.5);
+      try {
+        const res = await CL.tts.speak([{ text, voice: clVoice() }], { rate: r, language: clLang() });
+        if (res && res.playedMs > 0) PLAY.dur.set(text, (res.playedMs / 1000) * r);   // 보통 빠르기로 환산한 길이(초)
+        return true;
+      } catch (e) {
+        if (my !== PLAY.gen || claudeErr(e) !== 'fallback' || !hasSynth) return false;
+        fallbackNote();
+      }
+    }
+    if (eng === 'gc') {
       try {
         const b = await gcClip(text);
         if (my !== PLAY.gen) return false;
@@ -1740,9 +1889,17 @@ function initTTS() {
 // 음성 인식은 브라우저 기능(크롬·엣지·사파리)을 쓴다. 크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다(인터넷 필요).
 // 녹음은 이 기기 안에서만: 다시 듣기와 높낮이 재기에 쓰고 어디에도 보내지 않는다.
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
-const canListen = () => !!SR_CLASS;
-const canRecord = () => typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined';
-const MIC = { rec: null, on: false, watch: new Set() };
+// 아티팩트(샌드박스 틀) 안에서는 마이크가 막혀 있다: 브라우저 음성 인식·녹음 대신 Claude 음성 입력을 쓴다
+function micPolicyOk() {
+  try {
+    const pp = document.permissionsPolicy || document.featurePolicy;
+    if (pp && typeof pp.allowsFeature === 'function') return !!pp.allowsFeature('microphone');
+  } catch (e) { /* 무시 */ }
+  return !IN_CLAUDE;
+}
+const canListen = () => !!(CL.dict && !CL.dictOff) || (!!SR_CLASS && micPolicyOk());
+const canRecord = () => typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined' && micPolicyOk();
+const MIC = { rec: null, on: false, stopFn: null, watch: new Set() };
 function micState(on) { MIC.on = on; for (const f of [...MIC.watch]) try { f(on); } catch (e) { /* 무시 */ } }
 function micMsg(code) {
   return ({
@@ -1756,10 +1913,70 @@ function micMsg(code) {
     init: '음성 인식을 시작하지 못했어요. 페이지를 새로 고친 뒤 다시 해 보세요.',
   })[code] || '알아듣지 못했어요. 한 번 더 말해 보세요.';
 }
-function stopListen() { if (MIC.rec) try { MIC.rec.stop(); } catch (e) { /* 무시 */ } }
+function stopListen() {
+  if (MIC.stopFn) { MIC.stopFn(); return; }
+  if (MIC.rec) try { MIC.rec.stop(); } catch (e) { /* 무시 */ }
+}
+// Claude 음성 입력: 말하는 동안 글이 들어오고, 글이 1.3초 넘게 멈추면(말이 끝나면) 저절로 멈춘다. 소리는 페이지에 오지 않고 글만 온다
+const DICT_MSG = {
+  not_granted: '음성 입력이 꺼져 있어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요. 그동안은 소리 내어 말한 뒤 스스로 확인해요.',
+  dismissed: '허락 창이 닫혔어요. 마이크를 다시 누르면 다시 물어요.',
+  unavailable: '이 화면에서는 영어 음성 입력을 쓸 수 없어요.',
+  rate_limited: '음성 입력을 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.',
+  upstream_error: '음성 입력이 잠시 안 돼요. 다시 해 보세요.',
+  no_gesture: '마이크 단추를 직접 눌러 주세요.',
+  'no-speech': '소리가 들리지 않았어요. 마이크 단추를 누른 뒤 바로 말해 보세요.',
+};
+function listenClaude(o) {
+  const d = CL.dict, lang = CL.dictLang || (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
+  return new Promise(res => {
+    let heard = '', partial = '', last = 0, any = false, mine = false, done = false, listenAt = 0;
+    const offs = [], t0 = Date.now();
+    const fin = code => {
+      if (done) return;
+      done = true;
+      clearInterval(iv);
+      for (const f of offs) try { f(); } catch (e) { /* 무시 */ }
+      MIC.stopFn = null;
+      micState(false);
+      const text = (heard + ' ' + partial).replace(/\s+/g, ' ').trim();
+      if (text) { res({ alts: [text], err: '', msg: '' }); return; }
+      if (code === 'not_granted') CL.dictOff = true;
+      if (code === 'unavailable') { if (lang !== 'en') CL.dictLang = 'en'; else CL.dictOff = true; }
+      const msg = code === 'unavailable' && lang !== 'en' ? '음성 입력 언어를 바꿨어요. 마이크를 한 번 더 눌러 주세요.' : DICT_MSG[code || 'no-speech'] || '';
+      res({ alts: [], err: code || 'no-speech', msg, off: !!CL.dictOff });
+    };
+    const stop = () => { if (!mine) { fin('stopped'); try { d.stop().catch(() => {}); } catch (e) { /* 무시 */ } return; } try { d.stop().catch(() => fin('upstream_error')); } catch (e) { fin('upstream_error'); } };
+    offs.push(d.onPartial(e => { partial = (e && e.text) || ''; if (partial) { any = true; last = Date.now(); } if (o.onPartial) o.onPartial((heard + ' ' + partial).trim()); }));
+    offs.push(d.onFinal(e => { heard += (e && e.text) || ''; partial = ''; any = true; last = Date.now(); if (o.onPartial) o.onPartial(heard.trim()); }));
+    offs.push(d.onState(e => {
+      const st = e && e.state;
+      if (st === 'starting' || st === 'listening') mine = true;
+      if (st === 'listening' && !listenAt) listenAt = Date.now();
+      if (st === 'idle' && mine) fin(e.reason === 'stopped' ? 'no-speech' : e.reason === 'viewer_stopped' || e.reason === 'hidden' ? 'stopped' : e.reason || 'upstream_error');
+    }));
+    MIC.stopFn = stop;
+    // 허락 묻는 동안은 기다리고(최대 1분), 듣기 시작한 뒤: 말이 1.3초 멈추면, 7초 동안 아무 말이 없으면, 문장 길이에 맞춘 최대 시간이 지나면 멈춤
+    const iv = setInterval(() => {
+      const now = Date.now();
+      if (!listenAt) { if (now - t0 > 60000) stop(); return; }
+      if (any ? now - last > 1300 : now - listenAt > 7000) stop();
+      else if (now - listenAt > (o.maxMs || 10000)) stop();
+    }, 150);
+    micState(true);
+    let p;
+    try { p = d.start({ language: lang }); } catch (e) { fin('upstream_error'); return; }
+    Promise.resolve(p).catch(err => fin((err && err.code) || 'upstream_error'));
+  });
+}
 // 한 번 듣기: { alts 후보 글(최대 5), err, msg }. o.onPartial(글) 로 듣는 중의 글
 function listen(o = {}) {
   stopSpeak();
+  if (CL.dict && !CL.dictOff) {
+    // 이미 듣는 중이면 그것을 멈추기만(다른 마이크 단추를 눌렀을 때)
+    if (MIC.stopFn || CL.dict.active()) { stopListen(); return Promise.resolve({ alts: [], err: 'aborted', msg: '' }); }
+    return listenClaude(o);
+  }
   if (MIC.rec) try { MIC.rec.abort(); } catch (e) { /* 무시 */ }
   return new Promise(res => {
     if (!SR_CLASS) { res({ alts: [], err: 'unsupported', msg: '이 브라우저는 음성 인식을 지원하지 않아요.' }); return; }
@@ -1969,6 +2186,21 @@ function screen(id, ...kids) {
   return el;
 }
 
+// 음성 인식(채점)을 쓸 수 없을 때의 안내 — 웹 판과 Claude 아티팩트가 다르다
+const WEB_URL = 'https://jwlee1209-pixel.github.io/apps/speak/';
+function noListenMsg() {
+  if (IN_CLAUDE) {
+    if (CL.dictOff) return '음성 입력이 꺼져 있어 점수는 볼 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요. 그동안은 소리 내어 말한 뒤 스스로 확인해요.';
+    return '이 화면에서는 Claude 음성 입력을 쓸 수 없어 점수는 볼 수 없어요. 컴퓨터의 크롬·엣지나 Claude 데스크톱 앱에서 열거나, 휴대폰은 크롬 브라우저로 claude.ai에 들어가 열어 주세요(Claude 휴대폰 앱·사파리는 안 돼요).';
+  }
+  return '이 브라우저는 음성 인식을 지원하지 않아 점수는 볼 수 없어요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요.';
+}
+// 아티팩트 안에서는 마이크를 직접 쓸 수 없어 녹음(억양 곡선)은 웹 판에서
+function noRecordEl() {
+  if (!IN_CLAUDE) return h('p', { class: 'muted' }, '이 브라우저는 녹음을 지원하지 않아요.');
+  return h('p', { class: 'muted' }, 'Claude 안에서는 페이지가 마이크를 직접 쓸 수 없어 녹음해서 억양 곡선을 비교하는 것은 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '에서 할 수 있어요(기록은 따로예요). 여기서는 따라 말하기 점수로 연습해요.');
+}
+
 ;
 // ── src/js/40-lesson.js
 // ───────────────────────── 연습 진행: 발음 포인트 → 따라 말하기 → 우리말 보고 말하기 → 복습 → 마침 ─────────────────────────
@@ -2091,7 +2323,7 @@ function micButton(o) {
   let on = false;
   b.addEventListener('click', async () => {
     if (on) { stopListen(); return; }
-    if (!canListen()) { toast('이 브라우저는 음성 인식을 지원하지 않아요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요.', 6000); return; }
+    if (!canListen()) { toast(noListenMsg(), 7000); return; }
     on = true;
     b.classList.add('on');
     if (!o.small) hint.textContent = '듣고 있어요 — 말이 끝나면 저절로 멈춰요';
@@ -2102,7 +2334,7 @@ function micButton(o) {
     if (!o.small) hint.textContent = o.hint || '누르고 말하기';
     live.textContent = '';
     if (!b.isConnected) return;
-    if (!r.alts.length) { if (r.msg) toast(r.msg, 5500); return; }
+    if (!r.alts.length) { if (r.msg) toast(r.msg, 6500); if (r.off) setTimeout(refreshView, 60); return; }
     o.onResult(r.alts);
   });
   wrap.append(b, hint, live);
@@ -2187,7 +2419,7 @@ function viewFocusSay(st, body, foot) {
     }
   }
   body.append(list);
-  if (!canListen()) body.append(h('p', { class: 'warn' }, '이 브라우저는 음성 인식이 안 돼요. 듣고 소리 내어 따라 해 보세요.'));
+  if (!canListen()) body.append(h('p', { class: 'warn' }, noListenMsg() + ' 듣고 소리 내어 따라 해 보세요.'));
   foot.append(nextBtn(nextLabel()));
 }
 // ── 따라 하기(낱말·짧은 말) — 억양 포인트는 녹음해서 끝 억양 확인 ──
@@ -2269,7 +2501,7 @@ function viewLearn(st, body, foot) {
       persistSes();
     } }), dots, out);
   } else {
-    body.append(h('p', { class: 'warn' }, '이 브라우저는 음성 인식이 안 돼서 점수는 볼 수 없어요. 아래 ‘녹음해서 억양 비교’로 내 소리를 들어 보세요. (안드로이드·PC는 크롬, 아이폰은 사파리)'));
+    body.append(h('p', { class: 'warn' }, noListenMsg() + (canRecord() ? ' 아래 ‘녹음해서 억양 비교’로 내 소리를 들어 볼 수 있어요.' : ' 듣고 소리 내어 따라 해 보세요.')));
   }
   body.append(intonationPanel(P, r));
   drawOut();
@@ -2280,7 +2512,7 @@ function viewLearn(st, body, foot) {
 function intonationPanel(P, r) {
   const box = h('details', { class: 'into' + (canRecord() ? '' : ' off') });
   box.append(h('summary', null, icEl('wave', 18), h('span', null, '녹음해서 억양 비교')));
-  if (!canRecord()) { box.append(h('p', { class: 'muted' }, '이 브라우저는 녹음을 지원하지 않아요.')); return box; }
+  if (!canRecord()) { box.append(noRecordEl()); return box; }
   const view = h('div', { class: 'intoview' });
   const draw = async () => {
     view.innerHTML = '';
@@ -2399,7 +2631,7 @@ function renderDone() {
   if (recall.length) stat('우리말 보고 말하기', `${recPass} / ${recall.length} 통과`);
   if (review.length) stat('복습', `${revPass} / ${review.length} 통과`);
   stat('연습 시간', fmtMin(s.sec));
-  stat('연속 학습', `${streakNow(store.streak, t)}일`);
+  stat('연속 학습', `${streakFromLog(store.log, t)}일`);
   const el = screen('done', topBar(title, { back: () => go('home'), backIcon: 'close', backLabel: '처음 화면' }),
     h('section', { class: 'donebody' },
       h('p', { class: 'cheer' }, avg == null ? '수고했어요.' : avg >= 85 ? '아주 잘했어요. 내일도 이 리듬으로!' : avg >= 65 ? '좋아요. 빨간 낱말만 다시 들어 보세요.' : '처음엔 다 그래요. 천천히 듣고 다시 해 봐요.'),
@@ -2450,10 +2682,10 @@ function viewHome() {
         p.dueAll ? h('button', { class: 'btn', type: 'button', onclick: startReview }, h('span', null, `복습 ${p.dueAll}문장 더`)) : null,
         h('button', { id: 'aheadBtn', class: 'btn ghost', type: 'button', onclick: () => startDay(p.d) }, h('span', null, `Day ${p.d} 미리 하기`))));
   }
-  if (!canListen()) cta.append(h('p', { class: 'warn' }, '이 브라우저는 음성 인식을 지원하지 않아 점수는 볼 수 없어요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요. 듣기·녹음·억양 비교는 됩니다.'));
+  if (!canListen() && CL.dictReady) cta.append(h('p', { class: 'warn' }, noListenMsg() + (IN_CLAUDE ? '' : ' 듣기·녹음·억양 비교는 됩니다.')));
   el.append(cta);
   // 연속 학습 달력(5주)
-  const t = p.t, st = streakNow(store.streak, t);
+  const t = p.t, st = streakFromLog(store.log, t);
   const cal = h('div', { class: 'cal', role: 'img', 'aria-label': `최근 5주 연습 기록, 연속 ${st}일` });
   const wd = new Date(t * 86400000).getUTCDay(), start = t - wd - 28;
   for (const w of WEEKDAY_KO) cal.append(h('span', { class: 'wd' }, w));
@@ -2485,7 +2717,9 @@ function viewHome() {
         h('span', { class: 'dsc' }, e && e.sc != null ? `${e.sc}점` : cur ? '오늘' : ''))));
   });
   el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '30일 과정'), list));
-  el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}`), h('p', null, '음성 인식은 브라우저 기능이라 크롬에서는 말소리가 구글 인식 서버로 가서 글로 바뀌어요. 녹음(억양 비교)은 이 기기 밖으로 나가지 않아요. 기록은 이 브라우저에만 저장돼요.')));
+  el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}${IN_CLAUDE ? ' · Claude 판' : ''}`), h('p', null, IN_CLAUDE
+    ? `말소리는 Claude 음성 입력이 글로 바꿔 이 화면에는 글만 와요. 목소리는 ${engine() === 'claude' ? 'Claude 목소리' : '기기 목소리'}예요. 기록은 ${DB.state === 'on' ? 'Claude 저장소의 내 칸(나만 볼 수 있음)에 저장돼 PC·휴대폰 어디서 열어도 이어져요.' : DB.state === 'wait' ? '불러오는 중이에요.' : '이 브라우저에만 저장돼요.'}`
+    : '음성 인식은 브라우저 기능이라 크롬에서는 말소리가 구글 인식 서버로 가서 글로 바뀌어요. 녹음(억양 비교)은 이 기기 밖으로 나가지 않아요. 기록은 이 브라우저에만 저장돼요.')));
 }
 function toolBtn(id, title, sub, fn) {
   return h('button', { class: 'tool', type: 'button', id: 'tool-' + id, onclick: fn }, h('b', null, title), h('small', null, sub), icEl('next', 18));
@@ -2560,6 +2794,15 @@ function viewSettings() {
   const el = screen('settings', topBar('설정', { back: () => history.back() }));
   // 목소리
   const voice = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '목소리'));
+  if (CL.tts) {
+    const eng = engine();
+    voice.append(h('div', { class: 'srow' }, h('span', null, '읽는 목소리'), seg('읽는 목소리', [['claude', 'Claude'], ['dev', '기기']], eng === 'claude' ? 'claude' : 'dev', v => { S.vSrc = v; S.vSet = true; save(); viewSettings(); })));
+    if (eng === 'claude') {
+      voice.append(h('div', { class: 'srow col' }, h('span', { class: 'lbl2' }, 'Claude 목소리'),
+        h('div', { class: 'chips', id: 'clVoices' }, CL_VOICES.map(v => h('button', { type: 'button', class: 'chip vchip' + (clVoice() === v ? ' on' : ''), 'aria-pressed': String(clVoice() === v), dataset: { v }, onclick: () => { S.cvoice = v; S.vSrc = 'claude'; S.vSet = true; save(); viewSettings(); speak('Nice to meet you. How are you doing?'); } }, icEl('sound', 16), h('span', null, CL_NAME[v]))))));
+      voice.append(h('p', { class: 'muted small' }, '많이 들으면 Claude 목소리가 잠시 쉬어야 할 때가 있어요. 그때는 기기 목소리로 이어서 들려 드려요. 빠르기는 0.7~1.5배 안에서 적용돼요.'));
+    }
+  }
   voice.append(h('div', { class: 'srow' }, h('span', null, '억양'), seg('억양', [['us', '미국'], ['gb', '영국']], S.accent, v => { S.accent = v; save(); loadVoices(); viewSettings(); })));
   const devSel = h('select', { id: 'devVoice', 'aria-label': '기기 목소리' });
   const fillDev = () => {
@@ -2577,14 +2820,17 @@ function viewSettings() {
   voice.append(h('div', { class: 'srow col' }, h('label', { for: 'rate' }, '보통 빠르기 ', rateLbl), h('input', { id: 'rate', type: 'range', min: 0.8, max: 1.2, step: 0.05, value: S.rate, oninput: e => { S.rate = +e.target.value; rateLbl.textContent = `${S.rate.toFixed(2)}배`; save(); }, onchange: () => speak('Could you speak a little slower?') })));
   voice.append(h('div', { class: 'srow col' }, h('label', { for: 'slow' }, '천천히 ', slowLbl), h('input', { id: 'slow', type: 'range', min: 0.5, max: 0.85, step: 0.05, value: S.slow, oninput: e => { S.slow = +e.target.value; slowLbl.textContent = `${S.slow.toFixed(2)}배`; save(); }, onchange: () => speak('Could you speak a little slower?', S.slow, 'slow') })));
   el.append(voice);
-  el.append(gcSection());
+  if (!IN_CLAUDE) el.append(gcSection());
   // 마이크 시험
   const test = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '마이크 시험'));
   const P = parseMarkup('*Nice* to *meet*_you.');
   const out = h('div', { class: 'out' });
-  test.append(h('p', { class: 'muted' }, canListen() ? '단추를 누르고 “Nice to meet you.”라고 말해 보세요.' : '이 브라우저는 음성 인식을 지원하지 않아요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요.'));
+  test.append(h('p', { class: 'muted' }, canListen() ? `단추를 누르고 “Nice to meet you.”라고 말해 보세요.${CL.dict ? ' 처음 한 번은 Claude가 음성 입력을 허락할지 물어요.' : ''}` : noListenMsg()));
   if (canListen()) test.append(micButton({ hint: '누르고 말하기', maxMs: 6000, onResult: alts => { out.innerHTML = ''; out.append(resultEl(judge(P, alts), P)); } }), out);
   el.append(test);
+  if (IN_CLAUDE && CL.perm) el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, 'Claude 기능 권한'),
+    h('p', { class: 'muted' }, 'Claude 목소리와 음성 입력을 이 아티팩트에서 켜고 끌 수 있어요.'),
+    h('button', { id: 'permBtn', class: 'btn ghost', type: 'button', onclick: () => { CL.perm.manage().then(async () => { try { const st = await CL.perm.state('dictation'); if (st === 'granted' || (st && st.dictation === 'granted')) CL.dictOff = false; } catch (e) { /* 무시 */ } viewSettings(); }).catch(() => toast('아티팩트 위쪽의 권한 메뉴에서 바꿀 수 있어요.')); } }, h('span', null, '권한 보기'))));
   // 학습 방식
   const learn = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '학습 방식'));
   learn.append(toggleRow('optWarm', '발음 포인트로 시작', '하루 학습 앞에 그날의 발음 연습(2분)', 'warm'),
@@ -2601,23 +2847,33 @@ function viewSettings() {
   let wipeArmed = false;
   const wipe = h('button', { id: 'wipeBtn', class: 'btn ghost danger', type: 'button', onclick: () => {
     if (!wipeArmed) { wipeArmed = true; wipe.lastChild.textContent = '한 번 더 누르면 모두 지워요'; setTimeout(() => { if (wipe.isConnected) { wipeArmed = false; wipe.lastChild.textContent = '기록 모두 지우기'; } }, 4000); return; }
-    const keep = store.settings;
+    const keep = store.settings, syncTs = store.syncTs;
     store = freshStore({ settings: keep });
+    store.syncTs = syncTs;
     save();
     toast('기록을 모두 지웠어요.');
     go('home', false);
   } }, icEl('trash', 18), h('span', null, '기록 모두 지우기'));
+  const canExport = !IN_CLAUDE || !!CL.dl;
   el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, '기록 옮기기'),
-    h('p', { class: 'muted' }, '기록은 이 브라우저에만 있어요. 다른 기기로 옮기려면 내보낸 파일을 그 기기에서 가져오세요(구글 키는 넣지 않아요).'),
+    h('p', { class: 'muted' }, IN_CLAUDE
+      ? (DB.state === 'on' ? '기록은 Claude 저장소의 내 칸에 저장돼 PC·휴대폰 어디서 이 아티팩트를 열어도 이어져요. 웹 판에서 내보낸 기록 파일을 가져와 합칠 수도 있어요.' : '지금은 기록이 이 브라우저에만 있어요. 웹 판에서 내보낸 기록 파일을 가져올 수 있어요.')
+      : '기록은 이 브라우저에만 있어요. 다른 기기로 옮기려면 내보낸 파일을 그 기기에서 가져오세요(구글 키는 넣지 않아요). Claude 아티팩트 판으로 옮길 때도 이 파일을 써요.'),
     h('div', { class: 'row wrap' },
-      h('button', { id: 'exportBtn', class: 'btn ghost', type: 'button', onclick: exportRecords }, icEl('save', 18), h('span', null, '내보내기')),
+      canExport ? h('button', { id: 'exportBtn', class: 'btn ghost', type: 'button', onclick: exportRecords }, icEl('save', 18), h('span', null, '내보내기')) : null,
       h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, icEl('load', 18), h('span', null, '가져오기')), file),
     h('div', { class: 'row' }, wipe)));
   el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}`)));
 }
 function exportRecords() {
-  const data = JSON.stringify({ app: 'speak', v: 1, at: new Date().toISOString(), store: Object.assign({}, store, { ses: null }) }, null, 1);
-  const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: `영어입트기_기록_${dateOfNo(today())}.json` });
+  const data = JSON.stringify({ app: 'speak', v: 1, at: new Date().toISOString(), store: Object.assign({}, store, { ses: null, syncTs: 0 }) }, null, 1);
+  const fname = `영어입트기_기록_${dateOfNo(today())}.json`;
+  if (IN_CLAUDE) {
+    if (!CL.dl) { toast('이 화면에서는 파일로 내보낼 수 없어요.'); return; }
+    CL.dl.save({ filename: fname, data }).then(() => toast('기록 파일을 내려받았어요.')).catch(e => { const c = e && e.code; if (c !== 'declined') toast(c === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.' : '내보내지 못했어요. 잠시 뒤 다시 해 보세요.'); });
+    return;
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/json' })), download: fname });
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -2631,7 +2887,9 @@ function importRecords(input) {
     try {
       const j = JSON.parse(String(rd.result || ''));
       if (!j || j.app !== 'speak' || !j.store) throw new Error('bad');
-      store = freshStore(j.store);
+      const inc = freshStore(j.store), syncTs = store.syncTs, ses = store.ses;
+      store = IN_CLAUDE ? freshStore(mergeStore(store, Object.assign(inc, { ts: 0 }))) : inc;
+      store.syncTs = syncTs; store.ses = ses;
       save();
       toast('기록을 가져왔어요.');
       go('home', false);
@@ -2685,12 +2943,12 @@ function gcSection() {
 ;
 // ── src/js/90-main.js
 // ───────────────────────── 화면 이동·시작 ─────────────────────────
-let VIEW = '';
+let VIEW = '', VIEW_ARG;
 const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings };
 function go(name, push = true, arg) {
   if (!VIEWS[name]) name = 'home';
   if (VIEW === 'lesson' && name !== 'lesson' && SS.ses) { addTime(); persistSes(); }
-  VIEW = name;
+  VIEW = name; VIEW_ARG = arg;
   if (push) try { history.pushState({ s: name, a: arg }, ''); } catch (e) { /* 파일 판 등 */ }
   VIEWS[name](arg);
 }
@@ -2700,12 +2958,31 @@ window.addEventListener('popstate', e => {
 });
 // 다른 탭·앱으로 갔다 오면 시간 재기를 끊는다
 document.addEventListener('visibilitychange', () => { if (document.hidden && VIEW === 'lesson') { addTime(); persistSes(); stopListen(); stopRecord(); } else SS.tick = Date.now(); });
+// 지금 화면 다시 그리기(Claude 기능이 늦게 켜졌을 때 등). 듣거나 녹음하는 중이면 끝난 뒤에
+let refreshT = 0;
+function refreshView() {
+  clearTimeout(refreshT);
+  refreshT = setTimeout(() => {
+    if (MIC.on || RECORD.on) { refreshView(); return; }
+    if (VIEW === 'lesson') { if (SS.ses) renderLesson(); return; }
+    if (VIEWS[VIEW]) VIEWS[VIEW](VIEW_ARG);
+  }, 150);
+}
 applyTheme();
 initTTS();
 try { history.replaceState({ s: 'home' }, ''); } catch (e) { /* 무시 */ }
 go('home', false);
+// claude.ai 아티팩트 안: 화면을 먼저 그리고, Claude 기능은 준비되는 대로 켠다
+if (IN_CLAUDE) {
+  const use = n => Promise.resolve().then(() => window.claude.use(n)).catch(() => null);
+  use('tts').then(t => { CL.tts = t || null; CL.ttsReady = true; refreshView(); });
+  use('dictation').then(d => { CL.dict = d || null; CL.dictReady = true; refreshView(); });
+  use('permissions').then(p => { CL.perm = p || null; if (VIEW === 'settings') refreshView(); });
+  use('downloads').then(x => { CL.dl = x || null; if (VIEW === 'settings') refreshView(); });
+  Promise.all([use('db'), use('user')]).then(([db, user]) => dbInit(db, user)).catch(() => { DB.state = 'off'; }).then(() => { if (VIEW !== 'lesson') refreshView(); });
+}
 // 시험·디버깅용
-window.__speak = { get store() { return store; }, save, go, SS, scoreEl, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX };
+window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB, engine, refreshView, mergeStore, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

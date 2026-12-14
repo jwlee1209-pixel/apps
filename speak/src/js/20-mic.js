@@ -2,9 +2,17 @@
 // 음성 인식은 브라우저 기능(크롬·엣지·사파리)을 쓴다. 크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다(인터넷 필요).
 // 녹음은 이 기기 안에서만: 다시 듣기와 높낮이 재기에 쓰고 어디에도 보내지 않는다.
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
-const canListen = () => !!SR_CLASS;
-const canRecord = () => typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined';
-const MIC = { rec: null, on: false, watch: new Set() };
+// 아티팩트(샌드박스 틀) 안에서는 마이크가 막혀 있다: 브라우저 음성 인식·녹음 대신 Claude 음성 입력을 쓴다
+function micPolicyOk() {
+  try {
+    const pp = document.permissionsPolicy || document.featurePolicy;
+    if (pp && typeof pp.allowsFeature === 'function') return !!pp.allowsFeature('microphone');
+  } catch (e) { /* 무시 */ }
+  return !IN_CLAUDE;
+}
+const canListen = () => !!(CL.dict && !CL.dictOff) || (!!SR_CLASS && micPolicyOk());
+const canRecord = () => typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined' && micPolicyOk();
+const MIC = { rec: null, on: false, stopFn: null, watch: new Set() };
 function micState(on) { MIC.on = on; for (const f of [...MIC.watch]) try { f(on); } catch (e) { /* 무시 */ } }
 function micMsg(code) {
   return ({
@@ -18,10 +26,70 @@ function micMsg(code) {
     init: '음성 인식을 시작하지 못했어요. 페이지를 새로 고친 뒤 다시 해 보세요.',
   })[code] || '알아듣지 못했어요. 한 번 더 말해 보세요.';
 }
-function stopListen() { if (MIC.rec) try { MIC.rec.stop(); } catch (e) { /* 무시 */ } }
+function stopListen() {
+  if (MIC.stopFn) { MIC.stopFn(); return; }
+  if (MIC.rec) try { MIC.rec.stop(); } catch (e) { /* 무시 */ }
+}
+// Claude 음성 입력: 말하는 동안 글이 들어오고, 글이 1.3초 넘게 멈추면(말이 끝나면) 저절로 멈춘다. 소리는 페이지에 오지 않고 글만 온다
+const DICT_MSG = {
+  not_granted: '음성 입력이 꺼져 있어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요. 그동안은 소리 내어 말한 뒤 스스로 확인해요.',
+  dismissed: '허락 창이 닫혔어요. 마이크를 다시 누르면 다시 물어요.',
+  unavailable: '이 화면에서는 영어 음성 입력을 쓸 수 없어요.',
+  rate_limited: '음성 입력을 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.',
+  upstream_error: '음성 입력이 잠시 안 돼요. 다시 해 보세요.',
+  no_gesture: '마이크 단추를 직접 눌러 주세요.',
+  'no-speech': '소리가 들리지 않았어요. 마이크 단추를 누른 뒤 바로 말해 보세요.',
+};
+function listenClaude(o) {
+  const d = CL.dict, lang = CL.dictLang || (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
+  return new Promise(res => {
+    let heard = '', partial = '', last = 0, any = false, mine = false, done = false, listenAt = 0;
+    const offs = [], t0 = Date.now();
+    const fin = code => {
+      if (done) return;
+      done = true;
+      clearInterval(iv);
+      for (const f of offs) try { f(); } catch (e) { /* 무시 */ }
+      MIC.stopFn = null;
+      micState(false);
+      const text = (heard + ' ' + partial).replace(/\s+/g, ' ').trim();
+      if (text) { res({ alts: [text], err: '', msg: '' }); return; }
+      if (code === 'not_granted') CL.dictOff = true;
+      if (code === 'unavailable') { if (lang !== 'en') CL.dictLang = 'en'; else CL.dictOff = true; }
+      const msg = code === 'unavailable' && lang !== 'en' ? '음성 입력 언어를 바꿨어요. 마이크를 한 번 더 눌러 주세요.' : DICT_MSG[code || 'no-speech'] || '';
+      res({ alts: [], err: code || 'no-speech', msg, off: !!CL.dictOff });
+    };
+    const stop = () => { if (!mine) { fin('stopped'); try { d.stop().catch(() => {}); } catch (e) { /* 무시 */ } return; } try { d.stop().catch(() => fin('upstream_error')); } catch (e) { fin('upstream_error'); } };
+    offs.push(d.onPartial(e => { partial = (e && e.text) || ''; if (partial) { any = true; last = Date.now(); } if (o.onPartial) o.onPartial((heard + ' ' + partial).trim()); }));
+    offs.push(d.onFinal(e => { heard += (e && e.text) || ''; partial = ''; any = true; last = Date.now(); if (o.onPartial) o.onPartial(heard.trim()); }));
+    offs.push(d.onState(e => {
+      const st = e && e.state;
+      if (st === 'starting' || st === 'listening') mine = true;
+      if (st === 'listening' && !listenAt) listenAt = Date.now();
+      if (st === 'idle' && mine) fin(e.reason === 'stopped' ? 'no-speech' : e.reason === 'viewer_stopped' || e.reason === 'hidden' ? 'stopped' : e.reason || 'upstream_error');
+    }));
+    MIC.stopFn = stop;
+    // 허락 묻는 동안은 기다리고(최대 1분), 듣기 시작한 뒤: 말이 1.3초 멈추면, 7초 동안 아무 말이 없으면, 문장 길이에 맞춘 최대 시간이 지나면 멈춤
+    const iv = setInterval(() => {
+      const now = Date.now();
+      if (!listenAt) { if (now - t0 > 60000) stop(); return; }
+      if (any ? now - last > 1300 : now - listenAt > 7000) stop();
+      else if (now - listenAt > (o.maxMs || 10000)) stop();
+    }, 150);
+    micState(true);
+    let p;
+    try { p = d.start({ language: lang }); } catch (e) { fin('upstream_error'); return; }
+    Promise.resolve(p).catch(err => fin((err && err.code) || 'upstream_error'));
+  });
+}
 // 한 번 듣기: { alts 후보 글(최대 5), err, msg }. o.onPartial(글) 로 듣는 중의 글
 function listen(o = {}) {
   stopSpeak();
+  if (CL.dict && !CL.dictOff) {
+    // 이미 듣는 중이면 그것을 멈추기만(다른 마이크 단추를 눌렀을 때)
+    if (MIC.stopFn || CL.dict.active()) { stopListen(); return Promise.resolve({ alts: [], err: 'aborted', msg: '' }); }
+    return listenClaude(o);
+  }
   if (MIC.rec) try { MIC.rec.abort(); } catch (e) { /* 무시 */ }
   return new Promise(res => {
     if (!SR_CLASS) { res({ alts: [], err: 'unsupported', msg: '이 브라우저는 음성 인식을 지원하지 않아요.' }); return; }

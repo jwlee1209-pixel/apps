@@ -118,7 +118,7 @@ function micButton(o) {
   let on = false;
   b.addEventListener('click', async () => {
     if (on) { stopListen(); return; }
-    if (!canListen()) { toast('이 브라우저는 음성 인식을 지원하지 않아요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요.', 6000); return; }
+    if (!canListen()) { toast(noListenMsg(), 7000); return; }
     on = true;
     b.classList.add('on');
     if (!o.small) hint.textContent = '듣고 있어요 — 말이 끝나면 저절로 멈춰요';
@@ -129,7 +129,7 @@ function micButton(o) {
     if (!o.small) hint.textContent = o.hint || '누르고 말하기';
     live.textContent = '';
     if (!b.isConnected) return;
-    if (!r.alts.length) { if (r.msg) toast(r.msg, 5500); return; }
+    if (!r.alts.length) { if (r.msg) toast(r.msg, 6500); if (r.off) setTimeout(refreshView, 60); return; }
     o.onResult(r.alts);
   });
   wrap.append(b, hint, live);
@@ -214,7 +214,7 @@ function viewFocusSay(st, body, foot) {
     }
   }
   body.append(list);
-  if (!canListen()) body.append(h('p', { class: 'warn' }, '이 브라우저는 음성 인식이 안 돼요. 듣고 소리 내어 따라 해 보세요.'));
+  if (!canListen()) body.append(h('p', { class: 'warn' }, noListenMsg() + ' 듣고 소리 내어 따라 해 보세요.'));
   foot.append(nextBtn(nextLabel()));
 }
 // ── 따라 하기(낱말·짧은 말) — 억양 포인트는 녹음해서 끝 억양 확인 ──
@@ -296,7 +296,7 @@ function viewLearn(st, body, foot) {
       persistSes();
     } }), dots, out);
   } else {
-    body.append(h('p', { class: 'warn' }, '이 브라우저는 음성 인식이 안 돼서 점수는 볼 수 없어요. 아래 ‘녹음해서 억양 비교’로 내 소리를 들어 보세요. (안드로이드·PC는 크롬, 아이폰은 사파리)'));
+    body.append(h('p', { class: 'warn' }, noListenMsg() + (canRecord() ? ' 아래 ‘녹음해서 억양 비교’로 내 소리를 들어 볼 수 있어요.' : ' 듣고 소리 내어 따라 해 보세요.')));
   }
   body.append(intonationPanel(P, r));
   drawOut();
@@ -307,7 +307,7 @@ function viewLearn(st, body, foot) {
 function intonationPanel(P, r) {
   const box = h('details', { class: 'into' + (canRecord() ? '' : ' off') });
   box.append(h('summary', null, icEl('wave', 18), h('span', null, '녹음해서 억양 비교')));
-  if (!canRecord()) { box.append(h('p', { class: 'muted' }, '이 브라우저는 녹음을 지원하지 않아요.')); return box; }
+  if (!canRecord()) { box.append(noRecordEl()); return box; }
   const view = h('div', { class: 'intoview' });
   const draw = async () => {
     view.innerHTML = '';
@@ -426,7 +426,7 @@ function renderDone() {
   if (recall.length) stat('우리말 보고 말하기', `${recPass} / ${recall.length} 통과`);
   if (review.length) stat('복습', `${revPass} / ${review.length} 통과`);
   stat('연습 시간', fmtMin(s.sec));
-  stat('연속 학습', `${streakNow(store.streak, t)}일`);
+  stat('연속 학습', `${streakFromLog(store.log, t)}일`);
   const el = screen('done', topBar(title, { back: () => go('home'), backIcon: 'close', backLabel: '처음 화면' }),
     h('section', { class: 'donebody' },
       h('p', { class: 'cheer' }, avg == null ? '수고했어요.' : avg >= 85 ? '아주 잘했어요. 내일도 이 리듬으로!' : avg >= 65 ? '좋아요. 빨간 낱말만 다시 들어 보세요.' : '처음엔 다 그래요. 천천히 듣고 다시 해 봐요.'),

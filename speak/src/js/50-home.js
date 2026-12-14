@@ -34,10 +34,10 @@ function viewHome() {
         p.dueAll ? h('button', { class: 'btn', type: 'button', onclick: startReview }, h('span', null, `복습 ${p.dueAll}문장 더`)) : null,
         h('button', { id: 'aheadBtn', class: 'btn ghost', type: 'button', onclick: () => startDay(p.d) }, h('span', null, `Day ${p.d} 미리 하기`))));
   }
-  if (!canListen()) cta.append(h('p', { class: 'warn' }, '이 브라우저는 음성 인식을 지원하지 않아 점수는 볼 수 없어요. 안드로이드·PC는 크롬, 아이폰은 사파리에서 열어 주세요. 듣기·녹음·억양 비교는 됩니다.'));
+  if (!canListen() && CL.dictReady) cta.append(h('p', { class: 'warn' }, noListenMsg() + (IN_CLAUDE ? '' : ' 듣기·녹음·억양 비교는 됩니다.')));
   el.append(cta);
   // 연속 학습 달력(5주)
-  const t = p.t, st = streakNow(store.streak, t);
+  const t = p.t, st = streakFromLog(store.log, t);
   const cal = h('div', { class: 'cal', role: 'img', 'aria-label': `최근 5주 연습 기록, 연속 ${st}일` });
   const wd = new Date(t * 86400000).getUTCDay(), start = t - wd - 28;
   for (const w of WEEKDAY_KO) cal.append(h('span', { class: 'wd' }, w));
@@ -69,7 +69,9 @@ function viewHome() {
         h('span', { class: 'dsc' }, e && e.sc != null ? `${e.sc}점` : cur ? '오늘' : ''))));
   });
   el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '30일 과정'), list));
-  el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}`), h('p', null, '음성 인식은 브라우저 기능이라 크롬에서는 말소리가 구글 인식 서버로 가서 글로 바뀌어요. 녹음(억양 비교)은 이 기기 밖으로 나가지 않아요. 기록은 이 브라우저에만 저장돼요.')));
+  el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}${IN_CLAUDE ? ' · Claude 판' : ''}`), h('p', null, IN_CLAUDE
+    ? `말소리는 Claude 음성 입력이 글로 바꿔 이 화면에는 글만 와요. 목소리는 ${engine() === 'claude' ? 'Claude 목소리' : '기기 목소리'}예요. 기록은 ${DB.state === 'on' ? 'Claude 저장소의 내 칸(나만 볼 수 있음)에 저장돼 PC·휴대폰 어디서 열어도 이어져요.' : DB.state === 'wait' ? '불러오는 중이에요.' : '이 브라우저에만 저장돼요.'}`
+    : '음성 인식은 브라우저 기능이라 크롬에서는 말소리가 구글 인식 서버로 가서 글로 바뀌어요. 녹음(억양 비교)은 이 기기 밖으로 나가지 않아요. 기록은 이 브라우저에만 저장돼요.')));
 }
 function toolBtn(id, title, sub, fn) {
   return h('button', { class: 'tool', type: 'button', id: 'tool-' + id, onclick: fn }, h('b', null, title), h('small', null, sub), icEl('next', 18));
