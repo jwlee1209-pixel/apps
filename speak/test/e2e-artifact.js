@@ -94,6 +94,15 @@ const CLAUDE_MOCK = `(() => {
     log.sample.push({ input: String(input), opts: opts || {} });
     if (window.__sampleFail) return Promise.reject({ code: window.__sampleFail, message: 'mock' });
     const s = String(input);
+    if (s.includes('expert English speaking examiner')) {
+      const mt = /Transcript: "([^"]*)"/.exec(s), tx = mt ? mt[1] : '';
+      const said = (tx.charAt(0).toUpperCase() + tx.slice(1)).replace(/\\blace\\b/g, 'race') + '.';
+      const errors = [];
+      if (/need strong heart/.test(tx)) errors.push({ said: 'need strong heart', better: 'needs a strong heart', type: '주어-동사 일치', hint: '주어가 하나일 때 동사 모양은?', why: '주어가 하나면 needs, 셀 수 있는 명사 앞엔 a', major: true });
+      if (/I go to the farm yesterday/i.test(tx)) errors.push({ said: 'I go', better: 'I went', type: '시제', hint: '언제 일인지 보세요.', why: '어제 일은 과거형으로 말해요.', major: true });
+      const corrected = said.replace('need strong heart', 'needs a strong heart').replace('I go to the farm yesterday', 'I went to the farm yesterday');
+      return later({ said, misheard: /\\blace\\b/.test(tx) ? [{ heard: 'lace', meant: 'race' }] : [], corrected, errors, good: '하고 싶은 말을 끝까지 했어요.', tip: '지난 일은 과거형으로 말해 봐요.', level: 'B1' });
+    }
     if (s.includes('spoken role-play conversation')) return later({ task: true, good: '질문을 잘 이어 갔어요.', fixes: [{ said: 'I want check the colt', hint: 'want 뒤에 무엇이 와야 할까요?', better: 'I want to check on the colt.', why: 'want 뒤에는 to와 동사가 와요.' }], next: 'Could you keep me posted? — 계속 알려 주시겠어요?' });
     if (s.includes('4-3-2 speaking exercise')) return later({ good: '주제를 끝까지 설명했어요.', fixes: [{ said: 'a good racehorse need strong heart', hint: '주어가 하나일 때 동사 모양은?', better: 'A good racehorse needs a strong heart.', why: '주어가 하나면 needs, 셀 수 있는 명사 앞엔 a' }], model: 'A good racehorse needs a strong heart, good legs and a calm mind.' });
     if (s.includes('practice speaking a reply to this work email')) return later({ summary: ['금요일까지 자료를 요청'], points: ['금요일까지 보낸다고 답하기'], phrases: [{ en: 'I will get it to you by Friday.', ko: '금요일까지 보내 드릴게요.' }] });
@@ -529,7 +538,7 @@ async function dictate(page, sel, final, partials) {
     assert.deepStrictEqual(R.errors, []);
     await R.ctx.close();
   });
-  await t('4-3-2(아티팩트): 내 주제(★) → Claude 음성 입력으로 길게 듣기(스스로 멈추면 ‘마이크 다시 켜기’) → 세 라운드 → Claude 교정(스스로 고쳐 보기·자연스러운 1분 예)', async () => {
+  await t('4-3-2(아티팩트): 내 주제(★) → Claude 음성 입력으로 길게 듣기(스스로 멈추면 ‘마이크 다시 켜기’) → 세 라운드 → 마지막 라운드 자동 평가(Claude 문법·고친 문장·스스로 고쳐 보기)', async () => {
     const F = await open(browser);
     const fp = F.page;
     await fp.evaluate(() => window.__speak.go('flu'));
@@ -543,7 +552,7 @@ async function dictate(page, sel, final, partials) {
       window.__dictQueue.push({ partials: ['a good racehorse'], finals: [{ at: 100, text: 'a good racehorse need strong heart' }], idleAt: 500, final: '' });
       window.__dictQueue.push({ partials: [], finals: [{ at: 60, text: 'and good legs' }], final: '' });
       window.__dictQueue.push({ partials: [], finals: [{ at: 100, text: 'a good racehorse needs a strong heart' }], final: '' });
-      window.__dictQueue.push({ partials: [], finals: [{ at: 100, text: 'it needs a strong heart and good legs' }], final: '' });
+      window.__dictQueue.push({ partials: [], finals: [{ at: 100, text: 'a good racehorse need strong heart and good legs' }], final: '' });
     });
     await fp.evaluate(() => window.__speak.go('flur', true, 'b0:3,2,2'));
     await fp.click('#fluGo');
@@ -555,21 +564,72 @@ async function dictate(page, sel, final, partials) {
     await fp.click('#fluNext');
     await fp.waitForSelector('#fluNext', { timeout: 5000 });
     await fp.click('#fluNext');
-    await fp.waitForSelector('#fluFix', { timeout: 5000 });
+    await fp.waitForSelector('#flur .asbox .asres', { timeout: 6000 });
+    assert.ok(!(await fp.$('#fluFix')));
     assert.strictEqual(await fp.evaluate(() => window.__claudeLog.dictStarts.length), 4);
-    await fp.click('#fluFix');
-    await fp.waitForSelector('#flur .fixlist', { timeout: 5000 });
-    assert.ok((await fp.textContent('#flur')).includes('자연스러운 1분 말하기 예'));
+    const call = await fp.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1]);
+    assert.ok(call.input.includes('Transcript: "a good racehorse need strong heart and good legs"') && call.input.includes('last round of a 4-3-2'), call.input);
+    assert.strictEqual(call.opts.modelTier, 'default');
+    assert.deepStrictEqual(await fp.$$eval('#flur .asdiff ins', els => els.map(e => e.textContent)), ['needs', 'a']);
+    assert.strictEqual(await fp.$$eval('#flur .assec[data-k=g] .fixitem', els => els.length), 1);
+    assert.ok((await fp.textContent('#flur .asbars li[data-k=g] .abline')).includes('고칠 곳 1개'));
+    assert.ok((await fp.textContent('#flur .asres')).includes('하고 싶은 말을 끝까지 했어요.'));
     assert.ok(!/null|undefined/.test(await fp.textContent('#flur')));
-    assert.ok((await fp.textContent('#flur')).includes('A good racehorse needs a strong heart, good legs and a calm mind.'));
-    const call = await fp.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1].input);
-    assert.ok(call.includes('Last round: "it needs a strong heart and good legs"'), call);
     const st = await store(fp);
-    assert.strictEqual(st.fixes[0].src, 'flu');
+    assert.deepStrictEqual([st.fixes[0].src, st.fixes[0].en], ['flu', 'needs a strong heart']);
+    assert.deepStrictEqual([st.evals.length, st.evals[0].src, st.evals[0].task, st.evals[0].lv], [1, 'claude', 'flu', 'B1']);
     assert.strictEqual(st.flu.length, 1);
     await fp.screenshot({ path: path.join(OUT, 'art-flu.png'), fullPage: true });
     assert.deepStrictEqual(F.errors, []);
     await F.ctx.close();
+  });
+  await t('말하기 평가(아티팩트): 질문 → Claude 음성 입력 → Claude 문법(실제로 한 말·고친 문장·오류) → 잘못 들린 낱말(r/l) 명료도 → 고친 문장 읽기 → 기록', async () => {
+    const A2 = await open(browser);
+    const ap = A2.page;
+    await ap.evaluate(() => window.__speak.go('assess'));
+    await ap.waitForSelector('#assess .aslist');
+    assert.ok((await ap.textContent('#assess .qhead')).includes('Claude가 평가해요'));
+    await ap.evaluate(() => window.__speak.go('assr', true, 'q:q1:30'));
+    await ap.waitForSelector('#asGo');
+    await ap.evaluate(() => window.__dictQueue.push({ partials: ['I go'], finals: [{ at: 100, text: 'I go to the farm yesterday' }, { at: 1700, text: 'and I raced the horse at the lace track' }], final: '' }));
+    await ap.click('#asGo');
+    await ap.waitForTimeout(2300);
+    await ap.click('#asStop');
+    await ap.waitForSelector('#assr .asres', { timeout: 8000 });
+    const call = await ap.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1]);
+    assert.ok(call.input.includes('Transcript: "I go to the farm yesterday and I raced the horse at the lace track"') && call.input.includes('How was your weekend?'), call.input);
+    assert.strictEqual(call.opts.modelTier, 'default');
+    // 실제로 한 말(lace → race)과 인식 글을 맞춰 명료도: 15낱말 중 1개 → 100 × (1 − 2.5/15) = 83
+    assert.strictEqual(await ap.textContent('#assr .asbars li[data-k=p] .abv'), '83');
+    assert.ok((await ap.textContent('#assr .assec[data-k=p]')).includes('r / l'));
+    assert.ok(await ap.$('#assr .astext .assus'));
+    assert.strictEqual(await ap.textContent('#assr .astext .assus'), 'lace');
+    assert.ok(/1\.[4-9]초/.test(await ap.textContent('#assr .astext .aspause')), '두 구간 사이 멈춤');
+    assert.deepStrictEqual(await ap.$$eval('#assr .asdiff ins', els => els.map(e => e.textContent)), ['went']);
+    assert.ok((await ap.textContent('#assr .aslv')).startsWith('B1'));
+    assert.ok((await ap.textContent('#assr .asbars li[data-k=g] .abline')).includes('오류 없는 문장 0%'));
+    // 고친 문장 읽기
+    assert.strictEqual(await ap.$$eval('#assr .asread li', els => els.length), 1);
+    await ap.evaluate(() => window.__dictQueue.push({ partials: ['I went to the farm'], final: 'I went to the farm yesterday and I raced the horse at the race track' }));
+    await ap.click('#assr .asread li >> nth=0 >> .mic');
+    await ap.waitForFunction(() => document.querySelector('#assr .asbars li[data-k=p] .abv').textContent === '93', null, { timeout: 6000 });
+    const st = await store(ap);
+    const e = st.evals[st.evals.length - 1];
+    assert.deepStrictEqual([e.task, e.src, e.p, e.lv, e.e], ['q', 'claude', 93, 'B1', 1]);
+    assert.ok(st.fixes.some(f => f.src === 'eval' && f.en === 'I went'));
+    await ap.screenshot({ path: path.join(OUT, 'art-assess.png'), fullPage: true });
+    // Claude가 답하지 못하면 규칙 검사로
+    await ap.evaluate(() => { window.__sampleFail = 'rate_limited'; window.__dictQueue.push({ partials: [], finals: [{ at: 50, text: 'he have two horses and I want check them' }], final: '' }); });
+    await ap.evaluate(() => window.__speak.go('assr', true, 'f::30'));
+    await ap.click('#asGo');
+    await ap.waitForTimeout(400);
+    await ap.click('#asStop');
+    await ap.waitForSelector('#assr .asres', { timeout: 6000 });
+    assert.ok((await ap.textContent('#assr .asres .note.warn')).includes('규칙 검사로 평가했어요'));
+    assert.strictEqual(await ap.$$eval('#assr .assec[data-k=g] .fixitem', els => els.length), 2);
+    await ap.evaluate(() => { window.__sampleFail = ''; });
+    assert.deepStrictEqual(A2.errors, []);
+    await A2.ctx.close();
   });
   await t('이메일로 말하기(아티팩트): Claude 핵심 정리 → 1분 말하기 → Claude 교정·자연스러운 답 → 질문 5개(답하기 → 답 봐 주기) → 내일 다시 말하기, 이메일 글은 어디에도 저장 안 함', async () => {
     const E = await open(browser);

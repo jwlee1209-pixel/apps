@@ -43,8 +43,8 @@ function mergeStore(a, b) {
     m.best = Math.max(c.best || 0, x.best || 0); m.free = !!(c.free || x.free);
     o.roles[id] = m;
   }
-  // 대화·4-3-2·교정 문장·내 주제: id로 합치기(교정은 한쪽이라도 다시 말했으면 ok)
-  for (const k of ['talks', 'flu', 'fixes', 'ftopics']) {
+  // 대화·4-3-2·교정 문장·내 주제·말하기 평가: id로 합치기(교정은 한쪽이라도 다시 말했으면 ok)
+  for (const k of ['talks', 'flu', 'fixes', 'ftopics', 'evals']) {
     const a = Array.isArray(o[k]) ? o[k].slice() : [], seen = new Map(a.map((x, i) => [x && x.id, i]));
     for (const x of Array.isArray(old[k]) ? old[k] : []) {
       if (!x || !x.id) continue;
@@ -52,6 +52,7 @@ function mergeStore(a, b) {
       if (k === 'fixes') { const y = a[seen.get(x.id)]; a[seen.get(x.id)] = { ...y, ok: !!(y.ok || x.ok), n: Math.max(y.n || 0, x.n || 0) }; }
     }
     if (k === 'talks' || k === 'flu') a.sort((p, q) => (p.d || 0) - (q.d || 0));
+    if (k === 'evals') a.sort((p, q) => (p.ts || 0) - (q.ts || 0));
     o[k] = a;
   }
   // 달마다 성과지표: 같은 달이면 나중 기록

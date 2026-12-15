@@ -46,7 +46,7 @@ const SR_MOCK = `(() => {
       }, raw.error ? window.__srMs || 40 : delay + 30);
     }
     // 길게 듣기(4-3-2·이메일 1분 말하기): 새 인식기마다 window.__srLongs 의 대본을 하나씩 쓴다(다시 켜면 같은 대본을 이어서).
-    // 대본: [{ at: 처음 켠 뒤 ms, text } | { at, end: true }(인식기가 스스로 끝남 → 앱이 다시 켬) | { at, error }]
+    // 대본: [{ at: 처음 켠 뒤 ms, text, conf?, alts?(다른 후보) } | { at, interim }(굳지 않은 글만) | { at, end: true }(인식기가 스스로 끝남 → 앱이 다시 켬) | { at, error }]
     _long() {
       if (!this._script) { this._script = ((window.__srLongs || []).shift() || []).slice(); this._t0 = performance.now(); }
       this._alive = true;
@@ -59,9 +59,11 @@ const SR_MOCK = `(() => {
           this._script.shift();
           if (it.end) { this._alive = false; this.onend && this.onend(); return; }
           if (it.error) { this._alive = false; this.onerror && this.onerror({ error: it.error }); this.onend && this.onend(); return; }
-          const alt = { transcript: it.text, confidence: 0.9 };
+          if (it.interim) { this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: it.interim, confidence: 0 }], { isFinal: false })] }); next(); return; }
+          const alt = { transcript: it.text, confidence: it.conf != null ? it.conf : 0.9 };
+          const more = (it.alts || []).slice(1).map(a => ({ transcript: a, confidence: 0 }));
           this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([alt], { isFinal: false })] });
-          this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([alt], { isFinal: true })] });
+          this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([alt, ...more], { isFinal: true })] });
           next();
         }, Math.max(0, this._t0 + it.at - performance.now()));
       };

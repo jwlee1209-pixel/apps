@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="하루 30분(복습·쉐도잉·패턴·실전 회화·교정) 중 20분 넘게 직접 영어로 말하는 훈련 앱 — 자주 쓰는 문장 듣고 따라 말하기와 발음 교정, 핵심 회화 패턴 100, 3초 즉문즉답, 쉐도잉 5단계, 4-3-2 반복 말하기, 업무 상황 대화, 이메일로 말하기, 6개월 로드맵과 성과지표">
+<meta name="description" content="말한 영어를 글로 바꿔 문법·발음·유창성을 자동 평가하고, 하루 30분(복습·쉐도잉·패턴·실전 회화·교정) 중 20분 넘게 직접 영어로 말하는 훈련 앱 — 따라 말하기와 발음 교정, 핵심 회화 패턴 100, 3초 즉문즉답, 쉐도잉 5단계, 4-3-2 반복 말하기, 업무 상황 대화, 이메일로 말하기, 6개월 로드맵과 성과지표">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%235B3FD9%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M152%20112h208a56%2056%200%200%201%2056%2056v136a56%2056%200%200%201-56%2056H226l-74%2062v-62a56%2056%200%200%201-56-56V168a56%2056%200%200%201%2056-56z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2226%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%3Cline%20x1%3D%22178%22%20x2%3D%22178%22%20y1%3D%22214%22%20y2%3D%22258%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22230%22%20x2%3D%22230%22%20y1%3D%22174%22%20y2%3D%22298%22%20stroke%3D%22%23FFB547%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22282%22%20x2%3D%22282%22%20y1%3D%22214%22%20y2%3D%22258%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22334%22%20x2%3D%22334%22%20y1%3D%22174%22%20y2%3D%22298%22%20stroke%3D%22%23FFB547%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5B3FD9">
@@ -506,6 +506,73 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .kh{margin:4px 0 0}
 .tablewrap{overflow-x:auto}
 @media (max-width:360px){.kpis{grid-template-columns:1fr}}
+/* 말하기 평가(v2.0) — 세 점수 색은 문법·발음·유창성 순(그래프 선과 같음) */
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme=dark]{--s1:#338ced;--s2:#e76624;--s3:#00a888}
+.asstage .asres,.flustage .asbox{text-align:left}
+.asbox{margin:16px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+.asbox .sec small,.assec .sub small,.asres .sub small{font-weight:500;color:var(--muted)}
+.asscore{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px 12px;margin:6px 0 4px}
+.astotal{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.asnum{margin:0}
+.asnum b{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.asnum span{color:var(--muted);font-weight:650;margin-left:2px}
+.aslv{margin:0;background:var(--acc-soft);color:var(--acc2);font-weight:750;border-radius:999px;padding:3px 12px;font-size:14px}
+.astotal small{flex-basis:100%;color:var(--muted);font-size:12.5px}
+.asbars{list-style:none;margin:10px 0 0;padding:0}
+.asbars li{display:grid;grid-template-columns:52px minmax(0,1fr) 34px;align-items:center;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+.abl{font-weight:700;font-size:14.5px}
+.abar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.abar i{display:block;height:100%;border-radius:999px;background:var(--acc)}
+.asbars li[data-k=g] .abar i{background:var(--s1)}
+.asbars li[data-k=p] .abar i{background:var(--s2)}
+.asbars li[data-k=f] .abar i{background:var(--s3)}
+.abv{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.abline{grid-column:1/-1;color:var(--muted);font-size:13px}
+.astextbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.astext{font-family:var(--serif);font-size:17px;line-height:1.75;margin:0;overflow-wrap:anywhere}
+.aspause{display:inline-block;font:650 12px/1.6 var(--sans);color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 7px;vertical-align:2px}
+.aspause.long{color:var(--near);background:var(--near-soft);border-color:transparent}
+.assus{text-decoration:underline dotted var(--bad) 2px;text-underline-offset:4px}
+.asrep{color:var(--muted);text-decoration:line-through}
+.asum{color:var(--muted);font-style:italic}
+.aslegend{margin:8px 0 0;font-size:12.5px;line-height:1.9}
+.aslegend .astext,.aslegend span{font-size:12.5px}
+.asdiff{font-family:var(--serif);font-size:17px;line-height:1.75;margin:4px 0 6px;overflow-wrap:anywhere}
+.asdiff ins{text-decoration:none;color:var(--ok);background:var(--ok-soft);font-weight:700;border-radius:4px;padding:0 2px}
+.asdiff del{color:var(--bad);opacity:.85}
+.assec{margin-top:18px;border-top:1px solid var(--line)}
+.assus-list{list-style:none;margin:6px 0 10px;padding:0}
+.assus-list li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0;font-size:14.5px}
+.assus-list small{flex-basis:100%}
+.asread{list-style:none;margin:6px 0 0;padding:0}
+.asread li{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.asread .row{margin-top:6px}
+.astable td,.astable th{text-align:left}
+.astable td:nth-child(2){font-weight:700;font-variant-numeric:tabular-nums}
+.astable tr.met td:last-child{color:var(--ok);font-weight:800}
+.aswait::before{content:'';display:inline-block;width:14px;height:14px;border:2px solid var(--acc-line);border-top-color:var(--acc);border-radius:50%;margin-right:8px;vertical-align:-2px;animation:asspin 1s linear infinite}
+@keyframes asspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.aswait::before{animation:none}}
+.aslog{list-style:none;margin:0;padding:0}
+.aslog summary{cursor:pointer;min-height:42px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;border-bottom:1px solid var(--line);font-size:14.5px}
+.aslog summary small{flex-basis:100%;margin-bottom:6px}
+.aslog .astext{font-size:15.5px;margin:6px 0}
+.aclegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin:0 0 2px}
+.aclegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.aclegend i.s1,.ac-key.s1{background:var(--s1);fill:var(--s1)}
+.aclegend i.s2,.ac-key.s2{background:var(--s2);fill:var(--s2)}
+.aclegend i.s3,.ac-key.s3{background:var(--s3);fill:var(--s3)}
+.ac-grid{stroke:var(--line);stroke-width:1}
+.ac-y{fill:var(--muted);font-size:10px;font-family:var(--sans)}
+.ac-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ac-line.s1{stroke:var(--s1)}.ac-line.s2{stroke:var(--s2)}.ac-line.s3{stroke:var(--s3)}
+.ac-dot{stroke:var(--surface);stroke-width:2}
+.ac-dot.s1{fill:var(--s1)}.ac-dot.s2{fill:var(--s2)}.ac-dot.s3{fill:var(--s3)}
+.ac-hit{fill:transparent}
+.ac-lab{fill:var(--ink2);font-size:11px;font-weight:650;font-family:var(--sans)}
+.aslist .dayrow small{display:block}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14.5px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -519,7 +586,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.5";
+const APP_VER = "2.0";
 // ── src/core/00-text.js
 // ───────────────────────── 문장 표기 읽기 · 비교용 낱말 만들기 ─────────────────────────
 // 표기: *강세*(낱말 일부도: a*gain*), 낱말_낱말 = 이어 말하기(‿), | = 쉬는 곳, ↗ ↘ = 억양(맨 끝이 끝 억양)
@@ -545,6 +612,11 @@ function parseMarkup(src) {
   return { words, text, end, q: /\?\s*$/.test(text) };
 }
 // 표기 없이 그냥 쓴 문장(내 문장)
+// 보통 글자로 쓴 문장(내 문장·교정 문장·말한 글) → 소리 악보 꼴(강세 표시 없이), 채점에도 쓴다
+function plainSent(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).map(t => ({ t, parts: [{ s: t, st: false }], link: false, pause: false, arrow: '' }));
+  return { words, text: words.map(w => w.t).join(' '), end: /\?\s*$/.test(text) ? '↗' : '↘', q: /\?\s*$/.test(text) };
+}
 function plainMarkup(text) { return String(text || '').replace(/[*_|↗↘]/g, ' ').replace(/\s+/g, ' ').trim(); }
 
 // ── 숫자를 영어 낱말로 ──
@@ -1670,8 +1742,8 @@ function mergeStore(a, b) {
     m.best = Math.max(c.best || 0, x.best || 0); m.free = !!(c.free || x.free);
     o.roles[id] = m;
   }
-  // 대화·4-3-2·교정 문장·내 주제: id로 합치기(교정은 한쪽이라도 다시 말했으면 ok)
-  for (const k of ['talks', 'flu', 'fixes', 'ftopics']) {
+  // 대화·4-3-2·교정 문장·내 주제·말하기 평가: id로 합치기(교정은 한쪽이라도 다시 말했으면 ok)
+  for (const k of ['talks', 'flu', 'fixes', 'ftopics', 'evals']) {
     const a = Array.isArray(o[k]) ? o[k].slice() : [], seen = new Map(a.map((x, i) => [x && x.id, i]));
     for (const x of Array.isArray(old[k]) ? old[k] : []) {
       if (!x || !x.id) continue;
@@ -1679,6 +1751,7 @@ function mergeStore(a, b) {
       if (k === 'fixes') { const y = a[seen.get(x.id)]; a[seen.get(x.id)] = { ...y, ok: !!(y.ok || x.ok), n: Math.max(y.n || 0, x.n || 0) }; }
     }
     if (k === 'talks' || k === 'flu') a.sort((p, q) => (p.d || 0) - (q.d || 0));
+    if (k === 'evals') a.sort((p, q) => (p.ts || 0) - (q.ts || 0));
     o[k] = a;
   }
   // 달마다 성과지표: 같은 달이면 나중 기록
@@ -3223,8 +3296,11 @@ function kpiValues(st, today) {
   // 듣기 이해력: 최근 쉐도잉 ① 20문장 평균
   const sh = Object.values(st.shd || {}).filter(x => x && x.cap != null).sort((a, b) => (b.d || 0) - (a.d || 0)).slice(0, 20);
   out.listen = sh.length ? { v: Math.round(sh.reduce((a, x) => a + x.cap, 0) / sh.length), n: sh.length } : null;
-  // 유창성: 최근 라운드 5번의 1분당 멈춤 평균
-  const rounds = (st.flu || []).flatMap(s => (s.rounds || []).map(r => ({ ...r, d: s.d }))).filter(r => r.sec >= 30).slice(-5);
+  // 유창성: 최근 라운드 5번의 1분당 멈춤 평균(4-3-2 라운드 + 말하기 평가 — 4-3-2 마지막 라운드 평가는 라운드에 이미 있어 뺀다)
+  const rounds = [
+    ...(st.flu || []).flatMap(s => (s.rounds || []).map((r, i) => ({ sec: r.sec, pauses: r.pauses, d: s.d, o: i }))),
+    ...(st.evals || []).filter(e => e && e.task !== 'flu' && e.m).map(e => ({ sec: e.sec, pauses: e.m.p3 || 0, d: e.d, o: 9 })),
+  ].filter(r => r.sec >= 30).sort((a, b) => a.d - b.d || a.o - b.o).slice(-5);
   out.pause = rounds.length ? { v: Math.round((rounds.reduce((a, r) => a + r.pauses / (r.sec / 60), 0) / rounds.length) * 10) / 10, n: rounds.length } : null;
   // 표현 활용력: 입에 붙은 패턴 수
   out.pat = { v: patProgress(st.pcards).auto, n: PATTERNS.length };
@@ -3284,6 +3360,337 @@ function talkRules(role) {
     '- Do not correct mistakes during the conversation; just keep it natural.',
     '- Reply with only your next spoken line: no names, stage directions or quotation marks.',
   ].join('\n');
+}
+
+;
+// ── src/core/97-assess.js
+// ───────────────────────── 말하기 평가(v2.0): 말한 글 → 문법·발음·유창성 ─────────────────────────
+// 음성 인식이 준 글과, 글이 새로 온 때(marks: [{ t, n 그때까지 낱말 수 }]) · 굳은 구간(segs: [{ t0, t1, text, conf, alts }])으로 잰다.
+//  · 유창성: 1분에 낱말, 멈춤(1~3초 짧은 · 3초+ 긴), 평균 연속 낱말(멈추지 않고 이어 말한 낱말 수), 되풀이·군말
+//  · 문법: Claude 판은 Claude가 찾은 오류, 웹 판은 한국어 화자가 자주 틀리는 유형의 규칙 검사 → 100낱말당 오류로 점수
+//  · 발음: 소리 자체는 볼 수 없어서 ‘인식 명료도’(Claude가 고친 ‘실제로 한 말’과 인식 글을 맞춤, 또는 인식기 신뢰도·다른 후보)
+//          + 고친 문장을 소리 내어 읽은 점수(기존 채점기 judge)
+const AS_GAP = 1000, AS_LONG = 3000;   // 1초 넘게 새 글이 없으면 멈춤, 3초 넘으면 긴 멈춤(성과지표 ‘3초+ 침묵’)
+const AS_UM = new Set(['um', 'umm', 'uh', 'uhh', 'er', 'erm', 'uhm', 'ah', 'hmm', 'mm']);
+const AS_TIMES = [30, 60, 120];
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const round1 = x => Math.round(x * 10) / 10;
+const lowToks = text => String(text || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+
+// ── 유창성 ──
+function fluencyOf(text, marks, startAt, endAt) {
+  const sec = Math.max(1, (endAt - startAt) / 1000), min = sec / 60;
+  const toks = lowToks(text), words = normWords(text).length;
+  const ms = (marks || []).filter(m => m && m.t >= startAt && m.t <= endAt).sort((a, b) => a.t - b.t);
+  const ts = [startAt, ...ms.map(m => m.t), endAt];
+  let p1 = 0, p3 = 0, longest = 0, silent = 0;
+  for (let i = 1; i < ts.length; i++) {
+    const g = ts[i] - ts[i - 1];
+    if (g >= AS_LONG) p3++; else if (g >= AS_GAP) p1++;
+    if (g >= AS_GAP) silent += g;
+    if (g > longest) longest = g;
+  }
+  // 멈추지 않고 이어 말한 덩어리마다 낱말 수(1초 넘게 멈추면 끊긴다)
+  const runs = [];
+  let prev = 0;
+  for (let i = 0; i < ms.length; i++) {
+    if (i === ms.length - 1 || ms[i + 1].t - ms[i].t >= AS_GAP) { runs.push(Math.max(0, ms[i].n - prev)); prev = Math.max(prev, ms[i].n); }
+  }
+  const rr = runs.filter(x => x > 0);
+  const mlr = rr.length ? round1(rr.reduce((a, b) => a + b, 0) / rr.length) : toks.length;
+  let rep = 0, um = 0;
+  for (let i = 0; i < toks.length; i++) {
+    if (AS_UM.has(toks[i])) { um++; continue; }
+    if (i >= 1 && toks[i] === toks[i - 1]) { rep++; continue; }
+    if (i >= 3 && toks[i] === toks[i - 2] && toks[i - 1] === toks[i - 3]) rep++;   // I think I think
+  }
+  return { sec: Math.round(sec), words, wpm: Math.round(words / min), p1, p3, perMin3: round1(p3 / min), longest: round1(longest / 1000), mlr, rep, um, talk: Math.round(100 * clamp01(1 - silent / 1000 / sec)) };
+}
+// 유창성 점수: 빠르기 30 · 긴 멈춤 30 · 이어 말하기 25 · 되풀이·군말 15
+function fluScore(m) {
+  if (!m || m.words < 3) return 0;
+  const sRate = clamp01((m.wpm - 50) / 70);            // 1분에 50낱말 → 0, 120낱말 → 만점
+  const sLong = clamp01(1 - m.perMin3 / 4);            // 1분에 긴 멈춤 0번 → 만점, 4번 → 0
+  const sRun = clamp01((m.mlr - 2) / 6);               // 평균 연속 2낱말 → 0, 8낱말 → 만점
+  const sDis = clamp01(1 - ((m.rep + m.um) / m.words) * 10);   // 100낱말에 되풀이·군말 10번 → 0
+  return Math.round(100 * (0.3 * sRate + 0.3 * sLong + 0.25 * sRun + 0.15 * sDis));
+}
+// 유창성 칸마다 목표(화면 표와 시험이 같이 쓴다)
+const FLU_TARGETS = [
+  { k: 'wpm', t: '1분에 낱말', goal: 100, unit: '개', fmt: v => `${v}개` },
+  { k: 'perMin3', t: '긴 멈춤(3초+) · 1분에', goal: 2, lower: true, fmt: v => `${v}번` },
+  { k: 'p1', t: '짧은 멈춤(1~3초)', fmt: v => `${v}번` },
+  { k: 'mlr', t: '평균 연속 낱말', goal: 6, fmt: v => `${v}개` },
+  { k: 'dis', t: '되풀이·군말 · 100낱말에', goal: 3, lower: true, fmt: v => `${v}번` },
+  { k: 'talk', t: '말한 시간 비율', goal: 70, fmt: v => `${v}%` },
+];
+const flu100 = m => (m && m.words ? round1(((m.rep + m.um) / m.words) * 100) : 0);
+
+// ── 문법(웹 판 규칙 검사): 한국어 화자가 자주 틀리는 유형만 — Claude 판은 Claude가 전부 본다 ──
+const AS_IRR = { go: ['went', 'gone'], come: ['came', 'come'], see: ['saw', 'seen'], do: ['did', 'done'], have: ['had', 'had'], make: ['made', 'made'], take: ['took', 'taken'], get: ['got', 'gotten'], say: ['said', 'said'], eat: ['ate', 'eaten'], run: ['ran', 'run'], buy: ['bought', 'bought'], think: ['thought', 'thought'], tell: ['told', 'told'], give: ['gave', 'given'], know: ['knew', 'known'], write: ['wrote', 'written'], feel: ['felt', 'felt'], leave: ['left', 'left'], win: ['won', 'won'], lose: ['lost', 'lost'], find: ['found', 'found'], bring: ['brought', 'brought'], sell: ['sold', 'sold'], pay: ['paid', 'paid'], meet: ['met', 'met'], keep: ['kept', 'kept'], begin: ['began', 'begun'], speak: ['spoke', 'spoken'], become: ['became', 'become'], send: ['sent', 'sent'], spend: ['spent', 'spent'], understand: ['understood', 'understood'], ride: ['rode', 'ridden'], drive: ['drove', 'driven'], fly: ['flew', 'flown'], break: ['broke', 'broken'], choose: ['chose', 'chosen'], forget: ['forgot', 'forgotten'], grow: ['grew', 'grown'], fall: ['fell', 'fallen'], throw: ['threw', 'thrown'], wear: ['wore', 'worn'], drink: ['drank', 'drunk'], sing: ['sang', 'sung'], swim: ['swam', 'swum'], teach: ['taught', 'taught'], catch: ['caught', 'caught'], hear: ['heard', 'heard'] };
+const AS_PAST = Object.fromEntries(Object.entries(AS_IRR).map(([b, [p]]) => [p, b]));          // went → go
+const AS_PP = Object.fromEntries(Object.entries(AS_IRR).filter(([, [p, pp]]) => p !== pp && p !== 'got').map(([, [p, pp]]) => [p, pp]));   // went → gone
+const AS_REG_PAST = { visit: 'visited', watch: 'watched', train: 'trained', race: 'raced', work: 'worked', talk: 'talked', start: 'started', finish: 'finished', play: 'played', stay: 'stayed', check: 'checked', call: 'called', ask: 'asked', walk: 'walked', move: 'moved', try: 'tried' };
+const pastOf = b => (AS_IRR[b] ? AS_IRR[b][0] : AS_REG_PAST[b] || b + 'ed');
+function thirdS(v) {
+  if (v === 'have') return 'has';
+  if (v === 'do' || v === 'go') return v + 'es';
+  if (/(s|sh|ch|x|z)$/.test(v)) return v + 'es';
+  if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + 'ies';
+  return v + 's';
+}
+const S3 = Object.fromEntries(['go', 'do', 'have', 'make', 'want', 'need', 'like', 'know', 'think', 'say', 'work', 'run', 'eat', 'come', 'take', 'get', 'look', 'seem', 'live', 'feel', 'help', 'play', 'train', 'race', 'win', 'mean', 'use', 'try', 'keep', 'show', 'give', 'buy', 'sell', 'see', 'talk', 'speak', 'understand', 'agree', 'believe', 'remember', 'love', 'hate', 'enjoy', 'start', 'finish', 'plan', 'study', 'teach', 'watch', 'ride', 'walk', 'drive', 'find', 'tell', 'ask', 'call', 'send', 'pay', 'spend', 'grow', 'change', 'move', 'become', 'check', 'depend', 'hope', 'include', 'matter', 'prefer', 'look', 'sound', 'stay', 'wait', 'wish'].map(v => [thirdS(v), v]));   // goes → go
+const ING = { go: 'going', come: 'coming', work: 'working', study: 'studying', live: 'living', train: 'training', ride: 'riding', eat: 'eating', watch: 'watching', plan: 'planning', try: 'trying', talk: 'talking', run: 'running', wait: 'waiting', look: 'looking', make: 'making', take: 'taking', see: 'seeing', meet: 'meeting', hear: 'hearing', visit: 'visiting', buy: 'buying', sell: 'selling', use: 'using', check: 'checking', do: 'doing', get: 'getting', have: 'having', write: 'writing', drive: 'driving' };
+const BASE_V = new Set(Object.values(S3));
+const IT_V = new Set(['make', 'take', 'mean', 'seem', 'look', 'work', 'help', 'have', 'need', 'sound', 'matter', 'go']);
+const IT_OBJ_BEFORE = new Set(['is', 'was', 'are', 'were', 'like', 'want', 'wants', 'keep', 'get', 'got', 'find', 'found', 'leave', 'left', 'put', 'call', 'called', 'think', 'thought', 'need', 'needs', 'saw']);
+const AUX_BEFORE = new Set(['is', 'was', 'are', 'were', 'can', 'could', 'will', 'would', 'should', 'shall', 'may', 'might', 'must', 'did', 'does', 'do', "didn't", "doesn't", "don't", "won't", "can't", "couldn't", "wouldn't", "shouldn't", "mustn't", 'to', 'let', 'lets', "let's", 'make', 'makes', 'made', 'help', 'helps', 'helped', 'saw', 'see', 'sees', 'watch', 'watched', 'hear', 'heard', 'have', 'has', 'had', 'that', 'why', 'where', 'when', 'what', 'how', 'whether']);
+const PRON_SUBJ = new Set(['i', 'you', 'we', 'they']);
+const AS_TIME_PAST = /^(yesterday|ago)$/;
+const AS_LAST = new Set(['night', 'week', 'month', 'year', 'time', 'weekend', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'season', 'summer', 'winter', 'spring', 'fall']);
+const AS_NOW = new Set(['today', 'now', 'tomorrow', 'tonight', 'usually', 'always', 'often', 'sometimes', 'every', 'next', 'these', 'nowadays', 'still', 'again']);
+const PAST_HINT_V = ['go', 'come', 'buy', 'see', 'meet', 'visit', 'watch', 'ride', 'train', 'race', 'work', 'talk', 'eat', 'take', 'get', 'make', 'win', 'lose', 'find', 'tell', 'start', 'finish', 'play', 'stay', 'spend', 'sell', 'check', 'call', 'ask'];
+const NOT_PAST_BEFORE = new Set(['will', 'would', "i'll", "we'll", "they'll", "you'll", 'can', 'could', 'should', 'must', 'to', 'did', "didn't", "don't", 'do', 'might', 'may', 'usually', 'always', 'often', 'sometimes', 'never', "i'd", "we'd", "they'd", "you'd", 'if', 'that', 'when']);
+// 규칙: re 는 소문자 낱말을 빈칸 하나로 이은 글에 맞춘다. fix(m) → 고친 말
+const GR_RULES = [
+  { re: /\b(i am|i'm|we are|we're|they are|they're|you are|you're) (agree|disagree)\b/g, fix: m => `${m[1].replace(/ am$| are$|'m$|'re$/, '')} ${m[2]}`, type: '동사 형태', hint: 'agree 앞에 필요 없는 말이 있어요.', why: 'agree는 동사라 be 동사 없이 써요: I agree.' },
+  { re: /\b(he is|he's|she is|she's|it is|it's) (agree|disagree)\b/g, fix: m => `${m[1].split(/ |'/)[0]} ${m[2]}s`, type: '동사 형태', hint: 'agree 앞에 필요 없는 말이 있어요.', why: 'agree는 동사라 be 동사 없이, he·she 뒤에는 agrees.' },
+  { re: /\b(it is|it's) depend(s)?\b/g, fix: () => 'it depends', type: '동사 형태', hint: 'depend는 동사예요.', why: '‘~에 달렸어요’는 It depends (on ~).' },
+  { re: /\b(i'm|i am|he's|she's|we're|they're|you're|he is|she is|we are|they are|you are) (go|come|work|study|live|train|ride|eat|watch|plan|try|talk|run|wait|look)\b/g, fix: m => `${m[1]} ${ING[m[2]]}`, type: '동사 형태', hint: 'be 동사 바로 뒤 동사 모양을 보세요.', why: 'be 동사 뒤에 동사원형을 바로 쓰지 않아요: I\'m going(하는 중) 또는 I go(평소).' },
+  { re: /\b(he|she|it) don't\b/g, fix: m => `${m[1]} doesn't`, type: '주어-동사 일치', hint: 'he·she·it 뒤 부정형을 보세요.', why: 'he·she·it 뒤에는 doesn\'t를 써요.' },
+  { re: /\b(did|didn't|did not|does|doesn't|does not|do|don't|do not) (went|came|saw|did|took|ate|bought|gave|made|got|had|told|said|thought|knew|wrote|felt|left|won|lost|found|brought|sold|paid|met|kept|began|spoke|became|sent|spent|understood|rode|drove)\b/g, fix: m => `${m[1]} ${AS_PAST[m[2]]}`, type: '동사 형태', hint: 'do·does·did 뒤 동사 모양을 보세요.', why: 'do·does·did 뒤에는 동사원형을 써요: didn\'t go.' },
+  { re: /\b(did|didn't) (i|you|he|she|it|we|they) (went|came|saw|did|took|ate|bought|gave|made|got|had|told|said|thought|knew|wrote|felt|left|won|lost|found|brought|sold|paid|met|kept|began|spoke|became|sent|spent|rode|drove)\b/g, fix: m => `${m[1]} ${m[2]} ${AS_PAST[m[3]]}`, type: '동사 형태', hint: 'did가 이미 과거를 나타내요.', why: 'Did you go? — did 뒤 동사는 원형.' },
+  { re: new RegExp(`\\b(does|doesn't|does not|did|didn't|did not) (?:(he|she|it) )?(${Object.keys(S3).join('|')})\\b`, 'g'), fix: m => `${m[1]} ${m[2] ? m[2] + ' ' : ''}${S3[m[3]]}`, type: '동사 형태', hint: 'does·did 뒤 동사 모양을 보세요.', why: 'does·did 뒤에는 -s 없는 동사원형을 써요.' },
+  { re: /\b(can|could|should|must|will|would|may|might) to ([a-z]+)\b/g, fix: m => `${m[1]} ${m[2]}`, type: '동사 형태', hint: 'can·will 같은 말 뒤를 보세요.', why: 'can·will·should 뒤에는 to 없이 동사원형.' },
+  { re: /\b(can|could|should|must|will|would|may|might|can't|won't|couldn't|shouldn't|wouldn't) (went|came|saw|took|ate|bought|gave|made|had|goes|does|has|makes|wants|takes|comes|gets|says)\b/g, fix: m => `${m[1]} ${AS_PAST[m[2]] || S3[m[2]]}`, type: '동사 형태', hint: 'can·will 뒤 동사 모양을 보세요.', why: 'can·will·should 뒤에는 동사원형.' },
+  { re: /\b(have|has|had|i've|we've|they've|you've) (went|saw|did|ate|wrote|took|gave|came|ran|began|spoke|became|rode|drove|flew|broke|chose|forgot|grew|fell|threw|wore|drank|sang|swam|knew)\b/g, fix: m => `${m[1]} ${AS_PP[m[2]]}`, type: '시제', hint: 'have 뒤 동사 모양(과거분사)을 보세요.', why: 'have·has 뒤에는 과거분사: have gone, have seen.' },
+  { re: /\b(want|wants|wanted|need|needs|needed|try|tries|tried|plan|plans|planned|decide|decided|hope|hopes|hoped|like|likes|liked) (go|do|buy|see|make|check|ask|talk|meet|visit|sell|eat|get|take|know|send|start|finish|learn|study|speak|watch|find|bring|show|tell|come|use|improve|build|join|travel|stay|keep)\b/g, fix: m => `${m[1]} to ${m[2]}`, type: '빠진 말', hint: '두 동사 사이에 빠진 말이 있어요.', why: 'want·need·try·plan·hope 뒤에 동사가 오면 to를 붙여요: want to go.' },
+  { re: /\blook(ing|s|ed)? forward to (see|meet|hear|work|talk|visit)\b/g, fix: m => `look${m[1] || ''} forward to ${ING[m[2]] || m[2] + 'ing'}`, type: '동사 형태', hint: 'look forward to 뒤 동사 모양을 보세요.', why: 'look forward to 의 to는 전치사라 -ing: look forward to seeing you.' },
+  { re: /\b(suggest|suggested|suggests|recommend|recommended|recommends) to (buy|go|use|check|wait|try|sell|keep|do|see|visit|take)\b/g, fix: m => `${m[1]} ${ING[m[2]] || m[2] + 'ing'}`, type: '동사 형태', hint: 'suggest·recommend 뒤 동사 모양을 보세요.', why: 'suggest·recommend 뒤에는 -ing(또는 that절): I recommend buying.' },
+  { re: /\bdiscuss(es|ed|ing)? about\b/g, fix: m => `discuss${m[1] || ''}`, type: '전치사', hint: 'discuss 뒤에 필요 없는 말이 있어요.', why: 'discuss는 바로 목적어를 받아요(about 없이).' },
+  { re: /\bexplain(s|ed|ing)? about\b/g, fix: m => `explain${m[1] || ''}`, type: '전치사', hint: 'explain 뒤에 필요 없는 말이 있어요.', why: 'explain은 바로 목적어를 받아요: explain the plan.', major: false },
+  { re: /\bexplain(s|ed|ing)? (me|us|him|her|them)\b/g, fix: m => `explain${m[1] || ''} to ${m[2]}`, type: '전치사', hint: 'explain 뒤에 빠진 말이 있어요.', why: '‘~에게 설명하다’는 explain (무엇) to me.' },
+  { re: /\bmarried with\b/g, fix: () => 'married to', type: '전치사', hint: 'married 뒤 전치사를 보세요.', why: '‘~와 결혼한’은 married to.' },
+  { re: /\bsince (\d+|two|three|four|five|six|seven|eight|nine|ten|a few|several|many) (years|months|weeks|days|hours)\b/g, fix: m => `for ${m[1]} ${m[2]}`, type: '전치사', hint: '기간 앞 전치사를 보세요.', why: 'since 뒤에는 시작 시점, 기간에는 for: for three years.' },
+  { re: /\b(go|goes|went|going|come|comes|came|coming|get|gets|got|getting|arrive|arrived) to home\b/g, fix: m => `${m[1]} home`, type: '전치사', hint: 'home 앞에 필요 없는 말이 있어요.', why: 'home은 ‘집으로’라는 뜻까지 있어 to 없이: go home.' },
+  { re: /\blisten(s|ed|ing)? (music|the|my|your|his|their|our|him|them|me|us|this)\b/g, fix: m => `listen${m[1] || ''} to ${m[2]}`, type: '전치사', hint: 'listen 뒤에 빠진 말이 있어요.', why: '‘~을 듣다’는 listen to ~.', major: false },
+  { re: /\bsaid (me|us|him|her|them)\b/g, fix: m => `told ${m[1]}`, type: '어휘', hint: '‘~에게 말했다’를 다른 동사로.', why: '사람이 바로 오면 told me, said는 said to me.' },
+  { re: /\bmore (better|worse|bigger|smaller|faster|slower|easier|harder|cheaper|older|younger|stronger|weaker|longer|shorter|higher|lower|larger|heavier|lighter|earlier|happier|busier)\b/g, fix: m => m[1], type: '비교급', hint: '비교하는 말이 겹쳤어요.', why: 'better·bigger는 이미 비교급이라 more를 쓰지 않아요.' },
+  { re: /\b(?:the )?most (best|worst|biggest|smallest|fastest|slowest|easiest|hardest|cheapest|oldest|youngest|strongest|longest|highest|largest|happiest)\b/g, fix: m => `the ${m[1]}`, type: '비교급', hint: '최상급 말이 겹쳤어요.', why: 'best·biggest는 이미 최상급이라 most를 쓰지 않아요.' },
+  { re: /\b(informations|advices|equipments|furnitures|luggages|baggages|knowledges|homeworks|feedbacks|evidences|softwares|machineries)\b/g, fix: m => m[1].replace(/s$/, ''), type: '단수·복수', hint: '셀 수 없는 명사예요.', why: 'information·advice·equipment는 셀 수 없어 -s를 붙이지 않아요.' },
+  { re: /\bmuch (people|horses|times|things|questions|problems|cars|students|countries|years|days|races|friends|ideas|trainers|owners)\b/g, fix: m => `many ${m[1]}`, type: '단수·복수', hint: '셀 수 있는 것의 ‘많은’이에요.', why: '셀 수 있는 명사(복수) 앞에는 many, 셀 수 없으면 much.' },
+  { re: /\bmany (information|advice|money|homework|equipment|furniture|luggage|knowledge|feedback|research)\b/g, fix: m => `a lot of ${m[1]}`, type: '단수·복수', hint: '셀 수 없는 것의 ‘많은’이에요.', why: '셀 수 없는 명사 앞에는 much 또는 a lot of.' },
+  { re: /\bpeople (is|was)\b/g, fix: m => `people ${m[1] === 'is' ? 'are' : 'were'}`, type: '주어-동사 일치', hint: 'people은 몇 명일까요?', why: 'people은 복수라 are·were.' },
+  { re: /\b(everyone|everybody|nobody|someone|somebody|anyone|anybody) (are|were|have)\b/g, fix: m => `${m[1]} ${{ are: 'is', were: 'was', have: 'has' }[m[2]]}`, type: '주어-동사 일치', hint: 'everyone은 단수로 봐요.', why: 'everyone·nobody는 단수 취급: everyone is.' },
+  { re: /\bthere (is|was|'s) (many|several|two|three|four|five|six|seven|eight|nine|ten) ([a-z]+s)\b/g, fix: m => `there ${m[1] === 'was' ? 'were' : 'are'} ${m[2]} ${m[3]}`, type: '주어-동사 일치', hint: '뒤에 오는 것이 몇 개인지 보세요.', why: '뒤가 복수면 there are·there were.', major: false },
+  { re: /\b(am|is|are|was|were|i'm|he's|she's|we're|they're|you're|be|been|very|so|really) interesting in\b/g, fix: m => `${m[1]} interested in`, type: '어휘', hint: '‘관심 있는’ 사람의 느낌이에요.', why: '사람이 관심 있으면 interested in, interesting은 ‘흥미로운(것)’.' },
+  { re: /\b(i|we|they|you) very (like|love|want|enjoy|hate)\b/g, fix: m => `${m[1]} really ${m[2]}`, type: '어순', hint: 'very는 동사를 꾸미지 못해요.', why: '동사를 강조할 때는 really like, 또는 like ~ very much.' },
+  { re: /\balmost (people|students|horses|trainers|owners|companies|countries|koreans|americans)\b/g, fix: m => `most ${m[1]}`, type: '어휘', hint: '‘대부분의’를 나타내는 말을 보세요.', why: '‘대부분의 ~’는 most ~(almost는 almost all ~).' },
+  { re: /\breturn(s|ed|ing)? back\b/g, fix: m => `return${m[1] || ''}`, type: '어휘', hint: '같은 뜻이 겹쳤어요.', why: 'return에 이미 ‘돌아가다’가 있어 back을 붙이지 않아요.', major: false },
+  { re: /\baccording to me\b/g, fix: () => 'in my opinion', type: '어휘', hint: '내 생각을 말할 때 쓰는 표현이 따로 있어요.', why: 'according to는 남의 말·자료에. 내 생각은 in my opinion.', major: false },
+];
+// 규칙 검사. text: 말한 글. 돌려줌 [{ said, better, type, hint, why, major, i(낱말 위치) }]
+function ruleErrors(text) {
+  const orig = String(text || '').replace(/[’‘]/g, "'").replace(/[^A-Za-z0-9' ]+/g, ' ').split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+  const low = orig.map(w => w.toLowerCase());
+  const line = low.join(' ') + ' ';
+  const used = new Array(low.length).fill(false), out = [];
+  const tokAt = idx => (line.slice(0, idx).match(/ /g) || []).length;
+  const add = (i, k, better, r) => {
+    if (k <= 0 || i < 0 || i + k > low.length) return;
+    for (let x = i; x < i + k; x++) if (used[x]) return;
+    for (let x = i; x < i + k; x++) used[x] = true;
+    const said = orig.slice(i, i + k).join(' ');
+    if (/^[A-Z]/.test(orig[i]) && orig[i] !== 'I') better = better[0].toUpperCase() + better.slice(1);
+    better = better.replace(/\bi\b/g, 'I').replace(/\bi'(m|ve|ll|d)\b/g, "I'$1");
+    if (said.toLowerCase() !== better.toLowerCase()) out.push({ said, better, type: r.type, hint: r.hint, why: r.why, major: r.major !== false, i });
+  };
+  for (const r of GR_RULES) {
+    r.re.lastIndex = 0;
+    let m;
+    while ((m = r.re.exec(line))) {
+      const s = m[0].replace(/ $/, '');
+      add(tokAt(m.index), s.split(' ').length, r.fix(m), r);
+    }
+  }
+  // he·she·it + 동사원형(-s 빠짐). it은 목적어로도 쓰여(make it work, like it like that) 자주 틀리는 동사만
+  for (let i = 0; i + 1 < low.length; i++) {
+    if (!['he', 'she', 'it'].includes(low[i]) || !BASE_V.has(low[i + 1])) continue;
+    if (low[i] === 'it' && (!IT_V.has(low[i + 1]) || (i > 0 && IT_OBJ_BEFORE.has(low[i - 1])))) continue;
+    if (i > 0 && AUX_BEFORE.has(low[i - 1])) continue;
+    add(i, 2, `${low[i]} ${thirdS(low[i + 1])}`, { type: '주어-동사 일치', hint: 'he·she·it 뒤 동사 모양을 보세요.', why: 'he·she·it 뒤 현재형 동사에는 -s를 붙여요: he goes, she has.' });
+  }
+  // a / an
+  for (let i = 0; i + 1 < low.length; i++) {
+    const nx = orig[i + 1], nl = low[i + 1];
+    if (/^\d/.test(nl) || (nx.length > 1 && nx === nx.toUpperCase() && /[A-Z]/.test(nx))) continue;   // 숫자·약어는 소리로 정해져 건너뜀
+    if (low[i] === 'a' && /^[aeiou]/.test(nl) && !/^(uni|use|usu|uti|ure|uro|eu|ewe|one|once|ufo)/.test(nl)) add(i, 2, `an ${nl}`, { type: '관사', hint: '뒤 낱말의 첫소리를 보세요.', why: '모음 소리로 시작하면 an: an apple, an hour.' });
+    else if (low[i] === 'an' && /^[b-df-hj-np-tv-z]/.test(nl) && !/^(hour|honest|honor|honour|heir|herb)/.test(nl)) add(i, 2, `a ${nl}`, { type: '관사', hint: '뒤 낱말의 첫소리를 보세요.', why: '자음 소리로 시작하면 a: a horse, a big race.' });
+  }
+  // 지난 때(yesterday·last week·~ ago) 가까이에 현재형 — 과거형으로
+  const timeAt = [];
+  for (let i = 0; i < low.length; i++) {
+    if (AS_TIME_PAST.test(low[i]) || (low[i] === 'last' && AS_LAST.has(low[i + 1]))) timeAt.push(i);
+  }
+  if (timeAt.length) for (let i = 0; i + 1 < low.length; i++) {
+    if (!PRON_SUBJ.has(low[i]) || !PAST_HINT_V.includes(low[i + 1])) continue;
+    if (i > 0 && NOT_PAST_BEFORE.has(low[i - 1])) continue;
+    // 지난 때와 이 말 사이(와 바로 뒤)에 지금·앞으로·늘 하는 일을 뜻하는 말이 있으면 그대로 둔다(today I go again, I go there every week)
+    if (!timeAt.some(t => Math.abs(t - i) <= 8 && !low.slice(Math.min(t, i), Math.max(t, i) + 5).some(w => AS_NOW.has(w)))) continue;
+    add(i, 2, `${low[i]} ${pastOf(low[i + 1])}`, { type: '시제', hint: '언제 일인지 보세요.', why: '어제·지난주·~ 전 일은 과거형으로 말해요.', major: false });
+  }
+  return out.sort((a, b) => a.i - b.i);
+}
+// 규칙 검사로 찾은 곳을 고친 글(소리 내어 읽기·차이 보기용): 첫 글자 대문자, 끝에 마침표
+function applyRuleFixes(text, errs) {
+  const toks = String(text || '').replace(/[’‘]/g, "'").replace(/[^A-Za-z0-9' ]+/g, ' ').split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+  for (const e of [...(errs || [])].sort((a, b) => b.i - a.i)) toks.splice(e.i, String(e.said).split(' ').length, ...String(e.better).split(' '));
+  const s = toks.join(' ').replace(/\bi\b/g, 'I').replace(/\bi'(m|ve|ll|d)\b/g, "I'$1");
+  return s ? s[0].toUpperCase() + s.slice(1) + (/[.?!]$/.test(s) ? '' : '.') : '';
+}
+// 100낱말당 오류(사소한 것은 반)로 문법 점수. 낱말이 적으면 20낱말로 본다
+function gramScore(errs, words) {
+  const w = Math.max(20, words || 0);
+  const e = (errs || []).reduce((a, x) => a + (x.major === false ? 0.5 : 1), 0);
+  return Math.max(0, Math.min(100, Math.round(100 - 4 * (e / w) * 100)));
+}
+// 문장 나누기(끝 부호 뒤)
+function splitSents(text) {
+  return (String(text || '').replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => /[a-z]/i.test(s));
+}
+// 오류 없는 문장 비율(%)
+function efsOf(said, errs) {
+  const ss = splitSents(said);
+  if (!ss.length) return null;
+  const bad = ss.filter(s => (errs || []).some(e => e.said && s.toLowerCase().includes(String(e.said).toLowerCase()))).length;
+  return Math.round(100 * (1 - bad / ss.length));
+}
+
+// ── 발음(인식 명료도) ──
+const susKey = s => s.w + '>' + s.got;
+const dedupeSus = list => { const seen = new Set(); return list.filter(s => (seen.has(susKey(s)) ? false : (seen.add(susKey(s)), true))); };
+// Claude 판: Claude가 ‘실제로 한 말’(인식 실수만 고친 글)을 주면 인식 글과 맞춰, 잘못 알아들은 낱말 = 발음을 의심할 곳
+function clarityFromSaid(heard, said) {
+  const P = plainSent(said);
+  if (!P.words.length || !normWords(heard).length) return null;
+  const j = judge(P, [heard]);
+  const n = j.toks.length, bad = j.toks.filter(t => t.st !== 'ok');
+  const sus = bad.filter(t => t.st !== 'miss' && t.got).map(t => ({ w: t.w, got: t.got, cat: t.cat || '' }));
+  return { score: Math.round(100 * clamp01(1 - (2.5 * bad.length) / Math.max(n, 1))), sus: dedupeSus(sus).slice(0, 10), n, bad: bad.length };
+}
+// 웹 판: 인식기 신뢰도(낱말 수로 가중 평균)와, 같은 구간의 다른 후보가 비슷한 소리로 갈린 낱말
+function clarityFromSegs(segs) {
+  let w = 0, c = 0;
+  for (const s of segs || []) if (s && s.conf > 0 && s.text) { const n = Math.max(1, normWords(s.text).length); w += n; c += s.conf * n; }
+  const sus = [];
+  for (const s of segs || []) {
+    const alts = ((s && s.alts) || []).filter(Boolean);
+    if (alts.length < 2) continue;
+    const a0 = normWords(alts[0]);
+    for (const alt of alts.slice(1, 3)) {
+      const a = align(a0, normWords(alt));
+      a.st.forEach((st, k) => {
+        if ((st !== 'near' && st !== 'sub') || !a.got[k]) return;
+        const cat = whyWrong(a0[k], a.got[k]);
+        if (cat || st === 'near') sus.push({ w: a0[k], got: a.got[k], cat });
+      });
+    }
+  }
+  return { score: w ? Math.round(100 * clamp01((c / w - 0.4) / 0.5)) : null, sus: dedupeSus(sus).slice(0, 10) };
+}
+// 발음 점수: 명료도 40 + 읽기 60(하나만 있으면 그것)
+function pronScore(clarity, read) {
+  if (read == null) return clarity == null ? null : clarity;
+  if (clarity == null) return read;
+  return Math.round(0.4 * clarity + 0.6 * read);
+}
+// 종합(있는 점수의 평균)과 수준(참고용)
+function totalOf(g, p, f) {
+  const xs = [g, p, f].filter(x => x != null);
+  return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0;
+}
+const LEVELS = [[88, 'C1', '상급'], [72, 'B2', '중상급'], [55, 'B1', '중급'], [38, 'A2', '초급'], [0, 'A1', '입문']];
+const levelOf = t => { const l = LEVELS.find(x => t >= x[0]); return { lv: l[1], ko: l[2] }; };
+const levelKo = lv => (LEVELS.find(x => x[1] === lv) || [0, lv, ''])[2];
+
+// ── 고친 문장 차이(낱말 단위): [{ t: 'same'|'del'|'ins', w }] ──
+function wordDiff(a, b) {
+  const A = String(a || '').split(/\s+/).filter(Boolean), B = String(b || '').split(/\s+/).filter(Boolean);
+  const k = w => w.toLowerCase().replace(/[^a-z0-9']/g, '');
+  const n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = k(A[i]) === k(B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (k(A[i]) === k(B[j])) { out.push({ t: 'same', w: B[j] }); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) out.push({ t: 'del', w: A[i++] });
+    else out.push({ t: 'ins', w: B[j++] });
+  }
+  while (i < n) out.push({ t: 'del', w: A[i++] });
+  while (j < m) out.push({ t: 'ins', w: B[j++] });
+  return out;
+}
+// 소리 내어 읽을 문장 고르기: 4~20낱말, 의심 낱말·고친 곳이 든 문장 먼저, 차례는 그대로
+function pickRead(text, hot, n = 3) {
+  const ss = splitSents(text).filter(s => { const c = s.split(/\s+/).length; return c >= 4 && c <= 20; });
+  if (!ss.length) { const ws = String(text || '').split(/\s+/).filter(Boolean); return ws.length >= 3 ? [ws.slice(0, 16).join(' ')] : []; }
+  const hk = (hot || []).map(w => String(w).toLowerCase()).filter(Boolean);
+  const rank = ss.map((s, i) => ({ s, i, hot: hk.filter(w => s.toLowerCase().includes(w)).length, len: s.split(/\s+/).length }));
+  const chosen = [...rank].sort((a, b) => b.hot - a.hot || b.len - a.len).slice(0, n);
+  return chosen.sort((a, b) => a.i - b.i).map(x => x.s);
+}
+
+// ── Claude 판 평가 묻기 ──
+const AS_TYPES = ['시제', '주어-동사 일치', '관사', '전치사', '단수·복수', '동사 형태', '어순', '대명사', '어휘', '빠진 말', '비교급', '기타'];
+function assessPrompt(task, text, sec) {
+  const what = task && task.kind === 'flu' ? `This was the last round of a 4-3-2 speaking exercise (the same topic three times, with less time each round). Topic: "${task.topic || ''}".`
+    : task && task.q ? `The learner was answering this question: "${task.q}".`
+    : task && task.topic ? `The learner was talking about this topic: "${task.topic}".` : 'The learner spoke freely.';
+  return [
+    `You are an expert English speaking examiner. A Korean adult learner, who often talks about horses, racing and breeding, spoke English for about ${Math.round(sec || 0)} seconds. ${what}`,
+    'Below is an automatic speech-recognition transcript. It has no reliable punctuation and may contain recognition mistakes (words the recognizer misheard).',
+    `Transcript: "${String(text || '').replace(/"/g, "'").slice(0, 4000)}"`,
+    'Evaluate grammar and word choice. Return JSON only, with these keys:',
+    '"said": the transcript with punctuation and capital letters added and ONLY clear speech-recognition mistakes fixed (a word that makes no sense in context but sounds like one that does). Keep every grammar and word-choice error the learner made exactly as spoken. Do not add or remove other words.',
+    '"misheard": array (max 8) of {"heard": "word(s) as in the transcript", "meant": "what the learner most likely said"}.',
+    '"corrected": a natural, correct version of what the learner meant, close to their own words and order (fix grammar and word choice; do not rewrite or add new ideas).',
+    `"errors": array (max 10) of real grammar or word-choice errors in "said", each {"said": "the exact wrong phrase copied from said", "better": "the corrected phrase", "type": one of ${AS_TYPES.map(x => `"${x}"`).join(', ')}, "hint": "a short Korean hint that helps the learner fix it without giving the answer", "why": "a short Korean explanation", "major": true if it changes the meaning or is a basic error, else false}. Do not list punctuation, capitalization, spelling or style preferences.`,
+    '"good": one short Korean sentence about what the learner did well.',
+    '"tip": one short Korean sentence: the single most useful thing to work on next.',
+    '"level": the CEFR level this speech sample shows: "A1", "A2", "B1", "B2" or "C1".',
+    'Write the Korean in plain polite style (해요체).',
+  ].join('\n');
+}
+// Claude 답 다듬기(빈 값·잘못된 꼴 거르기)
+function cleanAssess(v, text) {
+  v = v && typeof v === 'object' ? v : {};
+  const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+  const said = str(v.said, 4000) || str(text, 4000);
+  const errs = (Array.isArray(v.errors) ? v.errors : []).map(e => ({
+    said: str(e && e.said, 200), better: str(e && e.better, 200), type: AS_TYPES.includes(e && e.type) ? e.type : '기타',
+    hint: str(e && e.hint, 200), why: str(e && e.why, 300), major: !(e && e.major === false),
+  })).filter(e => e.said && e.better && e.said.toLowerCase() !== e.better.toLowerCase()).slice(0, 10);
+  const mis = (Array.isArray(v.misheard) ? v.misheard : []).map(x => ({ heard: str(x && x.heard, 80), meant: str(x && x.meant, 80) })).filter(x => x.heard && x.meant && x.heard.toLowerCase() !== x.meant.toLowerCase()).slice(0, 8);
+  const level = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(v.level) ? v.level : '';
+  return { said, corrected: str(v.corrected, 4000) || said, errs, mis, good: str(v.good, 300), tip: str(v.tip, 300), level };
+}
+// 평가 기록 한 줄(store.evals): 점수·지표만, 말한 글은 1,500자까지
+function evalRecord(o) {
+  const m = o.flu || {};
+  return {
+    id: 'e' + (o.ts || 0).toString(36) + Math.random().toString(36).slice(2, 5), d: o.d, ts: o.ts, task: o.kind, topic: String(o.topic || '').slice(0, 120),
+    sec: m.sec || 0, words: m.words || 0, g: o.g == null ? null : o.g, p: o.p == null ? null : o.p, f: o.f, t: totalOf(o.g, o.p, o.f), lv: o.lv || levelOf(totalOf(o.g, o.p, o.f)).lv,
+    src: o.src, e: (o.errs || []).length, m: { wpm: m.wpm || 0, p1: m.p1 || 0, p3: m.p3 || 0, mlr: m.mlr || 0, rep: m.rep || 0, um: m.um || 0, talk: m.talk || 0 },
+    x: o.keepText === false ? '' : String(o.text || '').slice(0, 1500),
+  };
+}
+// 최근 평가의 평균(로드맵·달 기록)
+function evalAvg(evals, fromDay, toDay) {
+  const xs = (evals || []).filter(e => e && e.d >= fromDay && e.d <= toDay);
+  if (!xs.length) return null;
+  const av = k => { const v = xs.map(e => e[k]).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+  return { g: av('g'), p: av('p'), f: av('f'), t: av('t'), n: xs.length };
 }
 
 ;
@@ -3354,8 +3761,9 @@ function freshStore(d) {
   // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대, pnew 하루 새 패턴
   // qn 즉문즉답 질문 수, qsec 목표 초, qtext 질문 글 먼저 보기, qwarm 시간 버는 표현으로 준비 운동
   // shn 쉐도잉 문장 수, fluLen 4-3-2 길이(short 2·1.5·1분, long 4·3·2분), talkText 상황 대화 상대 말 글 먼저 보기, coachIntro 코치 지시문 내 소개
+  // asLen 말하기 평가 시간(초: 30·60·120)
   d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true,
-    shn: 3, fluLen: 'short', talkText: false, coachIntro: '', theme: 'auto' }, obj(d.settings));
+    shn: 3, fluLen: 'short', talkText: false, coachIntro: '', asLen: 60, theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
   if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
@@ -3379,7 +3787,8 @@ function freshStore(d) {
   d.flu = arr(d.flu, x => x && x.id);   // 4-3-2 { id, d, topic, len, rounds: [{ sec, words, wpm, pauses, fills, longest }] }
   d.fixes = arr(d.fixes, x => x && x.id && x.en);   // 교정 문장 { id, said, en, hint, why, ko, src, at, n, ok }
   d.ftopics = arr(d.ftopics, x => x && x.id && x.t);   // 4-3-2 내 주제 { id, t, ko }
-  d.kpi = obj(d.kpi);   // 달마다 성과지표 'YYYY-MM' → { at, resp, listen, pause, pat, talk, task }
+  d.kpi = obj(d.kpi);   // 달마다 성과지표 'YYYY-MM' → { at, resp, listen, pause, pat, talk, task, ev: { g, p, f, n } 그달 말하기 평가 평균 }
+  d.evals = arr(d.evals, x => x && x.id && x.m);   // 말하기 평가 { id, d, ts, task, topic, sec, words, g 문법, p 발음, f 유창성, t 종합, lv, src, e 오류 수, m 유창성 지표, x 말한 글 }
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
   d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
@@ -3396,6 +3805,7 @@ function trimStore(st) {
   if (st.talks.length > 100) st.talks = st.talks.slice(-100);
   if (st.flu.length > 100) st.flu = st.flu.slice(-100);
   if (st.fixes.length > 150) st.fixes = st.fixes.slice(0, 150);
+  if (st.evals.length > 100) st.evals = st.evals.slice(-100);
 }
 let saveWarned = false;
 const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };
@@ -3989,17 +4399,19 @@ async function record(o = {}) {
 function listenLong(o = {}) {
   stopSpeak();
   if (MIC.stopFn) MIC.stopFn();
-  const events = [];
-  let finals = '', interim = '', stopped = false, ended = false, resolveDone;
+  // events: 글이 새로 온 때, marks: 그때까지 낱말 수(유창성), segs: 굳은 구간 { t0, t1, text, conf 확신도, alts 다른 후보 }(발음 명료도·멈춤 표시)
+  const events = [], marks = [], segs = [];
+  let finals = '', interim = '', stopped = false, ended = false, resolveDone, segT0 = null;
   const done = new Promise(r => { resolveDone = r; });
   const full = () => (finals + ' ' + interim).replace(/\s+/g, ' ').trim();
-  const emit = () => { events.push(performance.now()); if (o.onText) o.onText(full()); };
-  const end = err => { if (ended) return; ended = true; MIC.stopFn = null; micState(false); resolveDone({ text: full(), events, err: err || '' }); };
+  const emit = () => { const now = performance.now(), f = full(); events.push(now); marks.push({ t: now, n: f ? f.split(' ').length : 0 }); if (segT0 == null) segT0 = now; if (o.onText) o.onText(f); };
+  const seg = (text, conf, alts) => { const now = performance.now(); text = String(text || '').trim(); if (text) segs.push({ t0: segT0 == null ? now : segT0, t1: now, text, conf: typeof conf === 'number' ? conf : null, alts: alts && alts.length > 1 ? alts.map(a => String(a || '').trim()) : null }); segT0 = null; };
+  const end = err => { if (ended) return; ended = true; MIC.stopFn = null; micState(false); if (interim) seg(interim); resolveDone({ text: full(), events, marks, segs, err: err || '' }); };
   if (CL.dict && !CL.dictOff) {
     const d = CL.dict, lang = CL.dictLang || (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
     const offs = [];
     offs.push(d.onPartial(e => { const t = (e && e.text) || ''; if (t !== interim) { interim = t; if (t) emit(); } }));
-    offs.push(d.onFinal(e => { const t = (e && e.text) || ''; if (t) { finals = (finals + ' ' + t).trim(); interim = ''; emit(); } }));
+    offs.push(d.onFinal(e => { const t = (e && e.text) || ''; if (t) { finals = (finals + ' ' + t).trim(); interim = ''; emit(); seg(t); } }));
     offs.push(d.onState(e => { if (e && e.state === 'idle' && !stopped && o.onPaused) o.onPaused((e && e.reason) || ''); }));
     const go = () => { let p; try { p = d.start({ language: lang }); } catch (e) { p = Promise.reject(e); } if (p && p.catch) p.catch(e => { const c = (e && e.code) || 'failed'; if (c === 'not_granted') CL.dictOff = true; if (!stopped && o.onPaused) o.onPaused(c); }); };
     const ctl = {
@@ -4022,20 +4434,22 @@ function listenLong(o = {}) {
   rec.lang = store.settings.accent === 'gb' ? 'en-GB' : 'en-US';
   rec.continuous = true;
   rec.interimResults = true;
-  rec.maxAlternatives = 1;
+  rec.maxAlternatives = 3;
   rec.onresult = ev => {
     let tmp = '';
+    const fin = [];
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const r = ev.results[i];
-      if (r.isFinal) finals = (finals + ' ' + r[0].transcript).trim(); else tmp += ' ' + r[0].transcript;
+      if (r.isFinal) { finals = (finals + ' ' + r[0].transcript).trim(); fin.push(r); } else tmp += ' ' + r[0].transcript;
     }
     interim = tmp.trim();
     emit();
+    for (const r of fin) seg(r[0].transcript, r[0].confidence, Array.from(r, a => a.transcript));
   };
   let fatal = '';
   rec.onerror = ev => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(ev.error)) { fatal = ev.error; stopped = true; } };
   rec.onend = () => {
-    if (interim) { finals = (finals + ' ' + interim).trim(); interim = ''; }
+    if (interim) { finals = (finals + ' ' + interim).trim(); seg(interim); interim = ''; }
     if (stopped) { end(fatal); return; }
     setTimeout(() => { if (stopped) { end(fatal); return; } try { rec.start(); } catch (e) { end('restart'); } }, 120);
   };
@@ -4071,11 +4485,6 @@ function scoreEl(P, o = {}) {
     if (w.pause) gap.append(h('span', { class: 'ps', 'aria-hidden': 'true' }), ' ');
   });
   return box;
-}
-// 보통 글자로 쓴 문장(내 문장) → 소리 악보 꼴(강세 표시 없이)
-function plainSent(text) {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean).map(t => ({ t, parts: [{ s: t, st: false }], link: false, pause: false, arrow: '' }));
-  return { words, text: words.map(w => w.t).join(' '), end: /\?\s*$/.test(text) ? '↗' : '↘', q: /\?\s*$/.test(text) };
 }
 // 소리 단추(듣는 중이면 멈춤으로)
 function playBtn(getText, o = {}) {
@@ -4241,11 +4650,12 @@ function addTime() {
   logToday().sec += dt;
 }
 function stepRes(i = SS.ses.i) { return (SS.ses.res[i] = SS.ses.res[i] || {}); }
+// 말한 횟수·약한 낱말 기록(세션 밖 — 교정 목록·말하기 평가의 읽기 — 에서도 부른다)
 function noteSaid(r) {
-  SS.ses.said++;
+  if (SS.ses) SS.ses.said++;
   logToday().said++;
   noteWeak(store.weak, r.toks, today());
-  for (const t of r.toks) if ((t.st === 'miss' || t.st === 'sub') && !FN_WORDS.has(t.w)) SS.ses.missed[t.w] = (SS.ses.missed[t.w] || 0) + 1;
+  if (SS.ses) for (const t of r.toks) if ((t.st === 'miss' || t.st === 'sub') && !FN_WORDS.has(t.w)) SS.ses.missed[t.w] = (SS.ses.missed[t.w] || 0) + 1;
   save();
 }
 function quitLesson() { addTime(); persistSes(); go('home'); }
@@ -4931,8 +5341,8 @@ async function claudeFix(pat, sentence, typed) {
   return { fix: { ok: !!v.ok || same, fixed, why: typeof v.why === 'string' ? v.why.trim().slice(0, 300) : '', ko: typeof v.ko === 'string' ? v.ko.trim().slice(0, 200) : '' } };
 }
 // Claude에게 짧은 JSON 하나 묻기(빠른 모델) → { v } 또는 { msg, off }. 허락하지 않으면 이 화면에서는 다시 묻지 않는다
-async function claudeJSON(prompt) {
-  try { return { v: await CL.sample.json(prompt, { modelTier: 'quick' }) }; }
+async function claudeJSON(prompt, opts) {
+  try { return { v: await CL.sample.json(prompt, Object.assign({ modelTier: 'quick' }, opts || {})) }; }
   catch (e) {
     const c = e && e.code;
     if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { CL.sampleOff = true; return { off: true, msg: 'Claude에게 묻기를 쓸 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요.' }; }
@@ -5069,7 +5479,7 @@ function viewPattern(pid) {
 // ───────────────────────── 교정 문장 · 스스로 고쳐 보기 · 하루 30분 칸 ─────────────────────────
 // 정답을 바로 보기 전에 스스로 고쳐 보는 것이 효과가 크다(자기 수정을 이끄는 피드백). 그래서 Claude의 교정은
 // ‘내가 한 말 + 힌트’를 먼저 보여 주고, 고쳐 말해 본 뒤에 고친 문장을 연다. 모은 교정 문장은 ‘교정 및 반복’ 시간에 다시 말한다.
-const FIX_SRC = { flu: '4-3-2 말하기', talk: 'Claude와 상황 대화', mail: '이메일로 말하기', pm: '핵심 패턴 내 문장', qa: '즉문즉답', sh: '쉐도잉' };
+const FIX_SRC = { eval: '말하기 평가', flu: '4-3-2 말하기', talk: 'Claude와 상황 대화', mail: '이메일로 말하기', pm: '핵심 패턴 내 문장', qa: '즉문즉답', sh: '쉐도잉' };
 let NEXT_BLK = '';   // 하루 30분 칸에서 시작한 세션이면 그 칸 이름(newSession이 가져감)
 function withBlk(b, fn) { NEXT_BLK = b; try { fn(); } finally { NEXT_BLK = ''; } }
 function markBlock(b) { if (!b) return; const lg = logToday(); lg.blk = Object.assign({}, lg.blk || {}, { [b]: true }); }
@@ -5109,7 +5519,7 @@ function startFix(n = 3) {
   if (picks.length) { newSession('fix', [...picks.map(f => ({ t: 'fx', f: f.id })), { t: 'done' }], { label: '교정 문장' }); return; }
   const hard = hardIds(n);
   if (hard.length) { NEXT_BLK = NEXT_BLK || 'fix'; startFollow(hard, '어려웠던 문장'); return; }
-  toast('아직 모인 교정 문장이 없어요. 4-3-2 말하기나 상황 대화에서 Claude 교정을 받으면 여기에 모여요.', 6500);
+  toast('아직 모인 교정 문장이 없어요. 말하기 평가·4-3-2 말하기·상황 대화에서 고칠 문장이 나오면 여기에 모여요.', 6500);
 }
 function viewFix(st, body, foot) {
   const f = store.fixes.find(x => x.id === st.f), r = stepRes();
@@ -6023,6 +6433,7 @@ function viewHome() {
   // 도구
   const pt = patToday(), qsum = quickSummary(store.log, today(), 7);
   el.append(h('section', { class: 'tools' },
+    toolBtn('assess', '말하기 평가', (() => { const e = store.evals[store.evals.length - 1]; return `말하면 글로 바꿔 문법·발음·유창성 자동 평가${e ? ` · 마지막 ${e.t}점(${e.lv})` : ''}`; })(), () => go('assess')),
     toolBtn('quick', '3초 즉문즉답', `질문을 듣고 ${qSec()}초 안에 답 시작${qsum.avg != null ? ` · 최근 평균 ${fmtSec(qsum.avg)}초` : ' · 시간 버는 표현'}`, () => go('quick')),
     toolBtn('pat', '핵심 패턴 100', `앞부분은 덩어리로, 뒷부분만 바꿔 말하기 · 입에 붙음 ${pt.prog.auto}/100${pt.due.length ? ` · 복습 ${pt.due.length}` : ''}${pt.done ? ' · 오늘 마침' : ''}`, () => go('pat')),
     toolBtn('shadow', '쉐도잉 5단계', '글 없이 듣기 → 글 확인 → 따라 5번 → 보지 않고 → 바꿔 말하기', () => startShadow()),
@@ -6181,7 +6592,7 @@ function viewFluRun(key) {
   const fk = fluKey(key), tp = fluTopic(key);
   if (!tp) { go('flu', false); return; }
   const times = (fk.times || fluTimes()).slice(), res = [], evalRun = !!fk.times && fk.times.length === 1;
-  let k = 0, ctl = null, startAt = 0, timer = 0, lastEv = 0, livePause = 0, inGap = false, texts = [];
+  let k = 0, ctl = null, startAt = 0, timer = 0, lastEv = 0, livePause = 0, inGap = false, texts = [], raws = [];
   const el = screen('flur', topBar(evalRun ? '1분 말하기' : '4-3-2 말하기', { back: () => history.back() }));
   const head = h('section', { class: 'fluhead' }, h('h2', { class: 'flut', lang: 'en' }, tp.t), h('p', { class: 'ko' }, tp.ko),
     tp.guide && tp.guide.length ? h('p', { class: 'tails' }, '말할 거리: ', tp.guide.join(' · ')) : null);
@@ -6221,11 +6632,11 @@ function viewFluRun(key) {
   async function end() {
     clearInterval(timer);
     const endAt = Math.min(performance.now(), startAt + times[k] * 1000);
-    let text = '', events = [];
-    if (ctl) { const r = await ctl.stop(); text = r.text; events = r.events; ctl = null; }
+    let text = '', events = [], marks = [], segs = [];
+    if (ctl) { const r = await ctl.stop(); text = r.text; events = r.events; marks = r.marks || []; segs = r.segs || []; ctl = null; }
     if (!alive()) return;
     const st = canListen() ? fluStats(text, events, startAt, endAt) : { sec: Math.round((endAt - startAt) / 1000), words: 0, wpm: 0, pauses: 0, perMin: 0, longest: 0, fills: 0, none: true };
-    res.push(st); texts.push(text);
+    res.push(st); texts.push(text); raws.push({ text, marks, segs, startAt, endAt });
     k++;
     if (k < times.length) { roundCard(st, false); return; }
     done();
@@ -6254,32 +6665,10 @@ function viewFluRun(key) {
     if (!b.none) stage.append(h('p', { class: 'muted small' }, `1분당 3초 넘게 멈춤: ${res.map(s => s.perMin).join(' → ')}번 (6개월 목표: 2번 이하)`));
     const last = texts[texts.length - 1] || texts.filter(Boolean).pop() || '';
     if (last) stage.append(h('details', { class: 'qtable' }, h('summary', null, '라운드마다 내가 한 말'), ...texts.map((x, i) => h('p', { class: 'flutext', lang: 'en' }, `${i + 1}차: ${x || '(들린 말 없음)'}`))));
+    // 마지막 라운드(들린 말이 있으면)를 말하기 평가와 같은 방식으로 자동 평가: 문법·발음·유창성 + 고친 문장 + 스스로 고쳐 보기
     const fbBox = h('div', { class: 'flufb' });
-    if (last && canTalk()) {
-      const fb = h('button', { id: 'fluFix', class: 'btn fixbtn', type: 'button' }, icEl('pen', 18), h('span', null, 'Claude에게 교정 받기'));
-      fb.addEventListener('click', async () => {
-        fb.disabled = true; fb.lastChild.textContent = 'Claude가 살펴보는 중… (조금 걸려요)';
-        const prompt = [
-          'A Korean adult English learner did the 4-3-2 speaking exercise: speaking about the same topic three times with less time each round. The text below is their last round, from speech recognition (ignore capitalization and punctuation, and do not count likely mis-hearings of sound-alike words as errors).',
-          `Topic: "${tp.t}"`, `Last round: "${last.slice(0, 3000)}"`, '',
-          'Choose the 3 to 5 most important mistakes or unnatural phrases (fewer if there are fewer). Then write a natural, simple spoken version of what they were trying to say, about one minute long (around 120 words).',
-          'Reply with only this JSON object:',
-          '{"good": "잘한 점 한두 문장(한국어)", "fixes": [{"said": "the learner\'s exact words", "hint": "스스로 고칠 수 있게 주는 한국어 힌트(고친 문장은 말하지 말 것)", "better": "the natural corrected sentence", "why": "한국어 한 문장 설명"}], "model": "the natural one-minute version"}',
-        ].join('\n');
-        let v = null;
-        try { v = await CL.sample.json(prompt, { cache: false }); } catch (e) { fb.disabled = false; fb.lastChild.textContent = 'Claude에게 교정 받기'; const c = e && e.code; if (['not_granted', 'sampling_disabled', 'not_declared'].includes(c)) { CL.sampleOff = true; fb.remove(); } toast(c === 'rate_limited' ? 'Claude가 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.' : 'Claude가 교정을 주지 못했어요. 다시 눌러 보세요.', 6000); return; }
-        if (!fb.isConnected) return;
-        const fixes = cleanFixes(v && v.fixes);
-        fixes.forEach(f => addFix(f, 'flu'));
-        save();
-        fb.remove();
-        fbBox.append(v && v.good ? h('p', { class: 'note' }, icEl('check', 16), h('span', null, String(v.good).slice(0, 300))) : '',
-          fixes.length ? h('h3', { class: 'sub' }, '먼저 스스로 고쳐 보세요') : '', fixes.length ? fixListEl(fixes) : '');
-        const model = v && typeof v.model === 'string' ? v.model.trim().slice(0, 1500) : '';
-        if (model) fbBox.append(h('h3', { class: 'sub' }, '자연스러운 1분 말하기 예'), h('p', { class: 'flutext', lang: 'en' }, model), h('div', { class: 'row' }, playBtn(() => model, { text: '듣기', cls: 'ghost small' })));
-      });
-      fbBox.append(fb);
-    }
+    const lr = raws[raws.length - 1];
+    if (lr && normWords(lr.text).length >= 3) fbBox.append(assessBox({ kind: 'flu', key: '', topic: tp.t, sec: times[times.length - 1] }, lr, { compact: true, src: 'flu' }));
     stage.append(fbBox, h('div', { class: 'row center' }, h('button', { class: 'btn', type: 'button', onclick: () => viewFluRun(key) }, icEl('retry', 18), h('span', null, evalRun ? '다시 재기' : '같은 주제 다시')), h('button', { id: 'fluList', class: 'btn primary', type: 'button', onclick: () => go('flu') }, h('span', null, '주제 목록'))));
   }
   prep();
@@ -6448,12 +6837,14 @@ function kpiText(k, x) {
   if (k.k === 'task') return `${x.v} / ${x.n}`;
   return `${x.v}${k.unit}`;
 }
-// 이 달 기록 남기기(값이 바뀌었을 때만)
+// 이 달 기록 남기기(값이 바뀌었을 때만). ev: 그달 말하기 평가 평균
+const monthStart = key => dayNo(new Date(key + '-01T12:00:00'));
 function saveMonthKpi(vals, t) {
   const key = monthKey(t), flat = { at: t };
   for (const k of KPIS) flat[k.k] = vals[k.k] ? vals[k.k].v : null;
+  flat.ev = evalAvg(store.evals, monthStart(key), t);
   const old = store.kpi[key];
-  if (old && KPIS.every(k => old[k.k] === flat[k.k])) return;
+  if (old && KPIS.every(k => old[k.k] === flat[k.k]) && JSON.stringify(old.ev || null) === JSON.stringify(flat.ev)) return;
   store.kpi[key] = flat;
   save();
 }
@@ -6478,13 +6869,20 @@ function viewGoal() {
   el.append(h('section', { class: 'qstart' }, h('h2', { class: 'sec' }, '실력 재기'),
     h('div', { class: 'row wrap' },
       h('button', { id: 'evalQuick', class: 'btn primary', type: 'button', onclick: () => startQuick({ n: 20, warm: false, label: '실력 평가' }) }, h('span', null, '응답 순발력: 질문 20개')),
-      h('button', { id: 'evalTalk', class: 'btn', type: 'button', onclick: () => go('flur', true, `b${t % FLU_TOPICS.length}:60`) }, h('span', null, '유창성: 1분 말하기'))),
-    h('p', { class: 'muted small' }, '일요일은 ‘주간 복습 및 실력 평가’ 날이에요.')));
+      h('button', { id: 'evalTalk', class: 'btn', type: 'button', onclick: () => go('assr', true, `t:b${t % FLU_TOPICS.length}:60`) }, h('span', null, '1분 말하기 평가'))),
+    h('p', { class: 'muted small' }, '일요일은 ‘주간 복습 및 실력 평가’ 날이에요. 1분 말하기 평가는 문법·발음·유창성을 함께 재고, 3초 넘는 멈춤은 유창성 지표에도 들어가요.')));
+  // 말하기 평가 점수(문법·발음·유창성)
+  const ev = store.evals || [], av30 = evalAvg(ev, t - 29, t);
+  el.append(h('section', { class: 'coursebox', id: 'goalEval' }, h('h2', { class: 'sec' }, '말하기 평가 점수'),
+    av30 ? h('p', { class: 'muted small' }, `최근 30일 ${av30.n}번 평균 — 문법 ${av30.g == null ? '–' : av30.g} · 발음 ${av30.p == null ? '–' : av30.p} · 유창성 ${av30.f == null ? '–' : av30.f} · 종합 ${av30.t}`) : h('p', { class: 'muted small' }, '아직 평가 기록이 없어요. 말하면 글로 바꿔 문법·발음·유창성을 자동으로 평가해요.'),
+    asChart(ev) || null,
+    h('div', { class: 'row' }, h('button', { id: 'goAssess', class: 'btn', type: 'button', onclick: () => go('assess') }, h('span', null, '말하기 평가 하기')))));
   // 달마다 기록
   const months = Object.keys(store.kpi).sort().slice(-6);
   if (months.length) el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '달마다 기록'), h('div', { class: 'tablewrap' }, h('table', { class: 'flustats kpihist' },
     h('thead', null, h('tr', null, h('th', null, ''), ...months.map(m => h('th', null, m.slice(2).replace('-', '.'))))),
-    h('tbody', null, KPIS.map(k => h('tr', null, h('th', null, k.t), ...months.map(m => { const v = store.kpi[m][k.k]; return h('td', null, v == null ? '–' : k.k === 'task' ? `${v}/10` : k.k === 'pat' ? String(v) : `${v}${k.unit}`); }))))))));
+    h('tbody', null, KPIS.map(k => h('tr', null, h('th', null, k.t), ...months.map(m => { const v = store.kpi[m][k.k]; return h('td', null, v == null ? '–' : k.k === 'task' ? `${v}/10` : k.k === 'pat' ? String(v) : `${v}${k.unit}`); }))),
+      h('tr', null, h('th', null, '말하기 평가(문법·발음·유창성)'), ...months.map(m => { const e = store.kpi[m].ev; return h('td', null, e ? `${e.g == null ? '–' : e.g}·${e.p == null ? '–' : e.p}·${e.f == null ? '–' : e.f}` : '–'); })))))));
   // 하루 30분·요일별 주제(참고)
   el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '하루 30분 · 요일별 주제'),
     h('ul', { class: 'qnotes left' }, DAY30.map(b => h('li', null, h('b', null, `${b.at} ${b.t}`), ` — ${b.d}`))),
@@ -6503,7 +6901,7 @@ function today30El() {
     const extra = [];
     if (b.k === 'talk') {
       if (wd.flu432) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'flu' }, onclick: () => go('flu') }, h('span', null, '4-3-2')));
-      if (wd.eval) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'evalflu' }, onclick: () => go('flur', true, `b${t % FLU_TOPICS.length}:60`) }, h('span', null, '1분 말하기')));
+      if (wd.eval) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'assess' }, onclick: () => go('assr', true, `t:b${t % FLU_TOPICS.length}:60`) }, h('span', null, '1분 말하기 평가')));
       if (wd.roles.length) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'role' }, onclick: () => startRole(wd.roles[t % wd.roles.length]) }, h('span', null, '상황극')));
     }
     list.append(h('li', { class: done ? 'done' : '' },
@@ -6514,6 +6912,400 @@ function today30El() {
   }
   card.append(list, h('p', { class: 'muted small t30foot' }, `마친 칸 ${n}/${DAY30.length}` + (n === DAY30.length ? ' — 오늘 30분 완료!' : '')));
   return card;
+}
+
+;
+// ── src/js/54-assess.js
+// ───────────────────────── 말하기 평가(v2.0): 말한 영어를 글로 바꾸고 문법·발음·유창성 자동 평가 ─────────────────────────
+// 과제 열쇠(주소): 'q:q12' 질문에 답하기 · 't:b3' 주제로 말하기(4-3-2 주제 열쇠) · 'r:3-2.5-7.12-1' 소리 내어 읽기(문장 id를 .으로) · 'f' 자유롭게
+//   끝에 ':초'(30·60·120)를 붙이면 그 시간으로. 4-3-2 마지막 라운드는 같은 평가를 화면 안에서(assessBox)
+const AS_KIND = { q: '질문에 답하기', t: '주제로 말하기', r: '소리 내어 읽기', f: '자유롭게 말하기', flu: '4-3-2 마지막 라운드' };
+const AS_READ_MAX = 90;
+const asLen = () => (AS_TIMES.includes(+store.settings.asLen) ? +store.settings.asLen : 60);
+function asTask(key) {
+  const [k0, ref = '', s] = String(key || 'f').split(':');
+  const kind = AS_KIND[k0] && k0 !== 'flu' ? k0 : 'f';
+  const sec = AS_TIMES.includes(+s) ? +s : asLen();
+  if (kind === 'q') { const q = qOf(ref); if (q) return { kind, key, sec, q: q.q, ko: q.ko, topic: q.q }; }
+  if (kind === 't') { const tp = fluTopic(ref); if (tp) return { kind, key, sec, topic: tp.t, ko: tp.ko, guide: tp.guide || [] }; }
+  if (kind === 'r') {
+    const ss = ref.split('.').map(id => sentOf(id)).filter(Boolean).slice(0, 4);
+    if (ss.length) return { kind, key, sec: AS_READ_MAX, read: ss, P: parseMarkup(ss.map(x => x.src).join(' ')), topic: `Day ${ss[0].d} 문장 읽기` };
+  }
+  return { kind: 'f', key: 'f', sec, topic: '' };
+}
+// 과제 고르기: 질문은 최근 평가에 안 나온 것, 주제는 오늘 요일 주제(없으면 아무거나), 읽기는 해 본 날 문장 셋
+function asPickQ() {
+  const used = new Set((store.evals || []).slice(-30).map(e => e.topic));
+  const pool = QUESTIONS.filter(q => !used.has(q.q));
+  const list = pool.length ? pool : QUESTIONS;
+  return list[Math.floor(Math.random() * list.length)].id;
+}
+function asPickTopic(skip) {
+  const wd = WEEKDAY[weekdayOf(today())];
+  if (wd.flu != null && skip == null) return 'b' + wd.flu;
+  const all = FLU_TOPICS.map((_, i) => 'b' + i).concat((store.ftopics || []).map(x => x.id)).filter(k => k !== skip);
+  return all[Math.floor(Math.random() * all.length)];
+}
+function asPickRead() {
+  const done = Object.keys(store.days).map(Number).filter(d => DAYS[d - 1]);
+  const d = done.length ? done[Math.floor(Math.random() * done.length)] : 1;
+  const ids = shuffled(DAYS[d - 1].s.map((_, i) => `${d}-${i + 1}`).filter(id => normWords(parseMarkup(sentOf(id).src).text).length >= 4)).slice(0, 3);
+  return ids.sort((a, b) => +a.split('-')[1] - +b.split('-')[1]).join('.');
+}
+
+// ── 평가 계산: 말한 글·시각 → 점수(Claude 판은 Claude에게 문법을 물음) ──
+async function assessRun(T, d, onWait) {
+  const flu = fluencyOf(d.text, d.marks, d.startAt, d.endAt);
+  const R = { kind: T.kind, key: T.key, topic: T.topic || '', P: T.P || null, text: d.text, marks: d.marks || [], segs: d.segs || [], startAt: d.startAt, endAt: d.endAt,
+    flu, f: fluScore(flu), g: null, p: null, clar: null, reads: [], errs: [], sus: [], mis: [], said: d.text, corrected: '', src: 'rule', good: '', tip: '', level: '', efs: null, note: '' };
+  if (T.kind === 'r') {
+    // 읽기: 정해진 글과 맞춰 낱말마다 채점(기존 채점기)
+    const j = judge(T.P, [d.text]);
+    R.read = j; R.src = 'read'; R.p = j.score; R.corrected = T.P.text;
+    R.sus = j.toks.filter(t => (t.st === 'sub' || t.st === 'near') && t.got).map(t => ({ w: t.w, got: t.got, cat: t.cat || '' }));
+    return R;
+  }
+  let ai = null;
+  if (canTalk() && normWords(d.text).length >= 3) {
+    if (onWait) onWait();
+    const r = await claudeJSON(assessPrompt({ q: T.q, topic: T.kind === 't' || T.kind === 'flu' ? T.topic : '', kind: T.kind }, d.text, flu.sec), { modelTier: 'default' });
+    if (r.v) ai = cleanAssess(r.v, d.text);
+    else if (r.msg) R.note = `Claude 평가를 받지 못해 규칙 검사로 평가했어요 — ${r.msg}`;
+  }
+  if (ai) {
+    Object.assign(R, { src: 'claude', said: ai.said, corrected: ai.corrected, errs: ai.errs, mis: ai.mis, good: ai.good, tip: ai.tip, level: ai.level });
+    const c = clarityFromSaid(d.text, ai.said);
+    R.clar = c ? c.score : null; R.sus = c ? c.sus : [];
+    R.efs = efsOf(ai.said, ai.errs);
+  } else {
+    R.errs = ruleErrors(d.text);
+    R.corrected = applyRuleFixes(d.text, R.errs);
+    const c = clarityFromSegs(d.segs);
+    R.clar = c.score; R.sus = c.sus;
+  }
+  R.g = gramScore(R.errs, flu.words);
+  R.p = pronScore(R.clar, null);
+  if (!R.tip) R.tip = asLocalTip(R);
+  return R;
+}
+// Claude가 없을 때 다음에 할 것: 가장 낮은 점수 쪽
+function asLocalTip(R) {
+  const xs = [['g', R.g], ['p', R.p], ['f', R.f]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
+  if (!xs.length) return '';
+  return {
+    g: '문법 — 고친 문장을 소리 내어 따라 하고, 교정 및 반복에서 다시 말해 봐요.',
+    p: '발음 — 의심 낱말을 천천히 듣고 따라 하고, 쉐도잉으로 리듬을 익혀요.',
+    f: '유창성 — 막혀도 멈추지 말고 시간 버는 표현(Well, let me think.)으로 이어 가요. 4-3-2 말하기가 도움이 돼요.',
+  }[xs[0][0]];
+}
+// 평가를 기록하고 교정 문장(큰 오류 먼저 셋)을 ‘교정 및 반복’에 넣는다
+function asSave(R, o = {}) {
+  const t = today();
+  const rec = evalRecord({ ts: Date.now(), d: t, kind: R.kind, topic: R.topic, flu: R.flu, g: R.g, p: R.p, f: R.f, lv: R.level || '', src: R.src, errs: R.errs, text: R.text, keepText: o.keepText !== false });
+  store.evals.push(rec);
+  R.recId = rec.id;
+  const picks = [...R.errs].sort((a, b) => (b.major ? 1 : 0) - (a.major ? 1 : 0)).slice(0, 3);
+  R.added = picks.map(e => addFix({ said: e.said, better: e.better, hint: `${e.type} — ${e.hint}`, why: e.why }, o.src || 'eval')).filter(Boolean).length;
+  const lg = logToday();
+  lg.sec = (lg.sec || 0) + (R.flu.sec || 0);
+  lg.done = true; bumpStreak(store.streak, t);
+  markBlock('talk');
+  save();
+}
+// 읽기 점수가 바뀌면 기록도
+function asUpdateRec(R) {
+  const rec = store.evals.find(e => e.id === R.recId);
+  if (!rec) return;
+  rec.p = R.p; rec.t = totalOf(rec.g, rec.p, rec.f);
+  if (!R.level) rec.lv = levelOf(rec.t).lv;
+  save();
+}
+
+// ── 결과 화면 조각 ──
+function asScoreHead(R) {
+  const total = totalOf(R.g, R.p, R.f), lv = R.level || levelOf(total).lv;
+  const m = R.flu;
+  const lines = {
+    g: R.kind === 'r' ? '읽기 과제는 문법을 보지 않아요' : R.src === 'claude' ? `고칠 곳 ${R.errs.length}개${R.efs != null ? ` · 오류 없는 문장 ${R.efs}%` : ''}` : `자주 틀리는 유형 ${R.errs.length}곳(규칙 검사)`,
+    p: R.kind === 'r' ? `읽은 글 낱말 맞춤 ${R.p}점` : `${R.clar != null ? `인식 명료도 ${R.clar}` : '명료도 –'} · ${R.reads.some(x => x != null) ? `읽기 ${readAvgOf(R)}` : '읽기 아직'}`,
+    f: `1분에 ${m.wpm}낱말 · 긴 멈춤 ${m.p3}번 · 평균 연속 ${m.mlr}낱말`,
+  };
+  return h('div', { class: 'asscore' },
+    h('div', { class: 'astotal' }, h('p', { class: 'asnum' }, h('b', null, String(total)), h('span', null, '/100')), h('p', { class: 'aslv' }, `${lv} · ${levelKo(lv)}`), h('small', null, '종합 = 점수들의 평균 · 수준은 참고용')),
+    h('ul', { class: 'asbars' }, [['g', '문법', R.g], ['p', '발음', R.p], ['f', '유창성', R.f]].map(([k, t, v]) => h('li', { dataset: { k } },
+      h('span', { class: 'abl' }, t), h('span', { class: 'abar' }, h('i', { style: `width:${v == null ? 0 : v}%` })), h('b', { class: 'abv' }, v == null ? '–' : String(v)),
+      h('small', { class: 'abline' }, lines[k])))));
+}
+const readAvgOf = R => { const xs = R.reads.filter(x => x != null); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
+// 내가 말한 글: 구간 사이 멈춤(1초+ 짧게, 3초+ 길게), 의심 낱말·되풀이·군말 표시
+function asTranscript(R) {
+  const p = h('p', { class: 'astext', lang: 'en' });
+  const susMap = new Map((R.sus || []).map(s => [String(R.src === 'claude' ? s.got : s.w).toLowerCase(), s]));
+  const segs = (R.segs || []).filter(s => s && s.text);
+  const parts = segs.length ? segs : [{ t0: R.startAt, t1: R.endAt, text: R.text }];
+  let prevEnd = R.startAt, prevTok = '';
+  const chip = gap => h('span', { class: 'aspause' + (gap >= AS_LONG ? ' long' : '') }, `${round1(gap / 1000)}초`);
+  parts.forEach(sg => {
+    const gap = (sg.t0 || 0) - prevEnd;
+    if (segs.length && gap >= AS_GAP) p.append(chip(gap), ' ');
+    for (const w of String(sg.text).split(/\s+/).filter(Boolean)) {
+      const k = w.toLowerCase().replace(/[^a-z0-9']/g, '');
+      const s = susMap.get(k);
+      const cls = AS_UM.has(k) ? 'asum' : k && k === prevTok ? 'asrep' : s ? 'assus' : '';
+      const title = cls === 'asum' ? '군말' : cls === 'asrep' ? '되풀이' : s ? (R.src === 'claude' ? `‘${s.w}’로 말했는데 ‘${s.got}’로 들렸어요` : `‘${s.got}’로 들렸을 수도 있어요`) : '';
+      p.append(cls ? h('span', { class: cls, title }, w) : w, ' ');
+      prevTok = k;
+    }
+    prevEnd = Math.max(prevEnd, sg.t1 || 0);
+  });
+  if (segs.length && R.endAt - prevEnd >= AS_GAP) p.append(chip(R.endAt - prevEnd));
+  if (!R.text) p.append(h('span', { class: 'muted' }, '(들린 말이 없어요)'));
+  return h('div', { class: 'astextbox' }, p, h('p', { class: 'aslegend muted small' },
+    h('span', { class: 'aspause' }, '1.5초'), ' 멈춘 시간(3초+는 진하게) · ', h('span', { class: 'assus' }, 'word'), ' 발음을 의심할 낱말 · ', h('span', { class: 'asrep' }, 'the'), ' 되풀이 · ', h('span', { class: 'asum' }, 'um'), ' 군말'));
+}
+// 고친 문장(차이 표시)
+function asDiff(a, b) {
+  return h('p', { class: 'asdiff', lang: 'en' }, wordDiff(a, b).flatMap(x => [x.t === 'same' ? x.w : h(x.t === 'ins' ? 'ins' : 'del', null, x.w), ' ']));
+}
+function asGram(R) {
+  const sec = h('section', { class: 'assec', dataset: { k: 'g' } }, h('h3', { class: 'sub' }, '문법·어휘', h('small', null, R.src === 'claude' ? ' · Claude 평가' : ' · 자주 틀리는 유형 규칙 검사')));
+  if (!R.errs.length) {
+    sec.append(h('p', { class: 'note' }, icEl('check', 16), h('span', null, R.src === 'claude' ? '고칠 문법 오류가 없어요.' : '자주 틀리는 유형은 보이지 않아요. 규칙 검사라 모든 오류를 찾지는 못해요 — Claude 판에서는 Claude가 모두 봐요.')));
+    return sec;
+  }
+  const types = {};
+  R.errs.forEach(e => { types[e.type] = (types[e.type] || 0) + 1; });
+  const major = R.errs.filter(e => e.major).length;
+  sec.append(h('p', { class: 'muted small' }, `고칠 곳 ${R.errs.length}개(큰 오류 ${major}개) · `, Object.entries(types).map(([k, n]) => `${k} ${n}`).join(' · ')),
+    h('p', { class: 'muted small' }, '정답을 보기 전에 힌트만 보고 먼저 고쳐 말해 보세요.'),
+    fixListEl(R.errs.map(e => ({ said: e.said, better: e.better, hint: `${e.type} — ${e.hint}`, why: e.why }))));
+  if (R.added) sec.append(h('p', { class: 'note' }, icEl('check', 16), h('span', null, `고칠 문장 ${R.added}개를 ‘교정 및 반복’에 넣었어요 — 내일 다시 말해 봐요.`)));
+  return sec;
+}
+// 발음: 의심 낱말(원인) + 고친 문장 소리 내어 읽기(읽으면 발음 점수가 다시 계산됨)
+function asPron(R, onChange) {
+  const sec = h('section', { class: 'assec', dataset: { k: 'p' } }, h('h3', { class: 'sub' }, '발음'));
+  if (R.kind === 'r') {
+    sec.append(h('div', { class: 'scorebox' }, scoreEl(R.P, { size: 'md', marks: R.read.words })), h('p', { class: 'grade ' + (R.read.good ? 'good' : 'near') }, `${R.read.score}점 · ${R.read.verdict}`));
+    if (R.read.tips.length) sec.append(h('ul', { class: 'tips' }, R.read.tips.map(x => h('li', null, x.text))));
+    sec.append(h('div', { class: 'row wrap listen' }, playBtn(() => R.P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => R.P.text, { text: '천천히', slow: true, cls: 'ghost' })));
+    return sec;
+  }
+  sec.append(h('p', { class: 'muted small' }, R.clar != null
+    ? `음성 인식이 내 말을 알아들은 정도(명료도) ${R.clar}점. ${R.src === 'claude' ? 'Claude가 문맥으로 고친 ‘실제로 한 말’과 인식된 글을 맞춰 쟀어요.' : '인식기의 확신도로 쟀어요.'} 소리 자체를 분석한 것은 아니라서, 아래 문장을 소리 내어 읽으면 더 정확한 발음 점수가 나와요.`
+    : '이 기기는 인식 확신도를 알려 주지 않아요. 아래 문장을 소리 내어 읽으면 발음 점수가 나와요.'));
+  if (R.sus.length) {
+    sec.append(h('p', { class: 'lbl2' }, R.src === 'claude' ? '다르게 들린 낱말' : '애매하게 들린 낱말'),
+      h('ul', { class: 'assus-list' }, R.sus.slice(0, 6).map(s => h('li', null, wordChip(s.w),
+        h('span', null, ` → ‘${s.got}’${R.src === 'claude' ? '로 들렸어요' : '로 들렸을 수도'}`),
+        s.cat && CAT[s.cat] ? h('small', { class: 'muted' }, `${CAT[s.cat].name}: ${CAT[s.cat].tip}`) : null))));
+  }
+  const hot = [...R.sus.map(s => s.w), ...R.errs.map(e => e.better.split(' ')[0])];
+  const sents = pickRead(R.corrected || R.said, hot, 3);
+  if (!sents.length) return sec;
+  sec.append(h('p', { class: 'lbl2' }, '고친 문장을 소리 내어 읽기'), h('p', { class: 'muted small' }, '먼저 듣지 말고 읽어요. 끝나면 듣고 비교해요.'));
+  const list = h('ol', { class: 'asread' });
+  sents.forEach((s, i) => {
+    const P = plainSent(s), box = h('div', { class: 'scorebox' }, scoreEl(P, { size: 'md' })), out = h('div', { class: 'sayres', role: 'status' });
+    const mic = canListen() ? micButton({ small: true, label: '읽기', maxMs: maxMsFor(P), onResult: alts => {
+      const j = judge(P, alts);
+      noteSaid(j);
+      R.reads[i] = R.reads[i] == null ? j.score : Math.max(R.reads[i], j.score);
+      box.innerHTML = ''; box.append(scoreEl(P, { size: 'md', marks: j.words }));
+      out.innerHTML = ''; out.append(...scoreSpan(j));
+      if (j.tips.length) out.append(h('ul', { class: 'tips' }, j.tips.map(x => h('li', null, x.text))));
+      R.p = pronScore(R.clar, readAvgOf(R));
+      onChange();
+    } }) : null;
+    list.append(h('li', null, box, h('div', { class: 'row wrap' }, mic, playBtn(() => P.text, { text: '듣기', cls: 'ghost small' })), out));
+  });
+  sec.append(list);
+  return sec;
+}
+function asFlu(R) {
+  const m = R.flu;
+  const goalTxt = x => (x.goal == null ? '' : x.k === 'perMin3' || x.k === 'dis' ? `${x.goal}번 이하` : x.k === 'talk' ? `${x.goal}% 이상` : `${x.goal}개 이상`);
+  const rows = FLU_TARGETS.map(x => {
+    const v = x.k === 'dis' ? flu100(m) : m[x.k], met = x.goal != null && (x.lower ? v <= x.goal : v >= x.goal);
+    return h('tr', { class: met ? 'met' : '' }, h('th', null, x.t), h('td', null, x.fmt(v)), h('td', { class: 'muted' }, goalTxt(x)), h('td', null, met ? '✓' : ''));
+  });
+  return h('section', { class: 'assec', dataset: { k: 'f' } }, h('h3', { class: 'sub' }, '유창성'),
+    h('p', { class: 'muted small' }, `말한 시간 ${fmtClock(m.sec)} · 낱말 ${m.words}개 · 가장 긴 멈춤 ${m.longest}초`),
+    h('div', { class: 'tablewrap' }, h('table', { class: 'flustats astable' }, h('thead', null, h('tr', null, h('th', null, ''), h('th', null, '나'), h('th', null, '목표'), h('th', null, ''))), h('tbody', null, rows))),
+    h('p', { class: 'muted small' }, '긴 멈춤은 3초 넘게 새 말이 없던 때, 평균 연속 낱말은 멈추지 않고 이어 말한 낱말 수예요. 음성 인식이 글을 보낸 때로 재서 근사치예요.'));
+}
+// 결과 전체. o.compact: 4-3-2 안(유창성 표는 라운드 표가 대신)
+function assessResultEl(R, o = {}) {
+  const box = h('div', { class: 'asres' });
+  let head = asScoreHead(R);
+  box.append(head);
+  const redraw = () => { const nh = asScoreHead(R); head.replaceWith(nh); head = nh; asUpdateRec(R); };
+  if (R.note) box.append(h('p', { class: 'note warn' }, R.note));
+  if (R.flu.words < 15 || R.flu.sec < 15) box.append(h('p', { class: 'note warn' }, '말한 양이 적어 점수가 정확하지 않을 수 있어요. 30초 넘게, 15낱말 넘게 말하면 더 믿을 만해요.'));
+  if (R.good) box.append(h('p', { class: 'note' }, icEl('check', 16), h('span', null, R.good)));
+  if (R.tip) box.append(h('p', { class: 'note' }, icEl('target', 16), h('span', null, `다음에 할 것: ${R.tip}`)));
+  box.append(h('h3', { class: 'sub' }, '내가 말한 글', h('small', null, ' · 음성 인식')), asTranscript(R));
+  if (R.kind !== 'r' && R.corrected) {
+    const same = normWords(R.said).join(' ') === normWords(R.corrected).join(' ');
+    box.append(h('h3', { class: 'sub' }, same ? '고칠 곳 없이 자연스러워요' : '고친 문장', h('small', null, same ? '' : ' · 초록은 넣은 말, 빨강은 뺀 말')),
+      same ? h('p', { class: 'asdiff', lang: 'en' }, R.corrected) : asDiff(R.said, R.corrected),
+      h('div', { class: 'row wrap' }, playBtn(() => R.corrected, { text: '고친 문장 듣기', cls: 'ghost small' }), playBtn(() => R.corrected, { text: '천천히', slow: true, cls: 'ghost small' })));
+  }
+  if (R.kind !== 'r') box.append(asGram(R));
+  box.append(asPron(R, redraw));
+  if (!o.compact) box.append(asFlu(R));
+  return box;
+}
+// 4-3-2 등 다른 화면 안에서: 자동으로 평가하고 결과를 넣는 칸
+function assessBox(T, d, o = {}) {
+  const box = h('div', { class: 'asbox' }, h('h2', { class: 'sec' }, '자동 평가', h('small', null, ' · 문법·발음·유창성')));
+  const wait = h('p', { class: 'muted aswait', role: 'status' }, '평가하는 중…');
+  box.append(wait);
+  assessRun(T, d, () => { wait.textContent = 'Claude가 문법·어휘를 평가하는 중… (10초쯤 걸려요)'; }).then(R => {
+    if (!box.isConnected && !o.force) return;
+    asSave(R, { src: o.src });
+    wait.remove();
+    box.append(assessResultEl(R, { compact: !!o.compact }));
+  });
+  return box;
+}
+
+// ── 말하기 평가 목록 ──
+function viewAssessHub() {
+  const el = screen('assess', topBar('말하기 평가', { back: () => history.back() }));
+  el.append(h('section', { class: 'qhead' },
+    h('p', { class: 'muted' }, '말하면 바로 글로 바꿔 보여 주고, 문법·발음·유창성을 자동으로 평가해요. 발음은 음성 인식이 알아들은 정도와 고친 문장을 소리 내어 읽은 점수로 재요.'),
+    canTalk() ? h('p', { class: 'muted small' }, 'Claude 판: 문법·어휘는 Claude가 평가해요(처음 한 번 허락을 물어요).') : h('p', { class: 'note' }, icEl('target', 16), h('span', null, '웹 판은 문법을 자주 틀리는 유형만 규칙으로 찾아요. Claude 판에서는 Claude가 문법·어휘를 모두 봐요.')),
+    h('div', { class: 'srow col' }, h('span', { class: 'lbl2' }, '말할 시간'), seg('asLen', AS_TIMES.map(s => [String(s), s < 60 ? `${s}초` : `${s / 60}분`]), String(asLen()), v => { store.settings.asLen = +v; save(); viewAssessHub(); }))));
+  const tq = qOf(asPickQ()), tk = asPickTopic(), tt = fluTopic(tk);
+  const rows = [
+    ['q', '질문에 답하기', `“${tq.q}” — 질문을 듣고 답해요`, () => go('assr', true, `q:${tq.id}:${asLen()}`)],
+    ['t', '주제로 말하기', `${tt.t}${tt.mine ? ' ★' : ''} — ${tt.ko}`, () => go('assr', true, `t:${tk}:${asLen()}`)],
+    ['r', '소리 내어 읽기', '배운 문장 셋을 읽고 낱말마다 발음을 봐요', () => go('assr', true, `r:${asPickRead()}`)],
+    ['f', '자유롭게 말하기', '오늘 한 일, 내 일, 요즘 관심사 — 무엇이든', () => go('assr', true, `f::${asLen()}`)],
+  ];
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '과제'), h('ol', { class: 'course aslist' }, rows.map(([k, t, sub, fn], i) => h('li', null,
+    h('button', { type: 'button', class: 'dayrow', dataset: { as: k }, onclick: fn }, h('span', { class: 'dnum' }, String(i + 1)), h('span', { class: 'dtxt' }, h('b', null, t), h('small', null, sub)), icEl('next', 18)))))));
+  const ev = (store.evals || []).slice();
+  if (!ev.length) { el.append(h('p', { class: 'muted pad' }, '평가 기록이 쌓이면 여기에 점수 변화가 보여요.')); return; }
+  const last = ev[ev.length - 1], avg = evalAvg(ev.slice(-5), -Infinity, Infinity);
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '점수 변화'),
+    h('p', { class: 'muted small' }, `마지막 ${dateOfNo(last.d).slice(5).replace('-', '/')} 종합 ${last.t}점(${last.lv}) · 최근 ${avg.n}번 평균 문법 ${avg.g == null ? '–' : avg.g} · 발음 ${avg.p == null ? '–' : avg.p} · 유창성 ${avg.f}`),
+    asChart(ev) || h('p', { class: 'muted small' }, '두 번 넘게 평가하면 그래프가 그려져요.'),
+    h('h3', { class: 'sub' }, '최근 평가'),
+    h('ol', { class: 'aslog' }, ev.slice(-8).reverse().map(e => h('li', null, h('details', null,
+      h('summary', null, h('span', null, `${dateOfNo(e.d).slice(5).replace('-', '/')} · ${AS_KIND[e.task] || e.task}`), h('b', null, ` ${e.t}점`), h('small', { class: 'muted' }, ` 문법 ${e.g == null ? '–' : e.g} · 발음 ${e.p == null ? '–' : e.p} · 유창성 ${e.f}`)),
+      e.topic ? h('p', { class: 'muted small', lang: 'en' }, e.topic) : null,
+      e.x ? h('p', { class: 'astext', lang: 'en' }, e.x) : h('p', { class: 'muted small' }, '말한 글은 남기지 않았어요.'),
+      h('p', { class: 'muted small' }, `1분에 ${e.m.wpm}낱말 · 긴 멈춤 ${e.m.p3}번 · 평균 연속 ${e.m.mlr}낱말 · 고칠 곳 ${e.e}개${e.src === 'claude' ? ' · Claude 평가' : e.src === 'rule' ? ' · 규칙 검사' : ''}`)))))));
+}
+// 점수 변화 그래프(문법·발음·유창성, 최근 20번): 선 2px·점 8px·끝에 이름, 점마다 풍선 도움말, 숫자로 보기
+function asChart(list) {
+  const xs = list.slice(-20);
+  if (xs.length < 2) return null;
+  const W = 320, H = 156, L = 26, Rt = 70, T = 10, B = 22, iw = W - L - Rt, ih = H - T - B;
+  const x = i => L + (i / (xs.length - 1)) * iw, y = v => T + ih - (v / 100) * ih;
+  const S = [['g', '문법', 's1'], ['p', '발음', 's2'], ['f', '유창성', 's3']];
+  const parts = [];
+  for (const v of [0, 50, 100]) parts.push(`<line class="ac-grid" x1="${L}" x2="${L + iw}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ac-y" x="${L - 4}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`);
+  const ends = [];
+  for (const [k, name, c] of S) {
+    let d = '', pen = false;
+    xs.forEach((e, i) => { const v = e[k]; if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+    if (!d) continue;
+    parts.push(`<path class="ac-line ${c}" d="${d}"/>`);
+    xs.forEach((e, i) => {
+      const v = e[k];
+      if (v == null) return;
+      const tip = `${dateOfNo(e.d).slice(5).replace('-', '/')} ${AS_KIND[e.task] || ''} · ${name} ${v}점`;
+      parts.push(`<g><title>${escHtml(tip)}</title><circle class="ac-hit" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="9"/><circle class="ac-dot ${c}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"/></g>`);
+    });
+    const li = xs.map(e => e[k]).reduce((a, v, i) => (v != null ? i : a), -1);
+    ends.push({ name, c, v: xs[li][k], yy: y(xs[li][k]), xx: x(li) });
+  }
+  // 끝 이름표: 겹치지 않게 12px 이상 떨어뜨림
+  ends.sort((a, b) => a.yy - b.yy);
+  for (let i = 1; i < ends.length; i++) if (ends[i].yy - ends[i - 1].yy < 12) ends[i].yy = ends[i - 1].yy + 12;
+  for (const e of ends) parts.push(`<circle class="ac-key ${e.c}" cx="${(L + iw + 8).toFixed(1)}" cy="${(e.yy - 3.5).toFixed(1)}" r="3"/><text class="ac-lab" x="${(L + iw + 14).toFixed(1)}" y="${e.yy.toFixed(1)}">${e.name} ${e.v}</text>`);
+  parts.push(`<text class="ac-y" x="${L}" y="${H - 6}">${dateOfNo(xs[0].d).slice(5).replace('-', '/')}</text><text class="ac-y" x="${L + iw}" y="${H - 6}" text-anchor="end">${dateOfNo(xs[xs.length - 1].d).slice(5).replace('-', '/')}</text>`);
+  const label = `최근 ${xs.length}번 말하기 평가의 문법·발음·유창성 점수 변화. 마지막: ${ends.map(e => `${e.name} ${e.v}점`).join(', ')}.`;
+  return h('figure', { class: 'qfig achart' },
+    h('div', { class: 'aclegend' }, S.map(([, name, c]) => h('span', null, h('i', { class: c }), name))),
+    h('div', { html: `<svg class="qchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(label)}">${parts.join('')}</svg>` }),
+    h('details', { class: 'qtable' }, h('summary', null, '숫자로 보기'),
+      h('div', { class: 'tablewrap' }, h('table', null, h('thead', null, h('tr', null, ['날', '과제', '문법', '발음', '유창성', '종합'].map(t => h('th', null, t)))),
+        h('tbody', null, xs.slice().reverse().map(e => h('tr', null, h('td', null, dateOfNo(e.d).slice(5).replace('-', '/')), h('td', null, AS_KIND[e.task] || e.task), h('td', null, e.g == null ? '–' : String(e.g)), h('td', null, e.p == null ? '–' : String(e.p)), h('td', null, String(e.f)), h('td', null, String(e.t)))))))));
+}
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ── 평가 진행: 준비 → 말하기(길게 듣기) → 평가 → 결과 ──
+function viewAssessRun(key) {
+  const T = asTask(key);
+  const el = screen('assr', topBar(AS_KIND[T.kind], { back: () => history.back() }));
+  const head = h('section', { class: 'fluhead ashead' });
+  if (T.kind === 'q') head.append(h('p', { class: 'flulbl' }, '질문'), h('h2', { class: 'flut', lang: 'en' }, T.q), h('p', { class: 'ko' }, T.ko), h('div', { class: 'row' }, playBtn(() => T.q, { text: '질문 듣기', cls: 'ghost small' })));
+  else if (T.kind === 't') head.append(h('p', { class: 'flulbl' }, '주제'), h('h2', { class: 'flut', lang: 'en' }, T.topic), h('p', { class: 'ko' }, T.ko), T.guide.length ? h('p', { class: 'tails' }, '말할 거리: ', T.guide.join(' · ')) : '');
+  else if (T.kind === 'r') head.append(h('p', { class: 'flulbl' }, '이 글을 소리 내어 읽어 보세요'), h('div', { class: 'scorebox' }, scoreEl(T.P, { size: 'md' })), h('p', { class: 'muted small' }, '먼저 듣지 말고 읽어요. 다 읽으면 ‘다 읽었어요’를 눌러요.'));
+  else head.append(h('p', { class: 'flulbl' }, '자유롭게 말하기'), h('p', { class: 'muted' }, '오늘 한 일, 내 일, 요즘 관심사 — 무엇이든 영어로 말해 보세요. 막히면 시간 버는 표현으로 이어 가요.'));
+  const stage = h('section', { class: 'flustage asstage' });
+  el.append(head, stage);
+  const alive = () => el.isConnected;
+  let ctl = null, timer = 0, startAt = 0;
+  if (T.kind === 'q' && store.settings.auto) autoSpeak(T.q);
+  const limit = T.kind === 'r' ? AS_READ_MAX : T.sec;
+  function prep() {
+    stage.innerHTML = '';
+    if (!canListen()) { stage.append(h('p', { class: 'note warn' }, noListenMsg())); return; }
+    stage.append(h('p', { class: 'flulbl' }, T.kind === 'r' ? '읽는 시간을 재요' : `말할 시간 ${fmtClock(limit)}`),
+      h('button', { id: 'asGo', class: 'btn primary wide big', type: 'button', onclick: run }, icEl('mic', 20), h('span', null, T.kind === 'r' ? '읽기 시작' : '말하기 시작')));
+  }
+  function run() {
+    stage.innerHTML = '';
+    const clock = h('p', { class: 'fluclock' }, fmtClock(T.kind === 'r' ? 0 : limit));
+    const live = h('p', { class: 'flulive', lang: 'en' });
+    const stopB = h('button', { id: 'asStop', class: 'btn', type: 'button', onclick: () => end() }, h('span', null, T.kind === 'r' ? '다 읽었어요' : '끝내기'));
+    const resumeB = h('button', { id: 'asResume', class: 'btn small', type: 'button', hidden: true, onclick: () => { resumeB.hidden = true; if (ctl) ctl.resume(); } }, icEl('mic', 16), h('span', null, '마이크 다시 켜기'));
+    stage.append(h('p', { class: 'flulbl' }, T.kind === 'r' ? '읽는 중' : '말하는 중 — 들리는 대로 글로 바뀌어요'), clock, live, h('div', { class: 'row center' }, resumeB, stopB));
+    startAt = performance.now();
+    ctl = listenLong({ onText: txt => { live.textContent = txt.slice(-260); }, onPaused: () => { resumeB.hidden = false; } });
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!alive()) { clearInterval(timer); if (ctl) ctl.stop(); return; }
+      const sec = (performance.now() - startAt) / 1000;
+      clock.textContent = fmtClock(Math.max(0, T.kind === 'r' ? Math.floor(sec) : Math.ceil(limit - sec)));
+      if (sec >= limit) end();
+    }, 200);
+  }
+  async function end() {
+    clearInterval(timer);
+    if (!ctl) return;
+    const endAt = Math.min(performance.now(), startAt + limit * 1000), c = ctl;
+    ctl = null;
+    const r = await c.stop();
+    if (!alive()) return;
+    stage.innerHTML = '';
+    if (!normWords(r.text).length) {
+      stage.append(h('p', { class: 'note warn' }, r.err ? noListenMsg() : '들린 말이 없어요. 마이크 가까이에서 다시 해 보세요.'), h('button', { class: 'btn primary', type: 'button', onclick: prep }, icEl('retry', 18), h('span', null, '다시 하기')));
+      return;
+    }
+    const wait = h('p', { class: 'muted aswait', role: 'status' }, '평가하는 중…');
+    stage.append(h('p', { class: 'flutext', lang: 'en' }, r.text), wait);
+    const R = await assessRun(T, { text: r.text, marks: r.marks, segs: r.segs, startAt, endAt }, () => { wait.textContent = 'Claude가 문법·어휘를 평가하는 중… (10초쯤 걸려요)'; });
+    if (!alive()) return;
+    asSave(R);
+    stage.innerHTML = '';
+    stage.append(assessResultEl(R), h('div', { class: 'row center' },
+      h('button', { id: 'asAgain', class: 'btn', type: 'button', onclick: () => viewAssessRun(key) }, icEl('retry', 18), h('span', null, '같은 과제 다시')),
+      h('button', { id: 'asCopy', class: 'btn ghost', type: 'button', onclick: () => asCopy(R) }, icEl('copy', 18), h('span', null, '글 복사')),
+      h('button', { id: 'asList', class: 'btn primary', type: 'button', onclick: () => go('assess') }, h('span', null, '다른 과제'))));
+  }
+  prep();
+}
+async function asCopy(R) {
+  const txt = `내가 말한 글:\n${R.text}${R.corrected && R.kind !== 'r' ? `\n\n고친 문장:\n${R.corrected}` : ''}`;
+  try { await navigator.clipboard.writeText(txt); toast('복사했어요.'); }
+  catch (e) { const el = document.querySelector('#assr .astext'); if (el) { const rg = document.createRange(); rg.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); } toast('글을 골라 두었어요. 복사해서 쓰세요.'); }
 }
 
 ;
@@ -6692,7 +7484,7 @@ function gcSection() {
 // ───────────────────────── 화면 이동·시작 ─────────────────────────
 let VIEW = '', VIEW_ARG;
 const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings, follow: viewFollow, pat: viewPatterns, patd: viewPattern, quick: viewQuickHub,
-  flu: viewFluHub, flur: viewFluRun, role: viewRoleHub, talk: viewTalk, mail: viewMail, goal: viewGoal };
+  flu: viewFluHub, flur: viewFluRun, role: viewRoleHub, talk: viewTalk, mail: viewMail, goal: viewGoal, assess: viewAssessHub, assr: viewAssessRun };
 function go(name, push = true, arg) {
   if (!VIEWS[name]) name = 'home';
   if (VIEW === 'lesson' && name !== 'lesson' && SS.ses) { addTime(); persistSes(); }
@@ -6735,7 +7527,8 @@ if (IN_CLAUDE) {
 window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB, engine, refreshView, mergeStore, coachOf, hardIds, startFollow, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX,
   PATTERNS, patOf, patSent, judgePattern, startPatterns, startPatternToday, startPatternReview, patToday, duePatterns,
   QUESTIONS, QORDER, qOf, FILLERS, fillerOf, planQuick, startQuick, quickDays, quickSummary,
-  SHADOW, shOf, startShadow, ROLES, roleOf, startRole, FLU_TOPICS, startFix, startBlock, kpiValues, KPIS, WEEKDAY, weekdayOf, addFix, coachPrompt };
+  SHADOW, shOf, startShadow, ROLES, roleOf, startRole, FLU_TOPICS, startFix, startBlock, kpiValues, KPIS, WEEKDAY, weekdayOf, addFix, coachPrompt,
+  QUESTIONS, ruleErrors, asTask, assessRun };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

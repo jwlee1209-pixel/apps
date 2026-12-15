@@ -53,8 +53,11 @@ function kpiValues(st, today) {
   // 듣기 이해력: 최근 쉐도잉 ① 20문장 평균
   const sh = Object.values(st.shd || {}).filter(x => x && x.cap != null).sort((a, b) => (b.d || 0) - (a.d || 0)).slice(0, 20);
   out.listen = sh.length ? { v: Math.round(sh.reduce((a, x) => a + x.cap, 0) / sh.length), n: sh.length } : null;
-  // 유창성: 최근 라운드 5번의 1분당 멈춤 평균
-  const rounds = (st.flu || []).flatMap(s => (s.rounds || []).map(r => ({ ...r, d: s.d }))).filter(r => r.sec >= 30).slice(-5);
+  // 유창성: 최근 라운드 5번의 1분당 멈춤 평균(4-3-2 라운드 + 말하기 평가 — 4-3-2 마지막 라운드 평가는 라운드에 이미 있어 뺀다)
+  const rounds = [
+    ...(st.flu || []).flatMap(s => (s.rounds || []).map((r, i) => ({ sec: r.sec, pauses: r.pauses, d: s.d, o: i }))),
+    ...(st.evals || []).filter(e => e && e.task !== 'flu' && e.m).map(e => ({ sec: e.sec, pauses: e.m.p3 || 0, d: e.d, o: 9 })),
+  ].filter(r => r.sec >= 30).sort((a, b) => a.d - b.d || a.o - b.o).slice(-5);
   out.pause = rounds.length ? { v: Math.round((rounds.reduce((a, r) => a + r.pauses / (r.sec / 60), 0) / rounds.length) * 10) / 10, n: rounds.length } : null;
   // 표현 활용력: 입에 붙은 패턴 수
   out.pat = { v: patProgress(st.pcards).auto, n: PATTERNS.length };

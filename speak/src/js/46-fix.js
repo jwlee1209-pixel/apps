@@ -1,7 +1,7 @@
 // ───────────────────────── 교정 문장 · 스스로 고쳐 보기 · 하루 30분 칸 ─────────────────────────
 // 정답을 바로 보기 전에 스스로 고쳐 보는 것이 효과가 크다(자기 수정을 이끄는 피드백). 그래서 Claude의 교정은
 // ‘내가 한 말 + 힌트’를 먼저 보여 주고, 고쳐 말해 본 뒤에 고친 문장을 연다. 모은 교정 문장은 ‘교정 및 반복’ 시간에 다시 말한다.
-const FIX_SRC = { flu: '4-3-2 말하기', talk: 'Claude와 상황 대화', mail: '이메일로 말하기', pm: '핵심 패턴 내 문장', qa: '즉문즉답', sh: '쉐도잉' };
+const FIX_SRC = { eval: '말하기 평가', flu: '4-3-2 말하기', talk: 'Claude와 상황 대화', mail: '이메일로 말하기', pm: '핵심 패턴 내 문장', qa: '즉문즉답', sh: '쉐도잉' };
 let NEXT_BLK = '';   // 하루 30분 칸에서 시작한 세션이면 그 칸 이름(newSession이 가져감)
 function withBlk(b, fn) { NEXT_BLK = b; try { fn(); } finally { NEXT_BLK = ''; } }
 function markBlock(b) { if (!b) return; const lg = logToday(); lg.blk = Object.assign({}, lg.blk || {}, { [b]: true }); }
@@ -41,7 +41,7 @@ function startFix(n = 3) {
   if (picks.length) { newSession('fix', [...picks.map(f => ({ t: 'fx', f: f.id })), { t: 'done' }], { label: '교정 문장' }); return; }
   const hard = hardIds(n);
   if (hard.length) { NEXT_BLK = NEXT_BLK || 'fix'; startFollow(hard, '어려웠던 문장'); return; }
-  toast('아직 모인 교정 문장이 없어요. 4-3-2 말하기나 상황 대화에서 Claude 교정을 받으면 여기에 모여요.', 6500);
+  toast('아직 모인 교정 문장이 없어요. 말하기 평가·4-3-2 말하기·상황 대화에서 고칠 문장이 나오면 여기에 모여요.', 6500);
 }
 function viewFix(st, body, foot) {
   const f = store.fixes.find(x => x.id === st.f), r = stepRes();

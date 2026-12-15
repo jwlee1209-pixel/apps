@@ -64,8 +64,9 @@ function freshStore(d) {
   // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대, pnew 하루 새 패턴
   // qn 즉문즉답 질문 수, qsec 목표 초, qtext 질문 글 먼저 보기, qwarm 시간 버는 표현으로 준비 운동
   // shn 쉐도잉 문장 수, fluLen 4-3-2 길이(short 2·1.5·1분, long 4·3·2분), talkText 상황 대화 상대 말 글 먼저 보기, coachIntro 코치 지시문 내 소개
+  // asLen 말하기 평가 시간(초: 30·60·120)
   d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true,
-    shn: 3, fluLen: 'short', talkText: false, coachIntro: '', theme: 'auto' }, obj(d.settings));
+    shn: 3, fluLen: 'short', talkText: false, coachIntro: '', asLen: 60, theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
   if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
@@ -89,7 +90,8 @@ function freshStore(d) {
   d.flu = arr(d.flu, x => x && x.id);   // 4-3-2 { id, d, topic, len, rounds: [{ sec, words, wpm, pauses, fills, longest }] }
   d.fixes = arr(d.fixes, x => x && x.id && x.en);   // 교정 문장 { id, said, en, hint, why, ko, src, at, n, ok }
   d.ftopics = arr(d.ftopics, x => x && x.id && x.t);   // 4-3-2 내 주제 { id, t, ko }
-  d.kpi = obj(d.kpi);   // 달마다 성과지표 'YYYY-MM' → { at, resp, listen, pause, pat, talk, task }
+  d.kpi = obj(d.kpi);   // 달마다 성과지표 'YYYY-MM' → { at, resp, listen, pause, pat, talk, task, ev: { g, p, f, n } 그달 말하기 평가 평균 }
+  d.evals = arr(d.evals, x => x && x.id && x.m);   // 말하기 평가 { id, d, ts, task, topic, sec, words, g 문법, p 발음, f 유창성, t 종합, lv, src, e 오류 수, m 유창성 지표, x 말한 글 }
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
   d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
@@ -106,6 +108,7 @@ function trimStore(st) {
   if (st.talks.length > 100) st.talks = st.talks.slice(-100);
   if (st.flu.length > 100) st.flu = st.flu.slice(-100);
   if (st.fixes.length > 150) st.fixes = st.fixes.slice(0, 150);
+  if (st.evals.length > 100) st.evals = st.evals.slice(-100);
 }
 let saveWarned = false;
 const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };

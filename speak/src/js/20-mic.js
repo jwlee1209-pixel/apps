@@ -212,17 +212,19 @@ async function record(o = {}) {
 function listenLong(o = {}) {
   stopSpeak();
   if (MIC.stopFn) MIC.stopFn();
-  const events = [];
-  let finals = '', interim = '', stopped = false, ended = false, resolveDone;
+  // events: 글이 새로 온 때, marks: 그때까지 낱말 수(유창성), segs: 굳은 구간 { t0, t1, text, conf 확신도, alts 다른 후보 }(발음 명료도·멈춤 표시)
+  const events = [], marks = [], segs = [];
+  let finals = '', interim = '', stopped = false, ended = false, resolveDone, segT0 = null;
   const done = new Promise(r => { resolveDone = r; });
   const full = () => (finals + ' ' + interim).replace(/\s+/g, ' ').trim();
-  const emit = () => { events.push(performance.now()); if (o.onText) o.onText(full()); };
-  const end = err => { if (ended) return; ended = true; MIC.stopFn = null; micState(false); resolveDone({ text: full(), events, err: err || '' }); };
+  const emit = () => { const now = performance.now(), f = full(); events.push(now); marks.push({ t: now, n: f ? f.split(' ').length : 0 }); if (segT0 == null) segT0 = now; if (o.onText) o.onText(f); };
+  const seg = (text, conf, alts) => { const now = performance.now(); text = String(text || '').trim(); if (text) segs.push({ t0: segT0 == null ? now : segT0, t1: now, text, conf: typeof conf === 'number' ? conf : null, alts: alts && alts.length > 1 ? alts.map(a => String(a || '').trim()) : null }); segT0 = null; };
+  const end = err => { if (ended) return; ended = true; MIC.stopFn = null; micState(false); if (interim) seg(interim); resolveDone({ text: full(), events, marks, segs, err: err || '' }); };
   if (CL.dict && !CL.dictOff) {
     const d = CL.dict, lang = CL.dictLang || (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
     const offs = [];
     offs.push(d.onPartial(e => { const t = (e && e.text) || ''; if (t !== interim) { interim = t; if (t) emit(); } }));
-    offs.push(d.onFinal(e => { const t = (e && e.text) || ''; if (t) { finals = (finals + ' ' + t).trim(); interim = ''; emit(); } }));
+    offs.push(d.onFinal(e => { const t = (e && e.text) || ''; if (t) { finals = (finals + ' ' + t).trim(); interim = ''; emit(); seg(t); } }));
     offs.push(d.onState(e => { if (e && e.state === 'idle' && !stopped && o.onPaused) o.onPaused((e && e.reason) || ''); }));
     const go = () => { let p; try { p = d.start({ language: lang }); } catch (e) { p = Promise.reject(e); } if (p && p.catch) p.catch(e => { const c = (e && e.code) || 'failed'; if (c === 'not_granted') CL.dictOff = true; if (!stopped && o.onPaused) o.onPaused(c); }); };
     const ctl = {
@@ -245,20 +247,22 @@ function listenLong(o = {}) {
   rec.lang = store.settings.accent === 'gb' ? 'en-GB' : 'en-US';
   rec.continuous = true;
   rec.interimResults = true;
-  rec.maxAlternatives = 1;
+  rec.maxAlternatives = 3;
   rec.onresult = ev => {
     let tmp = '';
+    const fin = [];
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const r = ev.results[i];
-      if (r.isFinal) finals = (finals + ' ' + r[0].transcript).trim(); else tmp += ' ' + r[0].transcript;
+      if (r.isFinal) { finals = (finals + ' ' + r[0].transcript).trim(); fin.push(r); } else tmp += ' ' + r[0].transcript;
     }
     interim = tmp.trim();
     emit();
+    for (const r of fin) seg(r[0].transcript, r[0].confidence, Array.from(r, a => a.transcript));
   };
   let fatal = '';
   rec.onerror = ev => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(ev.error)) { fatal = ev.error; stopped = true; } };
   rec.onend = () => {
-    if (interim) { finals = (finals + ' ' + interim).trim(); interim = ''; }
+    if (interim) { finals = (finals + ' ' + interim).trim(); seg(interim); interim = ''; }
     if (stopped) { end(fatal); return; }
     setTimeout(() => { if (stopped) { end(fatal); return; } try { rec.start(); } catch (e) { end('restart'); } }, 120);
   };

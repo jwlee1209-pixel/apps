@@ -198,8 +198,8 @@ async function claudeFix(pat, sentence, typed) {
   return { fix: { ok: !!v.ok || same, fixed, why: typeof v.why === 'string' ? v.why.trim().slice(0, 300) : '', ko: typeof v.ko === 'string' ? v.ko.trim().slice(0, 200) : '' } };
 }
 // Claude에게 짧은 JSON 하나 묻기(빠른 모델) → { v } 또는 { msg, off }. 허락하지 않으면 이 화면에서는 다시 묻지 않는다
-async function claudeJSON(prompt) {
-  try { return { v: await CL.sample.json(prompt, { modelTier: 'quick' }) }; }
+async function claudeJSON(prompt, opts) {
+  try { return { v: await CL.sample.json(prompt, Object.assign({ modelTier: 'quick' }, opts || {})) }; }
   catch (e) {
     const c = e && e.code;
     if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { CL.sampleOff = true; return { off: true, msg: 'Claude에게 묻기를 쓸 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요.' }; }

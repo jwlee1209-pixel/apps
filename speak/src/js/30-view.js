@@ -22,11 +22,6 @@ function scoreEl(P, o = {}) {
   });
   return box;
 }
-// 보통 글자로 쓴 문장(내 문장) → 소리 악보 꼴(강세 표시 없이)
-function plainSent(text) {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean).map(t => ({ t, parts: [{ s: t, st: false }], link: false, pause: false, arrow: '' }));
-  return { words, text: words.map(w => w.t).join(' '), end: /\?\s*$/.test(text) ? '↗' : '↘', q: /\?\s*$/.test(text) };
-}
 // 소리 단추(듣는 중이면 멈춤으로)
 function playBtn(getText, o = {}) {
   const b = h('button', { class: 'btn ' + (o.cls || 'ghost'), type: 'button', 'aria-label': o.label || '듣기' });

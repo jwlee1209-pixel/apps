@@ -22,6 +22,11 @@ function parseMarkup(src) {
   return { words, text, end, q: /\?\s*$/.test(text) };
 }
 // 표기 없이 그냥 쓴 문장(내 문장)
+// 보통 글자로 쓴 문장(내 문장·교정 문장·말한 글) → 소리 악보 꼴(강세 표시 없이), 채점에도 쓴다
+function plainSent(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).map(t => ({ t, parts: [{ s: t, st: false }], link: false, pause: false, arrow: '' }));
+  return { words, text: words.map(w => w.t).join(' '), end: /\?\s*$/.test(text) ? '↗' : '↘', q: /\?\s*$/.test(text) };
+}
 function plainMarkup(text) { return String(text || '').replace(/[*_|↗↘]/g, ' ').replace(/\s+/g, ' ').trim(); }
 
 // ── 숫자를 영어 낱말로 ──

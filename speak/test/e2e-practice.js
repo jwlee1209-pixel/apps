@@ -260,8 +260,13 @@ const lastSpoken = page => page.evaluate(() => (window.__speech[window.__speech.
     assert.ok(await page.$('#flur .cheer'));
     assert.strictEqual(await page.$$eval('.flustats thead th', els => els.length), 4);
     assert.ok((await page.textContent('#flur')).includes('1분당 3초 넘게 멈춤'));
-    assert.ok(!(await page.$('#fluFix')), '웹 판엔 Claude 교정 없음');
+    assert.ok(!(await page.$('#fluFix')), '교정 단추 대신 자동 평가');
+    await page.waitForSelector('#flur .asbox .asscore', { timeout: 4000 });
+    assert.strictEqual(await page.$$eval('#flur .asbars li', els => els.length), 3);
+    assert.ok(!(await page.$('#flur .asbox .astable')), '4-3-2 안에서는 유창성 표 대신 라운드 표');
     const st = await store(page);
+    assert.strictEqual(st.evals.length, 1);
+    assert.deepStrictEqual([st.evals[0].task, st.evals[0].src, st.evals[0].topic], ['flu', 'rule', 'What makes a good racehorse']);
     assert.strictEqual(st.flu.length, 1);
     assert.deepStrictEqual(st.flu[0].rounds.map(r => r.pauses), [1, 0, 0]);
     assert.strictEqual(st.flu[0].rounds[0].sec, 5);
@@ -273,14 +278,14 @@ const lastSpoken = page => page.evaluate(() => (window.__speech[window.__speech.
     await page.waitForSelector('#flu');
     assert.ok((await page.textContent('#flu .flurow')).includes('What makes a good racehorse'));
   });
-  await t('유창성 1분 말하기 평가(한 라운드): 로드맵 단추 → 1분, 마치면 1분당 멈춤·다시 재기', async () => {
+  await t('1분 말하기 평가: 로드맵 단추 → 말하기 평가(주제·1분), 4-3-2 한 라운드(:초)도 그대로 — 마치면 1분당 멈춤·다시 재기', async () => {
     await page.evaluate(() => window.__speak.go('goal'));
     await page.click('#evalTalk');
-    await page.waitForSelector('#flur');
-    assert.ok(/^b\d+:60$/.test(await page.evaluate(() => history.state.a)));
-    assert.strictEqual(await page.textContent('#flur .top .ttl'), '1분 말하기');
-    assert.ok((await page.textContent('#fluGo')).includes('1분 말하기 시작'));
-    assert.ok((await page.textContent('.flulbl')).includes('유창성 평가 · 1:00'));
+    await page.waitForSelector('#assr');
+    assert.ok(/^t:b\d+:60$/.test(await page.evaluate(() => history.state.a)));
+    assert.strictEqual(await page.textContent('#assr .top .ttl'), '주제로 말하기');
+    assert.ok((await page.textContent('#assr .flulbl >> nth=1')).includes('말할 시간 1:00'));
+    assert.ok(await page.$('#asGo'));
     await long(page, [{ at: 300, text: 'the horse is very fast' }]);
     await page.evaluate(() => window.__speak.go('flur', true, 'b2:2'));
     await page.click('#fluGo');
@@ -289,6 +294,7 @@ const lastSpoken = page => page.evaluate(() => (window.__speech[window.__speech.
     assert.ok(await page.$('#flur .btn:has-text("다시 재기")'));
     assert.strictEqual((await store(page)).flu.length, 2);
     assert.strictEqual((await store(page)).flu[1].rounds.length, 1);
+    await page.waitForSelector('#flur .asbox .asscore', { timeout: 4000 });
   });
   await t('4-3-2 내 주제: 넣기(★·내가 넣은 주제) → 그 주제로 시작 → 지우기', async () => {
     await page.evaluate(() => window.__speak.go('flu'));
@@ -410,6 +416,103 @@ const lastSpoken = page => page.evaluate(() => (window.__speech[window.__speech.
     assert.ok((await page.textContent('.step .chat')).includes('주문하시겠어요?'));
     await home(page);
   });
+  await t('말하기 평가 목록: 과제 넷(질문·주제·읽기·자유)·말할 시간(30초·1분·2분)·웹 판 안내(규칙 검사)', async () => {
+    await home(page);
+    await page.click('#tool-assess');
+    await page.waitForSelector('#assess');
+    assert.deepStrictEqual(await page.$$eval('.aslist [data-as]', els => els.map(e => e.dataset.as)), ['q', 't', 'r', 'f']);
+    assert.ok((await page.textContent('#assess .qhead')).includes('규칙으로 찾아요'));
+    await page.click('#assess .seg [data-v="30"]');
+    assert.strictEqual((await store(page)).settings.asLen, 30);
+    await page.click('#assess .seg [data-v="60"]');
+    assert.ok(/^“.+” — /.test(await page.textContent('[data-as=q] small')));
+    assert.ok(await noOverflow(page));
+  });
+  await t('말하기 평가(웹): 질문 → 길게 듣기(확신도·다른 후보) → 글·멈춤 표시 → 규칙 문법(고친 문장 차이·스스로 고치기) → 명료도·의심 낱말 → 고친 문장 읽기로 발음 점수 → 기록·교정 문장', async () => {
+    await long(page, [
+      { at: 300, interim: 'yesterday I' },
+      { at: 600, text: 'yesterday I go to the farm', conf: 0.92, alts: ['yesterday I go to the farm', 'yesterday I go to the form'] },
+      { at: 2400, text: 'and he have a fast horse', conf: 0.8, alts: ['and he have a fast horse', 'and he have a fast hoarse'] },
+    ]);
+    await page.evaluate(() => window.__speak.go('assr', true, 'q:q1:30'));
+    await page.waitForSelector('#asGo');
+    assert.strictEqual(await page.textContent('#assr .flut'), 'How was your weekend?');
+    await page.click('#asGo');
+    await page.waitForTimeout(2800);
+    assert.ok((await page.textContent('#assr .flulive')).includes('fast horse'));
+    await page.click('#asStop');
+    await page.waitForSelector('#assr .asres', { timeout: 5000 });
+    await shot(page, 'p-assess-web');
+    // 글·멈춤
+    const tx = await page.textContent('#assr .astext');
+    assert.ok(tx.includes('yesterday I go to the farm') && tx.includes('and he have a fast horse'), tx);
+    assert.ok(/1\.[5-9]초/.test(await page.textContent('#assr .astext .aspause')), '두 구간 사이 1.8초쯤 멈춤');
+    assert.ok(await page.$('#assr .astext .assus'), '다른 후보와 갈린 낱말');
+    // 문법(규칙)
+    assert.strictEqual(await page.$$eval('#assr .assec[data-k=g] .fixitem', els => els.length), 2);
+    const ins = await page.$$eval('#assr .asdiff ins', els => els.map(e => e.textContent));
+    assert.deepStrictEqual(ins, ['went', 'has']);
+    assert.ok((await page.textContent('#assr .assec[data-k=g]')).includes('2개를 ‘교정 및 반복’에 넣었어요'));
+    // 발음: 확신도(낱말 수 가중) 0.86 → 92점
+    assert.ok((await page.textContent('#assr .asbars li[data-k=p] .abline')).includes('인식 명료도 92'));
+    assert.strictEqual(await page.textContent('#assr .asbars li[data-k=p] .abv'), '92');
+    assert.strictEqual(await page.$$eval('#assr .asread li', els => els.length), 1);
+    await sayInto(page, '#assr .asread li >> nth=0 >> .mic', 'yesterday I went to the farm and he has a fast horse');
+    assert.strictEqual(await page.textContent('#assr .asbars li[data-k=p] .abv'), '97', '명료도 40 + 읽기 60');
+    assert.ok((await page.textContent('#assr .asbars li[data-k=p] .abline')).includes('읽기 100'));
+    // 유창성 표
+    assert.strictEqual(await page.$$eval('#assr .astable tbody tr', els => els.length), 6);
+    const st = await store(page);
+    const e = st.evals[st.evals.length - 1];
+    assert.deepStrictEqual([e.task, e.src, e.topic, e.e, e.p], ['q', 'rule', 'How was your weekend?', 2, 97]);
+    assert.ok(e.x.includes('fast horse') && e.g < 100 && e.f >= 0);
+    assert.ok(st.fixes.some(f => f.src === 'eval' && f.en === 'I went'));
+    assert.ok(await noOverflow(page));
+  });
+  await t('말하기 평가(웹): 소리 내어 읽기 — 정해진 글과 낱말마다 맞춰 발음 점수, 문법은 보지 않음 / 들린 말이 없으면 다시', async () => {
+    await long(page, [{ at: 300, text: 'nice to meet you' }, { at: 900, text: 'how are you doing' }, { at: 1500, text: "I'm doing well thanks" }]);
+    await page.evaluate(() => window.__speak.go('assr', true, 'r:1-1.1-2.1-4'));
+    await page.waitForSelector('#asGo');
+    assert.ok((await page.textContent('#asGo')).includes('읽기 시작'));
+    await page.click('#asGo');
+    await page.waitForTimeout(1800);
+    assert.strictEqual(await page.textContent('#asStop'), '다 읽었어요');
+    await page.click('#asStop');
+    await page.waitForSelector('#assr .asres', { timeout: 5000 });
+    assert.strictEqual(await page.textContent('#assr .asbars li[data-k=g] .abv'), '–');
+    assert.strictEqual(await page.textContent('#assr .asbars li[data-k=p] .abv'), '100');
+    assert.ok(!(await page.$('#assr .assec[data-k=g]')));
+    assert.ok(await page.$('#assr .assec[data-k=p] .scorebox .w.m-ok'));
+    const e = (await store(page)).evals.slice(-1)[0];
+    assert.deepStrictEqual([e.task, e.src, e.g, e.p], ['r', 'read', null, 100]);
+    // 들린 말이 없으면
+    await long(page, []);
+    await page.evaluate(() => window.__speak.go('assr', true, 'f::30'));
+    await page.click('#asGo');
+    await page.waitForTimeout(300);
+    await page.click('#asStop');
+    await page.waitForSelector('#assr .note.warn');
+    assert.ok((await page.textContent('#assr .note.warn')).includes('들린 말이 없어요'));
+  });
+  await t('말하기 평가 기록: 점수 변화 그래프(세 선·끝 이름표·숫자로 보기)·최근 평가(말한 글), 로드맵의 말하기 평가 점수·달 기록', async () => {
+    await page.evaluate(() => window.__speak.go('assess'));
+    await page.waitForSelector('#assess .achart');
+    assert.strictEqual(await page.$$eval('#assess .achart .ac-line', els => els.length), 3);
+    assert.ok((await page.$$eval('#assess .achart .ac-lab', els => els.map(e => e.textContent))).some(x => x.startsWith('유창성')));
+    assert.strictEqual(await page.$$eval('#assess .achart .qtable tbody tr', els => els.length), 4);
+    assert.strictEqual(await page.$$eval('#assess .aslog li', els => els.length), 4);
+    await page.click('#assess .aslog li >> nth=0 >> summary');
+    assert.ok((await page.textContent('#assess .aslog li >> nth=0')).includes('nice to meet you'), '새것이 위');
+    await page.evaluate(() => window.__speak.go('goal'));
+    await page.waitForSelector('#goalEval .achart');
+    assert.ok((await page.textContent('#goalEval')).includes('최근 30일 4번 평균'));
+    const st = await store(page);
+    const mk = Object.keys(st.kpi).sort().pop();
+    assert.strictEqual(st.kpi[mk].ev.n, 4);
+    assert.ok((await page.textContent('.kpihist')).includes('말하기 평가'));
+    assert.ok(await noOverflow(page));
+    await shot(page, 'p-assess-goal');
+  });
   await t('쪽 오류 없음(연습 화면 흐름)', async () => { assert.deepStrictEqual(A.errors, []); });
   await A.ctx.close();
 
@@ -436,6 +539,10 @@ const lastSpoken = page => page.evaluate(() => (window.__speech[window.__speech.
     await check('이메일');
     await p.evaluate(() => window.__speak.go('goal'));
     await check('로드맵');
+    await p.evaluate(() => window.__speak.go('assess'));
+    await check('말하기 평가 목록');
+    await p.evaluate(() => window.__speak.go('assr', true, 'r:2-1.2-2'));
+    await check('읽기 준비');
     await shot(p, 'p-goal-320');
     assert.deepStrictEqual(N.errors, []);
     await N.ctx.close();

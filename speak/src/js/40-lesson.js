@@ -70,11 +70,12 @@ function addTime() {
   logToday().sec += dt;
 }
 function stepRes(i = SS.ses.i) { return (SS.ses.res[i] = SS.ses.res[i] || {}); }
+// 말한 횟수·약한 낱말 기록(세션 밖 — 교정 목록·말하기 평가의 읽기 — 에서도 부른다)
 function noteSaid(r) {
-  SS.ses.said++;
+  if (SS.ses) SS.ses.said++;
   logToday().said++;
   noteWeak(store.weak, r.toks, today());
-  for (const t of r.toks) if ((t.st === 'miss' || t.st === 'sub') && !FN_WORDS.has(t.w)) SS.ses.missed[t.w] = (SS.ses.missed[t.w] || 0) + 1;
+  if (SS.ses) for (const t of r.toks) if ((t.st === 'miss' || t.st === 'sub') && !FN_WORDS.has(t.w)) SS.ses.missed[t.w] = (SS.ses.missed[t.w] || 0) + 1;
   save();
 }
 function quitLesson() { addTime(); persistSes(); go('home'); }

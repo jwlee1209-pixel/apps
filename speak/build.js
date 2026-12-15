@@ -14,7 +14,7 @@ const pagesArg = opt('--pages');
 const pagesDir = pagesArg ? path.resolve(pagesArg) : null;
 const appId = opt('--id') || '/apps/speak/';
 const ver = args.find((a, i) => !used.has(i) && !a.startsWith('--')) || pkg.appVersion;
-const DESC = '하루 30분(복습·쉐도잉·패턴·실전 회화·교정) 중 20분 넘게 직접 영어로 말하는 훈련 앱 — 자주 쓰는 문장 듣고 따라 말하기와 발음 교정, 핵심 회화 패턴 100, 3초 즉문즉답, 쉐도잉 5단계, 4-3-2 반복 말하기, 업무 상황 대화, 이메일로 말하기, 6개월 로드맵과 성과지표';
+const DESC = '말한 영어를 글로 바꿔 문법·발음·유창성을 자동 평가하고, 하루 30분(복습·쉐도잉·패턴·실전 회화·교정) 중 20분 넘게 직접 영어로 말하는 훈련 앱 — 따라 말하기와 발음 교정, 핵심 회화 패턴 100, 3초 즉문즉답, 쉐도잉 5단계, 4-3-2 반복 말하기, 업무 상황 대화, 이메일로 말하기, 6개월 로드맵과 성과지표';
 const THEME = '#5B3FD9';
 
 const read = dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => `// ── ${dir}/${f}\n` + fs.readFileSync(path.join(root, dir, f), 'utf8'));
@@ -56,7 +56,7 @@ fs.writeFileSync(path.join(web, 'manifest.json'), JSON.stringify(manifest, null,
 fs.writeFileSync(path.join(web, 'sw.js'), fs.readFileSync(path.join(root, 'src', 'web', 'sw.js.tpl'), 'utf8').replace('__VER__', ver));
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
 // 아티팩트 판: 같은 코드가 claude.ai 안에서는 Claude 기능을 쓴다. 검색용 설명(claude:search)은 제목 바로 뒤에
-const SEARCH = '영어 말하기 연습 앱. 자주 쓰는 영어 문장을 하루 10개씩 듣고 따라 말하면 음성 입력으로 낱말마다 채점하고, 틀린 소리의 원인(r/l, th, f/p 등)과 고치는 법을 알려 준다. 강세는 굵은 보라색으로, 이어 말하기·쉬는 곳·끝 억양까지 표시한 문장으로 30일 과정과 복습 일정을 따라간다. 핵심 회화 패턴 100개(I was wondering if ~, I\'m concerned about ~ 등)는 앞부분을 덩어리로 익히고 뒷부분만 바꿔 말하며, 내가 만든 문장은 Claude가 다듬어 준다. 3초 즉문즉답은 질문을 듣고 3초 안에 입을 떼는 순발력 훈련으로, 답을 시작하기까지 걸린 시간을 재고 Well, let me think 같은 시간 버는 표현을 익힌다. 쉐도잉 5단계(글 없이 듣기 → 글 확인 → 리듬 따라 5번 → 보지 않고 → 바꿔 말하기), 같은 주제를 4·3·2분으로 줄여 세 번 말하며 3초 넘는 멈춤을 재는 4-3-2 말하기, 조교사 통화·경매장·입국심사 같은 업무 상황 대화(Claude와 자유 대화 후 틀린 표현을 스스로 고쳐 보기), 받은 업무 이메일로 말하기, 하루 30분 프로그램과 요일별 주제, 6개월 로드맵과 응답 순발력·듣기·유창성 성과지표. 영어 스피킹·발음 교정·쉐도잉·패턴 영어·순발력·영어 회화 훈련 앱.';
+const SEARCH = '영어 말하기 연습·평가 앱. 말하기 평가(v2.0)는 질문에 답하기·주제로 말하기·소리 내어 읽기·자유롭게 말하기 중 하나를 고르고 말하면 음성 인식으로 글로 바꿔 보여 주고, 문법(Claude 평가 또는 자주 틀리는 유형 규칙 검사)·발음(인식 명료도와 고친 문장 읽기 점수)·유창성(1분에 낱말, 1~3초·3초 넘는 멈춤, 평균 연속 낱말, 되풀이·군말)을 점수와 고칠 점으로 자동 평가하고 점수 변화를 그래프로 남긴다. 자주 쓰는 영어 문장을 하루 10개씩 듣고 따라 말하면 음성 입력으로 낱말마다 채점하고, 틀린 소리의 원인(r/l, th, f/p 등)과 고치는 법을 알려 준다. 강세는 굵은 보라색으로, 이어 말하기·쉬는 곳·끝 억양까지 표시한 문장으로 30일 과정과 복습 일정을 따라간다. 핵심 회화 패턴 100개(I was wondering if ~, I\'m concerned about ~ 등)는 앞부분을 덩어리로 익히고 뒷부분만 바꿔 말하며, 내가 만든 문장은 Claude가 다듬어 준다. 3초 즉문즉답은 질문을 듣고 3초 안에 입을 떼는 순발력 훈련으로, 답을 시작하기까지 걸린 시간을 재고 Well, let me think 같은 시간 버는 표현을 익힌다. 쉐도잉 5단계(글 없이 듣기 → 글 확인 → 리듬 따라 5번 → 보지 않고 → 바꿔 말하기), 같은 주제를 4·3·2분으로 줄여 세 번 말하며 3초 넘는 멈춤을 재는 4-3-2 말하기, 조교사 통화·경매장·입국심사 같은 업무 상황 대화(Claude와 자유 대화 후 틀린 표현을 스스로 고쳐 보기), 받은 업무 이메일로 말하기, 하루 30분 프로그램과 요일별 주제, 6개월 로드맵과 응답 순발력·듣기·유창성 성과지표. 영어 스피킹·발음 교정·쉐도잉·패턴 영어·순발력·영어 회화 훈련 앱.';
 const art = path.join(dist, 'artifact');
 fs.rmSync(art, { recursive: true, force: true });
 fs.mkdirSync(art, { recursive: true });

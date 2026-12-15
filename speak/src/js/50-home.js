@@ -58,6 +58,7 @@ function viewHome() {
   // 도구
   const pt = patToday(), qsum = quickSummary(store.log, today(), 7);
   el.append(h('section', { class: 'tools' },
+    toolBtn('assess', '말하기 평가', (() => { const e = store.evals[store.evals.length - 1]; return `말하면 글로 바꿔 문법·발음·유창성 자동 평가${e ? ` · 마지막 ${e.t}점(${e.lv})` : ''}`; })(), () => go('assess')),
     toolBtn('quick', '3초 즉문즉답', `질문을 듣고 ${qSec()}초 안에 답 시작${qsum.avg != null ? ` · 최근 평균 ${fmtSec(qsum.avg)}초` : ' · 시간 버는 표현'}`, () => go('quick')),
     toolBtn('pat', '핵심 패턴 100', `앞부분은 덩어리로, 뒷부분만 바꿔 말하기 · 입에 붙음 ${pt.prog.auto}/100${pt.due.length ? ` · 복습 ${pt.due.length}` : ''}${pt.done ? ' · 오늘 마침' : ''}`, () => go('pat')),
     toolBtn('shadow', '쉐도잉 5단계', '글 없이 듣기 → 글 확인 → 따라 5번 → 보지 않고 → 바꿔 말하기', () => startShadow()),

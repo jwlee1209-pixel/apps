@@ -742,5 +742,107 @@ t('공개 내용에 개인 정보 없음(쉐도잉·상황·4-3-2 주제·코치
     for (const w of [...(P.topics || []).map(x => x.t), P.intro].filter(Boolean)) assert.ok(!txt.includes(String(w).toLowerCase()), '공개 내용에 개인 설정 글');
   }
 });
+// ───────── v2.0: 말하기 평가(문법·발음·유창성) ─────────
+const DE2 = (a, b, m) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
+t('유창성: 1분에 낱말·짧은/긴 멈춤·가장 긴 멈춤·평균 연속 낱말·되풀이·군말·말한 시간 비율 → 점수(빠르기30·긴 멈춤30·이어 말하기25·군말15)', () => {
+  const text = 'Well I think I think a good horse is strong and um the the horse needs a big heart';
+  // 0.5~1.3초 6낱말 → 1.5초 멈춤 → 2.8~3.2초 6낱말 → 4초 멈춤 → 7.2~7.6초 7낱말 → 8초 끝
+  const marks = [{ t: 500, n: 2 }, { t: 900, n: 4 }, { t: 1300, n: 6 }, { t: 2800, n: 9 }, { t: 3200, n: 12 }, { t: 7200, n: 15 }, { t: 7600, n: 19 }];
+  const m = C.fluencyOf(text, marks, 0, 8000);
+  DE2(m, { sec: 8, words: 19, wpm: 143, p1: 1, p3: 1, perMin3: 7.5, longest: 4, mlr: 6.3, rep: 2, um: 1, talk: 31 });
+  assert.strictEqual(C.fluScore(m), 48);
+  assert.strictEqual(C.fluScore({ wpm: 120, perMin3: 0, mlr: 8, rep: 0, um: 0, words: 100 }), 100);
+  assert.strictEqual(C.fluScore({ wpm: 50, perMin3: 4, mlr: 2, rep: 10, um: 0, words: 100 }), 0);
+  assert.strictEqual(C.fluScore({ wpm: 100, perMin3: 1, mlr: 5, rep: 1, um: 1, words: 100 }), 68);
+  assert.strictEqual(C.fluScore({ wpm: 100, perMin3: 0, mlr: 5, rep: 0, um: 0, words: 2 }), 0, '두 낱말 이하는 0');
+  // 시각 기록이 없으면 한 덩어리로
+  assert.strictEqual(C.fluencyOf('one two three four', [], 0, 6000).mlr, 4);
+  assert.strictEqual(C.flu100({ rep: 2, um: 1, words: 50 }), 6);
+  DE2(C.FLU_TARGETS.map(x => x.k), ['wpm', 'perMin3', 'p1', 'mlr', 'dis', 'talk']);
+});
+t('문법 규칙 검사(웹 판): 한국어 화자가 자주 틀리는 유형을 찾고 고친 말·힌트·까닭', () => {
+  const R = x => C.ruleErrors(x).map(e => `${e.said} -> ${e.better}${e.major ? '' : ' (작음)'}`);
+  DE2(R('I am agree with you'), ['I am agree -> I agree']);
+  DE2(R('He go to the track every day and she have two horses'), ['He go -> He goes', 'she have -> she has']);
+  DE2(R('Yesterday I go to the farm and I buy a apple'), ['I go -> I went (작음)', 'I buy -> I bought (작음)', 'a apple -> an apple']);
+  DE2(R('I want check the horse because it make me happy'), ['want check -> want to check', 'it make -> it makes']);
+  DE2(R('We discussed about the plan and he explained me the result'), ['discussed about -> discussed', 'explained me -> explained to me']);
+  DE2(R('I have went there since three years'), ['have went -> have gone', 'since three years -> for three years']);
+  DE2(R('It is more better than an horse'), ['more better -> better', 'an horse -> a horse']);
+  DE2(R("Did you went to the sale? He doesn't has time"), ['Did you went -> Did you go', "doesn't has -> doesn't have"]);
+  DE2(R('I look forward to see you and I recommend to buy this colt'), ['look forward to see -> look forward to seeing', 'recommend to buy -> recommend buying']);
+  DE2(R('There is many horses and much people'), ['There is many horses -> There are many horses (작음)', 'much people -> many people']);
+  DE2(R('I very like it. Can you listen the music? I can to ride.'), ['I very like -> I really like', 'listen the -> listen to the (작음)', 'can to ride -> can ride']);
+  DE2(R("I'm work at the farm. It's depend on the horse. He don't know. Everyone are here."), ["I'm work -> I'm working", "It's depend -> It depends", "He don't -> He doesn't", 'Everyone are -> Everyone is']);
+  DE2(R('He said me that the informations were wrong'), ['said me -> told me', 'informations -> information']);
+  // 맞는 문장에는 아무것도 없어야(잘못 짚지 않기)
+  for (const ok of ['He can go and she will come.', 'What is it like? Let it go. Make it work.', 'I agree. She agrees.', 'It depends on the horse.', 'I want to go and I need help.',
+    'It took an hour to reach a university and an MBA program.', 'We signed a one-year contract with a European buyer.', "I'm going to the sale. He has gone home.",
+    'Since 2019 I have worked here.', 'Yesterday I went there and today I go again.', 'I will go there tomorrow.', 'I listen to music.', 'Almost all horses are healthy.',
+    'There are many horses.', 'I really like it.', 'Did he go? Does she have time?', 'I think it is a good horse.', 'I usually go there on weekends.']) {
+    DE2(C.ruleErrors(ok), [], ok);
+  }
+  const e = C.ruleErrors('he go')[0];
+  assert.ok(e.type === '주어-동사 일치' && e.hint && e.why && e.major === true && e.i === 0);
+  assert.ok(!e.hint.includes('goes'), '힌트는 답을 말하지 않음');
+});
+t('문법 점수(100낱말당 오류, 작은 것은 반)·오류 없는 문장 비율·문장 나누기', () => {
+  assert.strictEqual(C.gramScore([], 50), 100);
+  assert.strictEqual(C.gramScore([{ major: true }, { major: true }, { major: false }], 50), 80);
+  assert.strictEqual(C.gramScore([{ major: true }], 5), 80, '낱말이 적으면 20낱말로');
+  assert.strictEqual(C.gramScore(Array(30).fill({ major: true }), 50), 0);
+  DE2(C.splitSents('Hello there. How are you? fine thanks'), ['Hello there.', 'How are you?', 'fine thanks']);
+  assert.strictEqual(C.efsOf('I go home. It is good. He go there.', [{ said: 'I go' }, { said: 'He go' }]), 33);
+  assert.strictEqual(C.efsOf('', []), null);
+});
+t('발음(인식 명료도): Claude가 고친 ‘실제로 한 말’과 맞추기 / 인식기 신뢰도·다른 후보 → 의심 낱말(원인), 읽기 점수와 합치기', () => {
+  DE2(C.clarityFromSaid('I raced the horse at the lace track yesterday', 'I raced the horse at the race track yesterday.'), { score: 72, sus: [{ w: 'race', got: 'lace', cat: 'rl' }], n: 9, bad: 1 });
+  assert.strictEqual(C.clarityFromSaid('same words here', 'Same words here.').score, 100);
+  assert.strictEqual(C.clarityFromSaid('', 'Hello.'), null);
+  DE2(C.clarityFromSegs([{ text: 'the race track', conf: 0.9, alts: ['the race track', 'the lace track'] }, { text: 'is long', conf: 0.7, alts: [] }]), { score: 84, sus: [{ w: 'race', got: 'lace', cat: 'rl' }] });
+  DE2(C.clarityFromSegs([{ text: 'hello', conf: 0 }]), { score: null, sus: [] }, '신뢰도가 없으면 점수 없음');
+  assert.strictEqual(C.pronScore(80, null), 80);
+  assert.strictEqual(C.pronScore(null, 90), 90);
+  assert.strictEqual(C.pronScore(70, 90), 82);
+  assert.strictEqual(C.pronScore(null, null), null);
+});
+t('종합·수준(참고용)·고친 문장 차이·읽을 문장 고르기', () => {
+  assert.strictEqual(C.totalOf(80, null, 60), 70);
+  assert.strictEqual(C.totalOf(null, null, null), 0);
+  DE2([0, 37, 38, 54, 55, 71, 72, 87, 88, 100].map(x => C.levelOf(x).lv), ['A1', 'A1', 'A2', 'A2', 'B1', 'B1', 'B2', 'B2', 'C1', 'C1']);
+  assert.strictEqual(C.levelKo('B2'), '중상급');
+  DE2(C.wordDiff('I go to home yesterday', 'I went home yesterday.'), [{ t: 'same', w: 'I' }, { t: 'del', w: 'go' }, { t: 'del', w: 'to' }, { t: 'ins', w: 'went' }, { t: 'same', w: 'home' }, { t: 'same', w: 'yesterday.' }]);
+  DE2(C.wordDiff('', 'Hi.'), [{ t: 'ins', w: 'Hi.' }]);
+  DE2(C.pickRead('I like horses. Yesterday I went to the farm with my trainer. The colt looked very strong and calm. We talked about his next race at the track. Bye.', ['colt', 'race'], 2),
+    ['The colt looked very strong and calm.', 'We talked about his next race at the track.']);
+  DE2(C.pickRead('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo'.split(' ').join(' '), [], 3).length, 1, '끝 부호 없이 길면 앞부분만');
+});
+t('Claude 평가 묻기·답 다듬기·기록 한 줄·평균', () => {
+  const p = C.assessPrompt({ q: 'How was your weekend?' }, 'i go to the farm', 42);
+  assert.ok(p.includes('Transcript: "i go to the farm"') && p.includes('How was your weekend?') && p.includes('42 seconds') && p.includes('"misheard"') && p.includes('"corrected"') && p.includes('"errors"'));
+  assert.ok(C.assessPrompt({ topic: 'My job' }, 'x', 60).includes('topic: "My job"'));
+  assert.ok(C.assessPrompt({ kind: 'flu', topic: 'My job' }, 'x', 60).includes('last round of a 4-3-2 speaking exercise'));
+  assert.ok(C.assessPrompt({}, 'x', 60).includes('The learner spoke freely.'));
+  const v = C.cleanAssess({ said: 'I go to the farm.', corrected: 'I went to the farm.', errors: [{ said: 'I go', better: 'I went', type: '시제', hint: 'h', why: 'w', major: true }, { said: 'x', better: 'x' }, { said: 'a', better: 'b', type: '이상한 것', major: false }], misheard: [{ heard: 'lace', meant: 'race' }, { heard: 'a', meant: 'a' }], level: 'B1', good: ' 좋아요 ' }, 'i go to the farm');
+  DE2(v.errs.map(e => [e.said, e.type, e.major]), [['I go', '시제', true], ['a', '기타', false]]);
+  DE2(v.mis, [{ heard: 'lace', meant: 'race' }]);
+  assert.strictEqual(v.good, '좋아요');
+  assert.strictEqual(v.level, 'B1');
+  const w = C.cleanAssess(null, 'raw text');
+  assert.ok(w.said === 'raw text' && w.corrected === 'raw text' && !w.errs.length && w.level === '');
+  const r = C.evalRecord({ ts: 1000, d: 5, kind: 'q', topic: 'How was your weekend?', flu: { sec: 40, words: 60, wpm: 90, p1: 2, p3: 1, mlr: 5, rep: 1, um: 0, talk: 80 }, g: 80, p: 70, f: 60, src: 'claude', errs: [1, 2], text: 'hello' });
+  assert.ok(/^e/.test(r.id));
+  DE2({ ...r, id: '' }, { id: '', d: 5, ts: 1000, task: 'q', topic: 'How was your weekend?', sec: 40, words: 60, g: 80, p: 70, f: 60, t: 70, lv: 'B1', src: 'claude', e: 2, m: { wpm: 90, p1: 2, p3: 1, mlr: 5, rep: 1, um: 0, talk: 80 }, x: 'hello' });
+  assert.strictEqual(C.evalRecord({ ts: 1, d: 1, kind: 'f', flu: {}, g: null, p: null, f: 50, keepText: false, text: 'secret' }).x, '');
+  DE2(C.evalAvg([{ d: 3, g: 80, p: null, f: 60, t: 70 }, { d: 4, g: 60, p: 90, f: 40, t: 63 }, { d: 9, g: 0, p: 0, f: 0, t: 0 }], 1, 5), { g: 70, p: 90, f: 50, t: 67, n: 2 });
+  assert.strictEqual(C.evalAvg([], 1, 5), null);
+});
+t('성과지표 유창성에 말하기 평가 기록도(4-3-2 마지막 라운드 평가는 겹치지 않게 뺌)·기록 합치기(evals)', () => {
+  const T = 500;
+  const st = { flu: [{ d: T - 2, rounds: [{ sec: 120, pauses: 4 }] }], evals: [{ d: T - 1, sec: 60, m: { p3: 2 }, task: 'q' }, { d: T, sec: 60, m: { p3: 9 }, task: 'flu' }, { d: T, sec: 20, m: { p3: 0 }, task: 'f' }], log: {}, shd: {}, pcards: {}, talks: [], roles: {} };
+  DE2(C.kpiValues(st, T).pause, { v: 2, n: 2 });
+  const a = { ts: 1, evals: [{ id: 'e1', ts: 5 }] }, b = { ts: 2, evals: [{ id: 'e2', ts: 3 }, { id: 'e1', ts: 5 }] };
+  DE2(C.mergeStore(a, b).evals.map(e => e.id), ['e2', 'e1']);
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

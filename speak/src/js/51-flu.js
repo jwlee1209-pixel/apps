@@ -46,7 +46,7 @@ function viewFluRun(key) {
   const fk = fluKey(key), tp = fluTopic(key);
   if (!tp) { go('flu', false); return; }
   const times = (fk.times || fluTimes()).slice(), res = [], evalRun = !!fk.times && fk.times.length === 1;
-  let k = 0, ctl = null, startAt = 0, timer = 0, lastEv = 0, livePause = 0, inGap = false, texts = [];
+  let k = 0, ctl = null, startAt = 0, timer = 0, lastEv = 0, livePause = 0, inGap = false, texts = [], raws = [];
   const el = screen('flur', topBar(evalRun ? '1분 말하기' : '4-3-2 말하기', { back: () => history.back() }));
   const head = h('section', { class: 'fluhead' }, h('h2', { class: 'flut', lang: 'en' }, tp.t), h('p', { class: 'ko' }, tp.ko),
     tp.guide && tp.guide.length ? h('p', { class: 'tails' }, '말할 거리: ', tp.guide.join(' · ')) : null);
@@ -86,11 +86,11 @@ function viewFluRun(key) {
   async function end() {
     clearInterval(timer);
     const endAt = Math.min(performance.now(), startAt + times[k] * 1000);
-    let text = '', events = [];
-    if (ctl) { const r = await ctl.stop(); text = r.text; events = r.events; ctl = null; }
+    let text = '', events = [], marks = [], segs = [];
+    if (ctl) { const r = await ctl.stop(); text = r.text; events = r.events; marks = r.marks || []; segs = r.segs || []; ctl = null; }
     if (!alive()) return;
     const st = canListen() ? fluStats(text, events, startAt, endAt) : { sec: Math.round((endAt - startAt) / 1000), words: 0, wpm: 0, pauses: 0, perMin: 0, longest: 0, fills: 0, none: true };
-    res.push(st); texts.push(text);
+    res.push(st); texts.push(text); raws.push({ text, marks, segs, startAt, endAt });
     k++;
     if (k < times.length) { roundCard(st, false); return; }
     done();
@@ -119,32 +119,10 @@ function viewFluRun(key) {
     if (!b.none) stage.append(h('p', { class: 'muted small' }, `1분당 3초 넘게 멈춤: ${res.map(s => s.perMin).join(' → ')}번 (6개월 목표: 2번 이하)`));
     const last = texts[texts.length - 1] || texts.filter(Boolean).pop() || '';
     if (last) stage.append(h('details', { class: 'qtable' }, h('summary', null, '라운드마다 내가 한 말'), ...texts.map((x, i) => h('p', { class: 'flutext', lang: 'en' }, `${i + 1}차: ${x || '(들린 말 없음)'}`))));
+    // 마지막 라운드(들린 말이 있으면)를 말하기 평가와 같은 방식으로 자동 평가: 문법·발음·유창성 + 고친 문장 + 스스로 고쳐 보기
     const fbBox = h('div', { class: 'flufb' });
-    if (last && canTalk()) {
-      const fb = h('button', { id: 'fluFix', class: 'btn fixbtn', type: 'button' }, icEl('pen', 18), h('span', null, 'Claude에게 교정 받기'));
-      fb.addEventListener('click', async () => {
-        fb.disabled = true; fb.lastChild.textContent = 'Claude가 살펴보는 중… (조금 걸려요)';
-        const prompt = [
-          'A Korean adult English learner did the 4-3-2 speaking exercise: speaking about the same topic three times with less time each round. The text below is their last round, from speech recognition (ignore capitalization and punctuation, and do not count likely mis-hearings of sound-alike words as errors).',
-          `Topic: "${tp.t}"`, `Last round: "${last.slice(0, 3000)}"`, '',
-          'Choose the 3 to 5 most important mistakes or unnatural phrases (fewer if there are fewer). Then write a natural, simple spoken version of what they were trying to say, about one minute long (around 120 words).',
-          'Reply with only this JSON object:',
-          '{"good": "잘한 점 한두 문장(한국어)", "fixes": [{"said": "the learner\'s exact words", "hint": "스스로 고칠 수 있게 주는 한국어 힌트(고친 문장은 말하지 말 것)", "better": "the natural corrected sentence", "why": "한국어 한 문장 설명"}], "model": "the natural one-minute version"}',
-        ].join('\n');
-        let v = null;
-        try { v = await CL.sample.json(prompt, { cache: false }); } catch (e) { fb.disabled = false; fb.lastChild.textContent = 'Claude에게 교정 받기'; const c = e && e.code; if (['not_granted', 'sampling_disabled', 'not_declared'].includes(c)) { CL.sampleOff = true; fb.remove(); } toast(c === 'rate_limited' ? 'Claude가 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.' : 'Claude가 교정을 주지 못했어요. 다시 눌러 보세요.', 6000); return; }
-        if (!fb.isConnected) return;
-        const fixes = cleanFixes(v && v.fixes);
-        fixes.forEach(f => addFix(f, 'flu'));
-        save();
-        fb.remove();
-        fbBox.append(v && v.good ? h('p', { class: 'note' }, icEl('check', 16), h('span', null, String(v.good).slice(0, 300))) : '',
-          fixes.length ? h('h3', { class: 'sub' }, '먼저 스스로 고쳐 보세요') : '', fixes.length ? fixListEl(fixes) : '');
-        const model = v && typeof v.model === 'string' ? v.model.trim().slice(0, 1500) : '';
-        if (model) fbBox.append(h('h3', { class: 'sub' }, '자연스러운 1분 말하기 예'), h('p', { class: 'flutext', lang: 'en' }, model), h('div', { class: 'row' }, playBtn(() => model, { text: '듣기', cls: 'ghost small' })));
-      });
-      fbBox.append(fb);
-    }
+    const lr = raws[raws.length - 1];
+    if (lr && normWords(lr.text).length >= 3) fbBox.append(assessBox({ kind: 'flu', key: '', topic: tp.t, sec: times[times.length - 1] }, lr, { compact: true, src: 'flu' }));
     stage.append(fbBox, h('div', { class: 'row center' }, h('button', { class: 'btn', type: 'button', onclick: () => viewFluRun(key) }, icEl('retry', 18), h('span', null, evalRun ? '다시 재기' : '같은 주제 다시')), h('button', { id: 'fluList', class: 'btn primary', type: 'button', onclick: () => go('flu') }, h('span', null, '주제 목록'))));
   }
   prep();
