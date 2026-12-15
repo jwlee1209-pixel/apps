@@ -14,18 +14,22 @@ const pagesArg = opt('--pages');
 const pagesDir = pagesArg ? path.resolve(pagesArg) : null;
 const appId = opt('--id') || '/apps/speak/';
 const ver = args.find((a, i) => !used.has(i) && !a.startsWith('--')) || pkg.appVersion;
-const DESC = '자주 쓰는 영어 문장 10개를 하루 15분씩 듣고 따라 말하고 우리말 보고 말하며 강세·억양·발음을 바로잡고, 핵심 회화 패턴 100개를 덩어리로 입에 붙이고, 질문을 듣고 3초 안에 답을 시작하는 즉문즉답까지 하는 말하기 훈련 앱';
+const DESC = '하루 30분(복습·쉐도잉·패턴·실전 회화·교정) 중 20분 넘게 직접 영어로 말하는 훈련 앱 — 자주 쓰는 문장 듣고 따라 말하기와 발음 교정, 핵심 회화 패턴 100, 3초 즉문즉답, 쉐도잉 5단계, 4-3-2 반복 말하기, 업무 상황 대화, 이메일로 말하기, 6개월 로드맵과 성과지표';
 const THEME = '#5B3FD9';
 
 const read = dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => `// ── ${dir}/${f}\n` + fs.readFileSync(path.join(root, dir, f), 'utf8'));
 const esc = s => s.replace(/<\/(script)/gi, '<\\/$1');
-const code = `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...read('src/core'), ...read('src/js')].join('\n;\n'))}\n})();`;
-try { new Function(code); } catch (e) { console.error('문법 오류:', e.message); process.exit(1); }
-let page = fs.readFileSync(path.join(root, 'src', 'page.html'), 'utf8');
-if (!page.includes('/*@CODE@*/')) throw new Error('자리 없음 /*@CODE@*/');
-page = page.replace('/*@CODE@*/', () => code);
-const cut = page.indexOf('<div id="app">');
-const headPart = page.slice(0, cut).trim(), bodyPart = page.slice(cut).trim();
+// 개인 설정 private/personal.json(공개 저장소에 올리지 않음, .gitignore): 있으면 아티팩트 판에만 넣는다 — 4-3-2 내 주제, 코치 지시문 내 소개
+const privFile = path.join(root, 'private', 'personal.json');
+const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf8')) : null;
+const privJs = priv ? `// ── 개인 설정(아티팩트 판에만)\nconst PRIVATE = ${JSON.stringify(priv).replace(/</g, '\\u003c')};\nif (Array.isArray(PRIVATE.topics)) FLU_TOPICS.push(...PRIVATE.topics.map(t => Object.assign({ mine: true }, t)));\nif (PRIVATE.intro) COACH_INTRO_DEFAULT = PRIVATE.intro;` : '';
+const mkCode = extra => `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...read('src/core'), ...(extra ? [extra] : []), ...read('src/js')].join('\n;\n'))}\n})();`;
+const code = mkCode(''), artCode = mkCode(privJs);
+for (const c of [code, artCode]) try { new Function(c); } catch (e) { console.error('문법 오류:', e.message); process.exit(1); }
+const tpl = fs.readFileSync(path.join(root, 'src', 'page.html'), 'utf8');
+if (!tpl.includes('/*@CODE@*/')) throw new Error('자리 없음 /*@CODE@*/');
+const parts = c => { const page = tpl.replace('/*@CODE@*/', () => c), cut = page.indexOf('<div id="app">'); return [page.slice(0, cut).trim(), page.slice(cut).trim()]; };
+let [headPart, bodyPart] = parts(code);
 const favicon = 'data:image/svg+xml,' + encodeURIComponent(fs.readFileSync(path.join(root, 'src', 'web', 'icon.svg'), 'utf8'));
 const SAFE = '<style>:root{padding-top:env(safe-area-inset-top,0px)}</style>';
 const doc = extra => ['<!doctype html>', '<html lang="ko">', '<head>', '<meta charset="utf-8">',
@@ -52,10 +56,11 @@ fs.writeFileSync(path.join(web, 'manifest.json'), JSON.stringify(manifest, null,
 fs.writeFileSync(path.join(web, 'sw.js'), fs.readFileSync(path.join(root, 'src', 'web', 'sw.js.tpl'), 'utf8').replace('__VER__', ver));
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
 // 아티팩트 판: 같은 코드가 claude.ai 안에서는 Claude 기능을 쓴다. 검색용 설명(claude:search)은 제목 바로 뒤에
-const SEARCH = '영어 말하기 연습 앱. 자주 쓰는 영어 문장을 하루 10개씩 듣고 따라 말하면 음성 입력으로 낱말마다 채점하고, 틀린 소리의 원인(r/l, th, f/p 등)과 고치는 법을 알려 준다. 강세는 굵은 보라색으로, 이어 말하기·쉬는 곳·끝 억양까지 표시한 문장으로 30일 과정과 복습 일정을 따라간다. 핵심 회화 패턴 100개(I was wondering if ~, I\'m concerned about ~ 등)는 앞부분을 덩어리로 익히고 뒷부분만 바꿔 말하며, 내가 만든 문장은 Claude가 다듬어 준다. 3초 즉문즉답은 질문을 듣고 3초 안에 입을 떼는 순발력 훈련으로, 답을 시작하기까지 걸린 시간을 재고 Well, let me think 같은 시간 버는 표현을 익힌다. 영어 스피킹·발음 교정·쉐도잉·패턴 영어·순발력 훈련 앱.';
+const SEARCH = '영어 말하기 연습 앱. 자주 쓰는 영어 문장을 하루 10개씩 듣고 따라 말하면 음성 입력으로 낱말마다 채점하고, 틀린 소리의 원인(r/l, th, f/p 등)과 고치는 법을 알려 준다. 강세는 굵은 보라색으로, 이어 말하기·쉬는 곳·끝 억양까지 표시한 문장으로 30일 과정과 복습 일정을 따라간다. 핵심 회화 패턴 100개(I was wondering if ~, I\'m concerned about ~ 등)는 앞부분을 덩어리로 익히고 뒷부분만 바꿔 말하며, 내가 만든 문장은 Claude가 다듬어 준다. 3초 즉문즉답은 질문을 듣고 3초 안에 입을 떼는 순발력 훈련으로, 답을 시작하기까지 걸린 시간을 재고 Well, let me think 같은 시간 버는 표현을 익힌다. 쉐도잉 5단계(글 없이 듣기 → 글 확인 → 리듬 따라 5번 → 보지 않고 → 바꿔 말하기), 같은 주제를 4·3·2분으로 줄여 세 번 말하며 3초 넘는 멈춤을 재는 4-3-2 말하기, 조교사 통화·경매장·입국심사 같은 업무 상황 대화(Claude와 자유 대화 후 틀린 표현을 스스로 고쳐 보기), 받은 업무 이메일로 말하기, 하루 30분 프로그램과 요일별 주제, 6개월 로드맵과 응답 순발력·듣기·유창성 성과지표. 영어 스피킹·발음 교정·쉐도잉·패턴 영어·순발력·영어 회화 훈련 앱.';
 const art = path.join(dist, 'artifact');
 fs.rmSync(art, { recursive: true, force: true });
 fs.mkdirSync(art, { recursive: true });
+[headPart, bodyPart] = parts(artCode);
 const artDoc = doc([]).replace('</title>', `</title>\n<meta name="claude:search" content="${SEARCH}">`);
 if (!artDoc.includes('claude:search')) throw new Error('claude:search 자리 없음');
 fs.writeFileSync(path.join(art, 'index.html'), artDoc);

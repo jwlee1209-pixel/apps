@@ -10,13 +10,15 @@ function viewHome() {
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
-    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : s.kind === 'quick' ? `3초 즉문즉답${s.label ? ' · ' + s.label : ''}` : '연습';
+    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : s.kind === 'quick' ? `3초 즉문즉답${s.label ? ' · ' + s.label : ''}` : s.kind === 'shadow' ? '쉐도잉' : s.kind === 'role' ? `상황 대화 · ${s.label}` : s.kind === 'fix' ? '교정 및 반복' : '연습';
     el.append(h('section', { class: 'resume' },
       h('p', null, h('b', null, '하던 연습이 있어요'), h('span', { class: 'muted' }, ` ${what} — ${s.i + 1}/${s.steps.length - 1}단계`)),
       h('div', { class: 'row' },
         h('button', { id: 'resumeBtn', class: 'btn primary', type: 'button', onclick: () => { SS.ses = store.ses; SS.tick = Date.now(); go('lesson'); } }, h('span', null, '이어서 하기')),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => { store.ses = null; save(); viewHome(); } }, h('span', null, '그만두기')))));
   }
+  // 하루 30분 프로그램
+  el.append(today30El());
   // 오늘의 문장(소리 악보)
   const hero = h('section', { class: 'hero' },
     h('div', { class: 'herotag' }, h('span', { class: 'daypill' }, `Day ${p.d}`), h('span', null, day.t), store.cycle > 1 ? h('span', { class: 'muted' }, `${store.cycle}회차`) : null),
@@ -58,6 +60,11 @@ function viewHome() {
   el.append(h('section', { class: 'tools' },
     toolBtn('quick', '3초 즉문즉답', `질문을 듣고 ${qSec()}초 안에 답 시작${qsum.avg != null ? ` · 최근 평균 ${fmtSec(qsum.avg)}초` : ' · 시간 버는 표현'}`, () => go('quick')),
     toolBtn('pat', '핵심 패턴 100', `앞부분은 덩어리로, 뒷부분만 바꿔 말하기 · 입에 붙음 ${pt.prog.auto}/100${pt.due.length ? ` · 복습 ${pt.due.length}` : ''}${pt.done ? ' · 오늘 마침' : ''}`, () => go('pat')),
+    toolBtn('shadow', '쉐도잉 5단계', '글 없이 듣기 → 글 확인 → 따라 5번 → 보지 않고 → 바꿔 말하기', () => startShadow()),
+    toolBtn('flu', '4-3-2 말하기', '같은 주제를 시간을 줄여 세 번 — 멈춤·머뭇거림 줄이기', () => go('flu')),
+    toolBtn('role', '상황 대화', `조교사 통화·경매장·입국심사 등 10가지${canTalk() ? ' · Claude와 자유 대화' : ''}`, () => go('role')),
+    toolBtn('mail', '이메일로 말하기', '받은 업무 이메일에 영어로 먼저 답해 보기', () => go('mail')),
+    toolBtn('goal', '6개월 로드맵·성과', '응답 순발력·듣기·유창성 등 6가지 지표', () => go('goal')),
     toolBtn('follow', '문장 따라하기', '문장을 골라 듣고 따라 말하기만. 잘 안 되면 요령과 단계별 연습', () => go('follow')),
     toolBtn('lab', '발음 연습실', '헷갈리는 소리 30가지를 따로 연습', () => go('lab')),
     toolBtn('mine', '내 문장 연습', '회의·통화에 쓸 문장을 넣고 연습', () => go('mine')),

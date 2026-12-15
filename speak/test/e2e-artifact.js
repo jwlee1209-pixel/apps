@@ -43,6 +43,9 @@ const CLAUDE_MOCK = `(() => {
         setState('listening'); res(); cur = item;
         let t = 20 + (item.delay || 0);   // delay: 말을 시작하기까지(즉문즉답 시간 재기)
         for (const p of item.partials || []) { setTimeout(() => { if (cur === item) emit(H.p, { text: p }); }, t); t += 40; }
+        // 길게 듣기: finals(정해진 때에 굳은 말), idleAt(그때 음성 입력이 스스로 멈춤 → 앱이 ‘다시 켜기’)
+        for (const f of item.finals || []) setTimeout(() => { if (cur === item) { emit(H.p, { text: '' }); emit(H.f, { text: f.text }); } }, 20 + f.at);
+        if (item.idleAt) setTimeout(() => { if (cur === item) { cur = null; setState('idle', item.idleReason || 'silence'); } }, 20 + item.idleAt);
       }, 10));
     },
     stop() {
@@ -77,10 +80,27 @@ const CLAUDE_MOCK = `(() => {
   const downloads = Object.freeze({ save: r => { log.dl = { filename: r.filename, data: String(r.data) }; return Promise.resolve({ status: 'saved' }); } });
   // Claude에게 묻기(sample): 내 문장 다듬기. ‘can talk’ 이 들어 있으면 고쳐 주고, 아니면 그대로 좋다고
   log.sample = [];
-  const sample = function (input) { return Promise.resolve({ text: 'ok', truncated: false, modelTierApplied: 'quick' }); };
+  log.sampleText = [];
+  // 상황 대화: 주고받은 차례(assistant 수)에 따라 상대 말
+  const LINES = ['Hi! Thanks for calling. How can I help you today?', 'I see. Could you tell me a little more about that?', 'That sounds good. Is there anything else?', 'Great. Talk to you soon!'];
+  const sample = function (input, opts) {
+    log.sampleText.push({ input: JSON.parse(JSON.stringify(input)), opts: opts || {} });
+    if (window.__sampleFail) return Promise.reject({ code: window.__sampleFail, message: 'mock' });
+    const n = Array.isArray(input) ? input.filter(m => m.role === 'assistant').length : 0;
+    return new Promise(res => setTimeout(() => res({ text: LINES[n % LINES.length], truncated: false, modelTierApplied: 'quick' }), 40));
+  };
+  const later = v => new Promise(res => setTimeout(() => res(v), 60));
   sample.json = (input, opts) => {
     log.sample.push({ input: String(input), opts: opts || {} });
     if (window.__sampleFail) return Promise.reject({ code: window.__sampleFail, message: 'mock' });
+    const s = String(input);
+    if (s.includes('spoken role-play conversation')) return later({ task: true, good: '질문을 잘 이어 갔어요.', fixes: [{ said: 'I want check the colt', hint: 'want 뒤에 무엇이 와야 할까요?', better: 'I want to check on the colt.', why: 'want 뒤에는 to와 동사가 와요.' }], next: 'Could you keep me posted? — 계속 알려 주시겠어요?' });
+    if (s.includes('4-3-2 speaking exercise')) return later({ good: '주제를 끝까지 설명했어요.', fixes: [{ said: 'a good racehorse need strong heart', hint: '주어가 하나일 때 동사 모양은?', better: 'A good racehorse needs a strong heart.', why: '주어가 하나면 needs, 셀 수 있는 명사 앞엔 a' }], model: 'A good racehorse needs a strong heart, good legs and a calm mind.' });
+    if (s.includes('practice speaking a reply to this work email')) return later({ summary: ['금요일까지 자료를 요청'], points: ['금요일까지 보낸다고 답하기'], phrases: [{ en: 'I will get it to you by Friday.', ko: '금요일까지 보내 드릴게요.' }] });
+    if (s.includes('practiced replying to a work email out loud')) return later({ fixes: [{ said: 'I will send report Friday', hint: '관사와 전치사', better: 'I will send the report by Friday.', why: 'the report, by Friday' }], better: 'Thanks for your email. I will send the numbers by Friday.', ko: '메일 고마워요. 금요일까지 보내 드릴게요.' });
+    if (s.includes('write 5 follow-up questions')) return later([{ q: 'Can you send it earlier?', ko: '더 일찍 보낼 수 있나요?' }, { q: 'Who else should get a copy?', ko: '누가 더 받아야 하나요?' }, { q: 'Will it include the new data?', ko: '새 자료도 들어가나요?' }, { q: 'Do you need anything from me?', ko: '저한테 필요한 게 있나요?' }, { q: 'Shall we meet next week?', ko: '다음 주에 만날까요?' }]);
+    const sv = /The learner's new sentence \\([^)]*\\): "([^"]*)"/.exec(s);
+    if (sv) return later(/eat/i.test(sv[1]) ? { ok: true, fixed: 'What do you think we should eat?', why: '틀을 살려 자연스러워요.', ko: '우리가 뭘 먹어야 한다고 생각하세요?' } : { ok: false, fixed: 'What do you think we should buy?', why: '고쳤어요.', ko: '뭘 사야 할까요?' });
     const qa = /The learner's spoken answer \\([^)]*\\): "([^"]*)"/.exec(String(input));
     if (qa) return new Promise(res => setTimeout(() => res(/horse research/i.test(qa[1])
       ? { ok: false, better: 'I work in horse industry research.', why: 'work in 뒤에 분야 이름을 쓰면 자연스러워요.', ko: '말산업 연구 분야에서 일해요.' }
@@ -432,6 +452,159 @@ async function dictate(page, sel, final, partials) {
     assert.ok(!(await M.page.$('.qres .heard')));
     assert.deepStrictEqual(M.errors, []);
     await M.ctx.close();
+  });
+  // ───────── v1.5: 쉐도잉·상황 대화·4-3-2·이메일(Claude 판) ─────────
+  const PRIV = fs.existsSync(path.join(__dirname, '..', 'private', 'personal.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'private', 'personal.json'), 'utf8')) : null;
+  const BIG = '.step > .micwrap .mic';
+  await t('공개 판엔 개인 주제·소개가 없고 아티팩트 판에만(개인 설정 파일이 있을 때)', async () => {
+    const web = fs.readFileSync(path.join(__dirname, '..', 'dist', 'web', 'speak', 'index.html'), 'utf8');
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    const file = fs.readFileSync(path.join(__dirname, '..', 'dist', `영어입트기_v${pkg.appVersion}.html`), 'utf8');
+    const art = fs.readFileSync(path.join(__dirname, '..', 'dist', 'artifact', 'index.html'), 'utf8');
+    const words = PRIV ? [...PRIV.topics.map(x => x.t), PRIV.intro] : [];
+    for (const w of words) { assert.ok(!web.includes(w) && !file.includes(w), '공개 판에 개인 설정 글'); assert.ok(art.includes(w), '아티팩트 판에 개인 설정 글이 없음'); }
+  });
+  await t('쉐도잉(아티팩트): Claude 목소리로 글 없이 듣기 → Claude 음성 입력으로 들린 낱말 → ⑤ 바꾼 문장을 Claude에게 다듬기', async () => {
+    const S = await open(browser);
+    const sp = S.page;
+    await sp.click('#tool-shadow');
+    await sp.waitForSelector('#lesson');
+    await sp.waitForTimeout(700);
+    assert.strictEqual((await lastTts(sp)).text, 'What do you think we should do?');
+    await dictate(sp, BIG, 'What do you think we should');
+    assert.ok((await sp.textContent('.shout .grade')).includes('6/7'));
+    await jumpTo(sp, 'sh5');
+    await dictate(sp, BIG, 'What do you think we should eat');
+    await sp.click('.madecard .fixbtn');
+    await sp.waitForSelector('.madecard .fixbox');
+    assert.ok((await sp.textContent('.madecard .fixbox')).includes('틀을 살려 자연스러워요.'));
+    const call = await sp.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1]);
+    assert.ok(call.input.includes('Model sentence: "What do you think we should do?"') && call.input.includes('The learner\'s new sentence (from speech recognition'), call.input);
+    await sp.click('.madecard .btn:has-text("내 문장에 넣기")');
+    assert.strictEqual((await store(sp)).mine[0].ko, '우리가 뭘 먹어야 한다고 생각하세요?', 'Claude가 준 뜻도 함께');
+    assert.deepStrictEqual(S.errors, []);
+    await S.ctx.close();
+  });
+  await t('상황 대화(아티팩트): Claude 단추 → Claude가 먼저 말 걸기(Claude 목소리·글 가림) → 내 차례(음성 입력) → 대화 마치기 → 교정(스스로 고쳐 보기)·목표 달성·기록', async () => {
+    const R = await open(browser);
+    const rp = R.page;
+    await rp.click('#tool-role');
+    await rp.waitForSelector('#role');
+    assert.strictEqual(await rp.$$eval('.talkbtn', els => els.length), 10);
+    if (PRIV) assert.strictEqual(await rp.inputValue('#coachIntro'), PRIV.intro, '아티팩트 판은 내 소개가 기본');
+    await rp.click('[data-talk=r7]');
+    await rp.waitForSelector('#talk .talkchat .bub.them');
+    assert.ok(await rp.$('#talk .talkchat .btxt.veil'), '상대 말은 귀로 먼저');
+    await rp.waitForSelector('#talkMic.ready', { timeout: 5000 });
+    assert.strictEqual((await lastTts(rp)).text, 'Hi! Thanks for calling. How can I help you today?');
+    let call = await rp.evaluate(() => window.__claudeLog.sampleText[0]);
+    assert.ok(Array.isArray(call.input) && call.input.length === 1 && call.input[0].role === 'user', '처음엔 규칙만');
+    assert.ok(call.input[0].content.includes('Stay in character as') && call.input[0].content.includes('one question at a time'));
+    assert.deepStrictEqual([call.opts.modelTier, call.opts.cache], ['quick', false]);
+    await rp.evaluate(() => window.__dictQueue.push({ partials: ['I want check'], final: 'I want check the colt' }));
+    await rp.click('#talkMic');
+    await rp.waitForFunction(() => document.querySelectorAll('#talk .talkchat .bub.them').length === 2, null, { timeout: 8000 });
+    call = await rp.evaluate(() => window.__claudeLog.sampleText[1]);
+    assert.deepStrictEqual(call.input.slice(1).map(m => [m.role, m.content]), [['assistant', 'Hi! Thanks for calling. How can I help you today?'], ['user', 'I want check the colt.']]);
+    await rp.waitForSelector('#talkMic.ready', { timeout: 5000 });
+    await rp.click('#talkEnd');
+    await rp.waitForSelector('.talkfb .fixlist', { timeout: 6000 });
+    assert.ok((await rp.textContent('.talkfb .grade')).includes('목표를 이뤘어요'));
+    assert.ok(!/null|undefined/.test(await rp.textContent('.talkfb')), '빈 칸이 글자로 보이면 안 됨');
+    assert.ok((await rp.textContent('.talkfb .fixitem')).includes('I want check the colt'));
+    assert.ok(await rp.$('.talkfb .fixans[hidden]'), '고친 문장은 먼저 가림');
+    await rp.click('.talkfb .fixshow');
+    assert.ok((await rp.textContent('.talkfb .fixans')).includes('I want to check on the colt.'));
+    const fb = await rp.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1].input);
+    assert.ok(fb.includes('Learner: I want check the colt.') && fb.includes('Partner: Hi! Thanks for calling.'), fb);
+    await rp.screenshot({ path: path.join(OUT, 'art-talk.png'), fullPage: true });
+    const st = await store(rp);
+    assert.strictEqual(st.talks.length, 1);
+    assert.deepStrictEqual([st.talks[0].r, st.talks[0].turns, st.talks[0].task], ['r7', 1, true]);
+    assert.strictEqual(st.roles.r7.free, true);
+    assert.strictEqual(st.fixes[0].src, 'talk');
+    await rp.evaluate(() => window.__speak.go('goal'));
+    assert.strictEqual(await rp.textContent('.kpi[data-kpi=task] .kv'), '1 / 10');
+    assert.ok(/분$/.test(await rp.textContent('.kpi[data-kpi=talk] .kv')));
+    assert.deepStrictEqual(R.errors, []);
+    await R.ctx.close();
+  });
+  await t('4-3-2(아티팩트): 내 주제(★) → Claude 음성 입력으로 길게 듣기(스스로 멈추면 ‘마이크 다시 켜기’) → 세 라운드 → Claude 교정(스스로 고쳐 보기·자연스러운 1분 예)', async () => {
+    const F = await open(browser);
+    const fp = F.page;
+    await fp.evaluate(() => window.__speak.go('flu'));
+    if (PRIV) {
+      const list = await fp.textContent('.flulist');
+      for (const x of PRIV.topics) assert.ok(list.includes(x.t), x.t);
+      assert.strictEqual(await fp.textContent('.flulist li >> nth=0 >> .dnum'), '★', '내 주제가 먼저');
+      assert.strictEqual(await fp.$$eval('.flulist [data-flu]', els => els.length), 12 + PRIV.topics.length);
+    }
+    await fp.evaluate(() => {
+      window.__dictQueue.push({ partials: ['a good racehorse'], finals: [{ at: 100, text: 'a good racehorse need strong heart' }], idleAt: 500, final: '' });
+      window.__dictQueue.push({ partials: [], finals: [{ at: 60, text: 'and good legs' }], final: '' });
+      window.__dictQueue.push({ partials: [], finals: [{ at: 100, text: 'a good racehorse needs a strong heart' }], final: '' });
+      window.__dictQueue.push({ partials: [], finals: [{ at: 100, text: 'it needs a strong heart and good legs' }], final: '' });
+    });
+    await fp.evaluate(() => window.__speak.go('flur', true, 'b0:3,2,2'));
+    await fp.click('#fluGo');
+    await fp.waitForSelector('#fluResume:not([hidden])', { timeout: 3000 });
+    await fp.click('#fluResume');
+    await fp.waitForSelector('#fluNext', { timeout: 5000 });
+    await fp.click('.flustage details summary');
+    assert.strictEqual(await fp.textContent('.flustage .flutext'), 'a good racehorse need strong heart and good legs');
+    await fp.click('#fluNext');
+    await fp.waitForSelector('#fluNext', { timeout: 5000 });
+    await fp.click('#fluNext');
+    await fp.waitForSelector('#fluFix', { timeout: 5000 });
+    assert.strictEqual(await fp.evaluate(() => window.__claudeLog.dictStarts.length), 4);
+    await fp.click('#fluFix');
+    await fp.waitForSelector('#flur .fixlist', { timeout: 5000 });
+    assert.ok((await fp.textContent('#flur')).includes('자연스러운 1분 말하기 예'));
+    assert.ok(!/null|undefined/.test(await fp.textContent('#flur')));
+    assert.ok((await fp.textContent('#flur')).includes('A good racehorse needs a strong heart, good legs and a calm mind.'));
+    const call = await fp.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1].input);
+    assert.ok(call.includes('Last round: "it needs a strong heart and good legs"'), call);
+    const st = await store(fp);
+    assert.strictEqual(st.fixes[0].src, 'flu');
+    assert.strictEqual(st.flu.length, 1);
+    await fp.screenshot({ path: path.join(OUT, 'art-flu.png'), fullPage: true });
+    assert.deepStrictEqual(F.errors, []);
+    await F.ctx.close();
+  });
+  await t('이메일로 말하기(아티팩트): Claude 핵심 정리 → 1분 말하기 → Claude 교정·자연스러운 답 → 질문 5개(답하기 → 답 봐 주기) → 내일 다시 말하기, 이메일 글은 어디에도 저장 안 함', async () => {
+    const E = await open(browser);
+    const ep = E.page;
+    await ep.evaluate(() => window.__speak.go('mail'));
+    await ep.fill('#mailText', 'Hi, could you send me the quarterly breeding numbers by Friday? Thanks, Sam');
+    await ep.click('#mailSum');
+    await ep.waitForSelector('.mailsum .qnotes');
+    assert.ok((await ep.textContent('.mailsum')).includes('금요일까지 자료를 요청'));
+    assert.ok((await ep.textContent('.mailsum')).includes('I will get it to you by Friday.'));
+    await ep.evaluate(() => window.__dictQueue.push({ partials: ['I will send'], finals: [{ at: 80, text: 'I will send report Friday' }], final: '' }));
+    await ep.click('#mailSpeak');
+    await ep.waitForTimeout(500);
+    await ep.click('#mailStop');
+    await ep.waitForSelector('#mailFix');
+    assert.ok((await ep.textContent('#mail .heard')).includes('I will send report Friday.'));
+    await ep.click('#mailFix');
+    await ep.waitForSelector('#mail .fixlist');
+    assert.ok((await ep.textContent('#mail')).includes('Thanks for your email. I will send the numbers by Friday.'));
+    await ep.click('#mailQs');
+    await ep.waitForSelector('.mailqs li >> nth=4');
+    await ep.evaluate(() => window.__dictQueue.push({ partials: ['yes I can'], final: 'Yes, I can send it on Thursday.' }));
+    await ep.click('.mailqs li >> nth=0 >> .mic');
+    await ep.waitForSelector('.mailqs li >> nth=0 >> .fixbox', { timeout: 6000 });
+    await ep.click('#mailSave');
+    assert.ok(!/null|undefined/.test(await ep.textContent('#mail')));
+    const st = await store(ep);
+    const f = st.fixes.find(x => x.en === 'Thanks for your email. I will send the numbers by Friday.');
+    assert.ok(f && f.src === 'mail' && f.hint.includes('이메일 핵심: 금요일까지 자료를 요청'), JSON.stringify(st.fixes));
+    await ep.waitForTimeout(1600);
+    const all = JSON.stringify(st) + JSON.stringify(await ep.evaluate(() => window.__dbDocs));
+    assert.ok(!all.includes('quarterly breeding'), '이메일 글은 기록·저장소 어디에도 없음');
+    await ep.screenshot({ path: path.join(OUT, 'art-mail.png'), fullPage: true });
+    assert.deepStrictEqual(E.errors, []);
+    await E.ctx.close();
   });
   await t('320px: 넘침 없음', async () => {
     const F = await open(browser, { width: 320, height: 640 });

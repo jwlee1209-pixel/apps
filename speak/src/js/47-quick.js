@@ -7,7 +7,7 @@ const qCount = () => clamp(store.settings.qn | 0 || 10, 5, 20);
 const qMode = () => (CL.dict && !CL.dictOff ? 'dict' : canListen() ? 'auto' : 'self');
 const qSec = () => qTarget() / 1000;
 function startQuick(o = {}) {
-  const ids = (o.ids || planQuick(store.qa, today(), { n: qCount(), target: qTarget(), group: o.group == null ? null : o.group })).filter(qOf);
+  const ids = (o.ids || planQuick(store.qa, today(), { n: o.n || qCount(), target: qTarget(), group: o.group == null ? null : o.group })).filter(qOf);
   if (!ids.length) { toast('연습할 질문이 없어요.'); return; }
   const warm = o.warm != null ? o.warm : !!store.settings.qwarm;
   newSession('quick', [...(warm ? [{ t: 'qw' }] : []), ...ids.map(id => ({ t: 'qa', q: id })), { t: 'done' }], { label: o.label || '' });
@@ -298,7 +298,7 @@ function renderQuickDone(s) {
   const fills = answered.filter(([, r]) => r.tries.some(x => x.fill)).length;
   if (!s.closed) {
     s.closed = true;
-    if (answered.length) { logToday().done = true; bumpStreak(store.streak, t); }
+    if (answered.length) { logToday().done = true; bumpStreak(store.streak, t); markBlock(blockOf(s)); }
     store.ses = null;
     save();
   }

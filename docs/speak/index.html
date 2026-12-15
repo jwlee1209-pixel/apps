@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="자주 쓰는 영어 문장 10개를 하루 15분씩 듣고 따라 말하고 우리말 보고 말하며 강세·억양·발음을 바로잡고, 핵심 회화 패턴 100개를 덩어리로 입에 붙이고, 질문을 듣고 3초 안에 답을 시작하는 즉문즉답까지 하는 말하기 훈련 앱">
+<meta name="description" content="하루 30분(복습·쉐도잉·패턴·실전 회화·교정) 중 20분 넘게 직접 영어로 말하는 훈련 앱 — 자주 쓰는 문장 듣고 따라 말하기와 발음 교정, 핵심 회화 패턴 100, 3초 즉문즉답, 쉐도잉 5단계, 4-3-2 반복 말하기, 업무 상황 대화, 이메일로 말하기, 6개월 로드맵과 성과지표">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%235B3FD9%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M152%20112h208a56%2056%200%200%201%2056%2056v136a56%2056%200%200%201-56%2056H226l-74%2062v-62a56%2056%200%200%201-56-56V168a56%2056%200%200%201%2056-56z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2226%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%3Cline%20x1%3D%22178%22%20x2%3D%22178%22%20y1%3D%22214%22%20y2%3D%22258%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22230%22%20x2%3D%22230%22%20y1%3D%22174%22%20y2%3D%22298%22%20stroke%3D%22%23FFB547%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22282%22%20x2%3D%22282%22%20y1%3D%22214%22%20y2%3D%22258%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22334%22%20x2%3D%22334%22%20y1%3D%22174%22%20y2%3D%22298%22%20stroke%3D%22%23FFB547%22%20stroke-width%3D%2230%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#5B3FD9">
@@ -412,6 +412,100 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .qbb{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--acc)}
 .qbm{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink2)}
 .qbv{font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+/* 오늘의 30분 */
+.today30{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 14px 10px;margin:0 0 14px}
+.t30head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.t30head .sec{margin:0}
+.t30head .muted{margin:2px 0 0}
+.t30{list-style:none;margin:8px 0 0;padding:0}
+.t30 li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid var(--line)}
+.t30row{flex:1;min-width:0;display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:9px 0;background:none;border:0;text-align:left;color:inherit}
+.t30row .dnum{font-size:12px}
+.t30 li.done .dnum{background:var(--ok);color:#fff}
+.t30 li.done b{color:var(--muted)}
+.t30x{display:flex;gap:6px;padding:0 0 8px 54px;flex-wrap:wrap}
+.t30 li .t30x{width:100%}
+.t30foot{margin:6px 0 0}
+/* 쉐도잉 */
+.shout{margin-top:10px;text-align:center}
+.shmask{font-family:var(--serif);font-size:22px;line-height:1.5;margin:4px 0}
+.shmask .miss{color:var(--muted);letter-spacing:.06em}
+.shmask .got{color:var(--ink)}
+/* 교정·스스로 고쳐 보기 */
+.lbl{display:inline-block;font-size:12.5px;font-weight:700;color:var(--muted);margin-right:8px}
+.said{margin:4px 0;font-size:15px}
+.said [lang=en]{font-family:var(--serif);font-size:17px;color:var(--ink2)}
+.said.big [lang=en]{font-size:20px}
+.fhint{margin:4px 0;font-size:14.5px;color:var(--ink2)}
+.fixlist{list-style:none;margin:8px 0 0;padding:0}
+.fixitem{padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px}
+.fixitem .row{margin-top:6px}
+.fixans{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--acc-soft)}
+.fixans[hidden]{display:none}
+/* 상황 대화 */
+.chat{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.bub{max-width:88%;padding:9px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.bub.them{align-self:flex-start;border-bottom-left-radius:6px}
+.bub.me{align-self:flex-end;background:var(--acc-soft);border-color:var(--acc-line);border-bottom-right-radius:6px}
+.bwho{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.btxt{font-family:var(--serif);font-size:18px;line-height:1.4;margin:0}
+.btxt.veil{filter:blur(6px);user-select:none}
+.bub .ko{margin:2px 0 0}
+.bub .row{margin-top:4px;gap:6px}
+.myturn{margin:10px 0 4px;padding:10px 12px;border-radius:14px;border:1.5px dashed var(--acc-line)}
+.myturn .koq{margin:2px 0 0}
+.rolerow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;width:100%}
+.rolebtns{display:flex;gap:6px;align-items:center}
+.rolelist small{display:block}
+.talkbtn{background:var(--acc);color:#fff;border-color:var(--acc)}
+.coachtxt{white-space:pre-wrap;font:13.5px/1.55 var(--sans);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:260px;overflow:auto}
+#coachIntro,#mailText{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;font:15px/1.5 var(--sans);color:var(--ink);resize:vertical}
+#mailText{font-family:var(--serif);font-size:16px}
+.talkhead .note{margin-bottom:4px}
+.talkclock{font-weight:750;color:var(--ink2);font-variant-numeric:tabular-nums}
+.talkchat{min-height:80px}
+.talkctl{position:sticky;bottom:0;background:var(--bg);padding:8px 0 6px}
+.talkfb{margin-top:10px}
+/* 4-3-2 */
+.fluhead{margin:2px 0 10px}
+.flut{font-family:var(--serif);font-size:24px;line-height:1.3;margin:0}
+.fluhead .ko{margin:4px 0}
+.flustage{text-align:center}
+.flulbl{font-weight:750;color:var(--acc);margin:6px 0}
+.fluclock{font-size:56px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:4px 0}
+.fluclock.small{font-size:34px;text-align:center}
+.flupause{font-weight:650;color:var(--ink2);margin:6px 0}
+.flulive{font-family:var(--serif);font-size:17px;color:var(--ink2);min-height:2.8em;margin:6px 0;text-align:center}
+.flutext{font-family:var(--serif);font-size:16.5px;line-height:1.55;text-align:left;margin:6px 0}
+.flustats{border-collapse:collapse;margin:8px auto;font-variant-numeric:tabular-nums;font-size:14.5px}
+.flustats th,.flustats td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right}
+.flustats th:first-child{text-align:left;color:var(--muted);font-weight:650}
+.flustats thead th{color:var(--muted);font-weight:650}
+.flurow{grid-template-columns:1fr!important}
+.flurow small{display:block}
+.flufb{text-align:left;margin:4px 0 14px}
+.flufb .sub{margin-top:14px}
+.addtopic{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.addtopic input{flex:1 1 180px;min-width:0;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:9px 12px;font:15px var(--sans);color:var(--ink)}
+/* 이메일 */
+.mailstep{margin:14px 0}
+.mailstep .sec{margin-bottom:6px}
+.qnotes.left{text-align:left;list-style:disc;padding-left:20px}
+.qnotes li.today{font-weight:700;color:var(--acc)}
+.mailqs .sayres .heard{margin:2px 0}
+/* 로드맵·지표 */
+.roadmap li.cur{background:var(--acc-soft);border-radius:12px}
+.roadmap .rolerow{padding:8px 6px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.kpi.met{border-color:var(--ok)}
+.kt{margin:0;font-weight:750;font-size:14.5px}
+.kv{margin:4px 0 0;font-size:26px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+.kpi.met .kv{color:var(--ok)}
+.kg{margin:2px 0 0;font-size:13px;font-weight:650;color:var(--ink2)}
+.kh{margin:4px 0 0}
+.tablewrap{overflow-x:auto}
+@media (max-width:360px){.kpis{grid-template-columns:1fr}}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14.5px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -425,7 +519,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.4";
+const APP_VER = "1.5";
 // ── src/core/00-text.js
 // ───────────────────────── 문장 표기 읽기 · 비교용 낱말 만들기 ─────────────────────────
 // 표기: *강세*(낱말 일부도: a*gain*), 낱말_낱말 = 이어 말하기(‿), | = 쉬는 곳, ↗ ↘ = 억양(맨 끝이 끝 억양)
@@ -1537,7 +1631,7 @@ function mergeStore(a, b) {
   const cp = x => JSON.parse(JSON.stringify(x || {}));
   const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
   const o = cp(newer), old = cp(older);
-  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards', 'qa']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards', 'qa', 'shd', 'roles', 'kpi']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
   o.mine = Array.isArray(o.mine) ? o.mine : [];
   o.pown = Array.isArray(o.pown) ? o.pown : [];
   o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
@@ -1567,8 +1661,28 @@ function mergeStore(a, b) {
   const d1 = o.pday, d2 = old.pday;
   if (d2 && (!d1 || d2.d > d1.d)) o.pday = d2;
   else if (d1 && d2 && d1.d === d2.d) o.pday = Object.assign({}, d1, { done: !!(d1.done || d2.done) });
-  // 즉문즉답: 질문마다 더 많이 답한 쪽
-  for (const [k, c] of Object.entries(old.qa)) { const x = o.qa[k]; if (!x || (c.n || 0) > (x.n || 0)) o.qa[k] = c; }
+  // 즉문즉답·쉐도잉: 더 많이 한 쪽, 상황 대화: 더 많이 한 쪽 + 최고 점수·Claude 대화 목표 달성은 어느 쪽이든
+  for (const k of ['qa', 'shd']) for (const [id, c] of Object.entries(old[k])) { const x = o[k][id]; if (!x || (c.n || 0) > (x.n || 0)) o[k][id] = c; }
+  for (const [id, c] of Object.entries(old.roles)) {
+    const x = o.roles[id];
+    if (!x) { o.roles[id] = c; continue; }
+    const m = (c.n || 0) > (x.n || 0) ? { ...c } : { ...x };
+    m.best = Math.max(c.best || 0, x.best || 0); m.free = !!(c.free || x.free);
+    o.roles[id] = m;
+  }
+  // 대화·4-3-2·교정 문장·내 주제: id로 합치기(교정은 한쪽이라도 다시 말했으면 ok)
+  for (const k of ['talks', 'flu', 'fixes', 'ftopics']) {
+    const a = Array.isArray(o[k]) ? o[k].slice() : [], seen = new Map(a.map((x, i) => [x && x.id, i]));
+    for (const x of Array.isArray(old[k]) ? old[k] : []) {
+      if (!x || !x.id) continue;
+      if (!seen.has(x.id)) { a.push(x); continue; }
+      if (k === 'fixes') { const y = a[seen.get(x.id)]; a[seen.get(x.id)] = { ...y, ok: !!(y.ok || x.ok), n: Math.max(y.n || 0, x.n || 0) }; }
+    }
+    if (k === 'talks' || k === 'flu') a.sort((p, q) => (p.d || 0) - (q.d || 0));
+    o[k] = a;
+  }
+  // 달마다 성과지표: 같은 달이면 나중 기록
+  for (const [m, v] of Object.entries(old.kpi)) if (!o.kpi[m] || (v.at || 0) > (o.kpi[m].at || 0)) o.kpi[m] = v;
   const s1 = o.streak || {}, s2 = old.streak || {};
   if ((s2.last || 0) > (s1.last || 0)) o.streak = s2;
   o.ts = Math.max(a && a.ts || 0, b && b.ts || 0);
@@ -1581,6 +1695,7 @@ function mergeLog(x, l) {
     const a = x[f], b = l[f];
     if (typeof a === 'number' || typeof b === 'number') o[f] = Math.max(a || 0, b || 0);
     else if (typeof a === 'boolean' || typeof b === 'boolean') o[f] = !!(a || b);
+    else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) o[f] = mergeLog(a, b);   // 하루 30분 칸(blk) 등
   }
   return o;
 }
@@ -2754,6 +2869,424 @@ function quickSummary(log, today, days = 7) {
 }
 
 ;
+// ── src/core/92-shadow.js
+// ───────────────────────── 쉐도잉 5단계 + 문장 변형 ─────────────────────────
+// ① 글 없이 듣기(들린 만큼 따라 말하기) → ② 글 확인(안 들린 곳·이어 말하기) → ③ 리듬·억양 따라 5번 → ④ 보지 않고 말하기 → ⑤ 일부를 바꿔 내 이야기로
+// 연음(이어 말하기)이 많은 실용 회화 문장. m: 소리 악보, ko: 뜻, v: 바꿔 말한 예[영어, 뜻]
+const SHADOW = [
+  { m: '*What* do_you *think* we should *do*? ↘', ko: '우리가 어떻게 해야 한다고 생각하세요?', v: [
+    ['What do you think we should buy?', '우리가 뭘 사야 한다고 생각하세요?'], ['What do you think we should change?', '우리가 뭘 바꿔야 한다고 생각하세요?'],
+    ['When do you think we should start?', '언제 시작해야 한다고 생각하세요?'], ['How much do you think we should pay?', '얼마를 내야 한다고 생각하세요?'],
+    ['Which horse do you think we should choose?', '어느 말을 골라야 한다고 생각하세요?']] },
+  { m: '*Did*_you *get*_a *chance* to *look*_at_it? ↗', ko: '그거 한번 보셨어요?', v: [
+    ['Did you get a chance to check the X-rays?', '엑스레이 확인해 보셨어요?'], ['Did you get a chance to call the vet?', '수의사한테 전화해 보셨어요?'],
+    ['Did you get a chance to read my email?', '제 메일 읽어 보셨어요?'], ['Did you get a chance to see him work?', '그 말 조교하는 거 보셨어요?']] },
+  { m: "I'm *go*ing to *need* a *lit*tle more *time*.", ko: '시간이 조금 더 필요할 것 같아요.', v: [
+    ["I'm going to need a few more days.", '며칠 더 필요할 것 같아요.'], ["I'm going to need some help with this.", '이건 도움이 좀 필요할 것 같아요.'],
+    ["I'm going to need the full report.", '전체 보고서가 필요할 것 같아요.'], ["We're going to need a bigger budget.", '예산이 더 필요할 것 같아요.']] },
+  { m: '*Could*_you *tell* me a *lit*tle *more*_a*bout*_him? ↗', ko: '그 말에 대해 조금 더 말씀해 주시겠어요?', v: [
+    ['Could you tell me a little more about her pedigree?', '그 말 혈통에 대해 조금 더 말씀해 주시겠어요?'], ['Could you tell me a little more about the plan?', '계획에 대해 조금 더 말씀해 주시겠어요?'],
+    ['Could you tell me a little more about his last race?', '그 말 지난 경주에 대해 조금 더 말씀해 주시겠어요?'], ['Could you tell me a little more about your farm?', '목장에 대해 조금 더 말씀해 주시겠어요?']] },
+  { m: '*Let* me *get* *back* to_you_on *that*.', ko: '그건 나중에 다시 연락드릴게요.', v: [
+    ['Let me get back to you on the price.', '가격은 나중에 다시 연락드릴게요.'], ['Let me get back to you after the meeting.', '회의 끝나고 다시 연락드릴게요.'],
+    ['Let me get back to you by Friday.', '금요일까지 다시 연락드릴게요.'], ["I'll get back to you on that tomorrow.", '그건 내일 다시 연락드릴게요.']] },
+  { m: "He's_been *train*ing *real*ly *well* *late*ly.", ko: '그 말은 요즘 조교를 아주 잘하고 있어요.', v: [
+    ["She's been eating really well lately.", '그 말은 요즘 아주 잘 먹고 있어요.'], ["He's been moving really well lately.", '그 말은 요즘 아주 잘 움직여요.'],
+    ["They've been doing really well lately.", '그들은 요즘 아주 잘하고 있어요.'], ["I've been sleeping really well lately.", '저는 요즘 잠을 아주 잘 자요.']] },
+  { m: '*What*_are_you *go*ing to *do* with_him? ↘', ko: '그 말은 어떻게 하실 거예요?', v: [
+    ['What are you going to do with the filly?', '그 암망아지는 어떻게 하실 거예요?'], ['What are you going to do after the sale?', '경매 끝나고 뭐 하실 거예요?'],
+    ['What are you going to do this weekend?', '이번 주말에 뭐 하실 거예요?'], ['Where are you going to send him?', '그 말을 어디로 보내실 거예요?']] },
+  { m: 'I *did*n\'t *get*_a *chance* to *talk* to_him.', ko: '그분과 이야기할 기회가 없었어요.', v: [
+    ["I didn't get a chance to see the horse.", '그 말을 볼 기회가 없었어요.'], ["I didn't get a chance to read the report.", '보고서를 읽을 시간이 없었어요.'],
+    ["I didn't get a chance to call her back.", '그분께 다시 전화할 시간이 없었어요.'], ["I didn't get a chance to eat lunch.", '점심 먹을 시간이 없었어요.']] },
+  { m: '*Do*_you *want* me to *send*_it to_you? ↗', ko: '그거 보내 드릴까요?', v: [
+    ['Do you want me to call him?', '제가 그분께 전화할까요?'], ['Do you want me to book a table?', '제가 자리 예약할까요?'],
+    ['Do you want me to check the schedule?', '제가 일정 확인할까요?'], ['Do you want me to pick you up?', '제가 데리러 갈까요?']] },
+  { m: "It's_a *lot*_of *mon*ey for_a *year*ling.", ko: '1세마치고는 큰돈이에요.', v: [
+    ["It's a lot of work for one person.", '한 사람이 하기엔 일이 많아요.'], ["It's a lot of pressure for a young horse.", '어린 말에게는 부담이 커요.'],
+    ["It's a lot of time for a short trip.", '짧은 출장치고는 시간이 많이 들어요.'], ["That's a lot of money for a filly.", '암망아지치고는 큰돈이네요.']] },
+  { m: 'We *should*_have *bought*_him *last* *year*.', ko: '그 말을 작년에 샀어야 했어요.', v: [
+    ['We should have called them earlier.', '그쪽에 더 일찍 전화했어야 했어요.'], ['We should have checked his feet.', '그 말 발굽을 확인했어야 했어요.'],
+    ['I should have asked more questions.', '질문을 더 했어야 했어요.'], ['We should have waited a little longer.', '조금 더 기다렸어야 했어요.']] },
+  { m: "I'll *let*_you *know* as *soon*_as_I *hear*_*any*thing.", ko: '소식 들리는 대로 바로 알려 드릴게요.', v: [
+    ["I'll let you know as soon as I get the results.", '결과 나오는 대로 바로 알려 드릴게요.'], ["I'll let you know as soon as he arrives.", '그 말이 도착하는 대로 알려 드릴게요.'],
+    ["I'll let you know as soon as I decide.", '결정하는 대로 알려 드릴게요.'], ["I'll call you as soon as I hear anything.", '소식 들리는 대로 전화드릴게요.']] },
+  { m: '*Where* did_you *get* the_i*de*a? ↘', ko: '그 생각은 어디서 얻으셨어요?', v: [
+    ['Where did you get the data?', '그 데이터는 어디서 구하셨어요?'], ['Where did you get this horse?', '이 말은 어디서 구하셨어요?'],
+    ['When did you get the results?', '결과는 언제 받으셨어요?'], ['How did you get the price down?', '가격을 어떻게 낮추셨어요?']] },
+  { m: "I *don't* *know* *what* to *say*.", ko: '뭐라고 해야 할지 모르겠어요.', v: [
+    ["I don't know what to do.", '어떻게 해야 할지 모르겠어요.'], ["I don't know which one to choose.", '어느 걸 골라야 할지 모르겠어요.'],
+    ["I don't know where to start.", '어디서부터 시작해야 할지 모르겠어요.'], ["I don't know who to ask.", '누구한테 물어봐야 할지 모르겠어요.']] },
+  { m: '*Would*_you *mind*_if_I *asked*_you *some*thing? ↗', ko: '뭐 하나 여쭤봐도 될까요?', v: [
+    ['Would you mind if I took a picture?', '사진 한 장 찍어도 될까요?'], ['Would you mind if I called you later?', '나중에 전화드려도 될까요?'],
+    ['Would you mind if I joined you?', '같이 가도 될까요?'], ['Would you mind if I left a little early?', '조금 일찍 가도 될까요?']] },
+  { m: '*Have*_you *heard*_*any*thing from the *vet*? ↗', ko: '수의사한테서 소식 들으셨어요?', v: [
+    ['Have you heard anything from the trainer?', '조교사한테서 소식 들으셨어요?'], ['Have you heard anything about the sale?', '경매에 대해 들으신 거 있어요?'],
+    ['Have you heard anything from the farm?', '목장에서 소식 들으셨어요?'], ['Have you heard back from the buyer?', '구매자한테서 답 들으셨어요?']] },
+  { m: "I've *got* to *go*, | but *let's* *talk* *lat*er.", ko: '이제 가 봐야 하는데, 나중에 이야기해요.', v: [
+    ["I've got to run, but I'll call you tonight.", '이제 가 봐야 하는데, 오늘 밤에 전화할게요.'], ["I've got to go, but let's meet tomorrow.", '이제 가 봐야 하는데, 내일 만나요.'],
+    ["I've got to leave, but I'll email you.", '이제 가 봐야 하는데, 메일 보낼게요.'], ["We've got to go, but let's catch up soon.", '이제 가 봐야 하는데, 곧 또 만나요.']] },
+  { m: '*What* *kind*_of *horse* are_you *look*ing for? ↘', ko: '어떤 말을 찾으세요?', v: [
+    ['What kind of food do you like?', '어떤 음식 좋아하세요?'], ['What kind of work do you do?', '어떤 일 하세요?'],
+    ['What kind of data do you use?', '어떤 데이터를 쓰세요?'], ['What kind of trainer are you looking for?', '어떤 조교사를 찾으세요?']] },
+  { m: '*Let* me *know*_if_you *need*_*any*thing *else*.', ko: '다른 거 필요하시면 말씀해 주세요.', v: [
+    ['Let me know if you have any questions.', '궁금한 게 있으면 말씀해 주세요.'], ['Let me know if you change your mind.', '마음이 바뀌면 말씀해 주세요.'],
+    ['Let me know if he gets any better.', '그 말이 좀 나아지면 알려 주세요.'], ['Let me know if anything comes up.', '무슨 일 생기면 알려 주세요.']] },
+  { m: '*Thanks* for *get*ting *back* to_me so *quick*ly.', ko: '이렇게 빨리 답 주셔서 고마워요.', v: [
+    ['Thanks for getting back to me so soon.', '이렇게 금방 답 주셔서 고마워요.'], ['Thanks for sending it so quickly.', '이렇게 빨리 보내 주셔서 고마워요.'],
+    ['Thanks for taking care of it so quickly.', '이렇게 빨리 처리해 주셔서 고마워요.'], ['Thanks for answering all my questions.', '제 질문에 다 답해 주셔서 고마워요.']] },
+  { m: '*How* *long* have_you_been *work*ing *here*? ↘', ko: '여기서 일하신 지 얼마나 됐어요?', v: [
+    ['How long have you been training horses?', '말 조교하신 지 얼마나 됐어요?'], ['How long have you been in this business?', '이 일 하신 지 얼마나 됐어요?'],
+    ['How long have you been waiting?', '얼마나 기다리셨어요?'], ['How long has he been in training?', '그 말은 조교한 지 얼마나 됐어요?']] },
+  { m: 'Is_it o*kay*_if we *move*_it to *Fri*day? ↗', ko: '금요일로 옮겨도 괜찮을까요?', v: [
+    ['Is it okay if we start a little later?', '조금 늦게 시작해도 괜찮을까요?'], ['Is it okay if we meet at the barn?', '마방에서 만나도 괜찮을까요?'],
+    ['Is it okay if I bring a colleague?', '동료를 데려가도 괜찮을까요?'], ['Is it okay if we talk on the phone?', '전화로 이야기해도 괜찮을까요?']] },
+  { m: 'I was *go*ing to *ask*_you the *same* *thing*.', ko: '저도 똑같은 걸 여쭤보려고 했어요.', v: [
+    ['I was going to tell you the same thing.', '저도 똑같은 말을 하려고 했어요.'], ['I was going to call you about that.', '그 일로 전화드리려고 했어요.'],
+    ['I was going to send it this morning.', '오늘 아침에 보내려고 했어요.'], ['I was just going to say that.', '저도 막 그 말을 하려던 참이었어요.']] },
+  { m: '*Did*_you *want* to *take*_a *look*_at_him? ↗', ko: '그 말 한번 보실래요?', v: [
+    ['Did you want to see her walk?', '그 말 걷는 거 보실래요?'], ['Did you want to talk to the vet?', '수의사와 이야기해 보실래요?'],
+    ['Did you want to come with us?', '저희랑 같이 가실래요?'], ['Did you want to grab some coffee?', '커피 한잔하실래요?']] },
+  { m: '*Not*_as *much*_as_I ex*pect*ed.', ko: '생각했던 것만큼은 아니에요.', v: [
+    ['Not as fast as I expected.', '생각했던 것만큼 빠르진 않아요.'], ['Not as good as last year.', '작년만큼 좋진 않아요.'],
+    ['Not as easy as it looks.', '보이는 것만큼 쉽진 않아요.'], ['Not as bad as I thought.', '생각했던 것만큼 나쁘진 않아요.']] },
+  { m: "We'll *have* to *wait*_and *see*.", ko: '좀 지켜봐야겠어요.', v: [
+    ["We'll have to wait for the results.", '결과를 기다려 봐야겠어요.'], ["We'll have to talk about it later.", '그건 나중에 이야기해 봐야겠어요.'],
+    ["We'll have to think about it.", '좀 생각해 봐야겠어요.'], ["You'll have to ask the trainer.", '조교사한테 물어보셔야 할 거예요.']] },
+  { m: '*What* *time* does the *sale* *start*? ↘', ko: '경매는 몇 시에 시작해요?', v: [
+    ['What time does the meeting start?', '회의는 몇 시에 시작해요?'], ['What time does the race start?', '경주는 몇 시에 시작해요?'],
+    ['What time does your flight leave?', '비행기는 몇 시에 떠나요?'], ['What time does the office open?', '사무실은 몇 시에 열어요?']] },
+  { m: 'He *ran*_a *lot* *bet*ter than_I *thought*.', ko: '그 말은 생각보다 훨씬 잘 뛰었어요.', v: [
+    ['She ran a lot faster than I thought.', '그 말은 생각보다 훨씬 빨리 뛰었어요.'], ['It went a lot better than I thought.', '생각보다 훨씬 잘 됐어요.'],
+    ['He looks a lot bigger than I thought.', '그 말은 생각보다 훨씬 커 보여요.'], ['It took a lot longer than I thought.', '생각보다 훨씬 오래 걸렸어요.']] },
+  { m: '*Could*_you *say* that_a*gain* a *lit*tle *slow*er? ↗', ko: '조금 천천히 다시 말씀해 주시겠어요?', v: [
+    ['Could you say that again, please?', '다시 한번 말씀해 주시겠어요?'], ['Could you spell that for me?', '철자를 불러 주시겠어요?'],
+    ['Could you repeat the last part?', '마지막 부분을 다시 말씀해 주시겠어요?'], ['Could you speak a little louder?', '조금 크게 말씀해 주시겠어요?']] },
+  { m: "I'm *not* *sure* what_you *mean* by *that*.", ko: '그게 무슨 뜻인지 잘 모르겠어요.', v: [
+    ["I'm not sure what you mean by later.", '나중이라는 게 언제인지 잘 모르겠어요.'], ["I'm not sure what he meant by that.", '그분이 무슨 뜻으로 그랬는지 모르겠어요.'],
+    ["I'm not sure what she's talking about.", '그분이 무슨 이야기를 하는지 모르겠어요.'], ["I'm not sure what we should do next.", '다음에 뭘 해야 할지 모르겠어요.']] },
+];
+SHADOW.forEach((s, i) => { s.id = 'h' + (i + 1); s.n = i + 1; });
+const SH_BY_ID = new Map(SHADOW.map(s => [s.id, s]));
+const shOf = id => SH_BY_ID.get(id) || null;
+// 오늘 쉐도잉할 문장: 안 해 본 것 차례로, 다 했으면 들린 비율이 낮았던 것부터
+function planShadow(shd, n = 3) {
+  const fresh = SHADOW.filter(s => !(shd && shd[s.id])).map(s => s.id);
+  if (fresh.length >= n) return fresh.slice(0, n);
+  const old = SHADOW.filter(s => shd && shd[s.id]).sort((a, b) => (shd[a.id].cap || 0) - (shd[b.id].cap || 0) || (shd[a.id].d || 0) - (shd[b.id].d || 0)).map(s => s.id);
+  return [...fresh, ...old].slice(0, n);
+}
+function shadowSteps(id) { return ['sh1', 'sh2', 'sh3', 'sh4', 'sh5'].map(t => ({ t, h: id })); }
+// ① 글 없이 듣고 따라 말한 것에서 ‘들린 낱말’ 비율(맞음 1, 비슷함 0.5)
+function caughtOf(j) {
+  const ws = (j && j.words) || [];
+  if (!ws.length) return { got: 0, total: 0, pct: 0 };
+  const got = ws.reduce((a, m) => a + (m === 'ok' ? 1 : m === 'near' ? 0.5 : 0), 0);
+  return { got, total: ws.length, pct: Math.round((got / ws.length) * 100) };
+}
+// ⑤ 바꿔 말하기: 원래 문장의 틀을 절반 넘게 살리면서 한 낱말 이상 바꿨는지
+function varCheck(model, said) {
+  const a = normWords(model), b = normWords(said);
+  if (!b.length) return { ok: false, keep: 0, changed: 0, same: false };
+  const bag = new Map(); for (const w of a) bag.set(w, (bag.get(w) || 0) + 1);
+  let keep = 0; for (const w of b) if (bag.get(w)) { keep++; bag.set(w, bag.get(w) - 1); }
+  const same = a.join(' ') === b.join(' ');
+  const changed = b.length - keep + (a.length - keep);
+  const ratio = keep / a.length;
+  return { ok: !same && ratio >= 0.5 && changed >= 1, keep: Math.round(ratio * 100), changed, same };
+}
+
+;
+// ── src/core/93-role.js
+// ───────────────────────── 상황별 실전 회화(역할극) ─────────────────────────
+// 대본 연습: 상대 말을 듣고(글은 숨김) → 내 차례는 우리말 뜻을 보고 영어로. Claude 판은 같은 상황으로 Claude와 자유 대화.
+// lines: ['p'(상대) | 'u'(나), 영어, 뜻]. role·goal: Claude 자유 대화용 설정(영어)
+const ROLES = [
+  { g: '일상생활', t: '식당에서 주문하기', who: 'Server', whoKo: '종업원', goal: '음식과 음료를 주문하고 계산서를 부탁하기',
+    role: 'a friendly server at a casual American restaurant; the learner is a customer having dinner', aim: 'order food and a drink, and ask for the check', lines: [
+    ['p', 'Hi there! Are you ready to order?', '안녕하세요! 주문하시겠어요?'],
+    ['u', "Yes, I'd like the steak, please.", '네, 스테이크로 주세요.'],
+    ['p', 'How would you like it cooked?', '굽기는 어떻게 해 드릴까요?'],
+    ['u', 'Medium, please.', '미디엄으로 주세요.'],
+    ['p', 'Would you like anything to drink?', '마실 건 뭘로 드릴까요?'],
+    ['u', 'Just water, thanks. And could we get the check after that?', '물이면 돼요. 그리고 다 먹고 계산서 주시겠어요?'],
+    ['p', "Sure thing. I'll be right back with your water.", '물론이죠. 물 바로 가져다 드릴게요.']] },
+  { g: '일상생활', t: '호텔 체크인', who: 'Front desk', whoKo: '호텔 직원', goal: '예약을 확인하고 아침 식사·층·체크아웃 시간 묻기',
+    role: 'a hotel front desk clerk in the US; the learner is checking in', aim: 'check in, ask about breakfast and a room on a higher floor, and ask the checkout time', lines: [
+    ['p', 'Good evening. Checking in?', '안녕하세요. 체크인하시나요?'],
+    ['u', 'Yes, I have a reservation under Kim.', '네, 김(Kim) 이름으로 예약했어요.'],
+    ['p', "Thank you. I see you're staying with us for three nights.", '감사합니다. 3박 하시는군요.'],
+    ['u', "That's right. Is breakfast included?", '맞아요. 아침 식사 포함인가요?'],
+    ['p', 'Yes, breakfast is served from six to ten on the first floor.', '네, 아침은 1층에서 6시부터 10시까지예요.'],
+    ['u', 'Great. Could I get a room on a higher floor?', '좋네요. 높은 층 방으로 받을 수 있을까요?'],
+    ['p', 'Let me check. Yes, I can put you on the twelfth floor.', '확인해 볼게요. 네, 12층으로 드릴게요.'],
+    ['u', 'Perfect. And what time is checkout?', '좋아요. 체크아웃은 몇 시예요?'],
+    ['p', 'Checkout is at eleven. Enjoy your stay!', '체크아웃은 11시예요. 즐거운 시간 되세요!']] },
+  { g: '해외출장', t: '입국심사', who: 'Officer', whoKo: '입국심사관', goal: '방문 목적·기간·숙소를 답하기',
+    role: 'a US immigration officer at the airport; the learner is arriving for a business trip', aim: 'answer questions about the purpose of the visit, the length of stay and the hotel', lines: [
+    ['p', "What's the purpose of your visit?", '방문 목적이 뭔가요?'],
+    ['u', "Business. I'm here for a horse sale.", '출장이에요. 말 경매 때문에 왔어요.'],
+    ['p', 'How long will you be staying?', '얼마나 머무르실 거예요?'],
+    ['u', 'About ten days.', '열흘쯤이요.'],
+    ['p', 'Where will you be staying?', '어디에 머무르시나요?'],
+    ['u', 'At a hotel near the sale grounds.', '경매장 근처 호텔에요.'],
+    ['p', 'Do you have a return ticket?', '돌아가는 표 있으세요?'],
+    ['u', 'Yes, here it is.', '네, 여기 있어요.'],
+    ['p', 'All right. Enjoy your stay.', '됐습니다. 좋은 시간 보내세요.']] },
+  { g: '해외출장', t: '항공편 변경', who: 'Airline agent', whoKo: '항공사 직원', goal: '하루 일찍 떠나게 바꾸고 수수료·좌석 묻기',
+    role: 'an airline agent at the airport counter; the learner wants to change a flight', aim: 'change the flight to one day earlier, ask about the fee, and ask for an aisle seat', lines: [
+    ['u', 'Hi, I need to change my flight.', '안녕하세요, 비행기 편을 바꿔야 해요.'],
+    ['p', 'Sure. Can I see your booking?', '네. 예약 좀 볼 수 있을까요?'],
+    ['u', "Here you go. I'd like to leave a day earlier.", '여기요. 하루 일찍 떠나고 싶어요.'],
+    ['p', "There's a flight tomorrow at two, but there's a change fee.", '내일 2시 편이 있는데 변경 수수료가 있어요.'],
+    ['u', 'How much is the fee?', '수수료가 얼마예요?'],
+    ['p', "It's one hundred and fifty dollars.", '150달러예요.'],
+    ['u', "That's fine. Could I get an aisle seat?", '괜찮아요. 통로 쪽 좌석으로 받을 수 있을까요?'],
+    ['p', "Done. You're all set.", '됐습니다. 다 처리됐어요.']] },
+  { g: '비즈니스', t: '회의에서 자기소개·업무 요청', who: 'Partner', whoKo: '협력사 담당자', goal: '자기소개하고 찾아온 목적과 원하는 협력을 말하기',
+    role: 'the head of a US horse industry company meeting the learner for the first time', aim: 'introduce themselves, explain why they came, and say what kind of cooperation they want', lines: [
+    ['p', 'Thanks for joining us. Could you introduce yourself?', '함께해 주셔서 감사합니다. 자기소개 해 주시겠어요?'],
+    ['u', 'Sure. I work in horse industry research in Korea.', '네. 한국에서 말산업 연구를 하고 있어요.'],
+    ['p', 'What brings you here today?', '오늘은 무슨 일로 오셨어요?'],
+    ['u', "We're looking for partners for a breeding project.", '번식 프로젝트를 함께할 파트너를 찾고 있어요.'],
+    ['p', 'Interesting. What exactly would you need from us?', '흥미롭네요. 저희에게 정확히 뭐가 필요하세요?'],
+    ['u', "We'd like to share data and work on research together.", '데이터를 공유하고 같이 연구하고 싶어요.'],
+    ['p', "That sounds good. Let's set up a follow-up call.", '좋네요. 후속 통화 일정을 잡죠.'],
+    ['u', "Great. I'll send you an email with some dates.", '좋아요. 가능한 날짜를 메일로 보낼게요.']] },
+  { g: '경주마 구매', t: '경매장에서 판매자와', who: 'Consignor', whoKo: '위탁 판매자', goal: '말을 걸려 보고 성격·건강을 묻고 다시 보기로 하기',
+    role: 'a consignor showing yearlings at a big American horse sale; the learner is a buyer', aim: 'ask to see a colt walk, ask about his temperament and health records, and arrange to see him again', lines: [
+    ['u', 'Hi, could we see Hip 312 walk?', '안녕하세요, 312번 걷는 걸 볼 수 있을까요?'],
+    ['p', 'Of course. Let me bring him out for you.', '물론이죠. 데리고 나올게요.'],
+    ['u', "He's a nice colt. What's he like to handle?", '좋은 수망아지네요. 다루기는 어때요?'],
+    ['p', "He's very easy. He has a great mind.", '아주 순해요. 성격이 정말 좋아요.'],
+    ['u', 'Has he had any health problems?', '건강 문제는 없었어요?'],
+    ['p', 'No, his X-rays are clean. You can check them in the repository.', '없어요, 엑스레이는 깨끗해요. 자료실에서 확인하시면 돼요.'],
+    ['u', "Thank you. We'll take another look this afternoon.", '감사합니다. 오후에 다시 한번 볼게요.']] },
+  { g: '조교 관리', t: '미국 조교사와 통화', who: 'Trainer', whoKo: '조교사', goal: '빠른 조교 뒤 상태를 묻고, 놓친 말을 확인하고, 다음 일정을 정하기',
+    role: "an American racehorse trainer on the phone; the learner owns a colt in the trainer's barn that had a breeze (a fast workout) last Saturday", aim: "ask how the colt came out of Saturday's breeze, check anything they missed, and agree on when to breeze him again", lines: [
+    ['u', "How did the colt come out of Saturday's breeze?", '토요일 빠른 조교를 마친 후 말 상태는 어땠나요?'],
+    ['p', 'He ate well that night, but he was a little stiff the next morning.', '그날 저녁에는 잘 먹었는데 다음 날 아침에 몸이 조금 뻣뻣했습니다.'],
+    ['u', 'I missed that last part. Did you say he was a little stiff on Sunday?', '마지막 부분을 놓쳤는데, 일요일에 몸이 조금 뻣뻣했다고 하셨나요?'],
+    ['p', "That's right. He's moving fine now, but I'd give him a few more days.", '맞습니다. 지금은 잘 움직이지만 며칠 더 시간을 주고 싶습니다.'],
+    ['u', 'That makes sense. When would you breeze him again?', '그게 좋겠네요. 다음 빠른 조교는 언제 하는 게 좋을까요?'],
+    ['p', 'Probably next Saturday, if he keeps moving well.', '계속 잘 움직이면 아마 다음 주 토요일이요.']] },
+  { g: '연구개발', t: '유전체 연구자와 기술 토론', who: 'Researcher', whoKo: '유전체 연구자', goal: '데이터를 어떻게 쓰는지·정확도를 설명하고 공유 조건을 말하기',
+    role: 'an American equine genomics researcher discussing methods with the learner, who runs a racehorse breeding research program', aim: 'explain how they use genomic data, talk about accuracy, and discuss conditions for sharing data', lines: [
+    ['p', 'So, how are you using genomic data in your program?', '프로그램에서 유전체 데이터를 어떻게 쓰고 계세요?'],
+    ['u', 'We use a model that combines pedigree and genomic data.', '혈통과 유전체 데이터를 함께 쓰는 모형을 써요.'],
+    ['p', 'How accurate are your predictions so far?', '지금까지 예측 정확도는 어때요?'],
+    ['u', "They're better than pedigree alone, but we need more data.", '혈통만 쓸 때보다는 낫지만 데이터가 더 필요해요.'],
+    ['p', 'Would you be interested in sharing data with us?', '저희와 데이터를 공유하는 데 관심 있으세요?'],
+    ['u', "Yes, but we'd need to talk about data security first.", '네, 하지만 먼저 데이터 보안에 대해 이야기해야 해요.'],
+    ['p', "Of course. Let's set up a call with our team.", '물론이죠. 저희 팀과 통화 일정을 잡아요.']] },
+  { g: '창업', t: '투자자에게 사업모델 설명', who: 'Investor', whoKo: '투자자', goal: '무엇을·누구에게·어떻게 돈을 버는지와 차별점을 말하기',
+    role: "an investor hearing the learner's pitch for a horse-industry data startup", aim: 'explain what the business does, who the customers are, how it makes money and what makes it different', lines: [
+    ['p', 'So, tell me about your business.', '사업에 대해 말씀해 주세요.'],
+    ['u', 'We help owners choose better horses using data.', '데이터로 마주들이 더 좋은 말을 고르도록 돕습니다.'],
+    ['p', 'Who are your customers?', '고객은 누구예요?'],
+    ['u', 'Mainly small owners and breeders in Asia.', '주로 아시아의 소규모 마주와 생산자들이에요.'],
+    ['p', 'How do you make money?', '수익은 어떻게 내세요?'],
+    ['u', 'We charge a yearly fee for reports and advice.', '보고서와 자문에 연간 이용료를 받습니다.'],
+    ['p', 'What makes you different from your competitors?', '경쟁사와 무엇이 다르죠?'],
+    ['u', 'Our models are built on real racing results.', '저희 모형은 실제 경주 결과를 바탕으로 만들었어요.'],
+    ['p', "Interesting. Send me your numbers and let's talk next week.", '흥미롭네요. 수치를 보내 주시고 다음 주에 이야기하죠.']] },
+  { g: '사교 활동', t: '식사하며 자유롭게 대화하기', who: 'Host', whoKo: '저녁 식사 초대한 분', goal: '음식 이야기와 한국 이야기를 나누기',
+    role: 'an American host having dinner with the learner after a long day at a horse sale; chat casually and warmly', aim: 'keep a relaxed dinner conversation going about food, Korea and the trip', lines: [
+    ['p', 'So, is this your first time trying Southern food?', '남부 음식은 처음 드셔 보세요?'],
+    ['u', 'Yes, it is. The fried chicken is really good.', '네, 처음이에요. 프라이드치킨이 정말 맛있네요.'],
+    ['p', "I'm glad you like it. What do you usually eat in Korea?", '다행이네요. 한국에서는 보통 뭘 드세요?'],
+    ['u', 'A lot of rice and soup. And kimchi, of course.', '밥이랑 국을 많이 먹어요. 물론 김치도요.'],
+    ['p', "I've always wanted to visit Korea. Any tips?", '늘 한국에 가 보고 싶었어요. 팁 있어요?'],
+    ['u', 'Visit in the fall. The weather is perfect.', '가을에 오세요. 날씨가 최고예요.'],
+    ['p', "I'll keep that in mind. Thanks!", '기억해 둘게요. 고마워요!']] },
+];
+ROLES.forEach((r, i) => { r.id = 'r' + (i + 1); r.n = i + 1; });
+const ROLE_BY_ID = new Map(ROLES.map(r => [r.id, r]));
+const roleOf = id => ROLE_BY_ID.get(id) || null;
+// 대본을 내 차례마다 한 단계로: 앞선 상대 말(들을 것) + 내 말. 끝에 남은 상대 말은 마지막 단계 뒤에 들려준다
+function roleTurns(role) {
+  const turns = [];
+  let pre = [];
+  for (const [who, en, ko] of role.lines) {
+    if (who === 'p') pre.push([en, ko]);
+    else { turns.push({ pre, en, ko }); pre = []; }
+  }
+  if (turns.length && pre.length) turns[turns.length - 1].post = pre;
+  return turns;
+}
+// 상황 하나 점수: 내 차례 첫 답 평균(힌트·정답 보기는 60점까지). 75점 넘으면 ‘해결’
+function roleScore(firsts) {
+  const v = firsts.map(x => (x == null ? 0 : x));
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0;
+}
+
+;
+// ── src/core/94-flu.js
+// ───────────────────────── 4-3-2 반복 스피킹(유창성) ─────────────────────────
+// 같은 주제를 세 번, 말하는 시간을 줄여 가며(처음엔 2분 → 1분 30초 → 1분, 익숙해지면 4 → 3 → 2분).
+// 이미 잘 아는 주제로 해야 영어 표현에 집중할 수 있다. 3초 넘게 멈춘 횟수·분당 낱말 수·시간 버는 표현을 잰다.
+const FLU_TIMES = { short: [120, 90, 60], long: [240, 180, 120] };
+const FLU_PAUSE = 3000;   // 이만큼 아무 말이 없으면 ‘멈춤’ 한 번
+// 주제(누구나 쓰는 일반 주제). guide: 말할 거리(우리말)
+const FLU_TOPICS = [
+  { t: 'What makes a good racehorse', ko: '좋은 경주마의 조건', guide: ['혈통', '체형과 걸음', '성격(마인드)', '건강한 다리', '조교에 대한 반응'] },
+  { t: 'How to select a yearling at an auction', ko: '경매에서 1세마 고르는 법', guide: ['카탈로그·혈통 미리 보기', '걸음 보기', '체형', '수의 검사·엑스레이', '예산과 입찰'] },
+  { t: 'Introduce yourself and your work', ko: '나와 내 일 소개', guide: ['하는 일', '팀', '하루 일과', '보람 있었던 일'] },
+  { t: 'My last business trip', ko: '지난 출장', guide: ['어디로·왜', '무엇을 했는지', '만난 사람', '배운 점'] },
+  { t: 'How data is changing horse breeding', ko: '데이터가 바꾸는 말 번식', guide: ['어떤 데이터', '어떻게 쓰는지', '좋은 점', '한계'] },
+  { t: 'The best horse I have ever seen', ko: '내가 본 최고의 말', guide: ['언제·어디서', '어떤 말', '왜 인상적이었는지'] },
+  { t: 'A problem I solved at work', ko: '일에서 해결한 문제', guide: ['무슨 문제', '어떻게 풀었는지', '결과', '배운 점'] },
+  { t: 'My plan for the next five years', ko: '앞으로 5년 계획', guide: ['일', '배우고 싶은 것', '건강·가족', '꿈'] },
+  { t: 'What I would change about horse racing', ko: '경마에서 바꾸고 싶은 것', guide: ['지금의 문제', '바꿀 점', '기대 효과'] },
+  { t: 'How I study English', ko: '나의 영어 공부법', guide: ['언제·얼마나', '무엇으로', '어려운 점', '목표'] },
+  { t: 'My favorite way to relax', ko: '내가 쉬는 법', guide: ['무엇을', '언제', '왜 좋은지'] },
+  { t: 'A memorable meal abroad', ko: '해외에서 기억에 남는 식사', guide: ['어디서·누구와', '무엇을 먹었는지', '기억에 남는 이유'] },
+];
+// 말소리 시간표(글이 새로 온 때들)로 한 라운드를 잰다: 3초 넘게 비면 멈춤 한 번(처음 입 떼기 전·끝난 뒤 포함)
+function fluStats(text, events, startAt, endAt) {
+  const sec = Math.max(1, Math.round((endAt - startAt) / 1000));
+  const ts = [startAt, ...events.filter(t => t >= startAt && t <= endAt).sort((a, b) => a - b), endAt];
+  let pauses = 0, longest = 0;
+  for (let i = 1; i < ts.length; i++) { const gap = ts[i] - ts[i - 1]; if (gap >= FLU_PAUSE) pauses++; if (gap > longest) longest = gap; }
+  const words = normWords(text).length;
+  const fills = countFillers(text);
+  return { sec, words, wpm: Math.round(words / (sec / 60)), pauses, perMin: Math.round((pauses / (sec / 60)) * 10) / 10, longest: Math.round(longest / 100) / 10, fills };
+}
+// 시간 버는 표현이 몇 번 나왔는지(문장 처음·중간 어디서든)
+function countFillers(text) {
+  const g = normWords(text);
+  let n = 0;
+  for (let i = 0; i < g.length; i++) {
+    for (const f of FILLER_KEYS) {
+      if (f.k.length < 2 && !['well', 'hmm', 'um', 'uh'].includes(f.k[0])) continue;
+      if (f.k.length === 1 && f.k[0] === 'well' && i > 0) continue;   // 문장 속 well(잘)은 빼고
+      if (f.k.every((w, k) => g[i + k] === w)) { n++; i += f.k.length - 1; break; }
+    }
+  }
+  return n;
+}
+
+;
+// ── src/core/96-plan.js
+// ───────────────────────── 하루 30분 프로그램 · 요일별 주제 · 6개월 로드맵 · 성과지표 ─────────────────────────
+// 하루 30분: 복습 5 → 쉐도잉 5 → 패턴 5 → 실전 회화 10 → 교정·반복 5. 하루 30분 중 20분 넘게 직접 말하기.
+const DAY30 = [
+  { k: 'rev', at: '0~5분', t: '복습', d: '전날 배운 표현을 보지 않고 말하기' },
+  { k: 'shd', at: '5~10분', t: '쉐도잉', d: '짧은 문장을 듣고 리듬·억양 따라 말하기' },
+  { k: 'pat', at: '10~15분', t: '패턴 자동화', d: '패턴 3개로 15문장 만들기' },
+  { k: 'talk', at: '15~25분', t: '실전 회화', d: '즉문즉답과 상황극' },
+  { k: 'fix', at: '25~30분', t: '교정 및 반복', d: '틀린 표현 3개를 스스로 고쳐 다시 말하기' },
+];
+// 요일별 주제(0 = 일요일). qg: 즉문즉답 묶음, roles: 상황극, flu: 4-3-2 주제 번호
+const WEEKDAY = [
+  { t: '주간 복습 및 실력 평가', qg: [], roles: [], flu: null, eval: true },
+  { t: '일상생활 및 주말 이야기', qg: [0, 8], roles: ['r1', 'r2', 'r10'], flu: 10 },
+  { t: '해외출장 및 여행', qg: [2], roles: ['r3', 'r4'], flu: 3 },
+  { t: '경주마 구매·조교·혈통', qg: [3, 4], roles: ['r6', 'r7'], flu: 1 },
+  { t: '비즈니스 및 회의', qg: [1, 7], roles: ['r5'], flu: 2 },
+  { t: '연구·정책·창업 관련 토론', qg: [5, 9], roles: ['r8', 'r9'], flu: 4 },
+  { t: '자유회화 및 반복 스피킹', qg: [6], roles: ['r10'], flu: 0, flu432: true },
+];
+const WEEK_KO = ['일', '월', '화', '수', '목', '금', '토'];
+// 날 번호(dayNo) → 요일
+const weekdayOf = dn => new Date(dateOfNo(dn) + 'T12:00:00').getDay();
+const ROADMAP = [
+  { m: 1, t: '기본 패턴 자동화', goal: '핵심 패턴 50개 활용' },
+  { m: 2, t: '즉문즉답·연음', goal: '핵심 패턴 100개 활용' },
+  { m: 3, t: '상황별 역할극', goal: '일상 주제로 5분 대화' },
+  { m: 4, t: '업무 영어', goal: '전문 분야에 대해 10분 대화' },
+  { m: 5, t: '토론 및 협상', goal: '의견 제시, 반론 및 설득' },
+  { m: 6, t: '실전 종합 훈련', goal: '통역 없이 20분간 업무 협의 도전' },
+];
+// 성과지표: goal 6개월 목표, lower: 작을수록 좋음
+const KPIS = [
+  { k: 'resp', t: '응답 순발력', how: '질문 20개 중 3초 안에 답 시작', goal: 80, unit: '%' },
+  { k: 'listen', t: '듣기 이해력', how: '처음 듣는 문장에서 들린 낱말(쉐도잉 ①)', goal: 80, unit: '%' },
+  { k: 'pause', t: '유창성', how: '1분 말하기 중 3초 넘게 멈춤(4-3-2)', goal: 2, unit: '번', lower: true },
+  { k: 'pat', t: '표현 활용력', how: '준비 없이 쓰는 핵심 패턴(입에 붙은 패턴)', goal: 200, unit: '개' },
+  { k: 'talk', t: '대화 지속력', how: '영어로만 이어 간 대화 시간(Claude와 상황 대화)', goal: 20, unit: '분' },
+  { k: 'task', t: '실무 수행력', how: '영어로 해결한 업무 상황(상황 대화 10개)', goal: 8, unit: '/10' },
+];
+// 연습을 처음 한 날부터 몇째 달인지(30일 = 한 달)
+function monthOf(log, today) {
+  const days = Object.keys(log || {}).map(Number).filter(d => d > 0 && d <= today);
+  const start = days.length ? Math.min(...days) : today;
+  return { start, m: Math.floor((today - start) / 30) + 1 };
+}
+// 지표 값(없으면 null): 최근 기록으로
+function kpiValues(st, today) {
+  const out = {};
+  // 응답 순발력: 최근 날부터 거슬러 질문 20개가 찰 때까지
+  let n = 0, ok = 0;
+  for (let d = today; d > today - 120 && n < 20; d--) { const l = st.log && st.log[d]; if (l && l.qn) { n += l.qn; ok += l.qok || 0; } }
+  out.resp = n ? { v: Math.round((ok / n) * 100), n } : null;
+  // 듣기 이해력: 최근 쉐도잉 ① 20문장 평균
+  const sh = Object.values(st.shd || {}).filter(x => x && x.cap != null).sort((a, b) => (b.d || 0) - (a.d || 0)).slice(0, 20);
+  out.listen = sh.length ? { v: Math.round(sh.reduce((a, x) => a + x.cap, 0) / sh.length), n: sh.length } : null;
+  // 유창성: 최근 라운드 5번의 1분당 멈춤 평균
+  const rounds = (st.flu || []).flatMap(s => (s.rounds || []).map(r => ({ ...r, d: s.d }))).filter(r => r.sec >= 30).slice(-5);
+  out.pause = rounds.length ? { v: Math.round((rounds.reduce((a, r) => a + r.pauses / (r.sec / 60), 0) / rounds.length) * 10) / 10, n: rounds.length } : null;
+  // 표현 활용력: 입에 붙은 패턴 수
+  out.pat = { v: patProgress(st.pcards).auto, n: PATTERNS.length };
+  // 대화 지속력: 최근 30일 가장 길게 이어 간 Claude 상황 대화(분)
+  const talks = (st.talks || []).filter(x => x.d > today - 30);
+  out.talk = talks.length ? { v: Math.round(Math.max(...talks.map(x => x.sec)) / 6) / 10, n: talks.length } : null;
+  // 실무 수행력: 해결한 상황 수(대본 75점 이상 또는 Claude 대화에서 목표 달성)
+  const solved = ROLES.filter(r => { const c = st.roles && st.roles[r.id]; return c && (c.best >= PASS || c.free); }).length;
+  out.task = { v: solved, n: ROLES.length };
+  return out;
+}
+// 지표가 목표에 닿았는지
+const kpiMet = (k, v) => (v == null ? false : k.lower ? v <= k.goal : v >= k.goal);
+// 하루 30분 칸을 마쳤는지: 세션이 끝날 때 log[d].blk[칸] = true
+function blockOf(s) {
+  if (s.blk) return s.blk;
+  if (s.kind === 'review') return 'rev';
+  if (s.kind === 'pattern') return s.label === '패턴 복습' ? 'rev' : 'pat';
+  return { shadow: 'shd', quick: 'talk', role: 'talk', fix: 'fix' }[s.kind] || '';
+}
+// 교정 문장 고르기: 아직 다시 말하지 못한 것부터 오래된 순으로 n개
+function pickFixes(fixes, n = 3) {
+  return (fixes || []).filter(f => f && !f.ok).slice().sort((a, b) => (a.at || 0) - (b.at || 0)).slice(0, n);
+}
+// ── Claude 음성 대화용 회화 코치 지시문(받은 문서의 지시문을 Claude에 맞게). 내 소개는 설정에서 고칠 수 있다 ──
+let COACH_INTRO_DEFAULT = '나는 말산업 분야에서 일하며 미국 출장과 해외 전문가와의 업무 협의를 자주 합니다. 간단한 영어회화는 가능하지만 듣기와 즉흥적인 말하기가 부족합니다.';
+const COACH_RULES = [
+  '기본적으로 영어로만 대화합니다.',
+  '처음에는 쉬운 미국식 영어와 약간 느린 속도를 사용합니다.',
+  '한 번에 질문 하나만 하고 내가 대답할 때까지 기다립니다.',
+  '내가 말을 하는 도중에는 끼어들지 않습니다.',
+  '내가 전체 대화의 70% 정도를 말할 수 있도록 유도합니다.',
+  '예상하지 못한 추가 질문을 통해 순발력을 훈련합니다.',
+  '내가 이해하지 못하면 쉬운 영어로 다시 설명합니다.',
+  '대화가 끝난 후 주요 오류 3~5개를 한국어로 설명합니다.',
+  '내가 스스로 수정할 기회를 준 후 자연스러운 미국식 표현을 알려줍니다.',
+  '교정된 문장을 활용해 새로운 질문을 합니다.',
+  '이전에 배운 표현을 다음 훈련에서 다시 사용하도록 유도합니다.',
+  '매주 유창성, 문법, 어휘, 이해력, 의사소통 능력을 평가합니다.',
+];
+function coachPrompt(intro) {
+  return ['당신은 나의 미국 영어 전문 회화 코치입니다.', '', String(intro || COACH_INTRO_DEFAULT).trim(), '', '다음 원칙에 따라 매일 영어회화 훈련을 진행해 주세요.', '',
+    ...COACH_RULES.map((r, i) => `${i + 1}. ${r}`), '', '일상생활 40%, 비즈니스 30%, 경주마 및 전문 분야 30%의 비율로 진행합니다. 첫날에는 영어회화 수준 진단부터 시작해 주세요.'].join('\n');
+}
+// 앱 안 Claude 상황 대화의 규칙(영어로 Claude에게): 같은 원칙을 대화 한 번에 맞게
+function talkRules(role) {
+  return [
+    'You are role-playing a spoken conversation to help a Korean adult practice American English.',
+    `Stay in character as ${role.role}.`,
+    `The learner's goal in this conversation: ${role.aim}.`,
+    'Rules:',
+    '- Speak only English: easy, natural American English, a little slow, one or two short sentences (under 30 words).',
+    '- Ask only one question at a time, then stop and wait for the learner.',
+    '- Let the learner do most of the talking (about 70 percent).',
+    '- Now and then add a natural but unexpected follow-up question.',
+    '- If the learner does not understand or asks you to repeat, say it again more simply.',
+    '- Do not correct mistakes during the conversation; just keep it natural.',
+    '- Reply with only your next spoken line: no names, stage directions or quotation marks.',
+  ].join('\n');
+}
+
+;
 // ── src/js/00-util.js
 // ───────────────────────── 화면 도우미·저장 ─────────────────────────
 const $ = (q, el = document) => el.querySelector(q);
@@ -2799,6 +3332,9 @@ const IC = {
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 21H20"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
@@ -2817,7 +3353,9 @@ function freshStore(d) {
   // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지,
   // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대, pnew 하루 새 패턴
   // qn 즉문즉답 질문 수, qsec 목표 초, qtext 질문 글 먼저 보기, qwarm 시간 버는 표현으로 준비 운동
-  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true, theme: 'auto' }, obj(d.settings));
+  // shn 쉐도잉 문장 수, fluLen 4-3-2 길이(short 2·1.5·1분, long 4·3·2분), talkText 상황 대화 상대 말 글 먼저 보기, coachIntro 코치 지시문 내 소개
+  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true,
+    shn: 3, fluLen: 'short', talkText: false, coachIntro: '', theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
   if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
@@ -2834,6 +3372,14 @@ function freshStore(d) {
   d.pown = Array.isArray(d.pown) ? d.pown.filter(x => x && x.en && x.p) : [];   // 패턴으로 만든 내 문장 { id, p, en, ko, at }
   d.pday = d.pday && typeof d.pday === 'object' && Array.isArray(d.pday.ids) ? d.pday : null;   // 오늘의 패턴 { d 날, ids, done }
   d.qa = obj(d.qa);   // 즉문즉답 'q3' → { n 답한 수, ok 목표 안, best·last 답 시작까지 ms(null = 답 없음), d 마지막 날 }
+  d.shd = obj(d.shd);   // 쉐도잉 'h3' → { n, cap 글 없이 들었을 때 들린 낱말 %, d }
+  d.roles = obj(d.roles);   // 상황 대화 'r7' → { n, best, last, d, free Claude 대화에서 목표 달성 }
+  const arr = (x, f) => (Array.isArray(x) ? x.filter(f) : []);
+  d.talks = arr(d.talks, x => x && x.id);   // Claude와 상황 대화 { id, d, r, sec, turns, task }
+  d.flu = arr(d.flu, x => x && x.id);   // 4-3-2 { id, d, topic, len, rounds: [{ sec, words, wpm, pauses, fills, longest }] }
+  d.fixes = arr(d.fixes, x => x && x.id && x.en);   // 교정 문장 { id, said, en, hint, why, ko, src, at, n, ok }
+  d.ftopics = arr(d.ftopics, x => x && x.id && x.t);   // 4-3-2 내 주제 { id, t, ko }
+  d.kpi = obj(d.kpi);   // 달마다 성과지표 'YYYY-MM' → { at, resp, listen, pause, pat, talk, task }
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
   d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
@@ -2847,6 +3393,9 @@ function trimStore(st) {
   if (ws.length > 400) ws.sort((a, b) => ((st.weak[a].n || 0) - (st.weak[a].ok || 0)) - ((st.weak[b].n || 0) - (st.weak[b].ok || 0)) || (st.weak[a].l || 0) - (st.weak[b].l || 0)).slice(0, ws.length - 400).forEach(w => delete st.weak[w]);
   if (st.mine.length > 200) st.mine = st.mine.slice(0, 200);
   if (st.pown.length > 200) st.pown = st.pown.slice(0, 200);
+  if (st.talks.length > 100) st.talks = st.talks.slice(-100);
+  if (st.flu.length > 100) st.flu = st.flu.slice(-100);
+  if (st.fixes.length > 150) st.fixes = st.fixes.slice(0, 150);
 }
 let saveWarned = false;
 const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };
@@ -3433,6 +3982,70 @@ async function record(o = {}) {
   });
 }
 
+// ── 길게 듣기(4-3-2 말하기·이메일 답): 시간이 다 될 때까지 멈춤이 있어도 계속 듣는다 ──
+// 글이 새로 올 때마다 o.onText(지금까지 글). 반환 { stop() → Promise<{ text, events(글이 온 때들, performance.now), err }> }
+// 웹: 연속 인식이 저절로 끝나면(크롬은 1분 남짓·긴 침묵에서 끝냄) 바로 다시 켠다.
+// Claude 판: 누른 그 자리에서 시작. 저절로 멈추면 o.onPaused(까닭) — 다시 누르면 resume()으로 이어 듣는다
+function listenLong(o = {}) {
+  stopSpeak();
+  if (MIC.stopFn) MIC.stopFn();
+  const events = [];
+  let finals = '', interim = '', stopped = false, ended = false, resolveDone;
+  const done = new Promise(r => { resolveDone = r; });
+  const full = () => (finals + ' ' + interim).replace(/\s+/g, ' ').trim();
+  const emit = () => { events.push(performance.now()); if (o.onText) o.onText(full()); };
+  const end = err => { if (ended) return; ended = true; MIC.stopFn = null; micState(false); resolveDone({ text: full(), events, err: err || '' }); };
+  if (CL.dict && !CL.dictOff) {
+    const d = CL.dict, lang = CL.dictLang || (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
+    const offs = [];
+    offs.push(d.onPartial(e => { const t = (e && e.text) || ''; if (t !== interim) { interim = t; if (t) emit(); } }));
+    offs.push(d.onFinal(e => { const t = (e && e.text) || ''; if (t) { finals = (finals + ' ' + t).trim(); interim = ''; emit(); } }));
+    offs.push(d.onState(e => { if (e && e.state === 'idle' && !stopped && o.onPaused) o.onPaused((e && e.reason) || ''); }));
+    const go = () => { let p; try { p = d.start({ language: lang }); } catch (e) { p = Promise.reject(e); } if (p && p.catch) p.catch(e => { const c = (e && e.code) || 'failed'; if (c === 'not_granted') CL.dictOff = true; if (!stopped && o.onPaused) o.onPaused(c); }); };
+    const ctl = {
+      done,
+      resume: () => { if (!stopped && !d.active()) go(); },
+      stop: () => {
+        if (stopped) return done;
+        stopped = true;
+        Promise.resolve().then(() => d.stop()).catch(() => {}).then(() => setTimeout(() => { offs.forEach(f => { try { f(); } catch (e) { /* 무시 */ } }); end(''); }, 350));
+        return done;
+      },
+    };
+    MIC.stopFn = () => ctl.stop();
+    micState(true);
+    go();
+    return ctl;
+  }
+  if (!SR_CLASS) { setTimeout(() => end('no-sr'), 0); return { done, stop: () => done, resume() {} }; }
+  const rec = new SR_CLASS();
+  rec.lang = store.settings.accent === 'gb' ? 'en-GB' : 'en-US';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.onresult = ev => {
+    let tmp = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) finals = (finals + ' ' + r[0].transcript).trim(); else tmp += ' ' + r[0].transcript;
+    }
+    interim = tmp.trim();
+    emit();
+  };
+  let fatal = '';
+  rec.onerror = ev => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(ev.error)) { fatal = ev.error; stopped = true; } };
+  rec.onend = () => {
+    if (interim) { finals = (finals + ' ' + interim).trim(); interim = ''; }
+    if (stopped) { end(fatal); return; }
+    setTimeout(() => { if (stopped) { end(fatal); return; } try { rec.start(); } catch (e) { end('restart'); } }, 120);
+  };
+  const ctl = { done, resume() {}, stop: () => { if (!stopped) { stopped = true; try { rec.stop(); } catch (e) { end(''); } setTimeout(() => end(''), 2500); } return done; } };
+  MIC.stopFn = () => ctl.stop();
+  micState(true);
+  try { rec.start(); } catch (e) { setTimeout(() => end('start'), 0); }
+  return ctl;
+}
+
 ;
 // ── src/js/30-view.js
 // ───────────────────────── 화면 조각: 소리 악보(문장)·결과·억양 그림·단추 ─────────────────────────
@@ -3560,10 +4173,11 @@ function noRecordEl() {
 const SS = { ses: null, tick: 0 };
 const STAGE = { fi: '발음 포인트', fq: '발음 포인트', fs: '발음 포인트', fr: '발음 포인트', s: '따라 말하기', k: '우리말 보고 말하기', r: '복습',
   pi: '핵심 패턴', pc: '덩어리 익히기', ps: '바꿔 말하기', pk: '우리말 보고 말하기', pm: '내 문장 만들기', pr: '패턴 복습',
-  qw: '시간 버는 표현', qa: '즉문즉답', done: '마침' };
+  qw: '시간 버는 표현', qa: '즉문즉답', sh1: '① 글 없이 듣기', sh2: '② 글 확인', sh3: '③ 리듬 따라 5번', sh4: '④ 보지 않고 말하기', sh5: '⑤ 바꿔 말하기', rp: '내 차례', fx: '교정 및 반복', done: '마침' };
 const GOOD = 80;    // 따라 말하기 ‘잘 말함’ 점수(소리 실수 없이)
 const isGood = j => (j.good != null ? j.good : j.score >= GOOD);
 function sentP(step) {
+  if (step.h) { const sh = shOf(step.h); return sh ? parseMarkup(sh.m) : plainSent(''); }
   if (step.p) {
     const pat = patOf(step.p);
     if (!pat) return plainSent('');
@@ -3575,6 +4189,7 @@ function sentP(step) {
   return s ? parseMarkup(s.src) : plainSent('');
 }
 function sentInfo(step) {
+  if (step.h) { const sh = shOf(step.h); return { ko: sh ? sh.ko : '', note: '', d: 0 }; }
   if (step.p) {
     const pat = patOf(step.p);
     if (!pat) return { ko: '', note: '', d: 0 };
@@ -3584,6 +4199,8 @@ function sentInfo(step) {
   return sentOf(step.id) || { ko: '', note: '', d: 0 };
 }
 function newSession(kind, steps, extra = {}) {
+  if (NEXT_BLK && !extra.blk) extra = Object.assign({}, extra, { blk: NEXT_BLK });   // 하루 30분 칸에서 시작
+  NEXT_BLK = '';
   SS.ses = Object.assign({ kind, steps, i: 0, res: {}, t0: Date.now(), sec: 0, said: 0, missed: {} }, extra);
   SS.tick = Date.now();
   persistSes();
@@ -3602,6 +4219,7 @@ function startFocus(fid) { newSession('focus', [...focusSteps(fid, { quiz: 3 }),
 function startMine(ids) { newSession('mine', [...ids.map(id => ({ t: 's', mine: id })), { t: 'done' }]); }
 // 문장 따라하기만(발음 포인트·우리말 보고 말하기·복습 없이)
 function startFollow(ids, label = '') { if (ids.length) newSession('follow', [...ids.map(id => ({ t: 's', id })), { t: 'done' }], { label }); }
+// 쉐도잉 문장(st.h)
 function hardIds(max = 10) {
   const sc = {};
   for (const [id, e] of Object.entries(store.fol)) if (sentOf(id) && e.n) sc[id] = Math.min(sc[id] ?? 100, e.g === false ? Math.min(e.l, GOOD - 1) : e.l);
@@ -3677,7 +4295,9 @@ function renderLesson() {
   if (!st) { go('home'); return; }
   if (st.t === 'done') { renderDone(); return; }
   const { n, of } = stageCount(s);
-  let label = ['s', 'k', 'r', 'pr', 'qa'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  let label = ['s', 'k', 'r', 'pr', 'qa', 'fx'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  if (st.h) { const hs = [...new Set(s.steps.filter(x => x.h).map(x => x.h))]; if (hs.length > 1) label += ` · ${hs.indexOf(st.h) + 1}/${hs.length}`; }
+  if (st.t === 'rp') label = `${STAGE.rp} ${st.k + 1}/${s.steps.filter(x => x.t === 'rp').length}`;
   if (st.t === 'pk') { const same = s.steps.map((x, k) => [x, k]).filter(([x]) => x.t === 'pk' && x.p === st.p); label = `${STAGE.pk} ${same.findIndex(([, k]) => k === s.i) + 1}/${same.length}`; }
   const total = s.steps.length - 1;
   const bar = h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': s.i }, h('i', { style: `width:${Math.round((s.i / total) * 100)}%` }));
@@ -3686,7 +4306,8 @@ function renderLesson() {
   const el = screen('lesson', topBar(label, { back: quitLesson, backIcon: 'close', backLabel: '그만하고 나가기(이어서 할 수 있어요)', right: s.i > 0 ? h('button', { class: 'textbtn', type: 'button', 'aria-label': '앞 단계로', onclick: prevStep }, '이전') : null }), bar, body, foot);
   el.dataset.step = st.t;
   ({ fi: viewFocusIntro, fq: viewFocusQuiz, fs: viewFocusSay, fr: viewFocusRepeat, s: viewLearn, k: viewRecall, r: viewRecall,
-    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall, qw: viewQuickWarm, qa: viewQuick })[st.t](st, body, foot);
+    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall, qw: viewQuickWarm, qa: viewQuick,
+    sh1: viewSh1, sh2: viewSh2, sh3: viewLearn, sh4: viewRecall, sh5: viewSh5, rp: viewRoleTurn, fx: viewFix })[st.t](st, body, foot);
 }
 function nextBtn(label = '다음', o = {}) {
   return h('button', { id: 'sNext', class: 'btn primary wide' + (o.quiet ? ' quietbtn' : ''), type: 'button', onclick: nextStep }, h('span', null, label), icEl('next', 20));
@@ -3696,6 +4317,8 @@ function nextLabel() {
   if (!nx || nx.t === 'done') return '마치기';
   if (nx.t === 'pi' && cur.p && nx.p !== cur.p) return '다음 패턴';
   if (nx.t === 'qa' && cur.t === 'qa') return '다음 질문';
+  if (nx.t === 'rp' && cur.t === 'rp') return '다음 차례';
+  if (nx.t === 'sh1' && cur.h) return '다음 문장';
   if (STAGE[nx.t] !== STAGE[cur.t] || (nx.t === 'pk' && cur.t === 'pk' && nx.p !== cur.p)) return `다음: ${STAGE[nx.t]}`;
   return cur.t === 's' ? '다음 문장' : '다음';
 }
@@ -3887,8 +4510,9 @@ function viewLearn(st, body, foot) {
     if (coaching) out.append(coachEl(P, r, info.note, take));
     else if (r.last && r.coach && r.tries > 1) out.append(h('p', { class: 'coachok' }, icEl('check', 16), h('span', null, '요령이 통했어요! 같은 느낌으로 한두 번 더 하면 입에 붙어요.')));
     dots.innerHTML = '';
-    for (let k = 0; k < 3; k++) dots.append(h('i', { class: k < (r.good || 0) ? 'on' : '' }));
-    dots.append(h('span', null, (r.good || 0) >= 3 ? '세 번 잘 말했어요!' : `잘 말한 횟수 ${r.good || 0}/3 (80점 이상, 소리 실수 없이)`));
+    const NEED = st.need || 3;
+    for (let k = 0; k < NEED; k++) dots.append(h('i', { class: k < (r.good || 0) ? 'on' : '' }));
+    dots.append(h('span', null, (r.good || 0) >= NEED ? `${NEED === 5 ? '다섯' : '세'} 번 잘 말했어요!` : `잘 말한 횟수 ${r.good || 0}/${NEED} (80점 이상, 소리 실수 없이)`));
   };
   if (canListen()) {
     body.append(micButton({ hint: r.tries ? '다시 따라 말하기' : '누르고 따라 말하기', maxMs: maxMsFor(P), onResult: alts => take(judge(P, alts)) }), dots, out);
@@ -4019,7 +4643,8 @@ function viewRecall(st, body, foot) {
     ans.append(h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => P.text, { text: '천천히', slow: true, cls: 'ghost' })));
     if (r.last) ans.append(resultEl(r.last, P));
     const pass = r.first >= PASS && !r.peek;
-    const gradeMsg = st.t === 'pk'
+    const gradeMsg = st.t === 'sh4' ? (r.peek >= 2 ? '정답을 보고 말했어요. 듣고 한 번 더 따라 해 보세요.' : pass ? '통과 — 보지 않고 말했어요.' : '조금 더 — 정답을 듣고 한 번 더 말해 보세요.')
+      : st.t === 'pk'
       ? (r.peek >= 2 ? '정답을 보고 말했어요. 듣고 한 번 더 따라 해 보세요.' : pass ? '통과 — 패턴으로 잘 말했어요.' : '조금 더 — 정답을 듣고 한 번 더 말해 보세요.')
       : r.peek >= 2 ? '정답을 보고 말했으니 내일 다시 나와요.' : pass ? (st.t === 'r' || st.t === 'pr' ? '복습 통과 — 다음엔 더 나중에 나와요.' : '통과 — 복습 일정에 넣었어요.') : '조금 더 연습해요 — 내일 다시 나와요.';
     if (r.first != null) ans.append(h('p', { class: 'grade ' + (pass ? 'good' : 'near') }, gradeMsg));
@@ -4051,6 +4676,9 @@ function viewRecall(st, body, foot) {
 function renderDone() {
   if (SS.ses && SS.ses.kind === 'pattern') { renderPatDone(SS.ses); return; }
   if (SS.ses && SS.ses.kind === 'quick') { renderQuickDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'shadow') { renderShadowDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'role') { renderRoleDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'fix') { renderFixDone(SS.ses); return; }
   const s = SS.ses, t = today();
   addTime();
   const resOf = type => s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === type);
@@ -4071,6 +4699,7 @@ function renderDone() {
     if (s.kind === 'focus') { const f = (store.focus[s.fid] = obj(store.focus[s.fid])); f.n = (f.n || 0) + 1; f.l = t; }
     const lg = logToday();
     if (s.kind !== 'mine') { lg.done = true; bumpStreak(store.streak, t); }
+    markBlock(blockOf(s));
     store.ses = null;
     save();
   }
@@ -4333,6 +4962,7 @@ function renderPatDone(s) {
       store.pcards[pid] = newCard(fs.length ? Math.round(fs.reduce((a, b) => a + b, 0) / fs.length) : 0, t);
     }
     if (s.daily) store.pday = { d: t, ids: (s.newP || []).slice(), done: true };
+    markBlock(blockOf(s));
     logToday().done = true;
     bumpStreak(store.streak, t);
     store.ses = null;
@@ -4435,6 +5065,125 @@ function viewPattern(pid) {
 }
 
 ;
+// ── src/js/46-fix.js
+// ───────────────────────── 교정 문장 · 스스로 고쳐 보기 · 하루 30분 칸 ─────────────────────────
+// 정답을 바로 보기 전에 스스로 고쳐 보는 것이 효과가 크다(자기 수정을 이끄는 피드백). 그래서 Claude의 교정은
+// ‘내가 한 말 + 힌트’를 먼저 보여 주고, 고쳐 말해 본 뒤에 고친 문장을 연다. 모은 교정 문장은 ‘교정 및 반복’ 시간에 다시 말한다.
+const FIX_SRC = { flu: '4-3-2 말하기', talk: 'Claude와 상황 대화', mail: '이메일로 말하기', pm: '핵심 패턴 내 문장', qa: '즉문즉답', sh: '쉐도잉' };
+let NEXT_BLK = '';   // 하루 30분 칸에서 시작한 세션이면 그 칸 이름(newSession이 가져감)
+function withBlk(b, fn) { NEXT_BLK = b; try { fn(); } finally { NEXT_BLK = ''; } }
+function markBlock(b) { if (!b) return; const lg = logToday(); lg.blk = Object.assign({}, lg.blk || {}, { [b]: true }); }
+function addFix(f, src) {
+  const en = String(f.better || f.en || '').replace(/\s+/g, ' ').trim().slice(0, 600), said = String(f.said || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!en || !/[a-z]/i.test(en)) return null;
+  const old = store.fixes.find(x => x.en === en && x.said === said);
+  if (old) return old;
+  const x = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), said, en, hint: String(f.hint || '').slice(0, 300), why: String(f.why || '').slice(0, 300), ko: String(f.ko || '').slice(0, 300), src, at: today(), n: 0, ok: false };
+  store.fixes.unshift(x);
+  return x;
+}
+// Claude가 준 교정 목록 → 가지런히(내가 한 말·힌트·고친 문장·까닭)
+function cleanFixes(list) {
+  return (Array.isArray(list) ? list : []).map(f => ({ said: String((f && f.said) || '').trim().slice(0, 400), hint: String((f && f.hint) || '').trim().slice(0, 300), better: String((f && f.better) || '').replace(/\s+/g, ' ').trim().slice(0, 400), why: String((f && f.why) || '').trim().slice(0, 300) }))
+    .filter(f => f.better && /[a-z]/i.test(f.better)).slice(0, 5);
+}
+const scoreSpan = j => [h('span', { class: isGood(j) ? 'good' : j.score >= 55 ? 'near' : 'bad' }, `${j.score}점 `), h('span', { class: 'muted' }, isGood(j) ? '좋아요' : j.tips[0] ? j.tips[0].text : '천천히 듣고 다시')];
+// 스스로 고쳐 보기 목록: 내가 한 말 + 힌트 → [고쳐 말하기] → 잘 말하면(또는 ‘고친 문장 보기’) 고친 문장·까닭
+function fixListEl(fixes) {
+  return h('ol', { class: 'fixlist' }, fixes.map(f => {
+    const P = plainSent(f.better), out = h('div', { class: 'sayres', role: 'status' }), ans = h('div', { class: 'fixans', hidden: true });
+    ans.append(h('p', { class: 'qa', lang: 'en' }, f.better), f.why ? h('p', { class: 'fixwhy' }, f.why) : '', h('div', { class: 'row wrap' }, playBtn(() => f.better, { text: '듣기', cls: 'ghost small' })));
+    const showBtn = h('button', { class: 'btn ghost small fixshow', type: 'button' }, icEl('eye', 16), h('span', null, '고친 문장 보기'));
+    const reveal = () => { ans.hidden = false; showBtn.remove(); };
+    showBtn.addEventListener('click', reveal);
+    return h('li', { class: 'fixitem' },
+      h('p', { class: 'said' }, h('span', { class: 'lbl' }, '내가 한 말'), h('span', { lang: 'en' }, f.said ? `“${f.said}”` : '—')),
+      f.hint ? h('p', { class: 'fhint' }, h('span', { class: 'lbl' }, '힌트'), h('span', null, f.hint)) : null,
+      h('div', { class: 'row wrap' }, canListen() ? micButton({ small: true, label: '먼저 스스로 고쳐 말하기', maxMs: maxMsFor(P), onResult: alts => { const j = judge(P, alts); noteSaid(j); out.innerHTML = ''; out.append(...scoreSpan(j)); if (isGood(j)) reveal(); } }) : null, showBtn),
+      out, ans);
+  }));
+}
+// ── 교정 및 반복: 모은 교정 문장 3개를 힌트만 보고 다시 말하기. 없으면 어려웠던 문장 따라 말하기 ──
+function startFix(n = 3) {
+  const picks = pickFixes(store.fixes, n);
+  if (picks.length) { newSession('fix', [...picks.map(f => ({ t: 'fx', f: f.id })), { t: 'done' }], { label: '교정 문장' }); return; }
+  const hard = hardIds(n);
+  if (hard.length) { NEXT_BLK = NEXT_BLK || 'fix'; startFollow(hard, '어려웠던 문장'); return; }
+  toast('아직 모인 교정 문장이 없어요. 4-3-2 말하기나 상황 대화에서 Claude 교정을 받으면 여기에 모여요.', 6500);
+}
+function viewFix(st, body, foot) {
+  const f = store.fixes.find(x => x.id === st.f), r = stepRes();
+  if (!f) { body.append(h('p', { class: 'muted' }, '이 교정 문장은 지워졌어요.')); foot.append(nextBtn(nextLabel())); return; }
+  const P = plainSent(f.en);
+  // 고칠 것이 없던 답(이메일 답을 다음 날 다시 말하기 등)이면 그때 한 말을 보여 주지 않는다 — 보고 읽게 되므로
+  const same = !f.said || normWords(f.said).join(' ') === normWords(f.en).join(' ');
+  body.append(h('p', { class: 'from' }, `${FIX_SRC[f.src] || '교정'}에서 · ${dateOfNo(f.at).slice(5).replace('-', '/')}`));
+  body.append(h('h2', { class: 'ask' }, same ? '보지 않고 다시 말해 보세요' : '고쳐서 다시 말해 보세요'));
+  if (!same) body.append(h('p', { class: 'said big' }, h('span', { class: 'lbl' }, '그때 한 말'), h('span', { lang: 'en' }, `“${f.said}”`)));
+  if (f.hint) body.append(h('p', { class: 'fhint' }, h('span', { class: 'lbl' }, '힌트'), h('span', null, f.hint)));
+  if (f.ko) body.append(h('p', { class: 'koq' }, f.ko));
+  const ans = h('div', { class: 'ans' });
+  const drawAns = () => {
+    ans.innerHTML = '';
+    if (!r.done && !r.peek) return;
+    ans.append(h('div', { class: 'scorebox' }, scoreEl(P, { size: 'md', marks: r.last ? r.last.words : null })), h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => P.text, { text: '천천히', slow: true, cls: 'ghost' })));
+    if (f.why) ans.append(h('p', { class: 'fixwhy' }, f.why));
+    if (r.first != null) ans.append(h('p', { class: 'grade ' + (r.first >= PASS && !r.peek ? 'good' : 'near') }, r.peek ? '고친 문장을 보고 말했어요. 다음에 다시 나와요.' : r.first >= PASS ? (same ? '통과 — 보지 않고 다시 말했어요.' : '통과 — 스스로 고쳐 말했어요.') : '조금 더 — 고친 문장을 듣고 한 번 더 말해 보세요.'));
+  };
+  if (canListen()) body.append(micButton({ hint: '고친 문장으로 말해 보세요', maxMs: maxMsFor(P), onResult: alts => {
+    const j = judge(P, alts);
+    noteSaid(j);
+    r.last = j; r.done = true;
+    if (r.first == null) {
+      r.first = j.score;
+      f.n = (f.n || 0) + 1;
+      if (j.score >= PASS && !r.peek) f.ok = true;
+      save();
+    }
+    persistSes(); drawAns();
+  } }));
+  else body.append(h('p', { class: 'warn' }, noListenMsg() + ' 소리 내어 고쳐 말한 뒤 고친 문장을 확인하세요.'));
+  body.append(h('div', { class: 'row center' }, h('button', { class: 'btn ghost small', type: 'button', onclick: () => { r.peek = true; persistSes(); drawAns(); } }, icEl('eye', 16), h('span', null, '고친 문장 보기'))), ans);
+  drawAns();
+  foot.append(nextBtn(nextLabel()));
+}
+function renderFixDone(s) {
+  const t = today();
+  addTime();
+  const rows = s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === 'fx');
+  const ok = rows.filter(([, r]) => r.first >= PASS && !r.peek).length;
+  if (!s.closed) { s.closed = true; logToday().done = true; bumpStreak(store.streak, t); markBlock(blockOf(s)); store.ses = null; save(); }
+  const left = (store.fixes || []).filter(f => !f.ok).length;
+  const el = screen('done', topBar('교정 및 반복 마침', { back: () => go('home'), backIcon: 'close', backLabel: '처음 화면' }),
+    h('section', { class: 'donebody' },
+      h('p', { class: 'cheer' }, ok === rows.length ? '스스로 다 고쳐 말했어요!' : '고친 문장을 소리 내어 한 번 더 말해 두면 오래가요.'),
+      h('dl', { class: 'stats' }, h('div', null, h('dt', null, '스스로 고쳐 말함'), h('dd', null, `${ok} / ${rows.length}`)), h('div', null, h('dt', null, '남은 교정 문장'), h('dd', null, `${left}개`)), h('div', null, h('dt', null, '연속 학습'), h('dd', null, `${streakFromLog(store.log, t)}일`)))),
+    h('footer', { class: 'stepfoot col' }, h('button', { id: 'doneHome', class: 'btn primary wide', type: 'button', onclick: () => go('home') }, h('span', null, '처음 화면으로'))));
+  el.dataset.kind = s.kind;
+}
+// ── 하루 30분 칸 시작 ──
+function startBlock(k) {
+  const t = today(), wd = WEEKDAY[weekdayOf(t)];
+  if (k === 'rev') withBlk('rev', () => {
+    if (dueIds(store.cards, t, store.settings.rev).length) { startReview(); return; }
+    if (duePatterns(store.pcards, t, 30).length) { startPatternReview(); return; }
+    // 어제 익힌 패턴을 보지 않고 말하기
+    const y = store.pday && store.pday.d === t - 1 ? store.pday.ids.filter(patOf) : [];
+    if (y.length) { startPatternRedo(y.map((p, i) => ({ p, e: (i + 2) % 5 }))); return; }
+    const hard = hardIds(5);
+    if (hard.length) { startFollow(hard, '어려웠던 문장'); return; }
+    toast('복습할 것이 아직 없어요. 쉐도잉부터 해요.');
+  });
+  else if (k === 'shd') withBlk('shd', () => startShadow());
+  else if (k === 'pat') withBlk('pat', () => startPatternToday());
+  else if (k === 'fix') withBlk('fix', () => startFix());
+  else if (k === 'talk') {
+    if (wd.eval) withBlk('talk', () => startQuick({ n: 20, warm: false, label: '실력 평가' }));
+    else withBlk('talk', () => startQuick({ group: wd.qg.length ? wd.qg[t % wd.qg.length] : null, label: wd.t }));
+  }
+}
+
+;
 // ── src/js/47-quick.js
 // ───────────────────────── 3초 즉문즉답: 질문을 듣고 바로 입을 떼기 ─────────────────────────
 // 세션: [시간 버는 표현 준비 운동] → 질문 10개(설정 5~20) → 마침. 질문은 귀로만 듣고, 답한 뒤에 글·뜻·예시 답을 본다.
@@ -4445,7 +5194,7 @@ const qCount = () => clamp(store.settings.qn | 0 || 10, 5, 20);
 const qMode = () => (CL.dict && !CL.dictOff ? 'dict' : canListen() ? 'auto' : 'self');
 const qSec = () => qTarget() / 1000;
 function startQuick(o = {}) {
-  const ids = (o.ids || planQuick(store.qa, today(), { n: qCount(), target: qTarget(), group: o.group == null ? null : o.group })).filter(qOf);
+  const ids = (o.ids || planQuick(store.qa, today(), { n: o.n || qCount(), target: qTarget(), group: o.group == null ? null : o.group })).filter(qOf);
   if (!ids.length) { toast('연습할 질문이 없어요.'); return; }
   const warm = o.warm != null ? o.warm : !!store.settings.qwarm;
   newSession('quick', [...(warm ? [{ t: 'qw' }] : []), ...ids.map(id => ({ t: 'qa', q: id })), { t: 'done' }], { label: o.label || '' });
@@ -4736,7 +5485,7 @@ function renderQuickDone(s) {
   const fills = answered.filter(([, r]) => r.tries.some(x => x.fill)).length;
   if (!s.closed) {
     s.closed = true;
-    if (answered.length) { logToday().done = true; bumpStreak(store.streak, t); }
+    if (answered.length) { logToday().done = true; bumpStreak(store.streak, t); markBlock(blockOf(s)); }
     store.ses = null;
     save();
   }
@@ -4836,6 +5585,383 @@ function viewQuickHub() {
 }
 
 ;
+// ── src/js/48-shadow.js
+// ───────────────────────── 쉐도잉 5단계 화면 ─────────────────────────
+const shN = () => clamp(store.settings.shn | 0 || 3, 2, 5);
+function startShadow(o = {}) {
+  const ids = (o.ids || planShadow(store.shd, shN())).filter(shOf);
+  if (!ids.length) { toast('쉐도잉할 문장이 없어요.'); return; }
+  newSession('shadow', [...ids.flatMap(id => shadowSteps(id).map(x => (x.t === 'sh3' ? { ...x, need: 5 } : x))), { t: 'done' }], { label: o.label || '' });
+}
+// 같은 문장의 ① 결과(안 들린 낱말 표시용)
+const sh1Res = (s, id) => { const i = s.steps.findIndex(x => x.t === 'sh1' && x.h === id); return i < 0 ? null : s.res[i] || null; };
+const maskWord = t => { let seen = false; return t.replace(/[A-Za-z]/g, c => { if (seen) return '·'; seen = true; return c; }); };
+// ① 글 없이 듣기: 들린 만큼 따라 말하면 들린 낱말 비율을 잰다(처음 한 번이 듣기 이해력 기록)
+function viewSh1(st, body, foot) {
+  const sh = shOf(st.h), P = parseMarkup(sh.m), r = stepRes();
+  body.append(h('h2', { class: 'ask' }, '① 글 없이 들어 보세요'), h('p', { class: 'muted' }, '자막 없이 듣고, 들린 만큼 그대로 따라 말해 보세요. 안 들린 곳은 넘어가도 돼요. 여러 번 들어도 괜찮아요.'));
+  const out = h('div', { class: 'shout', role: 'status' });
+  const draw = () => {
+    out.innerHTML = '';
+    if (r.cap == null) return;
+    const marks = r.marks || [];
+    if (marks.length) out.append(h('p', { class: 'shmask', lang: 'en' }, P.words.map((w, i) => h('span', { class: marks[i] === 'ok' || marks[i] === 'near' ? 'got' : 'miss' }, marks[i] === 'ok' || marks[i] === 'near' ? w.t : maskWord(w.t))).flatMap((e, i) => (i ? [' ', e] : [e]))));
+    const again = !r.self && r.tries > 1 ? ` · 이번 ${r.lastGot}/${r.capTotal}` : '';
+    out.append(h('p', { class: 'grade ' + (r.cap >= 80 ? 'good' : 'near') }, r.self ? `스스로 매긴 들린 정도: ${r.cap}%` : `${r.tries > 1 ? '처음 ' : ''}들린 낱말 ${r.capGot}/${r.capTotal} (${r.cap}%)${again}`),
+      h('p', { class: 'muted small' }, r.cap >= 100 ? '다 들렸어요! 다음 단계에서 리듬을 확인해요.' : '가린 곳을 다시 들어 봐도 좋아요. 다음 단계에서 글로 확인해요.'));
+  };
+  body.append(h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' })));
+  // 처음 한 번이 기록(듣기 이해력)이고 ②에서 보여 줄 ‘안 들렸던 곳’이다. 다시 들으면 가린 낱말만 새로 보여 준다
+  const record = (cap, got, total, marks, self) => {
+    r.tries = (r.tries || 0) + 1;
+    if (r.cap == null) {
+      r.cap = cap; r.capGot = got; r.capTotal = total; r.self = !!self; r.marks1 = marks || null;
+      const c = store.shd[sh.id] || { n: 0 };
+      store.shd[sh.id] = { n: (c.n || 0) + 1, cap, d: today() };
+      save();
+    }
+    r.marks = marks || r.marks; r.lastGot = got;
+    persistSes(); draw();
+  };
+  if (canListen()) body.append(micButton({ hint: '들린 대로 따라 말하기', maxMs: maxMsFor(P), onResult: alts => { const j = judge(P, alts), c = caughtOf(j); noteSaid(j); record(c.pct, c.got, c.total, j.words, false); } }));
+  else body.append(h('p', { class: 'muted' }, '얼마나 들렸나요?'), h('div', { class: 'row wrap center' }, [['거의 다', 90], ['반쯤', 50], ['거의 못 들음', 15]].map(([t, v]) => h('button', { class: 'btn ghost small', type: 'button', onclick: () => record(v, 0, 0, null, true) }, h('span', null, t)))));
+  body.append(out);
+  draw();
+  foot.append(nextBtn(nextLabel()));
+  if (store.settings.auto && !r.heardOnce) { r.heardOnce = true; autoSpeak(P.text); }
+}
+// ② 글 확인: 안 들린 낱말 표시 + 이어 말하는 곳
+function viewSh2(st, body, foot) {
+  const sh = shOf(st.h), P = parseMarkup(sh.m), r1 = sh1Res(SS.ses, sh.id), m1 = r1 && (r1.marks1 || r1.marks);
+  body.append(h('h2', { class: 'ask' }, '② 글로 확인해요'), h('p', { class: 'muted' }, '안 들렸던 곳(빨간 밑줄)과 이어 말하는 곳(‿)을 보며 다시 들어 보세요. 아는 낱말도 이어지면 다르게 들려요.'));
+  body.append(h('div', { class: 'scorebox' }, scoreEl(P, { size: 'lg', marks: m1 ? m1.map(m => (m === 'ok' || m === 'near' ? 'ok' : 'miss')) : null })), h('p', { class: 'ko' }, sh.ko));
+  body.append(h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => P.text, { text: '천천히', slow: true, cls: 'ghost' })));
+  // 이어 말하는 곳: ‿로 묶인 낱말들
+  const runs = [];
+  let cur = [];
+  P.words.forEach(w => { cur.push(w.t.replace(/[.,!?]/g, '')); if (!w.link) { if (cur.length > 1) runs.push(cur.join('‿')); cur = []; } });
+  if (runs.length) body.append(h('div', { class: 'note' }, icEl('wave', 16), h('span', null, '이어 말하는 곳: ', h('b', { lang: 'en' }, runs.join(' · ')), ' — 한 낱말처럼 붙여 말해요.')));
+  if (r1 && r1.cap != null) body.append(h('p', { class: 'muted small' }, r1.self ? `처음 들었을 때 스스로 매긴 정도 ${r1.cap}%` : `처음 들었을 때 들린 낱말 ${r1.cap}%`));
+  foot.append(nextBtn(nextLabel()));
+}
+// ⑤ 바꿔 말하기: 문장 일부를 바꿔 내 이야기로
+function viewSh5(st, body, foot) {
+  const sh = shOf(st.h), P = parseMarkup(sh.m), r = stepRes(), q = /\?\s*$/.test(P.text);
+  r.made = r.made || [];
+  body.append(h('h2', { class: 'ask' }, '⑤ 바꿔 말하기 — 내 이야기로'), h('p', { class: 'muted' }, '문장의 틀은 살리고 한두 곳을 바꿔, 실제로 쓸 내 문장을 만들어 말해 보세요.'));
+  body.append(h('div', { class: 'scorebox' }, scoreEl(P, { size: 'md' })), h('p', { class: 'ko' }, sh.ko));
+  const list = h('div', { class: 'made' });
+  const drawAll = () => { list.innerHTML = ''; r.made.slice().reverse().forEach(m => list.append(varCard(sh, m, drawAll))); };
+  const add = (alts, typed) => {
+    const best = (alts || []).map(a => ({ a, c: varCheck(P.text, a) })).sort((x, y) => (y.c.ok - x.c.ok) || (y.c.keep - x.c.keep))[0];
+    if (!best) return;
+    r.made.push({ en: tidySent(best.a, q), typed: !!typed, ok: best.c.ok, same: best.c.same, keep: best.c.keep });
+    persistSes(); drawAll();
+  };
+  if (canListen()) body.append(micButton({ hint: '바꾼 문장을 말해 보세요', maxMs: 12000, onResult: alts => add(alts, false) }));
+  const inp = h('input', { id: 'shType', type: 'text', lang: 'en', autocapitalize: 'sentences', placeholder: P.text });
+  const put = () => { const t = inp.value.replace(/\s+/g, ' ').trim(); if (!/[a-z]/i.test(t)) { toast('영어 문장을 써 주세요.'); return; } inp.value = ''; add([t.slice(0, 300)], true); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) put(); });
+  body.append(h('details', { class: 'typein', open: !canListen() ? true : null }, h('summary', null, '말 대신 써서 넣기'), h('div', { class: 'row' }, inp, h('button', { id: 'shTypeAdd', class: 'btn', type: 'button', onclick: put }, h('span', null, '넣기')))));
+  body.append(list);
+  drawAll();
+  body.append(h('h3', { class: 'sub' }, '이렇게 바꿀 수도 있어요'), h('ul', { class: 'qex' }, sh.v.map(([en, ko]) => {
+    const VP = plainSent(en), out = h('span', { class: 'sayres' });
+    return h('li', null, playBtn(() => en, { text: '', cls: 'ghost round', label: '듣기' }), h('div', null, h('p', { class: 'qa', lang: 'en' }, en), h('p', { class: 'ko small' }, ko), out),
+      canListen() ? micButton({ small: true, label: '따라 말하기', maxMs: maxMsFor(VP), onResult: alts => { const j = judge(VP, alts); noteSaid(j); out.innerHTML = ''; out.append(...scoreSpan(j)); } }) : null);
+  })));
+  foot.append(nextBtn(nextLabel()));
+}
+function varCard(sh, m, redraw) {
+  const box = h('div', { class: 'madecard' });
+  box.append(h('p', { class: 'qa', lang: 'en' }, m.en));
+  box.append(h('ul', { class: 'mchecks' }, h('li', { class: m.ok ? 'good' : 'near' }, m.ok ? '틀을 살려 잘 바꿨어요.' : m.same ? '원래 문장과 같아요. 한두 곳을 바꿔 보세요.' : '원래 문장의 틀이 조금 더 남게 바꿔 보세요.')));
+  const row = h('div', { class: 'row wrap' }, playBtn(() => m.en, { text: '듣기', cls: 'ghost small' }));
+  if (m.ok && !m.saved) row.append(h('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (!store.mine.some(x => x.en === m.en)) store.mine.unshift({ id: 'm' + Date.now().toString(36), en: m.en, ko: (m.fix && m.fix.ko) || '' }); m.saved = true; save(); persistSes(); redraw(); toast('‘내 문장 연습’에 넣었어요.'); } }, icEl('save', 16), h('span', null, '내 문장에 넣기')));
+  if (m.ok && IN_CLAUDE && CL.sample && !CL.sampleOff && !m.fix) {
+    const fb = h('button', { class: 'btn ghost small fixbtn', type: 'button' }, icEl('pen', 16), h('span', null, 'Claude에게 다듬기'));
+    fb.addEventListener('click', async () => {
+      fb.disabled = true; fb.lastChild.textContent = 'Claude가 살펴보는 중…';
+      const res = await claudeVar(parseMarkup(sh.m).text, m.en, m.typed);
+      if (!fb.isConnected) return;
+      if (res.fix) { m.fix = res.fix; persistSes(); redraw(); return; }
+      fb.disabled = false; fb.lastChild.textContent = 'Claude에게 다듬기';
+      if (res.msg) toast(res.msg, 6000);
+      if (res.off) fb.remove();
+    });
+    row.append(fb);
+  }
+  box.append(row);
+  if (m.fix) box.append(quickFixEl({ ok: m.fix.ok, better: m.fix.fixed, why: m.fix.why, ko: m.fix.ko }));
+  if (m.saved) box.append(h('p', { class: 'savedline good' }, icEl('check', 14), h('span', null, '내 문장에 넣었어요')));
+  return box;
+}
+async function claudeVar(model, sentence, typed) {
+  const prompt = [
+    'You are an English speaking coach for a Korean adult doing a shadowing exercise: after repeating a model sentence, they change part of it to make their own sentence.',
+    `Model sentence: "${model}"`,
+    `The learner's new sentence (${typed ? 'typed by the learner' : 'from speech recognition, so ignore capitalization and punctuation, and do not count likely mis-hearings as errors'}): "${String(sentence).slice(0, 300)}"`,
+    'If it is natural, grammatical English, set ok to true and keep it (fix only capitalization and punctuation). Otherwise set ok to false and give the smallest natural correction that keeps their meaning.',
+    'Reply with only this JSON object:',
+    '{"ok": true, "fixed": "the corrected sentence, or the same sentence", "why": "한국어 한두 문장: 무엇을 왜 고쳤는지, 고칠 것이 없으면 잘된 점 한마디", "ko": "고친 문장의 자연스러운 한국어 뜻"}',
+  ].join('\n');
+  const r = await claudeJSON(prompt);
+  if (!r.v) return r;
+  const v = r.v, fixed = v && typeof v.fixed === 'string' ? v.fixed.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  if (!fixed || !/[a-z]/i.test(fixed)) return { msg: 'Claude가 답을 주지 못했어요. 한 번 더 눌러 보세요.' };
+  const same = fixed.toLowerCase().replace(/[^a-z0-9' ]/g, '') === String(sentence).toLowerCase().replace(/[^a-z0-9' ]/g, '');
+  return { fix: { ok: !!v.ok || same, fixed, why: typeof v.why === 'string' ? v.why.trim().slice(0, 300) : '', ko: typeof v.ko === 'string' ? v.ko.trim().slice(0, 200) : '' } };
+}
+function renderShadowDone(s) {
+  const t = today();
+  addTime();
+  const ids = [...new Set(s.steps.filter(x => x.h).map(x => x.h))];
+  const caps = ids.map(id => { const r = sh1Res(s, id); return r && r.cap != null ? r.cap : null; }).filter(v => v != null);
+  const rows = type => s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === type);
+  const five = rows('sh3').filter(([, r]) => (r.good || 0) >= 5).length;
+  const blind = rows('sh4').filter(([, r]) => r.first >= PASS && !r.peek).length;
+  const made = rows('sh5').reduce((a, [, r]) => a + (r.made || []).filter(m => m.ok).length, 0);
+  if (!s.closed) { s.closed = true; logToday().done = true; bumpStreak(store.streak, t); markBlock(blockOf(s)); store.ses = null; save(); }
+  const avg = caps.length ? Math.round(caps.reduce((a, b) => a + b, 0) / caps.length) : null;
+  const el = screen('done', topBar('쉐도잉 마침', { back: () => go('home'), backIcon: 'close', backLabel: '처음 화면' }),
+    h('section', { class: 'donebody' },
+      h('p', { class: 'cheer' }, avg == null ? '수고했어요. 내일은 글 없이 먼저 들어 봐요.' : avg >= 80 ? '처음 듣고도 거의 다 들렸어요!' : '안 들렸던 이어 말하기를 입으로 따라 하면 귀도 열려요.'),
+      h('dl', { class: 'stats' },
+        h('div', null, h('dt', null, '문장'), h('dd', null, `${ids.length}개`)),
+        h('div', null, h('dt', null, '처음 들었을 때 들린 낱말'), h('dd', null, avg == null ? '–' : `${avg}%`)),
+        h('div', null, h('dt', null, '따라 5번 잘 말함'), h('dd', null, `${five} / ${ids.length}`)),
+        h('div', null, h('dt', null, '보지 않고 말하기 통과'), h('dd', null, `${blind} / ${ids.length}`)),
+        h('div', null, h('dt', null, '바꿔 만든 문장'), h('dd', null, `${made}개`)),
+        h('div', null, h('dt', null, '연습 시간'), h('dd', null, fmtMin(s.sec))))),
+    h('footer', { class: 'stepfoot col' },
+      h('button', { id: 'shMore', class: 'btn', type: 'button', onclick: () => startShadow() }, h('span', null, '다음 문장 더 하기')),
+      h('button', { id: 'doneHome', class: 'btn primary wide', type: 'button', onclick: () => go('home') }, h('span', null, '처음 화면으로'))));
+  el.dataset.kind = s.kind;
+}
+
+;
+// ── src/js/49-role.js
+// ───────────────────────── 상황 대화: 대본 연습 + (Claude 판) Claude와 자유 대화 ─────────────────────────
+const canTalk = () => IN_CLAUDE && !!CL.sample && !CL.sampleOff;
+function startRole(id) {
+  const role = roleOf(id);
+  if (!role) return;
+  newSession('role', [...roleTurns(role).map((_, k) => ({ t: 'rp', r: id, k })), { t: 'done' }], { label: role.t, r: id });
+}
+// 말풍선: 상대 말은 글을 가려 두고(귀로 먼저) 누르면 보여 준다
+function bubble(who, en, ko, o = {}) {
+  const hide = who === 'p' && !o.show;
+  const txt = h('p', { class: 'btxt' + (hide ? ' veil' : ''), lang: 'en' }, en);
+  const el = h('div', { class: 'bub ' + (who === 'p' ? 'them' : 'me') },
+    h('div', { class: 'bwho' }, o.name || (who === 'p' ? '상대' : '나')),
+    txt, ko && !hide ? h('p', { class: 'ko small' }, ko) : null,
+    h('div', { class: 'row' }, playBtn(() => en, { text: '', cls: 'ghost round', label: '듣기' }), hide ? h('button', { class: 'btn ghost small', type: 'button', onclick: e => { txt.classList.remove('veil'); if (ko) txt.after(h('p', { class: 'ko small' }, ko)); e.currentTarget.remove(); } }, icEl('eye', 16), h('span', null, '글 보기')) : null));
+  return el;
+}
+// 대본 한 차례: 앞선 상대 말을 듣고 → 내 말(우리말 뜻을 보고 영어로)
+function viewRoleTurn(st, body, foot) {
+  const role = roleOf(st.r), turns = roleTurns(role), turn = turns[st.k], r = stepRes(), s = SS.ses;
+  const P = plainSent(turn.en);
+  body.append(h('p', { class: 'from' }, `${role.g} · ${role.t} · 상대: ${role.whoKo}`));
+  if (st.k === 0) body.append(h('p', { class: 'note' }, icEl('target', 16), h('span', null, `목표: ${role.goal}`)));
+  // 지난 차례(짧게)
+  const log = h('div', { class: 'chat' });
+  for (let k = 0; k < st.k; k++) { turns[k].pre.forEach(([en]) => log.append(bubble('p', en, '', { show: true, name: role.who }))); log.append(bubble('u', turns[k].en, '', { name: '나' })); }
+  turn.pre.forEach(([en, ko]) => log.append(bubble('p', en, ko, { show: !!store.settings.talkText, name: role.who })));
+  body.append(log);
+  const ans = h('div', { class: 'ans' });
+  const drawAns = () => {
+    ans.innerHTML = '';
+    if (r.first == null && !r.peek) return;
+    ans.append(bubble('u', turn.en, turn.ko, { name: '이렇게 말해요' }));
+    if (r.last) ans.append(h('p', { class: 'grade ' + (r.first >= PASS && !r.peek ? 'good' : 'near') }, `${r.last.score}점 `, h('span', { class: 'muted' }, r.peek ? '(글을 보고 말함)' : r.first >= PASS ? '— 잘 이어 갔어요' : '— 한 번 더 말해 보세요')));
+    if (turn.post && (r.first != null || r.peek)) turn.post.forEach(([en, ko]) => ans.append(bubble('p', en, ko, { show: true, name: role.who })));
+  };
+  body.append(h('div', { class: 'myturn' }, h('span', { class: 'lbl' }, '내 차례'), h('p', { class: 'koq' }, turn.ko)));
+  if (canListen()) body.append(micButton({ hint: '영어로 말해 보세요', maxMs: maxMsFor(P), onResult: alts => {
+    const j = judge(P, alts);
+    noteSaid(j);
+    r.last = j;
+    if (r.first == null) r.first = r.peek ? Math.min(j.score, 60) : j.score;
+    persistSes(); drawAns();
+    if (turn.post && !r.postPlayed) { r.postPlayed = true; setTimeout(() => { if (ans.isConnected) speak(turn.post.map(x => x[0]).join(' ')); }, 300); }
+  } }));
+  else body.append(h('p', { class: 'warn' }, noListenMsg() + ' 소리 내어 말한 뒤 ‘정답 보기’로 확인하세요.'));
+  body.append(h('div', { class: 'row center' }, h('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (r.first == null) r.first = 0; r.peek = true; persistSes(); drawAns(); } }, icEl('eye', 16), h('span', null, '정답 보기'))), ans);
+  drawAns();
+  foot.append(nextBtn(nextLabel()));
+  if (!r.played && turn.pre.length) { r.played = true; setTimeout(() => { if (body.isConnected) speak(turn.pre.map(x => x[0]).join(' ')); }, 250); }
+}
+function renderRoleDone(s) {
+  const t = today(), role = roleOf(s.r);
+  addTime();
+  const rows = s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === 'rp');
+  const score = roleScore(rows.map(([, r]) => (r.first == null ? null : r.peek ? Math.min(r.first, 60) : r.first)));
+  if (!s.closed) {
+    s.closed = true;
+    const c = store.roles[role.id] || { n: 0, best: 0 };
+    store.roles[role.id] = { ...c, n: (c.n || 0) + 1, best: Math.max(c.best || 0, score), last: score, d: t };
+    logToday().done = true; bumpStreak(store.streak, t); markBlock(blockOf(s)); store.ses = null; save();
+  }
+  const solved = kpiValues(store, t).task.v;
+  const el = screen('done', topBar('상황 대화 마침', { back: () => go('home'), backIcon: 'close', backLabel: '처음 화면' }),
+    h('section', { class: 'donebody' },
+      h('p', { class: 'cheer' }, score >= PASS ? `‘${role.t}’ 상황을 영어로 해결했어요!` : '한 번 더 하면 입에 붙어요. 이번엔 상대 말을 글 없이 먼저 들어 봐요.'),
+      h('dl', { class: 'stats' },
+        h('div', null, h('dt', null, '평균 점수'), h('dd', null, `${score}점`)),
+        h('div', null, h('dt', null, '내 차례'), h('dd', null, `${rows.length}번`)),
+        h('div', null, h('dt', null, '해결한 업무 상황'), h('dd', null, `${solved} / ${ROLES.length}`)),
+        h('div', null, h('dt', null, '연속 학습'), h('dd', null, `${streakFromLog(store.log, t)}일`)))),
+    h('footer', { class: 'stepfoot col' },
+      h('button', { id: 'roleAgain', class: 'btn', type: 'button', onclick: () => startRole(role.id) }, icEl('retry', 18), h('span', null, '다시 연습')),
+      canTalk() ? h('button', { id: 'roleTalk', class: 'btn', type: 'button', onclick: () => go('talk', true, role.id) }, h('span', null, 'Claude와 자유 대화')) : null,
+      h('button', { id: 'roleList', class: 'btn primary wide', type: 'button', onclick: () => go('role') }, h('span', null, '상황 대화 목록'))));
+  el.dataset.kind = s.kind;
+}
+// ── 상황 대화 목록 ──
+function viewRoleHub() {
+  const t = today(), wd = WEEKDAY[weekdayOf(t)];
+  const el = screen('role', topBar('상황 대화', { back: () => history.back() }));
+  el.append(h('section', { class: 'qhead' }, h('p', { class: 'muted' }, '실제 업무 상황을 정해 두고 대화해요. 상대 말은 귀로 먼저 듣고, 내 차례에는 우리말 뜻을 보고 영어로 말해요.' + (canTalk() ? ' 익숙해지면 같은 상황으로 Claude와 자유롭게 대화해요 — 상대가 매번 다르게 답하고, 끝나면 틀린 표현을 스스로 고쳐 보게 해 줘요.' : '')),
+    wd.roles.length ? h('p', { class: 'note' }, icEl('cal', 16), h('span', null, `오늘(${WEEK_KO[weekdayOf(t)]}) 주제: ${wd.t} — `, h('b', null, wd.roles.map(id => roleOf(id).t).join(' · ')))) : null));
+  el.append(h('section', { class: 'coursebox' }, h('ol', { class: 'course rolelist' }, ROLES.map(role => {
+    const c = store.roles[role.id], ok = c && (c.best >= PASS || c.free);
+    return h('li', { class: ok ? 'done' : '' }, h('div', { class: 'rolerow' },
+      h('span', { class: 'dnum' }, ok ? h('span', { html: ic('check', 16) }) : String(role.n)),
+      h('span', { class: 'dtxt' }, h('b', null, role.t), h('small', null, `${role.g} · ${role.goal}`), c ? h('small', { class: 'muted' }, `최고 ${c.best || 0}점${c.free ? ' · Claude 대화 해결' : ''}`) : null),
+      h('span', { class: 'rolebtns' },
+        h('button', { class: 'btn ghost small', type: 'button', dataset: { role: role.id }, onclick: () => startRole(role.id) }, h('span', null, '대본')),
+        canTalk() ? h('button', { class: 'btn small talkbtn', type: 'button', dataset: { talk: role.id }, onclick: () => go('talk', true, role.id) }, h('span', null, 'Claude')) : null)));
+  }))));
+  // 코치 지시문(Claude 앱의 음성 대화에서 쓰기)
+  const intro = h('textarea', { id: 'coachIntro', rows: 3, 'aria-label': '내 소개' });
+  intro.value = store.settings.coachIntro || COACH_INTRO_DEFAULT;
+  const pre = h('pre', { class: 'coachtxt' });
+  const draw = () => { pre.textContent = coachPrompt(intro.value); };
+  intro.addEventListener('input', () => { store.settings.coachIntro = intro.value.slice(0, 400); save(); draw(); });
+  draw();
+  const copy = h('button', { id: 'coachCopy', class: 'btn ghost small', type: 'button' }, icEl('copy', 16), h('span', null, '지시문 복사'));
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.textContent); toast('복사했어요. Claude 앱 새 대화에 붙여 넣고 음성으로 대화해 보세요.'); }
+    catch (e) { const rg = document.createRange(); rg.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); toast('글을 골라 두었어요. 복사해서 쓰세요.'); }
+  });
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '음성 대화 코치 지시문'),
+    h('p', { class: 'muted small' }, 'Claude 앱에서 영어회화 전용 대화를 하나 만들고 이 지시문을 처음에 붙여 넣으면, 매일 음성으로 회화 훈련을 이어 갈 수 있어요. 내 소개는 고쳐 써도 돼요.'),
+    h('label', { class: 'lbl2', for: 'coachIntro' }, '내 소개'), intro, pre, h('div', { class: 'row' }, copy)));
+}
+// ── Claude와 자유 대화(아티팩트 판) ──
+const TALK_MAX = 12;
+function viewTalk(id) {
+  const role = roleOf(id);
+  if (!role || !canTalk()) { go('role', false); return; }
+  const msgs = [];   // { who: 'p'|'u', en }
+  let t0 = 0, busy = false, ended = false, gen = 0;
+  const el = screen('talk', topBar(role.t, { back: () => history.back() }));
+  const clock = h('span', { class: 'talkclock' }, '0:00');
+  const chat = h('div', { class: 'chat talkchat' });
+  const status = h('p', { class: 'qstatus', role: 'status' });
+  const live = h('p', { class: 'live qlive', lang: 'en' });
+  const mic = h('button', { id: 'talkMic', class: 'qact', type: 'button', 'aria-label': '누르고 답하기' }, icEl('mic', 30));
+  const endBtn = h('button', { id: 'talkEnd', class: 'btn ghost small', type: 'button' }, h('span', null, '대화 마치기'));
+  const fb = h('div', { class: 'talkfb' });
+  el.append(h('section', { class: 'talkhead' }, h('p', { class: 'note' }, icEl('target', 16), h('span', null, `목표: ${role.goal} · 상대: ${role.whoKo}`)), h('p', { class: 'muted small' }, '상대 말은 귀로 먼저 들어요(글은 눌러서). 못 알아들었으면 “Sorry, could you say that again?”처럼 다시 물어보세요. ', clock)),
+    chat, h('div', { class: 'qstage talkctl' }, status, mic, live, h('div', { class: 'row center' }, endBtn)), fb);
+  const alive = () => el.isConnected;
+  const sec = () => (t0 ? Math.round((performance.now() - t0) / 1000) : 0);
+  const tick = setInterval(() => { if (!alive()) { clearInterval(tick); return; } const s = sec(); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
+  const setMic = (on, label, fn) => { mic.disabled = !fn; mic.className = 'qact' + (on ? ' on' : fn ? ' ready' : ''); mic.setAttribute('aria-label', label); mic.onclick = fn; };
+  const addMsg = (who, en) => { msgs.push({ who, en }); chat.append(bubble(who, en, '', { show: who === 'u' || !!store.settings.talkText, name: who === 'p' ? role.who : '나' })); chat.lastChild.scrollIntoView({ block: 'nearest' }); };
+  const input = () => {
+    const turns = [{ role: 'user', content: talkRules(role) + '\n\nStart the conversation now with your first line.' }];
+    for (const m of msgs) turns.push({ role: m.who === 'p' ? 'assistant' : 'user', content: m.en });
+    return turns;
+  };
+  async function partner() {
+    const my = ++gen;
+    busy = true; setMic(false, 'Claude가 말할 차례', null); status.textContent = 'Claude가 생각 중…';
+    let text = '';
+    try { const r = await CL.sample(input(), { modelTier: 'quick', cache: false }); text = String((r && r.text) || '').replace(/^["“]|["”]$/g, '').replace(/\s+/g, ' ').trim().slice(0, 400); }
+    catch (e) {
+      busy = false;
+      if (!alive() || my !== gen) return;
+      const c = e && e.code;
+      if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { CL.sampleOff = true; toast('Claude와 대화할 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요.', 6500); go('role', false); return; }
+      status.textContent = c === 'rate_limited' ? 'Claude가 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.' : 'Claude가 답하지 못했어요. 다시 눌러 주세요.';
+      setMic(false, '다시 시도', () => partner());
+      return;
+    }
+    if (!alive() || my !== gen) return;
+    if (!t0) t0 = performance.now();
+    busy = false;
+    if (!text) { status.textContent = 'Claude가 답하지 못했어요. 다시 눌러 주세요.'; setMic(false, '다시 시도', () => partner()); return; }
+    addMsg('p', text);
+    status.textContent = '듣는 중…';
+    await speak(text);
+    if (!alive() || my !== gen || ended) return;
+    yourTurn();
+  }
+  function yourTurn() {
+    status.textContent = msgs.filter(m => m.who === 'u').length >= TALK_MAX ? '이제 대화를 마치고 교정을 받아 봐요.' : '내 차례 — 마이크를 누르고 말해요';
+    setMic(false, '누르고 답하기', answer);
+  }
+  function answer() {
+    if (busy) return;
+    busy = true; setMic(true, '그만 듣기', () => stopListen()); status.textContent = '듣고 있어요 — 말이 끝나면 저절로 멈춰요';
+    listen({ maxMs: 30000, waitMs: 9000, onPartial: txt => { live.textContent = txt; } }).then(res => {
+      busy = false; live.textContent = '';
+      if (!alive() || ended) return;
+      const said = (res.alts && res.alts[0]) || '';
+      if (!said) { if (res.msg) toast(res.msg, 5000); if (res.off) { toast('음성 입력을 쓸 수 없어 대화를 이어 갈 수 없어요.', 6000); } yourTurn(); return; }
+      addMsg('u', tidySent(said, false));
+      if (msgs.filter(m => m.who === 'u').length >= TALK_MAX) { finish(); return; }
+      partner();
+    });
+  }
+  async function finish() {
+    if (ended) return;
+    ended = true; gen++;
+    stopSpeak(); stopListen();
+    const said = msgs.filter(m => m.who === 'u').length;
+    setMic(false, '대화 끝', null); mic.hidden = true; endBtn.remove(); status.textContent = said ? 'Claude가 교정을 준비하는 중… (조금 걸려요)' : '';
+    if (!said) { fb.append(h('p', { class: 'muted' }, '아직 말한 것이 없어요. 다음엔 한마디라도 해 봐요.')); return; }
+    const seconds = sec();
+    const conv = msgs.map(m => `${m.who === 'p' ? 'Partner' : 'Learner'}: ${m.en}`).join('\n');
+    const prompt = [
+      'Here is a spoken role-play conversation between a Korean adult English learner and a partner (the learner\'s lines come from speech recognition, so ignore capitalization and punctuation, and do not count likely mis-hearings of sound-alike words as errors).',
+      `Partner's role: ${role.role}. Learner's goal: ${role.aim}.`,
+      'Conversation:', conv, '',
+      'Give feedback for the learner. Choose the 3 to 5 most important mistakes or unnatural phrases (fewer if there are fewer).',
+      'Reply with only this JSON object:',
+      '{"task": true, "good": "잘한 점 한두 문장(한국어)", "fixes": [{"said": "the learner\'s exact words", "hint": "스스로 고칠 수 있게 주는 한국어 힌트(고친 문장은 말하지 말 것)", "better": "the natural corrected sentence", "why": "한국어 한 문장 설명"}], "next": "다음 대화에서 써 볼 영어 표현 하나와 뜻"}',
+      'task: true if the learner accomplished the goal in English.',
+    ].join('\n');
+    let v = null, msg = '';
+    try { v = await CL.sample.json(prompt, { cache: false }); } catch (e) { msg = e && e.code === 'rate_limited' ? 'Claude가 잠시 쉬어야 해요. 대화 기록만 남겼어요.' : 'Claude가 교정을 주지 못했어요. 대화 기록만 남겼어요.'; }
+    if (!alive()) return;
+    const fixes = cleanFixes(v && v.fixes), task = !!(v && v.task);
+    store.talks.push({ id: 't' + Date.now().toString(36), d: today(), r: role.id, sec: seconds, turns: said, task });
+    if (task) { const c = store.roles[role.id] || { n: 0, best: 0 }; store.roles[role.id] = { ...c, free: true, d: today() }; }
+    fixes.forEach(f => addFix(f, 'talk'));
+    logToday().done = true; bumpStreak(store.streak, today()); markBlock('talk');
+    save();
+    status.textContent = '';
+    fb.append(h('h2', { class: 'sec' }, '대화를 마쳤어요'),
+      h('p', { class: 'grade ' + (task ? 'good' : 'near') }, `${Math.floor(seconds / 60)}분 ${seconds % 60}초 · 내가 말한 차례 ${said}번 · ` + (v ? (task ? '목표를 이뤘어요 ✓' : '목표까지 조금 더') : '')),
+      v && v.good ? h('p', { class: 'note' }, icEl('check', 16), h('span', null, String(v.good).slice(0, 300))) : '',
+      msg ? h('p', { class: 'warn' }, msg) : '',
+      fixes.length ? h('h3', { class: 'sub' }, '먼저 스스로 고쳐 보세요') : '', fixes.length ? fixListEl(fixes) : '',
+      v && v.next ? h('p', { class: 'muted' }, '다음에 써 볼 표현: ', h('span', { lang: 'en' }, String(v.next).slice(0, 200))) : '',
+      fixes.length ? h('p', { class: 'muted small' }, '고친 문장은 ‘교정 및 반복’ 시간에 다시 나와요.') : '',
+      h('div', { class: 'row center' }, h('button', { class: 'btn', type: 'button', onclick: () => viewTalk(role.id) }, icEl('retry', 18), h('span', null, '다시 대화')), h('button', { class: 'btn primary', type: 'button', onclick: () => go('role') }, h('span', null, '목록으로'))));
+    fb.scrollIntoView({ block: 'start' });
+  }
+  endBtn.addEventListener('click', finish);
+  status.textContent = '상대가 먼저 말을 걸어요…';
+  setMic(false, '시작', null);
+  partner();
+}
+
+;
 // ── src/js/50-home.js
 // ───────────────────────── 처음 화면 · 날 보기 · 발음 연습실 · 내 문장 ─────────────────────────
 function todayPlan() {
@@ -4849,13 +5975,15 @@ function viewHome() {
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
-    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : s.kind === 'quick' ? `3초 즉문즉답${s.label ? ' · ' + s.label : ''}` : '연습';
+    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : s.kind === 'quick' ? `3초 즉문즉답${s.label ? ' · ' + s.label : ''}` : s.kind === 'shadow' ? '쉐도잉' : s.kind === 'role' ? `상황 대화 · ${s.label}` : s.kind === 'fix' ? '교정 및 반복' : '연습';
     el.append(h('section', { class: 'resume' },
       h('p', null, h('b', null, '하던 연습이 있어요'), h('span', { class: 'muted' }, ` ${what} — ${s.i + 1}/${s.steps.length - 1}단계`)),
       h('div', { class: 'row' },
         h('button', { id: 'resumeBtn', class: 'btn primary', type: 'button', onclick: () => { SS.ses = store.ses; SS.tick = Date.now(); go('lesson'); } }, h('span', null, '이어서 하기')),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => { store.ses = null; save(); viewHome(); } }, h('span', null, '그만두기')))));
   }
+  // 하루 30분 프로그램
+  el.append(today30El());
   // 오늘의 문장(소리 악보)
   const hero = h('section', { class: 'hero' },
     h('div', { class: 'herotag' }, h('span', { class: 'daypill' }, `Day ${p.d}`), h('span', null, day.t), store.cycle > 1 ? h('span', { class: 'muted' }, `${store.cycle}회차`) : null),
@@ -4897,6 +6025,11 @@ function viewHome() {
   el.append(h('section', { class: 'tools' },
     toolBtn('quick', '3초 즉문즉답', `질문을 듣고 ${qSec()}초 안에 답 시작${qsum.avg != null ? ` · 최근 평균 ${fmtSec(qsum.avg)}초` : ' · 시간 버는 표현'}`, () => go('quick')),
     toolBtn('pat', '핵심 패턴 100', `앞부분은 덩어리로, 뒷부분만 바꿔 말하기 · 입에 붙음 ${pt.prog.auto}/100${pt.due.length ? ` · 복습 ${pt.due.length}` : ''}${pt.done ? ' · 오늘 마침' : ''}`, () => go('pat')),
+    toolBtn('shadow', '쉐도잉 5단계', '글 없이 듣기 → 글 확인 → 따라 5번 → 보지 않고 → 바꿔 말하기', () => startShadow()),
+    toolBtn('flu', '4-3-2 말하기', '같은 주제를 시간을 줄여 세 번 — 멈춤·머뭇거림 줄이기', () => go('flu')),
+    toolBtn('role', '상황 대화', `조교사 통화·경매장·입국심사 등 10가지${canTalk() ? ' · Claude와 자유 대화' : ''}`, () => go('role')),
+    toolBtn('mail', '이메일로 말하기', '받은 업무 이메일에 영어로 먼저 답해 보기', () => go('mail')),
+    toolBtn('goal', '6개월 로드맵·성과', '응답 순발력·듣기·유창성 등 6가지 지표', () => go('goal')),
     toolBtn('follow', '문장 따라하기', '문장을 골라 듣고 따라 말하기만. 잘 안 되면 요령과 단계별 연습', () => go('follow')),
     toolBtn('lab', '발음 연습실', '헷갈리는 소리 30가지를 따로 연습', () => go('lab')),
     toolBtn('mine', '내 문장 연습', '회의·통화에 쓸 문장을 넣고 연습', () => go('mine')),
@@ -4999,6 +6132,391 @@ function viewFollow() {
 }
 
 ;
+// ── src/js/51-flu.js
+// ───────────────────────── 4-3-2 말하기 화면 ─────────────────────────
+// 주제 고르기 → 라운드마다 [준비 → 말하기(시간을 재며 길게 듣기) → 라운드 기록] → 세 라운드 비교 → (Claude 판) 교정
+const fluTimes = () => FLU_TIMES[store.settings.fluLen] || FLU_TIMES.short;
+const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
+// 주제 열쇠: 'b3'(앱 주제 번호) 또는 'u…'(내 주제 id). 뒤에 ':60'처럼 초를 붙이면 그 시간으로만 말한다(1분 말하기 평가 = ':60')
+function fluKey(key) {
+  const [k, s] = String(key || '').split(':');
+  const times = s ? s.split(',').map(Number).filter(x => x > 0 && x <= 600).slice(0, 3) : [];
+  return { k, times: times.length ? times : null };
+}
+function fluTopic(key) {
+  key = fluKey(key).k;
+  if (key && key[0] === 'u') { const x = store.ftopics.find(t => t.id === key); return x ? { t: x.t, ko: x.ko || '', guide: [], user: true } : null; }
+  const i = +String(key || '').slice(1);
+  return FLU_TOPICS[i] || null;
+}
+function viewFluHub() {
+  const t = today(), wd = WEEKDAY[weekdayOf(t)];
+  const el = screen('flu', topBar('4-3-2 말하기', { back: () => history.back() }));
+  const times = fluTimes();
+  el.append(h('section', { class: 'qhead' },
+    h('p', { class: 'muted' }, '같은 내용을 세 번, 말하는 시간을 줄여 가며 말해요. 1차는 생각나는 대로 충분히, 2차는 머뭇거림을 줄이고, 3차는 핵심만 자연스럽게. 잘 아는 주제로 해야 영어 표현에 집중할 수 있어요.'),
+    h('div', { class: 'srow col' }, h('span', { class: 'lbl2' }, '라운드 시간'), seg('fluLen', [['short', '2분 · 1분 30초 · 1분'], ['long', '4분 · 3분 · 2분']], store.settings.fluLen === 'long' ? 'long' : 'short', v => { store.settings.fluLen = v; save(); viewFluHub(); })),
+    h('p', { class: 'muted small' }, `지금: ${times.map(fmtClock).join(' → ')} · 3초 넘게 멈춘 횟수·분당 낱말 수를 재요.` + (canListen() ? '' : ' 음성 인식이 없으면 시간만 재요.'))));
+  // 최근 기록
+  const recent = store.flu.slice(-3).reverse();
+  if (recent.length) el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '최근 기록'), h('ul', { class: 'flist' }, recent.map(x => h('li', { class: 'flurow' }, h('div', null, h('b', { lang: 'en' }, x.topic), h('small', { class: 'muted' }, `${dateOfNo(x.d).slice(5).replace('-', '/')} · ` + x.rounds.map(r => `${fmtClock(r.sec)} 멈춤 ${r.pauses}번`).join(' → '))))))));
+  // 주제
+  // 내 주제(★)를 먼저. 열쇠는 앱 주제 번호 그대로(요일별 주제가 번호로 가리킨다)
+  const rows = FLU_TOPICS.map((tp, i) => ({ key: 'b' + i, tp })).sort((a, b) => (b.tp.mine ? 1 : 0) - (a.tp.mine ? 1 : 0));
+  const today_ = wd.flu != null ? 'b' + wd.flu : '';
+  const list = h('ol', { class: 'course flulist' }, rows.map(({ key, tp }) => h('li', null, h('button', { type: 'button', class: 'dayrow', dataset: { flu: key }, onclick: () => go('flur', true, key) },
+    h('span', { class: 'dnum' }, tp.mine ? '★' : key === today_ ? '오늘' : String(+key.slice(1) + 1)),
+    h('span', { class: 'dtxt' }, h('b', { lang: 'en' }, tp.t), h('small', null, tp.ko + (tp.mine ? ' · 내 주제' : ''))),
+    h('span', { class: 'dsc' }, '시작')))));
+  store.ftopics.forEach(x => list.append(h('li', null, h('div', { class: 'rolerow' }, h('span', { class: 'dnum' }, '★'), h('span', { class: 'dtxt' }, h('b', { lang: 'en' }, x.t), h('small', null, (x.ko || '') + ' · 내가 넣은 주제')),
+    h('span', { class: 'rolebtns' }, h('button', { class: 'btn ghost small', type: 'button', dataset: { flu: x.id }, onclick: () => go('flur', true, x.id) }, h('span', null, '시작')), h('button', { class: 'iconbtn', type: 'button', 'aria-label': '지우기', html: ic('trash', 18), onclick: () => { store.ftopics = store.ftopics.filter(y => y.id !== x.id); save(); viewFluHub(); } }))))));
+  const inT = h('input', { id: 'fluNew', type: 'text', lang: 'en', placeholder: '영어 주제(예: How I chose my last horse)' });
+  const inK = h('input', { id: 'fluNewKo', type: 'text', placeholder: '우리말 뜻(선택)' });
+  const add = () => { const v = inT.value.replace(/\s+/g, ' ').trim(); if (!/[a-z]/i.test(v)) { toast('주제를 영어로 써 주세요.'); return; } store.ftopics.push({ id: 'u' + Date.now().toString(36), t: v.slice(0, 120), ko: inK.value.trim().slice(0, 80) }); save(); viewFluHub(); };
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '주제'), list,
+    h('div', { class: 'addtopic' }, inT, inK, h('button', { id: 'fluAdd', class: 'btn ghost small', type: 'button', onclick: add }, h('span', null, '내 주제 넣기')))));
+}
+// 라운드 진행
+function viewFluRun(key) {
+  const fk = fluKey(key), tp = fluTopic(key);
+  if (!tp) { go('flu', false); return; }
+  const times = (fk.times || fluTimes()).slice(), res = [], evalRun = !!fk.times && fk.times.length === 1;
+  let k = 0, ctl = null, startAt = 0, timer = 0, lastEv = 0, livePause = 0, inGap = false, texts = [];
+  const el = screen('flur', topBar(evalRun ? '1분 말하기' : '4-3-2 말하기', { back: () => history.back() }));
+  const head = h('section', { class: 'fluhead' }, h('h2', { class: 'flut', lang: 'en' }, tp.t), h('p', { class: 'ko' }, tp.ko),
+    tp.guide && tp.guide.length ? h('p', { class: 'tails' }, '말할 거리: ', tp.guide.join(' · ')) : null);
+  const stage = h('section', { class: 'flustage' });
+  el.append(head, stage);
+  const alive = () => el.isConnected;
+  const label = i => (evalRun ? `유창성 평가 · ${fmtClock(times[i])}` : `${i + 1}차 · ${fmtClock(times[i])}`);
+  function prep() {
+    stage.innerHTML = '';
+    const tips = ['생각나는 대로 충분히 설명해요.', '같은 내용을 더 짧게 — 불필요한 표현과 머뭇거림을 줄여요.', '핵심만 자연스럽게 전달해요.'];
+    stage.append(h('p', { class: 'flulbl' }, label(k)), h('p', { class: 'muted' }, (evalRun ? '주제에 대해 1분 동안 멈추지 않고 말해 봐요. 3초 넘게 멈춘 횟수를 재요.' : tips[Math.min(k, 2)]) + ' 막히면 시간 버는 표현으로 이어 가요.'),
+      h('button', { id: 'fluGo', class: 'btn primary wide big', type: 'button', onclick: run }, icEl('mic', 20), h('span', null, evalRun ? '1분 말하기 시작' : `${k + 1}차 말하기 시작`)));
+  }
+  function run() {
+    stage.innerHTML = '';
+    const clock = h('p', { class: 'fluclock' }, fmtClock(times[k]));
+    const bar = h('div', { class: 'prog' }, h('i', { style: 'width:0%' }));
+    const pc = h('p', { class: 'flupause', role: 'status' }, '3초 넘게 멈춤 0번');
+    const live = h('p', { class: 'flulive', lang: 'en' });
+    const stopB = h('button', { id: 'fluStop', class: 'btn ghost small', type: 'button', onclick: () => end() }, h('span', null, '일찍 끝내기'));
+    const resumeB = h('button', { id: 'fluResume', class: 'btn small', type: 'button', hidden: true, onclick: () => { resumeB.hidden = true; if (ctl) ctl.resume(); } }, icEl('mic', 16), h('span', null, '마이크 다시 켜기'));
+    stage.append(h('p', { class: 'flulbl' }, label(k)), clock, bar, pc, live, h('div', { class: 'row center' }, resumeB, stopB));
+    startAt = performance.now(); lastEv = startAt; livePause = 0; inGap = false;
+    if (canListen()) ctl = listenLong({ onText: txt => { const now = performance.now(); live.textContent = txt.slice(-220); lastEv = now; inGap = false; }, onPaused: () => { resumeB.hidden = false; } });
+    else ctl = null;
+    const total = times[k] * 1000;
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!alive()) { clearInterval(timer); if (ctl) ctl.stop(); return; }
+      const now = performance.now(), left = Math.ceil((total - (now - startAt)) / 1000);
+      clock.textContent = fmtClock(Math.max(0, left));
+      bar.firstChild.style.width = `${Math.min(100, ((now - startAt) / total) * 100)}%`;
+      if (ctl && !inGap && now - lastEv >= FLU_PAUSE) { inGap = true; livePause++; pc.textContent = `3초 넘게 멈춤 ${livePause}번`; }
+      if (now - startAt >= total) end();
+    }, 200);
+  }
+  async function end() {
+    clearInterval(timer);
+    const endAt = Math.min(performance.now(), startAt + times[k] * 1000);
+    let text = '', events = [];
+    if (ctl) { const r = await ctl.stop(); text = r.text; events = r.events; ctl = null; }
+    if (!alive()) return;
+    const st = canListen() ? fluStats(text, events, startAt, endAt) : { sec: Math.round((endAt - startAt) / 1000), words: 0, wpm: 0, pauses: 0, perMin: 0, longest: 0, fills: 0, none: true };
+    res.push(st); texts.push(text);
+    k++;
+    if (k < times.length) { roundCard(st, false); return; }
+    done();
+  }
+  function roundCard(st, last) {
+    stage.innerHTML = '';
+    stage.append(h('p', { class: 'flulbl' }, `${res.length}차 끝`), statsEl([st]));
+    if (texts[texts.length - 1]) stage.append(h('details', { class: 'qtable' }, h('summary', null, '내가 한 말 보기'), h('p', { class: 'flutext', lang: 'en' }, texts[texts.length - 1])));
+    if (!last) stage.append(h('p', { class: 'muted' }, `다음은 ${label(k)} — 같은 내용을 더 짧게.`), h('button', { id: 'fluNext', class: 'btn primary wide big', type: 'button', onclick: run }, icEl('mic', 20), h('span', null, `${k + 1}차 말하기 시작`)));
+  }
+  function statsEl(list) {
+    const names = list.length > 1 ? list.map((_, i) => `${i + 1}차`) : [''];
+    const row = (t, f) => h('tr', null, h('th', null, t), ...list.map(s => h('td', null, f(s))));
+    return h('table', { class: 'flustats' }, list.length > 1 ? h('thead', null, h('tr', null, h('th', null, ''), ...names.map(n => h('th', null, n)))) : null,
+      h('tbody', null, row('말한 시간', s => fmtClock(s.sec)), ...(list.some(s => !s.none) ? [row('낱말', s => String(s.words)), row('1분에 낱말', s => String(s.wpm)), row('3초 넘게 멈춤', s => `${s.pauses}번`), row('가장 긴 멈춤', s => `${s.longest}초`), row('시간 버는 표현', s => `${s.fills}번`)] : [])));
+  }
+  function done() {
+    const t = today();
+    const rec = { id: 'l' + Date.now().toString(36), d: t, topic: tp.t, len: store.settings.fluLen, rounds: res.map(s => ({ sec: s.sec, words: s.words, wpm: s.wpm, pauses: s.pauses, fills: s.fills, longest: s.longest })) };
+    if (!res.every(s => s.none)) store.flu.push(rec);
+    logToday().done = true; bumpStreak(store.streak, t); markBlock('talk'); save();
+    stage.innerHTML = '';
+    const a = res[0], b = res[res.length - 1];
+    const verdict = evalRun ? (b.none ? '1분 말하기를 마쳤어요.' : b.perMin <= 2 ? '1분 동안 거의 멈추지 않고 말했어요!' : '멈춘 횟수를 다음 주에 다시 재 봐요.') : res.every(s => s.none) ? '세 번 말하기를 마쳤어요.' : b.pauses <= a.pauses && b.wpm >= a.wpm ? '마지막이 더 매끄럽고 빨라졌어요!' : '같은 내용을 반복할수록 머뭇거림이 줄어들어요. 내일 한 번 더!';
+    stage.append(h('p', { class: 'cheer' }, verdict), statsEl(res));
+    if (!b.none) stage.append(h('p', { class: 'muted small' }, `1분당 3초 넘게 멈춤: ${res.map(s => s.perMin).join(' → ')}번 (6개월 목표: 2번 이하)`));
+    const last = texts[texts.length - 1] || texts.filter(Boolean).pop() || '';
+    if (last) stage.append(h('details', { class: 'qtable' }, h('summary', null, '라운드마다 내가 한 말'), ...texts.map((x, i) => h('p', { class: 'flutext', lang: 'en' }, `${i + 1}차: ${x || '(들린 말 없음)'}`))));
+    const fbBox = h('div', { class: 'flufb' });
+    if (last && canTalk()) {
+      const fb = h('button', { id: 'fluFix', class: 'btn fixbtn', type: 'button' }, icEl('pen', 18), h('span', null, 'Claude에게 교정 받기'));
+      fb.addEventListener('click', async () => {
+        fb.disabled = true; fb.lastChild.textContent = 'Claude가 살펴보는 중… (조금 걸려요)';
+        const prompt = [
+          'A Korean adult English learner did the 4-3-2 speaking exercise: speaking about the same topic three times with less time each round. The text below is their last round, from speech recognition (ignore capitalization and punctuation, and do not count likely mis-hearings of sound-alike words as errors).',
+          `Topic: "${tp.t}"`, `Last round: "${last.slice(0, 3000)}"`, '',
+          'Choose the 3 to 5 most important mistakes or unnatural phrases (fewer if there are fewer). Then write a natural, simple spoken version of what they were trying to say, about one minute long (around 120 words).',
+          'Reply with only this JSON object:',
+          '{"good": "잘한 점 한두 문장(한국어)", "fixes": [{"said": "the learner\'s exact words", "hint": "스스로 고칠 수 있게 주는 한국어 힌트(고친 문장은 말하지 말 것)", "better": "the natural corrected sentence", "why": "한국어 한 문장 설명"}], "model": "the natural one-minute version"}',
+        ].join('\n');
+        let v = null;
+        try { v = await CL.sample.json(prompt, { cache: false }); } catch (e) { fb.disabled = false; fb.lastChild.textContent = 'Claude에게 교정 받기'; const c = e && e.code; if (['not_granted', 'sampling_disabled', 'not_declared'].includes(c)) { CL.sampleOff = true; fb.remove(); } toast(c === 'rate_limited' ? 'Claude가 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.' : 'Claude가 교정을 주지 못했어요. 다시 눌러 보세요.', 6000); return; }
+        if (!fb.isConnected) return;
+        const fixes = cleanFixes(v && v.fixes);
+        fixes.forEach(f => addFix(f, 'flu'));
+        save();
+        fb.remove();
+        fbBox.append(v && v.good ? h('p', { class: 'note' }, icEl('check', 16), h('span', null, String(v.good).slice(0, 300))) : '',
+          fixes.length ? h('h3', { class: 'sub' }, '먼저 스스로 고쳐 보세요') : '', fixes.length ? fixListEl(fixes) : '');
+        const model = v && typeof v.model === 'string' ? v.model.trim().slice(0, 1500) : '';
+        if (model) fbBox.append(h('h3', { class: 'sub' }, '자연스러운 1분 말하기 예'), h('p', { class: 'flutext', lang: 'en' }, model), h('div', { class: 'row' }, playBtn(() => model, { text: '듣기', cls: 'ghost small' })));
+      });
+      fbBox.append(fb);
+    }
+    stage.append(fbBox, h('div', { class: 'row center' }, h('button', { class: 'btn', type: 'button', onclick: () => viewFluRun(key) }, icEl('retry', 18), h('span', null, evalRun ? '다시 재기' : '같은 주제 다시')), h('button', { id: 'fluList', class: 'btn primary', type: 'button', onclick: () => go('flu') }, h('span', null, '주제 목록'))));
+  }
+  prep();
+}
+
+;
+// ── src/js/52-mail.js
+// ───────────────────────── 이메일로 말하기: 실제 업무 이메일을 스피킹 교재로 ─────────────────────────
+// ① 이메일을 읽고 핵심 파악 → ② 답장을 쓰기 전에 전화라고 생각하고 1분 동안 영어로 말하기 → ③ 교정 → ④ 상대가 물을 만한 질문 5개에 답하기 → ⑤ 다음 날 다시 말하기
+// 이메일 글은 이 화면에만 있고 저장하지 않는다(Claude에게 보낼 때만 그 글이 간다). ‘다음 날 다시 말하기’에는 핵심과 고친 답만 남긴다
+function viewMail() {
+  const el = screen('mail', topBar('이메일로 말하기', { back: () => history.back() }));
+  const st = { mail: '', sum: null, said: '', better: '', qs: [] };
+  el.append(h('section', { class: 'qhead' }, h('p', { class: 'muted' }, '실제로 받은 영문 이메일로 말하기를 연습해요. 답장을 쓰기 전에 영어로 먼저 말해 보면, 실제로 쓸 표현을 그대로 익힐 수 있어요. 이메일은 이 화면에만 있고 저장하지 않아요.')));
+  const box = h('textarea', { id: 'mailText', rows: 7, lang: 'en', placeholder: '받은 영문 이메일을 붙여 넣으세요', 'aria-label': '받은 이메일' });
+  const s1 = h('section', { class: 'mailstep' }, h('h2', { class: 'sec' }, '① 이메일 읽고 핵심 파악'), box);
+  const sumBox = h('div', { class: 'mailsum' });
+  const s2 = h('section', { class: 'mailstep' }, h('h2', { class: 'sec' }, '② 영어로 먼저 답해 보기(1분)'), h('p', { class: 'muted small' }, '전화로 답한다고 생각하고 말해요. 막히면 시간 버는 표현으로 이어 가요.'));
+  const s3 = h('section', { class: 'mailstep' });
+  const s4 = h('section', { class: 'mailstep' });
+  const s5 = h('section', { class: 'mailstep' });
+  el.append(s1, s2, s3, s4, s5);
+  const alive = () => el.isConnected;
+  const mailText = () => box.value.replace(/\r/g, '').trim().slice(0, 4000);
+  if (canTalk()) {
+    const sb = h('button', { id: 'mailSum', class: 'btn ghost small fixbtn', type: 'button' }, icEl('pen', 16), h('span', null, 'Claude에게 핵심 정리'));
+    sb.addEventListener('click', async () => {
+      const m = mailText();
+      if (m.length < 20) { toast('이메일을 먼저 붙여 넣어 주세요.'); return; }
+      sb.disabled = true; sb.lastChild.textContent = 'Claude가 읽는 중…';
+      const r = await claudeJSON([
+        'A Korean adult will practice speaking a reply to this work email out loud before writing it. Help them prepare.',
+        'Email:', '"""', m, '"""',
+        'Reply with only this JSON object:',
+        '{"summary": ["핵심 내용 한국어로 2~4개"], "points": ["답장에 담을 내용 한국어로 2~3개"], "phrases": [{"en": "a useful English phrase for the spoken reply", "ko": "뜻"}]}',
+        'Give 3 to 5 phrases.',
+      ].join('\n'));
+      if (!alive()) return;
+      sb.disabled = false; sb.lastChild.textContent = 'Claude에게 핵심 정리';
+      if (!r.v) { if (r.msg) toast(r.msg, 6000); if (r.off) sb.remove(); return; }
+      const v = r.v, arr = x => (Array.isArray(x) ? x : []).map(y => String(y)).slice(0, 5);
+      st.sum = { summary: arr(v.summary), points: arr(v.points), phrases: (Array.isArray(v.phrases) ? v.phrases : []).filter(p => p && p.en).slice(0, 5).map(p => ({ en: String(p.en).slice(0, 200), ko: String(p.ko || '').slice(0, 100) })) };
+      sumBox.innerHTML = '';
+      sumBox.append(h('h3', { class: 'sub' }, '핵심'), h('ul', { class: 'qnotes left' }, st.sum.summary.map(x => h('li', null, x))),
+        st.sum.points.length ? h('h3', { class: 'sub' }, '답장에 담을 것') : '', st.sum.points.length ? h('ul', { class: 'qnotes left' }, st.sum.points.map(x => h('li', null, x))) : '',
+        st.sum.phrases.length ? h('h3', { class: 'sub' }, '쓸 만한 표현') : '',
+        st.sum.phrases.length ? h('ul', { class: 'qex' }, st.sum.phrases.map(p => h('li', null, playBtn(() => p.en, { text: '', cls: 'ghost round', label: '듣기' }), h('div', null, h('p', { class: 'qa', lang: 'en' }, p.en), h('p', { class: 'ko small' }, p.ko))))) : '');
+    });
+    s1.append(h('div', { class: 'row' }, sb));
+  } else s1.append(h('p', { class: 'muted small' }, '핵심을 우리말로 짧게 떠올려 본 뒤 ②로 가요.'));
+  s1.append(sumBox);
+  // ② 1분 말하기
+  const clock = h('p', { class: 'fluclock small' }, '1:00'), live = h('p', { class: 'flulive', lang: 'en' }), saidBox = h('div');
+  let ctl = null, timer = 0, t0 = 0;
+  const go1 = h('button', { id: 'mailSpeak', class: 'btn primary', type: 'button' }, icEl('mic', 18), h('span', null, '1분 말하기 시작'));
+  const stopB = h('button', { id: 'mailStop', class: 'btn ghost small', type: 'button', hidden: true }, h('span', null, '끝내기'));
+  const finish = async () => {
+    clearInterval(timer); stopB.hidden = true; go1.hidden = false; go1.lastChild.textContent = '다시 말하기';
+    const r = ctl ? await ctl.stop() : { text: '' };
+    ctl = null;
+    if (!alive()) return;
+    st.said = tidySent(r.text || '', false);
+    live.textContent = '';
+    saidBox.innerHTML = '';
+    if (!st.said) { saidBox.append(h('p', { class: 'warn' }, '들린 말이 없어요. 마이크를 누르고 바로 말해 보세요.')); return; }
+    saidBox.append(h('p', { class: 'heard' }, '내 답: ', h('span', { lang: 'en' }, `“${st.said}”`)));
+    drawFix();
+  };
+  go1.addEventListener('click', () => {
+    if (!canListen()) { toast(noListenMsg(), 6000); return; }
+    go1.hidden = true; stopB.hidden = false; saidBox.innerHTML = '';
+    ctl = listenLong({ onText: txt => { live.textContent = txt.slice(-220); } });
+    t0 = performance.now();
+    timer = setInterval(() => { if (!alive()) { clearInterval(timer); if (ctl) ctl.stop(); return; } const left = Math.max(0, 60 - Math.floor((performance.now() - t0) / 1000)); clock.textContent = fmtClock(left); if (!left) finish(); }, 250);
+  });
+  stopB.addEventListener('click', finish);
+  s2.append(clock, live, h('div', { class: 'row center' }, go1, stopB), saidBox);
+  // ③ 교정, ④ 추가 질문, ⑤ 다음 날 다시 말하기
+  function drawFix() {
+    s3.innerHTML = ''; s4.innerHTML = ''; s5.innerHTML = '';
+    if (canTalk()) {
+      s3.append(h('h2', { class: 'sec' }, '③ 자연스러운 영어로 교정'));
+      const fb = h('button', { id: 'mailFix', class: 'btn fixbtn', type: 'button' }, icEl('pen', 18), h('span', null, 'Claude에게 교정 받기'));
+      fb.addEventListener('click', async () => {
+        fb.disabled = true; fb.lastChild.textContent = 'Claude가 살펴보는 중…';
+        const r = await claudeJSON([
+          'A Korean adult practiced replying to a work email out loud, as if on the phone. Their spoken reply came from speech recognition (ignore capitalization and punctuation, and do not count likely mis-hearings as errors).',
+          'Email they received:', '"""', mailText() || '(not given)', '"""', `Their spoken reply: "${st.said.slice(0, 2000)}"`, '',
+          'Choose the 3 to 5 most important mistakes or unnatural phrases (fewer if there are fewer), and write a natural spoken version of their reply (keep their meaning, about 60 to 100 words).',
+          'Reply with only this JSON object:',
+          '{"fixes": [{"said": "their exact words", "hint": "스스로 고칠 수 있게 주는 한국어 힌트(고친 문장은 말하지 말 것)", "better": "the natural corrected sentence", "why": "한국어 한 문장 설명"}], "better": "the natural spoken reply", "ko": "그 답의 한국어 뜻 한두 문장"}',
+        ].join('\n'));
+        if (!alive()) return;
+        if (!r.v) { fb.disabled = false; fb.lastChild.textContent = 'Claude에게 교정 받기'; if (r.msg) toast(r.msg, 6000); if (r.off) fb.remove(); return; }
+        const fixes = cleanFixes(r.v.fixes);
+        fixes.forEach(f => addFix(f, 'mail'));
+        st.better = typeof r.v.better === 'string' ? r.v.better.replace(/\s+/g, ' ').trim().slice(0, 1200) : '';
+        st.betterKo = typeof r.v.ko === 'string' ? r.v.ko.trim().slice(0, 300) : '';
+        save();
+        fb.remove();
+        if (fixes.length) s3.append(h('h3', { class: 'sub' }, '먼저 스스로 고쳐 보세요'), fixListEl(fixes));
+        if (st.better) {
+          const P = plainSent(st.better), out = h('div', { class: 'sayres' });
+          s3.append(h('h3', { class: 'sub' }, '자연스러운 답'), h('p', { class: 'flutext', lang: 'en' }, st.better), st.betterKo ? h('p', { class: 'ko small' }, st.betterKo) : '',
+            h('div', { class: 'row wrap' }, playBtn(() => st.better, { text: '듣기', cls: 'ghost small' }), canListen() ? micButton({ small: true, label: '따라 말하기', maxMs: 30000, onResult: alts => { const j = judge(P, alts); noteSaid(j); out.innerHTML = ''; out.append(...scoreSpan(j)); } }) : null), out);
+        }
+        drawQs();
+        drawSave();
+      });
+      s3.append(fb);
+    } else drawSave();
+  }
+  function drawQs() {
+    s4.innerHTML = '';
+    s4.append(h('h2', { class: 'sec' }, '④ 상대가 물을 만한 질문 5개'));
+    const qb = h('button', { id: 'mailQs', class: 'btn ghost small fixbtn', type: 'button' }, icEl('pen', 16), h('span', null, 'Claude에게 질문 받기'));
+    qb.addEventListener('click', async () => {
+      qb.disabled = true; qb.lastChild.textContent = 'Claude가 질문을 만드는 중…';
+      const r = await claudeJSON([
+        'Based on this work email and the learner\'s reply, write 5 follow-up questions the other person might ask on the phone. Keep them short and natural.',
+        'Email:', '"""', mailText() || '(not given)', '"""', `Learner's reply: "${(st.better || st.said).slice(0, 1500)}"`,
+        'Reply with only this JSON array: [{"q": "question in English", "ko": "한국어 뜻"}]',
+      ].join('\n'));
+      if (!alive()) return;
+      if (!r.v || !Array.isArray(r.v)) { qb.disabled = false; qb.lastChild.textContent = 'Claude에게 질문 받기'; if (r.msg) toast(r.msg, 6000); return; }
+      st.qs = r.v.filter(x => x && x.q).slice(0, 5).map(x => ({ q: String(x.q).slice(0, 200), ko: String(x.ko || '').slice(0, 120) }));
+      qb.remove();
+      s4.append(h('ol', { class: 'qex mailqs' }, st.qs.map(x => {
+        const out = h('div', { class: 'sayres' });
+        return h('li', null, playBtn(() => x.q, { text: '', cls: 'ghost round', label: '질문 듣기' }), h('div', null, h('p', { class: 'qa', lang: 'en' }, x.q), h('p', { class: 'ko small' }, x.ko), out),
+          canListen() ? micButton({ small: true, label: '답하기', maxMs: 20000, onResult: async alts => {
+            const said = alts[0] || ''; out.innerHTML = '';
+            if (!said) return;
+            out.append(h('p', { class: 'heard' }, h('span', { lang: 'en' }, `“${tidySent(said, false)}”`)));
+            const res = await claudeAnswer({ q: x.q }, said);
+            if (res.fix) out.append(quickFixEl(res.fix));
+          } }) : null);
+      })));
+    });
+    s4.append(qb);
+  }
+  function drawSave() {
+    s5.innerHTML = '';
+    s5.append(h('h2', { class: 'sec' }, '⑤ 다음 날 다시 말하기'), h('p', { class: 'muted small' }, '내일 ‘교정 및 반복’ 시간에 이 답을 다시 말해요.'));
+    const b = h('button', { id: 'mailSave', class: 'btn', type: 'button' }, icEl('save', 18), h('span', null, '내일 다시 말하기에 넣기'));
+    b.addEventListener('click', () => {
+      const en = st.better || st.said;
+      if (!en) { toast('먼저 ②에서 답을 말해 주세요.'); return; }
+      const hint = st.sum && st.sum.summary.length ? `이메일 핵심: ${st.sum.summary.join(' / ')}`.slice(0, 300) : '어제 이메일에 했던 답을 다시 말해 보세요.';
+      addFix({ said: st.said, better: en, hint, ko: st.betterKo || '' }, 'mail');
+      save();
+      b.disabled = true; b.lastChild.textContent = '넣었어요';
+      toast('내일 ‘교정 및 반복’에서 다시 말해요.');
+    });
+    s5.append(b);
+  }
+}
+
+;
+// ── src/js/53-goal.js
+// ───────────────────────── 6개월 로드맵 · 성과지표 · 하루 30분 ─────────────────────────
+const monthKey = dn => dateOfNo(dn).slice(0, 7);
+function kpiText(k, x) {
+  if (!x) return null;
+  if (k.k === 'pat') return `${x.v}개`;
+  if (k.k === 'task') return `${x.v} / ${x.n}`;
+  return `${x.v}${k.unit}`;
+}
+// 이 달 기록 남기기(값이 바뀌었을 때만)
+function saveMonthKpi(vals, t) {
+  const key = monthKey(t), flat = { at: t };
+  for (const k of KPIS) flat[k.k] = vals[k.k] ? vals[k.k].v : null;
+  const old = store.kpi[key];
+  if (old && KPIS.every(k => old[k.k] === flat[k.k])) return;
+  store.kpi[key] = flat;
+  save();
+}
+function viewGoal() {
+  const t = today(), vals = kpiValues(store, t), mo = monthOf(store.log, t);
+  saveMonthKpi(vals, t);
+  const el = screen('goal', topBar('6개월 로드맵', { back: () => history.back() }));
+  el.append(h('section', { class: 'qhead' }, h('p', { class: 'muted' }, `하루 30분 중 20분 넘게 직접 영어로 말하고, 매주 한 번은 내 영어를 재 봐요. 연습 ${Math.min(mo.m, 99)}개월째(${dateOfNo(mo.start).slice(5).replace('-', '/')} 시작).`)));
+  // 로드맵
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '6개월 로드맵'), h('ol', { class: 'course roadmap' }, ROADMAP.map(r => h('li', { class: r.m < mo.m ? 'done' : r.m === mo.m ? 'cur' : '' }, h('div', { class: 'rolerow' },
+    h('span', { class: 'dnum' }, r.m < mo.m ? h('span', { html: ic('check', 16) }) : `${r.m}월`),
+    h('span', { class: 'dtxt' }, h('b', null, r.t), h('small', null, r.goal)),
+    h('span', { class: 'dsc' }, r.m === mo.m ? '이번 달' : '')))))));
+  // 성과지표
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '성과지표'), h('div', { class: 'kpis' }, KPIS.map(k => {
+    const x = vals[k.k], txt = kpiText(k, x), met = x && kpiMet(k, x.v);
+    const note = k.k === 'pat' ? `앱에 있는 핵심 패턴은 ${PATTERNS.length}개예요.` : k.k === 'talk' && !canTalk() ? 'Claude 판의 ‘Claude와 상황 대화’로 재요.' : '';
+    return h('div', { class: 'kpi' + (met ? ' met' : ''), dataset: { kpi: k.k } },
+      h('p', { class: 'kt' }, k.t), h('p', { class: 'kv' }, txt || '–'), h('p', { class: 'kg' }, `6개월 목표 ${k.lower ? `${k.goal}${k.unit} 이하` : k.k === 'task' ? `${k.goal}개 이상` : `${k.goal}${k.unit} 이상`}`, met ? ' ✓' : ''),
+      h('p', { class: 'kh muted small' }, k.how + (x && x.n && k.k !== 'pat' && k.k !== 'task' ? ` · 최근 ${x.n}${k.k === 'pause' ? '라운드' : k.k === 'talk' ? '번' : '개'}` : '')), note ? h('p', { class: 'kh muted small' }, note) : null);
+  }))));
+  el.append(h('section', { class: 'qstart' }, h('h2', { class: 'sec' }, '실력 재기'),
+    h('div', { class: 'row wrap' },
+      h('button', { id: 'evalQuick', class: 'btn primary', type: 'button', onclick: () => startQuick({ n: 20, warm: false, label: '실력 평가' }) }, h('span', null, '응답 순발력: 질문 20개')),
+      h('button', { id: 'evalTalk', class: 'btn', type: 'button', onclick: () => go('flur', true, `b${t % FLU_TOPICS.length}:60`) }, h('span', null, '유창성: 1분 말하기'))),
+    h('p', { class: 'muted small' }, '일요일은 ‘주간 복습 및 실력 평가’ 날이에요.')));
+  // 달마다 기록
+  const months = Object.keys(store.kpi).sort().slice(-6);
+  if (months.length) el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '달마다 기록'), h('div', { class: 'tablewrap' }, h('table', { class: 'flustats kpihist' },
+    h('thead', null, h('tr', null, h('th', null, ''), ...months.map(m => h('th', null, m.slice(2).replace('-', '.'))))),
+    h('tbody', null, KPIS.map(k => h('tr', null, h('th', null, k.t), ...months.map(m => { const v = store.kpi[m][k.k]; return h('td', null, v == null ? '–' : k.k === 'task' ? `${v}/10` : k.k === 'pat' ? String(v) : `${v}${k.unit}`); }))))))));
+  // 하루 30분·요일별 주제(참고)
+  el.append(h('section', { class: 'coursebox' }, h('h2', { class: 'sec' }, '하루 30분 · 요일별 주제'),
+    h('ul', { class: 'qnotes left' }, DAY30.map(b => h('li', null, h('b', null, `${b.at} ${b.t}`), ` — ${b.d}`))),
+    h('ul', { class: 'qnotes left' }, [1, 2, 3, 4, 5, 6, 0].map(d => h('li', { class: d === weekdayOf(t) ? 'today' : '' }, h('b', null, `${WEEK_KO[d]}요일`), ` — ${WEEKDAY[d].t}`)))));
+}
+// 처음 화면 ‘오늘의 30분’ 카드
+function today30El() {
+  const t = today(), wdn = weekdayOf(t), wd = WEEKDAY[wdn], blk = (store.log[t] && store.log[t].blk) || {};
+  const n = DAY30.filter(b => blk[b.k]).length;
+  const card = h('section', { class: 'today30', 'aria-label': '오늘의 30분' },
+    h('div', { class: 't30head' }, h('div', null, h('h2', { class: 'sec' }, '오늘의 30분'), h('p', { class: 'muted small' }, `${WEEK_KO[wdn]}요일 · ${wd.t}`)),
+      h('button', { id: 'goalBtn', class: 'btn ghost small', type: 'button', onclick: () => go('goal') }, h('span', null, '로드맵·성과'))));
+  const list = h('ol', { class: 't30' });
+  for (const [i, b] of DAY30.entries()) {
+    const done = !!blk[b.k];
+    const extra = [];
+    if (b.k === 'talk') {
+      if (wd.flu432) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'flu' }, onclick: () => go('flu') }, h('span', null, '4-3-2')));
+      if (wd.eval) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'evalflu' }, onclick: () => go('flur', true, `b${t % FLU_TOPICS.length}:60`) }, h('span', null, '1분 말하기')));
+      if (wd.roles.length) extra.push(h('button', { class: 'btn ghost small', type: 'button', dataset: { b: 'role' }, onclick: () => startRole(wd.roles[t % wd.roles.length]) }, h('span', null, '상황극')));
+    }
+    list.append(h('li', { class: done ? 'done' : '' },
+      h('button', { type: 'button', class: 't30row', dataset: { blk: b.k }, onclick: () => startBlock(b.k) },
+        h('span', { class: 'dnum' }, done ? h('span', { html: ic('check', 16) }) : String(i + 1)),
+        h('span', { class: 'dtxt' }, h('b', null, `${b.t}`), h('small', null, `${b.at} · ${b.k === 'talk' ? (wd.eval ? '실력 평가: 질문 20개 즉문즉답' : `즉문즉답(${wd.t})`) : b.d}`))),
+      extra.length ? h('span', { class: 't30x' }, ...extra) : null));
+  }
+  card.append(list, h('p', { class: 'muted small t30foot' }, `마친 칸 ${n}/${DAY30.length}` + (n === DAY30.length ? ' — 오늘 30분 완료!' : '')));
+  return card;
+}
+
+;
 // ── src/js/60-settings.js
 // ───────────────────────── 설정: 목소리·빠르기·마이크 시험·학습 방식·화면·기록 옮기기 ─────────────────────────
 function seg(name, opts, cur, onPick) {
@@ -5065,6 +6583,9 @@ function viewSettings() {
     h('div', { class: 'srow col' }, h('label', { for: 'qsec' }, '즉문즉답: 목표 시간 ', qsLbl), h('input', { id: 'qsec', type: 'range', min: 2, max: 5, step: 1, value: qSec(), oninput: e => { S.qsec = +e.target.value; qsLbl.textContent = `${S.qsec}초`; save(); } })),
     toggleRow('optQwarm', '즉문즉답 앞에 시간 버는 표현 준비 운동', 'Well, let me think. 등 다섯 표현 따라 말하기', 'qwarm'),
     toggleRow('optQtext', '즉문즉답 질문 글 먼저 보기', '끄면 귀로만 듣고, 답한 뒤에 글을 보여 줘요', 'qtext'));
+  const shLbl = h('output', null, `${shN()}문장`);
+  learn.append(h('div', { class: 'srow col' }, h('label', { for: 'shn' }, '쉐도잉: 한 번에 문장 ', shLbl), h('input', { id: 'shn', type: 'range', min: 2, max: 5, step: 1, value: shN(), oninput: e => { S.shn = +e.target.value; shLbl.textContent = `${S.shn}문장`; save(); } })),
+    toggleRow('optTalkText', '상황 대화 상대 말 글 먼저 보기', '끄면 귀로 먼저 듣고, 눌러서 글을 봐요', 'talkText'));
   el.append(learn);
   // 화면
   el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, '화면'), h('div', { class: 'srow' }, h('span', null, '밝기'), seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => { S.theme = v; save(); applyTheme(); viewSettings(); }))));
@@ -5170,7 +6691,8 @@ function gcSection() {
 // ── src/js/90-main.js
 // ───────────────────────── 화면 이동·시작 ─────────────────────────
 let VIEW = '', VIEW_ARG;
-const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings, follow: viewFollow, pat: viewPatterns, patd: viewPattern, quick: viewQuickHub };
+const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings, follow: viewFollow, pat: viewPatterns, patd: viewPattern, quick: viewQuickHub,
+  flu: viewFluHub, flur: viewFluRun, role: viewRoleHub, talk: viewTalk, mail: viewMail, goal: viewGoal };
 function go(name, push = true, arg) {
   if (!VIEWS[name]) name = 'home';
   if (VIEW === 'lesson' && name !== 'lesson' && SS.ses) { addTime(); persistSes(); }
@@ -5212,7 +6734,8 @@ if (IN_CLAUDE) {
 // 시험·디버깅용
 window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB, engine, refreshView, mergeStore, coachOf, hardIds, startFollow, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX,
   PATTERNS, patOf, patSent, judgePattern, startPatterns, startPatternToday, startPatternReview, patToday, duePatterns,
-  QUESTIONS, QORDER, qOf, FILLERS, fillerOf, planQuick, startQuick, quickDays, quickSummary };
+  QUESTIONS, QORDER, qOf, FILLERS, fillerOf, planQuick, startQuick, quickDays, quickSummary,
+  SHADOW, shOf, startShadow, ROLES, roleOf, startRole, FLU_TOPICS, startFix, startBlock, kpiValues, KPIS, WEEKDAY, weekdayOf, addFix, coachPrompt };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

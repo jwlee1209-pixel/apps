@@ -229,6 +229,7 @@ function renderPatDone(s) {
       store.pcards[pid] = newCard(fs.length ? Math.round(fs.reduce((a, b) => a + b, 0) / fs.length) : 0, t);
     }
     if (s.daily) store.pday = { d: t, ids: (s.newP || []).slice(), done: true };
+    markBlock(blockOf(s));
     logToday().done = true;
     bumpStreak(store.streak, t);
     store.ses = null;

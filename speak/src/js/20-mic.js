@@ -204,3 +204,67 @@ async function record(o = {}) {
     raf = requestAnimationFrame(tick);
   });
 }
+
+// ── 길게 듣기(4-3-2 말하기·이메일 답): 시간이 다 될 때까지 멈춤이 있어도 계속 듣는다 ──
+// 글이 새로 올 때마다 o.onText(지금까지 글). 반환 { stop() → Promise<{ text, events(글이 온 때들, performance.now), err }> }
+// 웹: 연속 인식이 저절로 끝나면(크롬은 1분 남짓·긴 침묵에서 끝냄) 바로 다시 켠다.
+// Claude 판: 누른 그 자리에서 시작. 저절로 멈추면 o.onPaused(까닭) — 다시 누르면 resume()으로 이어 듣는다
+function listenLong(o = {}) {
+  stopSpeak();
+  if (MIC.stopFn) MIC.stopFn();
+  const events = [];
+  let finals = '', interim = '', stopped = false, ended = false, resolveDone;
+  const done = new Promise(r => { resolveDone = r; });
+  const full = () => (finals + ' ' + interim).replace(/\s+/g, ' ').trim();
+  const emit = () => { events.push(performance.now()); if (o.onText) o.onText(full()); };
+  const end = err => { if (ended) return; ended = true; MIC.stopFn = null; micState(false); resolveDone({ text: full(), events, err: err || '' }); };
+  if (CL.dict && !CL.dictOff) {
+    const d = CL.dict, lang = CL.dictLang || (store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
+    const offs = [];
+    offs.push(d.onPartial(e => { const t = (e && e.text) || ''; if (t !== interim) { interim = t; if (t) emit(); } }));
+    offs.push(d.onFinal(e => { const t = (e && e.text) || ''; if (t) { finals = (finals + ' ' + t).trim(); interim = ''; emit(); } }));
+    offs.push(d.onState(e => { if (e && e.state === 'idle' && !stopped && o.onPaused) o.onPaused((e && e.reason) || ''); }));
+    const go = () => { let p; try { p = d.start({ language: lang }); } catch (e) { p = Promise.reject(e); } if (p && p.catch) p.catch(e => { const c = (e && e.code) || 'failed'; if (c === 'not_granted') CL.dictOff = true; if (!stopped && o.onPaused) o.onPaused(c); }); };
+    const ctl = {
+      done,
+      resume: () => { if (!stopped && !d.active()) go(); },
+      stop: () => {
+        if (stopped) return done;
+        stopped = true;
+        Promise.resolve().then(() => d.stop()).catch(() => {}).then(() => setTimeout(() => { offs.forEach(f => { try { f(); } catch (e) { /* 무시 */ } }); end(''); }, 350));
+        return done;
+      },
+    };
+    MIC.stopFn = () => ctl.stop();
+    micState(true);
+    go();
+    return ctl;
+  }
+  if (!SR_CLASS) { setTimeout(() => end('no-sr'), 0); return { done, stop: () => done, resume() {} }; }
+  const rec = new SR_CLASS();
+  rec.lang = store.settings.accent === 'gb' ? 'en-GB' : 'en-US';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.onresult = ev => {
+    let tmp = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) finals = (finals + ' ' + r[0].transcript).trim(); else tmp += ' ' + r[0].transcript;
+    }
+    interim = tmp.trim();
+    emit();
+  };
+  let fatal = '';
+  rec.onerror = ev => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(ev.error)) { fatal = ev.error; stopped = true; } };
+  rec.onend = () => {
+    if (interim) { finals = (finals + ' ' + interim).trim(); interim = ''; }
+    if (stopped) { end(fatal); return; }
+    setTimeout(() => { if (stopped) { end(fatal); return; } try { rec.start(); } catch (e) { end('restart'); } }, 120);
+  };
+  const ctl = { done, resume() {}, stop: () => { if (!stopped) { stopped = true; try { rec.stop(); } catch (e) { end(''); } setTimeout(() => end(''), 2500); } return done; } };
+  MIC.stopFn = () => ctl.stop();
+  micState(true);
+  try { rec.start(); } catch (e) { setTimeout(() => end('start'), 0); }
+  return ctl;
+}

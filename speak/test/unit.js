@@ -566,5 +566,181 @@ t('즉문즉답: 기록 합치기 — 하루 기록 숫자는 큰 쪽·마침은
   assert.strictEqual(m.qa.q1.n, 3);
   assert.ok(m.qa.q2 && m.qa.q3);
 });
+// ───────── v1.5: 쉐도잉·상황 대화·4-3-2·하루 30분·로드맵·성과지표 ─────────
+const DE = (a, b, m) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
+const markupOk = src => {
+  for (const raw of src.split(/\s+/)) {
+    if (raw === '|' || raw === '↗' || raw === '↘') continue;
+    assert.ok(!/[↗↘|]/.test(raw), `붙은 기호: ${raw} in ${src}`);
+    for (const p of raw.split('_')) { assert.ok(p, `빈 조각: ${src}`); assert.strictEqual((p.match(/\*/g) || []).length % 2, 0, `* 짝: ${p} in ${src}`); }
+  }
+  const P = C.parseMarkup(src);
+  assert.ok(P.words.length && P.words.some(w => w.parts.some(x => x.st)), `강세 없음: ${src}`);
+  if (/\?/.test(P.text)) assert.ok(P.words[P.words.length - 1].arrow, `끝 억양 없음: ${src}`);
+  return P;
+};
+t('쉐도잉: 문장 30개(h1~h30)·뜻·바꿔 말하기 4~5개, 표기 짝·질문 끝 억양, 첫 문장은 받은 예문과 바꿔 말하기 다섯', () => {
+  assert.strictEqual(C.SHADOW.length, 30);
+  DE(C.SHADOW.map(x => x.id), Array.from({ length: 30 }, (_, i) => 'h' + (i + 1)));
+  for (const x of C.SHADOW) {
+    markupOk(x.m);
+    assert.ok(x.ko, x.m);
+    assert.ok(x.v.length >= 4 && x.v.length <= 5, x.m);
+    for (const [en, ko] of x.v) { assert.ok(/^[A-Z]/.test(en) && /[.?!]$/.test(en) && ko, en); assert.ok(C.varCheck(C.parseMarkup(x.m).text, en).keep >= 25, `너무 다른 바꿔 말하기: ${en}`); }
+    assert.strictEqual(C.shOf(x.id), x);
+  }
+  const first = C.SHADOW[0];
+  assert.strictEqual(C.parseMarkup(first.m).text, 'What do you think we should do?');
+  DE(first.v.map(v => v[0]), ['What do you think we should buy?', 'What do you think we should change?', 'When do you think we should start?', 'How much do you think we should pay?', 'Which horse do you think we should choose?']);
+  assert.strictEqual(new Set(C.SHADOW.map(x => C.parseMarkup(x.m).text)).size, 30, '겹치는 문장 없음');
+});
+t('쉐도잉: 하루 짜기(안 해 본 것 차례로 → 다 했으면 들린 비율 낮은 것부터)·5단계·들린 낱말·바꿔 말하기 확인', () => {
+  DE([...C.planShadow({}, 3)], ['h1', 'h2', 'h3']);
+  DE([...C.planShadow({ h1: { n: 1, cap: 90 }, h2: { n: 1, cap: 40 } }, 3)], ['h3', 'h4', 'h5']);
+  const all = Object.fromEntries(C.SHADOW.map((x, i) => [x.id, { n: 1, cap: 100 - i, d: 10 }]));
+  all.h7.cap = 20; all.h3.cap = 30;
+  DE([...C.planShadow(all, 3)], ['h7', 'h3', 'h30']);
+  const fresh = Object.fromEntries(C.SHADOW.slice(0, 29).map(x => [x.id, { n: 1, cap: 50 }]));
+  DE([...C.planShadow(fresh, 2)], ['h30', 'h1']);
+  DE(JSON.parse(JSON.stringify(C.shadowSteps('h2'))), ['sh1', 'sh2', 'sh3', 'sh4', 'sh5'].map(t => ({ t, h: 'h2' })));
+  DE({ ...C.caughtOf({ words: ['ok', 'near', 'miss', 'sub'] }) }, { got: 1.5, total: 4, pct: 38 });
+  DE({ ...C.caughtOf({ words: [] }) }, { got: 0, total: 0, pct: 0 });
+  const m = 'What do you think we should do?';
+  assert.strictEqual(C.varCheck(m, 'what do you think we should do').ok, false);
+  assert.strictEqual(C.varCheck(m, 'what do you think we should do').same, true);
+  assert.strictEqual(C.varCheck(m, 'What do you think we should eat?').ok, true);
+  assert.strictEqual(C.varCheck(m, 'I like horses very much.').ok, false);
+  assert.strictEqual(C.varCheck(m, '').ok, false);
+});
+t('상황 대화: 10개(r1~r10)·목표·상대·대본(뜻), 받은 조교사 통화 대본 그대로, 대본을 내 차례로 나누기', () => {
+  assert.strictEqual(C.ROLES.length, 10);
+  for (const r of C.ROLES) {
+    assert.ok(r.g && r.t && r.who && r.whoKo && r.goal && r.role && r.aim, r.t);
+    assert.ok(r.lines.length >= 4 && r.lines.every(l => (l[0] === 'p' || l[0] === 'u') && l[1] && l[2]), r.t);
+    assert.ok(r.lines.some(l => l[0] === 'u'), r.t);
+    const turns = C.roleTurns(r);
+    assert.strictEqual(turns.length, r.lines.filter(l => l[0] === 'u').length);
+    assert.ok(turns.every(x => x.en && x.ko), r.t);
+    for (const [, en] of r.lines) assert.ok(/^[A-Z"']/.test(en) && /[.?!]["']?$/.test(en), `문장 꼴: ${en}`);
+  }
+  DE(C.ROLES.map(r => r.id), Array.from({ length: 10 }, (_, i) => 'r' + (i + 1)));
+  const r7 = C.roleOf('r7');
+  assert.strictEqual(r7.t, '미국 조교사와 통화');
+  DE(r7.lines.slice(0, 4).map(l => l[1]), ["How did the colt come out of Saturday's breeze?", 'He ate well that night, but he was a little stiff the next morning.', 'I missed that last part. Did you say he was a little stiff on Sunday?', "That's right. He's moving fine now, but I'd give him a few more days."]);
+  const turns = C.roleTurns(r7);
+  assert.strictEqual(turns.length, 3);
+  assert.strictEqual(turns[0].pre.length, 0, '내가 먼저 묻는 상황');
+  assert.strictEqual(turns[2].post.length, 1, '끝에 남은 상대 말');
+  assert.strictEqual(C.roleScore([80, null, 70]), 50);
+  assert.strictEqual(C.roleScore([]), 0);
+  assert.strictEqual(C.roleOf('r99'), null);
+});
+t('4-3-2: 시간표(2:00·1:30·1:00 / 4·3·2분)·주제 12(뜻·말할 거리), 멈춤(3초)·분당 낱말·시간 버는 표현 재기', () => {
+  DE([...C.FLU_TIMES.short], [120, 90, 60]);
+  DE([...C.FLU_TIMES.long], [240, 180, 120]);
+  assert.strictEqual(C.FLU_TOPICS.length, 12);
+  assert.ok(C.FLU_TOPICS.every(x => x.t && x.ko && x.guide.length >= 3));
+  assert.ok(C.FLU_TOPICS.some(x => x.t === 'What makes a good racehorse') && C.FLU_TOPICS.some(x => x.t === 'How to select a yearling at an auction'));
+  // 0초 시작 → 1초·2초에 말 → 6초에 말(4초 멈춤) → 7초 → 끝 11초(4초 멈춤)
+  const st = C.fluStats('Well, let me think. The horse is good. To be honest, I would say he is fast.', [1000, 2000, 6000, 7000], 0, 11000);
+  DE({ ...st }, { sec: 11, words: 17, wpm: 93, pauses: 2, perMin: 10.9, longest: 4, fills: 3 });
+  // 처음 3초 넘게 말이 없어도 멈춤
+  assert.strictEqual(C.fluStats('hello', [3500], 0, 4000).pauses, 1);
+  assert.strictEqual(C.fluStats('', [], 0, 60000).pauses, 1);
+  assert.strictEqual(C.countFillers('the horse did well and I think so'), 0, '문장 속 well');
+  assert.strictEqual(C.countFillers('Well I mean it was good. Let me think.'), 2);
+  assert.strictEqual(C.countFillers('Hmm, that is a good question. Um, let me see.'), 4);
+});
+t('하루 30분·요일별 주제: 다섯 칸(5분·5·5·10·5), 요일 7개(받은 요일 주제 그대로)·가리키는 질문 묶음·상황·주제가 있음', () => {
+  DE(C.DAY30.map(b => b.k), ['rev', 'shd', 'pat', 'talk', 'fix']);
+  DE(C.DAY30.map(b => b.at), ['0~5분', '5~10분', '10~15분', '15~25분', '25~30분']);
+  DE(C.WEEKDAY.map(w => w.t), ['주간 복습 및 실력 평가', '일상생활 및 주말 이야기', '해외출장 및 여행', '경주마 구매·조교·혈통', '비즈니스 및 회의', '연구·정책·창업 관련 토론', '자유회화 및 반복 스피킹']);
+  for (const w of C.WEEKDAY) {
+    for (const g of w.qg) assert.ok(g >= 0 && g < C.QGROUPS.length, w.t);
+    for (const r of w.roles) assert.ok(C.roleOf(r), `${w.t} ${r}`);
+    if (w.flu != null) assert.ok(C.FLU_TOPICS[w.flu], w.t);
+  }
+  assert.ok(C.WEEKDAY[0].eval && C.WEEKDAY[6].flu432);
+  const dn = s => C.dayNo(new Date(s + 'T12:00:00'));
+  assert.strictEqual(C.weekdayOf(dn('2026-12-16')), 3);
+  assert.strictEqual(C.weekdayOf(dn('2026-12-20')), 0);
+});
+t('로드맵·성과지표: 6개월·지표 6(받은 기준), 몇째 달, 지표 값(최근 기록)·목표 닿음', () => {
+  DE(C.ROADMAP.map(r => r.t), ['기본 패턴 자동화', '즉문즉답·연음', '상황별 역할극', '업무 영어', '토론 및 협상', '실전 종합 훈련']);
+  DE(C.KPIS.map(k => [k.k, k.goal]), [['resp', 80], ['listen', 80], ['pause', 2], ['pat', 200], ['talk', 20], ['task', 8]]);
+  DE({ ...C.monthOf({ 100: {}, 130: {} }, 140) }, { start: 100, m: 2 });
+  DE({ ...C.monthOf({}, 140) }, { start: 140, m: 1 });
+  const T = 1000;
+  const st = {
+    log: { [T]: { qn: 10, qok: 9 }, [T - 1]: { qn: 10, qok: 7 }, [T - 2]: { qn: 10, qok: 0 } },
+    shd: { h1: { n: 1, cap: 60, d: T }, h2: { n: 2, cap: 100, d: T - 1 }, h3: { n: 1, d: T } },
+    flu: [{ d: T - 1, rounds: [{ sec: 120, pauses: 6 }, { sec: 90, pauses: 3 }, { sec: 20, pauses: 0 }] }, { d: T, rounds: [{ sec: 60, pauses: 1 }] }],
+    pcards: {}, talks: [{ d: T - 40, sec: 1500 }, { d: T - 3, sec: 330 }, { d: T, sec: 125 }],
+    roles: { r1: { best: 80 }, r2: { best: 60, free: true }, r3: { best: 70 } },
+  };
+  const v = C.kpiValues(st, T);
+  DE({ ...v.resp }, { v: 80, n: 20 });
+  DE({ ...v.listen }, { v: 80, n: 2 });
+  DE({ ...v.pause }, { v: 2, n: 3 });
+  assert.strictEqual(v.pat.v, 0);
+  DE({ ...v.talk }, { v: 5.5, n: 2 });
+  DE({ ...v.task }, { v: 2, n: 10 });
+  const e = C.kpiValues({}, T);
+  assert.ok(e.resp === null && e.listen === null && e.pause === null && e.talk === null && e.task.v === 0);
+  const K = Object.fromEntries(C.KPIS.map(k => [k.k, k]));
+  assert.ok(C.kpiMet(K.pause, 2) && !C.kpiMet(K.pause, 2.5) && C.kpiMet(K.resp, 80) && !C.kpiMet(K.resp, 79) && !C.kpiMet(K.resp, null));
+});
+t('하루 30분 칸 잇기·교정 문장 고르기', () => {
+  assert.strictEqual(C.blockOf({ kind: 'review' }), 'rev');
+  assert.strictEqual(C.blockOf({ kind: 'pattern', label: '패턴 복습' }), 'rev');
+  assert.strictEqual(C.blockOf({ kind: 'pattern', label: '' }), 'pat');
+  assert.strictEqual(C.blockOf({ kind: 'shadow' }), 'shd');
+  assert.strictEqual(C.blockOf({ kind: 'quick' }), 'talk');
+  assert.strictEqual(C.blockOf({ kind: 'role' }), 'talk');
+  assert.strictEqual(C.blockOf({ kind: 'fix' }), 'fix');
+  assert.strictEqual(C.blockOf({ kind: 'day' }), '');
+  assert.strictEqual(C.blockOf({ kind: 'day', blk: 'rev' }), 'rev');
+  const fx = [{ id: 'a', at: 5, ok: false }, { id: 'b', at: 3, ok: true }, { id: 'c', at: 4, ok: false }, { id: 'd', at: 9, ok: false }, { id: 'e', at: 1, ok: false }];
+  DE(C.pickFixes(fx, 3).map(f => f.id), ['e', 'c', 'a']);
+  DE(C.pickFixes(null, 3).length, 0);
+});
+t('기록 합치기(v1.5): 쉐도잉·상황(최고 점수·Claude 해결)·대화·4-3-2·교정(다시 말함)·내 주제·달 기록·하루 30분 칸', () => {
+  const a = { ts: 5, log: { 100: { said: 1, blk: { rev: true } } }, shd: { h1: { n: 2, cap: 50 } }, roles: { r1: { n: 3, best: 70 }, r2: { n: 1, best: 90 } },
+    talks: [{ id: 't1', d: 100 }], flu: [{ id: 'l2', d: 102 }], fixes: [{ id: 'f1', ok: false, n: 1 }, { id: 'f2', ok: false, n: 0 }], ftopics: [{ id: 'u1', t: 'A' }], kpi: { '2026-12': { at: 100, resp: 50 } } };
+  const b = { ts: 9, log: { 100: { said: 2, blk: { shd: true } } }, shd: { h1: { n: 1, cap: 90 }, h2: { n: 1, cap: 70 } }, roles: { r1: { n: 1, best: 80, free: true } },
+    talks: [{ id: 't2', d: 99 }], flu: [{ id: 'l1', d: 101 }], fixes: [{ id: 'f1', ok: true, n: 0 }], ftopics: [{ id: 'u2', t: 'B' }], kpi: { '2026-12': { at: 90, resp: 40 }, '2026-11': { at: 80 } } };
+  const m = JSON.parse(JSON.stringify(C.mergeStore(a, b)));
+  DE(m.log[100].blk, { rev: true, shd: true });
+  DE(m.shd, { h1: { n: 2, cap: 50 }, h2: { n: 1, cap: 70 } });
+  DE(m.roles.r1, { n: 3, best: 80, free: true });
+  assert.strictEqual(m.roles.r2.best, 90);
+  DE(m.talks.map(x => x.id), ['t2', 't1']);
+  DE(m.flu.map(x => x.id), ['l1', 'l2']);
+  DE(m.fixes.find(x => x.id === 'f1'), { id: 'f1', ok: true, n: 1 });
+  assert.ok(m.fixes.find(x => x.id === 'f2'));
+  DE(m.ftopics.map(x => x.id).sort(), ['u1', 'u2']);
+  assert.strictEqual(m.kpi['2026-12'].resp, 50);
+  assert.ok(m.kpi['2026-11']);
+});
+t('코치 지시문: 받은 12가지 원칙·비율·진단, 내 소개(기본은 일반 소개), 앱 안 대화 규칙', () => {
+  const p = C.coachPrompt('');
+  assert.strictEqual(C.COACH_RULES.length, 12);
+  for (let i = 1; i <= 12; i++) assert.ok(p.includes(`\n${i}. `), `원칙 ${i}`);
+  assert.ok(p.startsWith('당신은 나의 미국 영어 전문 회화 코치입니다.'));
+  assert.ok(p.includes('일상생활 40%, 비즈니스 30%, 경주마 및 전문 분야 30%'));
+  assert.ok(p.includes(C.COACH_INTRO_DEFAULT));
+  assert.ok(C.coachPrompt('나는 연구자입니다.').includes('나는 연구자입니다.'));
+  const r = C.talkRules(C.roleOf('r7'));
+  assert.ok(r.includes(C.roleOf('r7').role) && r.includes('one question at a time') && r.includes('70 percent'));
+});
+t('공개 내용에 개인 정보 없음(쉐도잉·상황·4-3-2 주제·코치 소개) — 개인 설정 파일의 내 주제·내 소개는 아티팩트 판에만', () => {
+  const txt = JSON.stringify([C.SHADOW, C.ROLES, C.FLU_TOPICS, C.COACH_INTRO_DEFAULT, C.WEEKDAY, C.ROADMAP]).toLowerCase();
+  for (const bad of ['keeneland', 'kentucky']) assert.ok(!txt.includes(bad), bad);
+  const pf = require('path').join(__dirname, '..', 'private', 'personal.json'), fs = require('fs');
+  if (fs.existsSync(pf)) {
+    const P = JSON.parse(fs.readFileSync(pf, 'utf8'));
+    for (const w of [...(P.topics || []).map(x => x.t), P.intro].filter(Boolean)) assert.ok(!txt.includes(String(w).toLowerCase()), '공개 내용에 개인 설정 글');
+  }
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

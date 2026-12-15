@@ -4,7 +4,7 @@ function mergeStore(a, b) {
   const cp = x => JSON.parse(JSON.stringify(x || {}));
   const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
   const o = cp(newer), old = cp(older);
-  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards', 'qa']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards', 'qa', 'shd', 'roles', 'kpi']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
   o.mine = Array.isArray(o.mine) ? o.mine : [];
   o.pown = Array.isArray(o.pown) ? o.pown : [];
   o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
@@ -34,8 +34,28 @@ function mergeStore(a, b) {
   const d1 = o.pday, d2 = old.pday;
   if (d2 && (!d1 || d2.d > d1.d)) o.pday = d2;
   else if (d1 && d2 && d1.d === d2.d) o.pday = Object.assign({}, d1, { done: !!(d1.done || d2.done) });
-  // 즉문즉답: 질문마다 더 많이 답한 쪽
-  for (const [k, c] of Object.entries(old.qa)) { const x = o.qa[k]; if (!x || (c.n || 0) > (x.n || 0)) o.qa[k] = c; }
+  // 즉문즉답·쉐도잉: 더 많이 한 쪽, 상황 대화: 더 많이 한 쪽 + 최고 점수·Claude 대화 목표 달성은 어느 쪽이든
+  for (const k of ['qa', 'shd']) for (const [id, c] of Object.entries(old[k])) { const x = o[k][id]; if (!x || (c.n || 0) > (x.n || 0)) o[k][id] = c; }
+  for (const [id, c] of Object.entries(old.roles)) {
+    const x = o.roles[id];
+    if (!x) { o.roles[id] = c; continue; }
+    const m = (c.n || 0) > (x.n || 0) ? { ...c } : { ...x };
+    m.best = Math.max(c.best || 0, x.best || 0); m.free = !!(c.free || x.free);
+    o.roles[id] = m;
+  }
+  // 대화·4-3-2·교정 문장·내 주제: id로 합치기(교정은 한쪽이라도 다시 말했으면 ok)
+  for (const k of ['talks', 'flu', 'fixes', 'ftopics']) {
+    const a = Array.isArray(o[k]) ? o[k].slice() : [], seen = new Map(a.map((x, i) => [x && x.id, i]));
+    for (const x of Array.isArray(old[k]) ? old[k] : []) {
+      if (!x || !x.id) continue;
+      if (!seen.has(x.id)) { a.push(x); continue; }
+      if (k === 'fixes') { const y = a[seen.get(x.id)]; a[seen.get(x.id)] = { ...y, ok: !!(y.ok || x.ok), n: Math.max(y.n || 0, x.n || 0) }; }
+    }
+    if (k === 'talks' || k === 'flu') a.sort((p, q) => (p.d || 0) - (q.d || 0));
+    o[k] = a;
+  }
+  // 달마다 성과지표: 같은 달이면 나중 기록
+  for (const [m, v] of Object.entries(old.kpi)) if (!o.kpi[m] || (v.at || 0) > (o.kpi[m].at || 0)) o.kpi[m] = v;
   const s1 = o.streak || {}, s2 = old.streak || {};
   if ((s2.last || 0) > (s1.last || 0)) o.streak = s2;
   o.ts = Math.max(a && a.ts || 0, b && b.ts || 0);
@@ -48,6 +68,7 @@ function mergeLog(x, l) {
     const a = x[f], b = l[f];
     if (typeof a === 'number' || typeof b === 'number') o[f] = Math.max(a || 0, b || 0);
     else if (typeof a === 'boolean' || typeof b === 'boolean') o[f] = !!(a || b);
+    else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) o[f] = mergeLog(a, b);   // 하루 30분 칸(blk) 등
   }
   return o;
 }

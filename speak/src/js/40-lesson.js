@@ -2,10 +2,11 @@
 const SS = { ses: null, tick: 0 };
 const STAGE = { fi: '발음 포인트', fq: '발음 포인트', fs: '발음 포인트', fr: '발음 포인트', s: '따라 말하기', k: '우리말 보고 말하기', r: '복습',
   pi: '핵심 패턴', pc: '덩어리 익히기', ps: '바꿔 말하기', pk: '우리말 보고 말하기', pm: '내 문장 만들기', pr: '패턴 복습',
-  qw: '시간 버는 표현', qa: '즉문즉답', done: '마침' };
+  qw: '시간 버는 표현', qa: '즉문즉답', sh1: '① 글 없이 듣기', sh2: '② 글 확인', sh3: '③ 리듬 따라 5번', sh4: '④ 보지 않고 말하기', sh5: '⑤ 바꿔 말하기', rp: '내 차례', fx: '교정 및 반복', done: '마침' };
 const GOOD = 80;    // 따라 말하기 ‘잘 말함’ 점수(소리 실수 없이)
 const isGood = j => (j.good != null ? j.good : j.score >= GOOD);
 function sentP(step) {
+  if (step.h) { const sh = shOf(step.h); return sh ? parseMarkup(sh.m) : plainSent(''); }
   if (step.p) {
     const pat = patOf(step.p);
     if (!pat) return plainSent('');
@@ -17,6 +18,7 @@ function sentP(step) {
   return s ? parseMarkup(s.src) : plainSent('');
 }
 function sentInfo(step) {
+  if (step.h) { const sh = shOf(step.h); return { ko: sh ? sh.ko : '', note: '', d: 0 }; }
   if (step.p) {
     const pat = patOf(step.p);
     if (!pat) return { ko: '', note: '', d: 0 };
@@ -26,6 +28,8 @@ function sentInfo(step) {
   return sentOf(step.id) || { ko: '', note: '', d: 0 };
 }
 function newSession(kind, steps, extra = {}) {
+  if (NEXT_BLK && !extra.blk) extra = Object.assign({}, extra, { blk: NEXT_BLK });   // 하루 30분 칸에서 시작
+  NEXT_BLK = '';
   SS.ses = Object.assign({ kind, steps, i: 0, res: {}, t0: Date.now(), sec: 0, said: 0, missed: {} }, extra);
   SS.tick = Date.now();
   persistSes();
@@ -44,6 +48,7 @@ function startFocus(fid) { newSession('focus', [...focusSteps(fid, { quiz: 3 }),
 function startMine(ids) { newSession('mine', [...ids.map(id => ({ t: 's', mine: id })), { t: 'done' }]); }
 // 문장 따라하기만(발음 포인트·우리말 보고 말하기·복습 없이)
 function startFollow(ids, label = '') { if (ids.length) newSession('follow', [...ids.map(id => ({ t: 's', id })), { t: 'done' }], { label }); }
+// 쉐도잉 문장(st.h)
 function hardIds(max = 10) {
   const sc = {};
   for (const [id, e] of Object.entries(store.fol)) if (sentOf(id) && e.n) sc[id] = Math.min(sc[id] ?? 100, e.g === false ? Math.min(e.l, GOOD - 1) : e.l);
@@ -119,7 +124,9 @@ function renderLesson() {
   if (!st) { go('home'); return; }
   if (st.t === 'done') { renderDone(); return; }
   const { n, of } = stageCount(s);
-  let label = ['s', 'k', 'r', 'pr', 'qa'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  let label = ['s', 'k', 'r', 'pr', 'qa', 'fx'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  if (st.h) { const hs = [...new Set(s.steps.filter(x => x.h).map(x => x.h))]; if (hs.length > 1) label += ` · ${hs.indexOf(st.h) + 1}/${hs.length}`; }
+  if (st.t === 'rp') label = `${STAGE.rp} ${st.k + 1}/${s.steps.filter(x => x.t === 'rp').length}`;
   if (st.t === 'pk') { const same = s.steps.map((x, k) => [x, k]).filter(([x]) => x.t === 'pk' && x.p === st.p); label = `${STAGE.pk} ${same.findIndex(([, k]) => k === s.i) + 1}/${same.length}`; }
   const total = s.steps.length - 1;
   const bar = h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': s.i }, h('i', { style: `width:${Math.round((s.i / total) * 100)}%` }));
@@ -128,7 +135,8 @@ function renderLesson() {
   const el = screen('lesson', topBar(label, { back: quitLesson, backIcon: 'close', backLabel: '그만하고 나가기(이어서 할 수 있어요)', right: s.i > 0 ? h('button', { class: 'textbtn', type: 'button', 'aria-label': '앞 단계로', onclick: prevStep }, '이전') : null }), bar, body, foot);
   el.dataset.step = st.t;
   ({ fi: viewFocusIntro, fq: viewFocusQuiz, fs: viewFocusSay, fr: viewFocusRepeat, s: viewLearn, k: viewRecall, r: viewRecall,
-    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall, qw: viewQuickWarm, qa: viewQuick })[st.t](st, body, foot);
+    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall, qw: viewQuickWarm, qa: viewQuick,
+    sh1: viewSh1, sh2: viewSh2, sh3: viewLearn, sh4: viewRecall, sh5: viewSh5, rp: viewRoleTurn, fx: viewFix })[st.t](st, body, foot);
 }
 function nextBtn(label = '다음', o = {}) {
   return h('button', { id: 'sNext', class: 'btn primary wide' + (o.quiet ? ' quietbtn' : ''), type: 'button', onclick: nextStep }, h('span', null, label), icEl('next', 20));
@@ -138,6 +146,8 @@ function nextLabel() {
   if (!nx || nx.t === 'done') return '마치기';
   if (nx.t === 'pi' && cur.p && nx.p !== cur.p) return '다음 패턴';
   if (nx.t === 'qa' && cur.t === 'qa') return '다음 질문';
+  if (nx.t === 'rp' && cur.t === 'rp') return '다음 차례';
+  if (nx.t === 'sh1' && cur.h) return '다음 문장';
   if (STAGE[nx.t] !== STAGE[cur.t] || (nx.t === 'pk' && cur.t === 'pk' && nx.p !== cur.p)) return `다음: ${STAGE[nx.t]}`;
   return cur.t === 's' ? '다음 문장' : '다음';
 }
@@ -329,8 +339,9 @@ function viewLearn(st, body, foot) {
     if (coaching) out.append(coachEl(P, r, info.note, take));
     else if (r.last && r.coach && r.tries > 1) out.append(h('p', { class: 'coachok' }, icEl('check', 16), h('span', null, '요령이 통했어요! 같은 느낌으로 한두 번 더 하면 입에 붙어요.')));
     dots.innerHTML = '';
-    for (let k = 0; k < 3; k++) dots.append(h('i', { class: k < (r.good || 0) ? 'on' : '' }));
-    dots.append(h('span', null, (r.good || 0) >= 3 ? '세 번 잘 말했어요!' : `잘 말한 횟수 ${r.good || 0}/3 (80점 이상, 소리 실수 없이)`));
+    const NEED = st.need || 3;
+    for (let k = 0; k < NEED; k++) dots.append(h('i', { class: k < (r.good || 0) ? 'on' : '' }));
+    dots.append(h('span', null, (r.good || 0) >= NEED ? `${NEED === 5 ? '다섯' : '세'} 번 잘 말했어요!` : `잘 말한 횟수 ${r.good || 0}/${NEED} (80점 이상, 소리 실수 없이)`));
   };
   if (canListen()) {
     body.append(micButton({ hint: r.tries ? '다시 따라 말하기' : '누르고 따라 말하기', maxMs: maxMsFor(P), onResult: alts => take(judge(P, alts)) }), dots, out);
@@ -461,7 +472,8 @@ function viewRecall(st, body, foot) {
     ans.append(h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => P.text, { text: '천천히', slow: true, cls: 'ghost' })));
     if (r.last) ans.append(resultEl(r.last, P));
     const pass = r.first >= PASS && !r.peek;
-    const gradeMsg = st.t === 'pk'
+    const gradeMsg = st.t === 'sh4' ? (r.peek >= 2 ? '정답을 보고 말했어요. 듣고 한 번 더 따라 해 보세요.' : pass ? '통과 — 보지 않고 말했어요.' : '조금 더 — 정답을 듣고 한 번 더 말해 보세요.')
+      : st.t === 'pk'
       ? (r.peek >= 2 ? '정답을 보고 말했어요. 듣고 한 번 더 따라 해 보세요.' : pass ? '통과 — 패턴으로 잘 말했어요.' : '조금 더 — 정답을 듣고 한 번 더 말해 보세요.')
       : r.peek >= 2 ? '정답을 보고 말했으니 내일 다시 나와요.' : pass ? (st.t === 'r' || st.t === 'pr' ? '복습 통과 — 다음엔 더 나중에 나와요.' : '통과 — 복습 일정에 넣었어요.') : '조금 더 연습해요 — 내일 다시 나와요.';
     if (r.first != null) ans.append(h('p', { class: 'grade ' + (pass ? 'good' : 'near') }, gradeMsg));
@@ -493,6 +505,9 @@ function viewRecall(st, body, foot) {
 function renderDone() {
   if (SS.ses && SS.ses.kind === 'pattern') { renderPatDone(SS.ses); return; }
   if (SS.ses && SS.ses.kind === 'quick') { renderQuickDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'shadow') { renderShadowDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'role') { renderRoleDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'fix') { renderFixDone(SS.ses); return; }
   const s = SS.ses, t = today();
   addTime();
   const resOf = type => s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === type);
@@ -513,6 +528,7 @@ function renderDone() {
     if (s.kind === 'focus') { const f = (store.focus[s.fid] = obj(store.focus[s.fid])); f.n = (f.n || 0) + 1; f.l = t; }
     const lg = logToday();
     if (s.kind !== 'mine') { lg.done = true; bumpStreak(store.streak, t); }
+    markBlock(blockOf(s));
     store.ses = null;
     save();
   }

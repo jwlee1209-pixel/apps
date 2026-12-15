@@ -63,6 +63,9 @@ function viewSettings() {
     h('div', { class: 'srow col' }, h('label', { for: 'qsec' }, '즉문즉답: 목표 시간 ', qsLbl), h('input', { id: 'qsec', type: 'range', min: 2, max: 5, step: 1, value: qSec(), oninput: e => { S.qsec = +e.target.value; qsLbl.textContent = `${S.qsec}초`; save(); } })),
     toggleRow('optQwarm', '즉문즉답 앞에 시간 버는 표현 준비 운동', 'Well, let me think. 등 다섯 표현 따라 말하기', 'qwarm'),
     toggleRow('optQtext', '즉문즉답 질문 글 먼저 보기', '끄면 귀로만 듣고, 답한 뒤에 글을 보여 줘요', 'qtext'));
+  const shLbl = h('output', null, `${shN()}문장`);
+  learn.append(h('div', { class: 'srow col' }, h('label', { for: 'shn' }, '쉐도잉: 한 번에 문장 ', shLbl), h('input', { id: 'shn', type: 'range', min: 2, max: 5, step: 1, value: shN(), oninput: e => { S.shn = +e.target.value; shLbl.textContent = `${S.shn}문장`; save(); } })),
+    toggleRow('optTalkText', '상황 대화 상대 말 글 먼저 보기', '끄면 귀로 먼저 듣고, 눌러서 글을 봐요', 'talkText'));
   el.append(learn);
   // 화면
   el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, '화면'), h('div', { class: 'srow' }, h('span', null, '밝기'), seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => { S.theme = v; save(); applyTheme(); viewSettings(); }))));

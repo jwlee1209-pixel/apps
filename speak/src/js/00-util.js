@@ -42,6 +42,9 @@ const IC = {
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 21H20"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
@@ -60,7 +63,9 @@ function freshStore(d) {
   // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지,
   // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대, pnew 하루 새 패턴
   // qn 즉문즉답 질문 수, qsec 목표 초, qtext 질문 글 먼저 보기, qwarm 시간 버는 표현으로 준비 운동
-  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true, theme: 'auto' }, obj(d.settings));
+  // shn 쉐도잉 문장 수, fluLen 4-3-2 길이(short 2·1.5·1분, long 4·3·2분), talkText 상황 대화 상대 말 글 먼저 보기, coachIntro 코치 지시문 내 소개
+  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true,
+    shn: 3, fluLen: 'short', talkText: false, coachIntro: '', theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
   if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
@@ -77,6 +82,14 @@ function freshStore(d) {
   d.pown = Array.isArray(d.pown) ? d.pown.filter(x => x && x.en && x.p) : [];   // 패턴으로 만든 내 문장 { id, p, en, ko, at }
   d.pday = d.pday && typeof d.pday === 'object' && Array.isArray(d.pday.ids) ? d.pday : null;   // 오늘의 패턴 { d 날, ids, done }
   d.qa = obj(d.qa);   // 즉문즉답 'q3' → { n 답한 수, ok 목표 안, best·last 답 시작까지 ms(null = 답 없음), d 마지막 날 }
+  d.shd = obj(d.shd);   // 쉐도잉 'h3' → { n, cap 글 없이 들었을 때 들린 낱말 %, d }
+  d.roles = obj(d.roles);   // 상황 대화 'r7' → { n, best, last, d, free Claude 대화에서 목표 달성 }
+  const arr = (x, f) => (Array.isArray(x) ? x.filter(f) : []);
+  d.talks = arr(d.talks, x => x && x.id);   // Claude와 상황 대화 { id, d, r, sec, turns, task }
+  d.flu = arr(d.flu, x => x && x.id);   // 4-3-2 { id, d, topic, len, rounds: [{ sec, words, wpm, pauses, fills, longest }] }
+  d.fixes = arr(d.fixes, x => x && x.id && x.en);   // 교정 문장 { id, said, en, hint, why, ko, src, at, n, ok }
+  d.ftopics = arr(d.ftopics, x => x && x.id && x.t);   // 4-3-2 내 주제 { id, t, ko }
+  d.kpi = obj(d.kpi);   // 달마다 성과지표 'YYYY-MM' → { at, resp, listen, pause, pat, talk, task }
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
   d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
@@ -90,6 +103,9 @@ function trimStore(st) {
   if (ws.length > 400) ws.sort((a, b) => ((st.weak[a].n || 0) - (st.weak[a].ok || 0)) - ((st.weak[b].n || 0) - (st.weak[b].ok || 0)) || (st.weak[a].l || 0) - (st.weak[b].l || 0)).slice(0, ws.length - 400).forEach(w => delete st.weak[w]);
   if (st.mine.length > 200) st.mine = st.mine.slice(0, 200);
   if (st.pown.length > 200) st.pown = st.pown.slice(0, 200);
+  if (st.talks.length > 100) st.talks = st.talks.slice(-100);
+  if (st.flu.length > 100) st.flu = st.flu.slice(-100);
+  if (st.fixes.length > 150) st.fixes = st.fixes.slice(0, 150);
 }
 let saveWarned = false;
 const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };
