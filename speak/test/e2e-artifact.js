@@ -41,7 +41,7 @@ const CLAUDE_MOCK = `(() => {
       if (item.error) { setTimeout(() => setState('idle', item.error), 5); return Promise.reject({ code: item.error, message: 'mock' }); }
       return new Promise(res => setTimeout(() => {
         setState('listening'); res(); cur = item;
-        let t = 20;
+        let t = 20 + (item.delay || 0);   // delay: 말을 시작하기까지(즉문즉답 시간 재기)
         for (const p of item.partials || []) { setTimeout(() => { if (cur === item) emit(H.p, { text: p }); }, t); t += 40; }
       }, 10));
     },
@@ -81,6 +81,10 @@ const CLAUDE_MOCK = `(() => {
   sample.json = (input, opts) => {
     log.sample.push({ input: String(input), opts: opts || {} });
     if (window.__sampleFail) return Promise.reject({ code: window.__sampleFail, message: 'mock' });
+    const qa = /The learner's spoken answer \\([^)]*\\): "([^"]*)"/.exec(String(input));
+    if (qa) return new Promise(res => setTimeout(() => res(/horse research/i.test(qa[1])
+      ? { ok: false, better: 'I work in horse industry research.', why: 'work in 뒤에 분야 이름을 쓰면 자연스러워요.', ko: '말산업 연구 분야에서 일해요.' }
+      : { ok: true, better: qa[1], why: '자연스러운 답이에요.', ko: '좋은 답' }), 60));
     const m = /The learner's sentence \\([^)]*\\): "([^"]*)"/.exec(String(input)), said = m ? m[1] : '';
     return new Promise(res => setTimeout(() => res(/can talk/i.test(said)
       ? { ok: false, fixed: 'I was wondering if we could talk later.', why: 'was wondering if 뒤에는 could가 자연스러워요.', ko: '나중에 이야기할 수 있을까 해서요.' }
@@ -369,6 +373,65 @@ async function dictate(page, sel, final, partials) {
     assert.ok(!(await H.page.$('.fixbtn')));
     assert.deepStrictEqual(H.errors, []);
     await H.ctx.close();
+  });
+  await t('즉문즉답(아티팩트): 질문은 Claude 목소리로 → 끝나면 마이크 누르기(스페이스바) → Claude 음성 입력으로 시간 재기', async () => {
+    const K = await open(browser);
+    const kp = K.page;
+    await kp.click('#tool-quick');
+    await kp.waitForSelector('#quick');
+    assert.ok((await kp.textContent('.qstart')).includes('스페이스바'));
+    await kp.evaluate(() => window.__speak.startQuick({ ids: ['q11', 'q1', 'q91'], warm: false }));
+    await kp.waitForSelector('#qAct.ready', { timeout: 6000 });
+    assert.ok((await kp.evaluate(() => window.__claudeLog.tts.map(x => x.text || (x[0] && x[0].text) || JSON.stringify(x)).join('|'))).includes('What do you do for a living?'), 'Claude 목소리로 질문');
+    assert.ok((await kp.textContent('.qstatus')).includes('스페이스바'));
+    assert.strictEqual(await kp.getAttribute('#qAct', 'aria-label'), '누르고 답하기');
+    await kp.waitForTimeout(300);
+    await kp.evaluate(() => window.__dictQueue.push({ partials: ['I am working', 'I am working horse research'], final: 'I am working horse research', delay: 400 }));
+    const starts0 = await kp.evaluate(() => window.__claudeLog.dictStarts.length);
+    await kp.click('#qAct');
+    await kp.waitForSelector('.qres .qverdict', { timeout: 9000 });
+    assert.strictEqual(await kp.evaluate(() => window.__claudeLog.dictStarts.length), starts0 + 1);
+    const sec = parseFloat(await kp.textContent('.qnum b'));
+    assert.ok(sec >= 0.25 && sec <= 1.2, `누른 때까지 포함 ${sec}초`);
+    assert.ok((await kp.textContent('.qverdict')).includes('목표 3초 안'));
+    // Claude에게 답 봐 달라기
+    await kp.click('.qres .fixbtn');
+    await kp.waitForSelector('.qres .fixbox');
+    const fx = await kp.textContent('.qres .fixbox');
+    assert.ok(fx.includes('더 자연스러워요') && fx.includes('I work in horse industry research.') && fx.includes('말산업 연구'), fx);
+    const call = await kp.evaluate(() => window.__claudeLog.sample[window.__claudeLog.sample.length - 1]);
+    assert.ok(call.input.includes('Question the learner heard: "What do you do for a living?"') && call.opts.modelTier === 'quick', call.input);
+    await kp.screenshot({ path: path.join(OUT, 'art-quick.png'), fullPage: true });
+    // 다음 질문은 스페이스바로 답 시작
+    await kp.click('#sNext');
+    await kp.waitForSelector('#qAct.ready', { timeout: 6000 });
+    await kp.evaluate(() => window.__dictQueue.push({ partials: ['well let me think'], final: 'Well, let me think. It was quiet.', delay: 200 }));
+    await kp.keyboard.press('Space');
+    await kp.waitForSelector('.qres .qverdict', { timeout: 9000 });
+    assert.ok((await kp.textContent('.qnotes')).includes('시간 버는 표현으로 시작'));
+    const st = await store(kp);
+    assert.deepStrictEqual([st.qa.q11.n, st.qa.q1.n], [1, 1]);
+    await kp.waitForTimeout(1600);
+    const rm = await remote(kp);
+    assert.ok(rm.state.qa && rm.state.qa.q11, '즉문즉답 기록도 Claude 저장소에');
+    assert.deepStrictEqual(K.errors, []);
+    await K.ctx.close();
+  });
+  await t('즉문즉답(아티팩트): 음성 입력을 거절하면 — 입을 떼는 순간 눌러서 시간 재기', async () => {
+    const M = await open(browser, { pre: `window.__capsOff = ['dictation'];` });
+    await M.page.click('#tool-quick');
+    assert.ok((await M.page.textContent('.qstart')).includes('입을 떼는 순간'));
+    await M.page.evaluate(() => window.__speak.startQuick({ ids: ['q21'], warm: false }));
+    await M.page.waitForSelector('#qAct.ready', { timeout: 6000 });
+    await M.page.waitForTimeout(500);
+    await M.page.click('#qAct');
+    await M.page.waitForSelector('.qres .qverdict');
+    const sec = parseFloat(await M.page.textContent('.qnum b'));
+    assert.ok(sec >= 0.4 && sec <= 1.6, `${sec}초`);
+    assert.ok((await M.page.textContent('.qnotes')).includes('누른 때로 쟀어요'));
+    assert.ok(!(await M.page.$('.qres .heard')));
+    assert.deepStrictEqual(M.errors, []);
+    await M.ctx.close();
   });
   await t('320px: 넘침 없음', async () => {
     const F = await open(browser, { width: 320, height: 640 });

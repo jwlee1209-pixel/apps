@@ -60,20 +60,23 @@ function listenClaude(o) {
       res({ alts: [], err: code || 'no-speech', msg, off: !!CL.dictOff });
     };
     const stop = () => { if (!mine) { fin('stopped'); try { d.stop().catch(() => {}); } catch (e) { /* 무시 */ } return; } try { d.stop().catch(() => fin('upstream_error')); } catch (e) { fin('upstream_error'); } };
-    offs.push(d.onPartial(e => { partial = (e && e.text) || ''; if (partial) { any = true; last = Date.now(); } if (o.onPartial) o.onPartial((heard + ' ' + partial).trim()); }));
-    offs.push(d.onFinal(e => { heard += (e && e.text) || ''; partial = ''; any = true; last = Date.now(); if (o.onPartial) o.onPartial(heard.trim()); }));
+    // 즉문즉답 시간 재기: 처음 글이 온 때(onFirst), 듣기 시작한 때(onOpen) — performance.now() 기준
+    let firstAt = 0;
+    const gotText = t => { if (t && !firstAt) { firstAt = performance.now(); if (o.onFirst) o.onFirst(firstAt); } };
+    offs.push(d.onPartial(e => { partial = (e && e.text) || ''; if (partial) { any = true; last = Date.now(); gotText(partial); } if (o.onPartial) o.onPartial((heard + ' ' + partial).trim()); }));
+    offs.push(d.onFinal(e => { heard += (e && e.text) || ''; partial = ''; any = true; last = Date.now(); gotText(heard); if (o.onPartial) o.onPartial(heard.trim()); }));
     offs.push(d.onState(e => {
       const st = e && e.state;
       if (st === 'starting' || st === 'listening') mine = true;
-      if (st === 'listening' && !listenAt) listenAt = Date.now();
+      if (st === 'listening' && !listenAt) { listenAt = Date.now(); if (o.onOpen) o.onOpen(performance.now()); }
       if (st === 'idle' && mine) fin(e.reason === 'stopped' ? 'no-speech' : e.reason === 'viewer_stopped' || e.reason === 'hidden' ? 'stopped' : e.reason || 'upstream_error');
     }));
     MIC.stopFn = stop;
-    // 허락 묻는 동안은 기다리고(최대 1분), 듣기 시작한 뒤: 말이 1.3초 멈추면, 7초 동안 아무 말이 없으면, 문장 길이에 맞춘 최대 시간이 지나면 멈춤
+    // 허락 묻는 동안은 기다리고(최대 1분), 듣기 시작한 뒤: 말이 1.3초 멈추면, 7초(o.waitMs) 동안 아무 말이 없으면, 문장 길이에 맞춘 최대 시간이 지나면 멈춤
     const iv = setInterval(() => {
       const now = Date.now();
       if (!listenAt) { if (now - t0 > 60000) stop(); return; }
-      if (any ? now - last > 1300 : now - listenAt > 7000) stop();
+      if (any ? now - last > 1300 : now - listenAt > (o.waitMs || 7000)) stop();
       else if (now - listenAt > (o.maxMs || 10000)) stop();
     }, 150);
     micState(true);
@@ -119,7 +122,12 @@ function listen(o = {}) {
       const code = alts.length ? '' : err || 'no-speech';
       res({ alts, err: code, msg: code && code !== 'aborted' ? micMsg(code) : '' });
     };
+    // 즉문즉답 시간 재기: 소리를 받기 시작(onOpen), 말소리가 잡힘(onSpeech), 처음 글(onFirst) — performance.now() 기준
+    let firstAt = 0;
+    rec.onaudiostart = () => { if (o.onOpen) o.onOpen(performance.now()); };
+    rec.onspeechstart = () => { if (o.onSpeech) o.onSpeech(performance.now()); };
     rec.onresult = ev => {
+      if (!firstAt) { firstAt = performance.now(); if (o.onFirst) o.onFirst(firstAt); }
       interim = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i];

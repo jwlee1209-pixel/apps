@@ -469,5 +469,102 @@ t('핵심 패턴: 기록 합치기(패턴 카드·내 문장·오늘의 패턴)'
   assert.deepStrictEqual(JSON.parse(JSON.stringify(m3.pcards)), {});
   assert.ok(Array.isArray(m3.pown) && !m3.pown.length);
 });
+
+// ── 3초 즉문즉답 ──
+t('즉문즉답: 질문 100개(10묶음 × 10)·뜻·예시 답 둘(뜻), 받은 예시 다섯은 그대로 첫 예시 답', () => {
+  assert.strictEqual(C.QUESTIONS.length, 100);
+  assert.deepStrictEqual([...C.QGROUPS.map((_, g) => C.QUESTIONS.filter(q => q.g === g).length)], Array(10).fill(10));
+  assert.strictEqual(new Set(C.QUESTIONS.map(q => q.q.toLowerCase())).size, 100, '질문 겹침');
+  for (const q of C.QUESTIONS) {
+    assert.ok(/^[A-Z].*\?$/.test(q.q), q.q);
+    assert.ok(/[가-힣]/.test(q.ko), q.q);
+    assert.strictEqual(q.a.length, 2, q.q);
+    for (const [en, ko] of q.a) { assert.ok(/^[A-Z].*[.?!]$/.test(en), en); assert.ok(/[가-힣]/.test(ko), en); }
+  }
+  const given = [['How was your weekend?', 'It was pretty relaxing.'], ['What do you do for a living?', 'I work in horse industry research.'], ['How often do you visit the States?', 'Usually once or twice a year.'],
+    ['What are you looking for at this sale?', "We're looking for young horses with a lot of potential."], ['Why do you like this colt?', 'I like his balance and the way he walks.']];
+  for (const [qq, aa] of given) { const q = C.QUESTIONS.find(x => x.q === qq); assert.ok(q, qq); assert.strictEqual(q.a[0][0], aa); }
+  assert.deepStrictEqual([...C.QORDER.slice(0, 5).map(id => C.qOf(id).q)], given.map(x => x[0]), '받은 예시 다섯이 먼저');
+  assert.strictEqual(new Set(C.QORDER).size, 100);
+  assert.strictEqual(new Set(C.QORDER.slice(5, 15).map(id => C.qOf(id).g)).size, 10, '그다음은 묶음을 돌아가며');
+  assert.ok(!/keeneland|kentucky/i.test(JSON.stringify(C.QUESTIONS)));
+  // 생각이 필요한 질문의 예시 답은 시간 버는 표현으로 시작하는 것이 많다
+  assert.ok(C.QUESTIONS.filter(q => q.g === 9).filter(q => q.a.some(([en]) => C.fillerOf(en))).length >= 8);
+});
+t('즉문즉답: 시간 버는 표현 — 받은 다섯이 먼저, 표기 짝 맞음, 질문꼴은 끝 화살표', () => {
+  assert.deepStrictEqual([...C.FILLERS.slice(0, 5).map(f => C.parseMarkup(f[0]).text)], ['Well, let me think.', "That's a good question.", 'The thing is…', 'What I mean is…', 'Let me put it this way.']);
+  assert.deepStrictEqual([...C.FILLERS.slice(0, 5).map(f => f[1])], ['글쎄요, 생각해 볼게요.', '좋은 질문이네요.', '문제는(실은) 말이죠.', '제 말은요.', '이렇게 설명해 볼게요.']);
+  for (const [m, ko, tip] of C.FILLERS) {
+    for (const raw of m.split(/\s+/)) for (const piece of raw.split('_')) assert.strictEqual((piece.match(/\*/g) || []).length % 2, 0, m);
+    const P = C.parseMarkup(m);
+    assert.ok(P.words.some(w => w.parts.some(x => x.st)), m);
+    assert.ok(ko && tip, m);
+    if (/\?/.test(P.text)) assert.ok(P.words[P.words.length - 1].arrow, m);
+  }
+});
+t('즉문즉답: 답 첫머리의 시간 버는 표현 찾기(긴 것부터)·표현 뺀 낱말 수', () => {
+  const f = C.fillerOf;
+  assert.strictEqual(f('Well, let me think. Probably the costs.'), 'Well, let me think');
+  assert.strictEqual(f('well let me think probably the costs'), 'Well, let me think');
+  assert.strictEqual(f('That is a good question I would say yes'), "That's a good question");
+  assert.strictEqual(f('good question let me think about it'), 'Good question. Let me think about it');
+  assert.strictEqual(f('the thing is it takes time'), 'The thing is');
+  assert.strictEqual(f('let me put it this way we need fans'), 'Let me put it this way');
+  assert.strictEqual(f('um I think so'), 'Um');
+  assert.strictEqual(f('I think so'), '');
+  assert.strictEqual(f('It was pretty relaxing'), '');
+  assert.strictEqual(C.answerWords('Well, let me think. Probably the costs.'), 3);
+  assert.strictEqual(C.answerWords('Well, let me think.'), 0);
+  assert.strictEqual(C.answerWords('It was pretty relaxing.'), 4);
+});
+t('즉문즉답: 답 시작 시간 — 말소리 신호 먼저, 없으면 첫 글에서 늦게 잡는 만큼 빼고, 마이크 연 때보다 이르지 않게', () => {
+  const s = C.answerStart;
+  assert.strictEqual(s({ t0: 1000, open: 1150, speech: 2300, first: 2900 }), 1300);
+  assert.strictEqual(s({ t0: 1000, open: 1150, first: 2600, how: 'result' }), 1200);
+  assert.strictEqual(s({ t0: 1000, open: 2500, first: 2700, how: 'dict' }), 1500, '누른 때보다 이르지 않음');
+  assert.strictEqual(s({ t0: 1000, open: 1500, first: 3600, how: 'dict' }), 2100);
+  assert.strictEqual(s({ t0: 1000, open: 1100 }), null);
+  assert.strictEqual(s({ t0: 1000, open: 900, speech: 950 }), 0);
+  assert.strictEqual(C.fmtSec(2349), '2.3'); assert.strictEqual(C.fmtSec(null), '–'); assert.strictEqual(C.fmtSec(1000), '1.0');
+});
+t('즉문즉답: 질문 고르기 — 처음엔 받은 다섯부터, 지난날 느렸던 질문 먼저(40%까지), 묶음만, 다 해 봤으면 오래된 것부터', () => {
+  const T = 20000, r = () => 0.5;
+  assert.deepStrictEqual([...C.planQuick({}, T, { n: 10, rnd: r })].sort(), [...C.QORDER.slice(0, 10)].sort());
+  const qa = { q1: { n: 1, last: 4200, d: T - 1 }, q2: { n: 2, last: null, d: T - 3 }, q3: { n: 1, last: 5000, d: T }, q11: { n: 1, last: 1500, d: T - 1 }, q12: { n: 1, last: 3500, d: T - 2 } };
+  const p = C.planQuick(qa, T, { n: 5, target: 3000, rnd: r });
+  assert.strictEqual(p.length, 5);
+  assert.ok(p.includes('q2') && p.includes('q1'), '답 없음·느림');
+  assert.ok(!p.includes('q3'), '오늘 이미 한 질문은 빼고');
+  assert.ok(!p.includes('q11'), '빨랐던 질문은 빼고');
+  assert.strictEqual(p.filter(id => qa[id]).length, 2, '느렸던 질문은 5개 중 2개까지(40%)');
+  const g = C.planQuick({}, T, { n: 10, group: 3, rnd: r });
+  assert.ok(g.every(id => C.qOf(id).g === 3) && g.length === 10);
+  const all = Object.fromEntries(C.QUESTIONS.map((q, i) => [q.id, { n: 1, last: 1000, d: T - 1 - (i % 7) }]));
+  const old = C.planQuick(all, T, { n: 10, rnd: r });
+  assert.ok(old.every(id => all[id].d === T - 7), '가장 오래전에 한 질문부터');
+});
+t('즉문즉답: 기록 — 처음 답만 하루 평균에, 다시 답한 것은 최고 기록에만, 답 없음은 10초로', () => {
+  const T = 20000, qa = {}, lg = {};
+  C.noteQuickStat(qa, lg, 'q1', 2500, 3000, T, true);
+  C.noteQuickStat(qa, lg, 'q1', 1800, 3000, T, false);
+  C.noteQuickStat(qa, lg, 'q2', null, 3000, T, true);
+  C.noteQuickStat(qa, lg, 'q3', 3400, 3000, T, true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(qa.q1)), { n: 2, ok: 2, best: 1800, last: 1800, d: T });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(qa.q2)), { n: 1, ok: 0, best: null, last: null, d: T });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(lg)), { qn: 3, qok: 1, qms: 2500 + 10000 + 3400 });
+  const days = C.quickDays({ [T]: lg, [T - 2]: { qn: 2, qok: 2, qms: 3000 } }, T, 14);
+  assert.strictEqual(days.length, 14);
+  assert.deepStrictEqual([days[13].avg, days[11].avg, days[12].avg], [5300, 1500, null]);
+  assert.deepStrictEqual({ ...C.quickSummary({ [T]: lg, [T - 2]: { qn: 2, qok: 2, qms: 3000 } }, T, 7) }, { n: 5, ok: 3, avg: Math.round((15900 + 3000) / 5), pct: 60 });
+  assert.deepStrictEqual({ ...C.quickSummary({}, T) }, { n: 0, ok: 0, avg: null, pct: null });
+});
+t('즉문즉답: 기록 합치기 — 하루 기록 숫자는 큰 쪽·마침은 어느 쪽이든, 질문 기록은 더 많이 답한 쪽', () => {
+  const a = { ts: 5, log: { 100: { said: 3, sec: 60, done: false, qn: 4, qok: 2, qms: 9000 } }, qa: { q1: { n: 3, last: 2000 }, q2: { n: 1 } } };
+  const b = { ts: 9, log: { 100: { said: 5, sec: 30, done: true, qn: 2, qok: 2, qms: 4000 } }, qa: { q1: { n: 1, last: 5000 }, q3: { n: 1 } } };
+  const m = C.mergeStore(a, b);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(m.log[100])), { said: 5, sec: 60, done: true, qn: 4, qok: 2, qms: 9000 });
+  assert.strictEqual(m.qa.q1.n, 3);
+  assert.ok(m.qa.q2 && m.qa.q3);
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

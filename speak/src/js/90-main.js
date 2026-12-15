@@ -1,6 +1,6 @@
 // ───────────────────────── 화면 이동·시작 ─────────────────────────
 let VIEW = '', VIEW_ARG;
-const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings, follow: viewFollow, pat: viewPatterns, patd: viewPattern };
+const VIEWS = { home: viewHome, lesson: renderLesson, day: viewDay, lab: viewLab, mine: viewMine, settings: viewSettings, follow: viewFollow, pat: viewPatterns, patd: viewPattern, quick: viewQuickHub };
 function go(name, push = true, arg) {
   if (!VIEWS[name]) name = 'home';
   if (VIEW === 'lesson' && name !== 'lesson' && SS.ses) { addTime(); persistSes(); }
@@ -36,12 +36,13 @@ if (IN_CLAUDE) {
   use('permissions').then(p => { CL.perm = p || null; if (VIEW === 'settings') refreshView(); });
   use('downloads').then(x => { CL.dl = x || null; if (VIEW === 'settings') refreshView(); });
   // 내 문장 다듬기(핵심 패턴): 지금 ‘내 문장 만들기’ 단계면 단추를 보이게 다시 그린다
-  use('sample').then(x => { CL.sample = typeof x === 'function' ? x : null; if (VIEW === 'lesson' && SS.ses && SS.ses.steps[SS.ses.i] && SS.ses.steps[SS.ses.i].t === 'pm') refreshView(); });
+  use('sample').then(x => { CL.sample = typeof x === 'function' ? x : null; const st = VIEW === 'lesson' && SS.ses && SS.ses.steps[SS.ses.i], rs = st && SS.ses.res[SS.ses.i]; if (st && (st.t === 'pm' || (st.t === 'qa' && rs && rs.tries && rs.tries.length && !MIC.on && !PLAY.on))) refreshView(); });
   Promise.all([use('db'), use('user')]).then(([db, user]) => dbInit(db, user)).catch(() => { DB.state = 'off'; }).then(() => { if (VIEW !== 'lesson') refreshView(); });
 }
 // 시험·디버깅용
 window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB, engine, refreshView, mergeStore, coachOf, hardIds, startFollow, DAYS, FOCUS, CAT, parseMarkup, judge, judgeWord, sentOf, startDay, startFocus, startReview, startMine, nextStep, today, dueIds, speak, PLAY, MIC, GC, VOX,
-  PATTERNS, patOf, patSent, judgePattern, startPatterns, startPatternToday, startPatternReview, patToday, duePatterns };
+  PATTERNS, patOf, patSent, judgePattern, startPatterns, startPatternToday, startPatternReview, patToday, duePatterns,
+  QUESTIONS, QORDER, qOf, FILLERS, fillerOf, planQuick, startQuick, quickDays, quickSummary };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

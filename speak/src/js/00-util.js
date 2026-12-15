@@ -41,6 +41,7 @@ const IC = {
   down: '<path d="M5 6l13 12M18 10v8h-8"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 21H20"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
@@ -58,7 +59,8 @@ function freshStore(d) {
   d = obj(d);
   // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지,
   // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대, pnew 하루 새 패턴
-  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, theme: 'auto' }, obj(d.settings));
+  // qn 즉문즉답 질문 수, qsec 목표 초, qtext 질문 글 먼저 보기, qwarm 시간 버는 표현으로 준비 운동
+  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, qn: 10, qsec: 3, qtext: false, qwarm: true, theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
   if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
@@ -74,6 +76,7 @@ function freshStore(d) {
   d.pcards = obj(d.pcards);   // 핵심 패턴 'p3' → 복습 카드 { b 상자, d 다음 날, n, best, last, ok }
   d.pown = Array.isArray(d.pown) ? d.pown.filter(x => x && x.en && x.p) : [];   // 패턴으로 만든 내 문장 { id, p, en, ko, at }
   d.pday = d.pday && typeof d.pday === 'object' && Array.isArray(d.pday.ids) ? d.pday : null;   // 오늘의 패턴 { d 날, ids, done }
+  d.qa = obj(d.qa);   // 즉문즉답 'q3' → { n 답한 수, ok 목표 안, best·last 답 시작까지 ms(null = 답 없음), d 마지막 날 }
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
   d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;

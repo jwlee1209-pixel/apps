@@ -27,19 +27,26 @@ const SR_MOCK = `(() => {
     constructor() { this.lang = ''; this.interimResults = false; this.maxAlternatives = 1; this.continuous = false; this.onresult = null; this.onerror = null; this.onend = null; }
     start() {
       window.__srLog.push({ lang: this.lang, max: this.maxAlternatives, interim: this.interimResults });
-      const item = window.__heard.length ? window.__heard.shift() : { error: 'no-speech' };
+      // 후보 글 배열, 또는 { alts, delay(말을 시작하기까지 ms) }
+      const raw = window.__heard.length ? window.__heard.shift() : { error: 'no-speech' };
+      const item = Array.isArray(raw) ? raw : raw.alts || raw;
+      const delay = raw.delay != null ? raw.delay : window.__srMs || 40;
+      setTimeout(() => this.onaudiostart && this.onaudiostart(), 5);
+      this._spoke = false;
+      if (!raw.error) this._s = setTimeout(() => { this._spoke = true; this.onspeechstart && this.onspeechstart(); }, delay);
       this._t = setTimeout(() => {
-        if (item.error) { this.onerror && this.onerror({ error: item.error }); this.onend && this.onend(); return; }
+        if (raw.error) { this.onerror && this.onerror({ error: raw.error }); this.onend && this.onend(); return; }
         const alts = item.map(t => ({ transcript: t, confidence: 0.9 }));
         const part = Object.assign([alts[0]], { isFinal: false });
         this.onresult && this.onresult({ resultIndex: 0, results: [part] });
         const fin = Object.assign(alts.slice(), { isFinal: true });
         this.onresult && this.onresult({ resultIndex: 0, results: [fin] });
         this.onend && this.onend();
-      }, window.__srMs || 40);
+      }, raw.error ? window.__srMs || 40 : delay + 30);
     }
-    stop() {}
-    abort() { clearTimeout(this._t); this.onend && this.onend(); }
+    // 말을 시작하기 전에 멈추면(실제 인식기처럼) 아무 글 없이 끝난다
+    stop() { if (!this._spoke && this._s) { clearTimeout(this._t); clearTimeout(this._s); this._s = null; setTimeout(() => this.onend && this.onend(), 5); } }
+    abort() { clearTimeout(this._t); clearTimeout(this._s); this.onend && this.onend(); }
   }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
 })();`;

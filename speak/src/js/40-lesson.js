@@ -1,7 +1,8 @@
 // ───────────────────────── 연습 진행: 발음 포인트 → 따라 말하기 → 우리말 보고 말하기 → 복습 → 마침 ─────────────────────────
 const SS = { ses: null, tick: 0 };
 const STAGE = { fi: '발음 포인트', fq: '발음 포인트', fs: '발음 포인트', fr: '발음 포인트', s: '따라 말하기', k: '우리말 보고 말하기', r: '복습',
-  pi: '핵심 패턴', pc: '덩어리 익히기', ps: '바꿔 말하기', pk: '우리말 보고 말하기', pm: '내 문장 만들기', pr: '패턴 복습', done: '마침' };
+  pi: '핵심 패턴', pc: '덩어리 익히기', ps: '바꿔 말하기', pk: '우리말 보고 말하기', pm: '내 문장 만들기', pr: '패턴 복습',
+  qw: '시간 버는 표현', qa: '즉문즉답', done: '마침' };
 const GOOD = 80;    // 따라 말하기 ‘잘 말함’ 점수(소리 실수 없이)
 const isGood = j => (j.good != null ? j.good : j.score >= GOOD);
 function sentP(step) {
@@ -118,7 +119,7 @@ function renderLesson() {
   if (!st) { go('home'); return; }
   if (st.t === 'done') { renderDone(); return; }
   const { n, of } = stageCount(s);
-  let label = ['s', 'k', 'r', 'pr'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  let label = ['s', 'k', 'r', 'pr', 'qa'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
   if (st.t === 'pk') { const same = s.steps.map((x, k) => [x, k]).filter(([x]) => x.t === 'pk' && x.p === st.p); label = `${STAGE.pk} ${same.findIndex(([, k]) => k === s.i) + 1}/${same.length}`; }
   const total = s.steps.length - 1;
   const bar = h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': s.i }, h('i', { style: `width:${Math.round((s.i / total) * 100)}%` }));
@@ -127,7 +128,7 @@ function renderLesson() {
   const el = screen('lesson', topBar(label, { back: quitLesson, backIcon: 'close', backLabel: '그만하고 나가기(이어서 할 수 있어요)', right: s.i > 0 ? h('button', { class: 'textbtn', type: 'button', 'aria-label': '앞 단계로', onclick: prevStep }, '이전') : null }), bar, body, foot);
   el.dataset.step = st.t;
   ({ fi: viewFocusIntro, fq: viewFocusQuiz, fs: viewFocusSay, fr: viewFocusRepeat, s: viewLearn, k: viewRecall, r: viewRecall,
-    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall })[st.t](st, body, foot);
+    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall, qw: viewQuickWarm, qa: viewQuick })[st.t](st, body, foot);
 }
 function nextBtn(label = '다음', o = {}) {
   return h('button', { id: 'sNext', class: 'btn primary wide' + (o.quiet ? ' quietbtn' : ''), type: 'button', onclick: nextStep }, h('span', null, label), icEl('next', 20));
@@ -136,6 +137,7 @@ function nextLabel() {
   const s = SS.ses, cur = s.steps[s.i], nx = s.steps[s.i + 1];
   if (!nx || nx.t === 'done') return '마치기';
   if (nx.t === 'pi' && cur.p && nx.p !== cur.p) return '다음 패턴';
+  if (nx.t === 'qa' && cur.t === 'qa') return '다음 질문';
   if (STAGE[nx.t] !== STAGE[cur.t] || (nx.t === 'pk' && cur.t === 'pk' && nx.p !== cur.p)) return `다음: ${STAGE[nx.t]}`;
   return cur.t === 's' ? '다음 문장' : '다음';
 }
@@ -490,6 +492,7 @@ function viewRecall(st, body, foot) {
 // ── 마침 ──
 function renderDone() {
   if (SS.ses && SS.ses.kind === 'pattern') { renderPatDone(SS.ses); return; }
+  if (SS.ses && SS.ses.kind === 'quick') { renderQuickDone(SS.ses); return; }
   const s = SS.ses, t = today();
   addTime();
   const resOf = type => s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === type);

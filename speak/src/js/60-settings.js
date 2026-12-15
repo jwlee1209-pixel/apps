@@ -58,6 +58,11 @@ function viewSettings() {
   learn.append(h('div', { class: 'srow col' }, h('label', { for: 'rev' }, '하루 복습 최대 ', revLbl), h('input', { id: 'rev', type: 'range', min: 0, max: 30, step: 2, value: S.rev, oninput: e => { S.rev = +e.target.value; revLbl.textContent = `${S.rev}문장`; save(); } })));
   const pnLbl = h('output', null, `${patNew()}개`);
   learn.append(h('div', { class: 'srow col' }, h('label', { for: 'pnew' }, '핵심 패턴: 하루 새 패턴 ', pnLbl), h('input', { id: 'pnew', type: 'range', min: 1, max: 5, step: 1, value: patNew(), oninput: e => { S.pnew = +e.target.value; pnLbl.textContent = `${S.pnew}개`; save(); } })));
+  const qnLbl = h('output', null, `${qCount()}문장`), qsLbl = h('output', null, `${qSec()}초`);
+  learn.append(h('div', { class: 'srow col' }, h('label', { for: 'qn' }, '즉문즉답: 한 번에 질문 ', qnLbl), h('input', { id: 'qn', type: 'range', min: 5, max: 20, step: 5, value: qCount(), oninput: e => { S.qn = +e.target.value; qnLbl.textContent = `${S.qn}문장`; save(); } })),
+    h('div', { class: 'srow col' }, h('label', { for: 'qsec' }, '즉문즉답: 목표 시간 ', qsLbl), h('input', { id: 'qsec', type: 'range', min: 2, max: 5, step: 1, value: qSec(), oninput: e => { S.qsec = +e.target.value; qsLbl.textContent = `${S.qsec}초`; save(); } })),
+    toggleRow('optQwarm', '즉문즉답 앞에 시간 버는 표현 준비 운동', 'Well, let me think. 등 다섯 표현 따라 말하기', 'qwarm'),
+    toggleRow('optQtext', '즉문즉답 질문 글 먼저 보기', '끄면 귀로만 듣고, 답한 뒤에 글을 보여 줘요', 'qtext'));
   el.append(learn);
   // 화면
   el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, '화면'), h('div', { class: 'srow' }, h('span', null, '밝기'), seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => { S.theme = v; save(); applyTheme(); viewSettings(); }))));

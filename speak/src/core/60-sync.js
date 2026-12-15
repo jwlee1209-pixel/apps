@@ -4,7 +4,7 @@ function mergeStore(a, b) {
   const cp = x => JSON.parse(JSON.stringify(x || {}));
   const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
   const o = cp(newer), old = cp(older);
-  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards', 'qa']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
   o.mine = Array.isArray(o.mine) ? o.mine : [];
   o.pown = Array.isArray(o.pown) ? o.pown : [];
   o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
@@ -17,7 +17,7 @@ function mergeStore(a, b) {
   for (const [k, c] of Object.entries(old.cards)) { const x = o.cards[k]; if (!x || (c.n || 0) > (x.n || 0)) o.cards[k] = c; }
   for (const [k, l] of Object.entries(old.log)) {
     const x = o.log[k];
-    o.log[k] = x ? { said: Math.max(x.said || 0, l.said || 0), sec: Math.max(x.sec || 0, l.sec || 0), done: !!(x.done || l.done) } : l;
+    o.log[k] = x ? mergeLog(x, l) : l;
   }
   for (const [w, e] of Object.entries(old.weak)) {
     const x = o.weak[w];
@@ -34,9 +34,21 @@ function mergeStore(a, b) {
   const d1 = o.pday, d2 = old.pday;
   if (d2 && (!d1 || d2.d > d1.d)) o.pday = d2;
   else if (d1 && d2 && d1.d === d2.d) o.pday = Object.assign({}, d1, { done: !!(d1.done || d2.done) });
+  // 즉문즉답: 질문마다 더 많이 답한 쪽
+  for (const [k, c] of Object.entries(old.qa)) { const x = o.qa[k]; if (!x || (c.n || 0) > (x.n || 0)) o.qa[k] = c; }
   const s1 = o.streak || {}, s2 = old.streak || {};
   if ((s2.last || 0) > (s1.last || 0)) o.streak = s2;
   o.ts = Math.max(a && a.ts || 0, b && b.ts || 0);
+  return o;
+}
+// 하루 기록 합치기: 숫자(말한 수·시간·즉문즉답 qn·qok·qms)는 큰 쪽, 참·거짓(마침)은 어느 한쪽이라도
+function mergeLog(x, l) {
+  const o = Object.assign({}, l, x);
+  for (const f of Object.keys(o)) {
+    const a = x[f], b = l[f];
+    if (typeof a === 'number' || typeof b === 'number') o[f] = Math.max(a || 0, b || 0);
+    else if (typeof a === 'boolean' || typeof b === 'boolean') o[f] = !!(a || b);
+  }
   return o;
 }
 // 연속 학습 일수: 날마다 남긴 기록(마친 날)에서 센다 — 오늘 안 했으면 어제까지

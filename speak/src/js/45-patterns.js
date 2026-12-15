@@ -190,19 +190,23 @@ async function claudeFix(pat, sentence, typed) {
     'Reply with only this JSON object:',
     '{"ok": true, "fixed": "the corrected sentence, or the same sentence", "why": "한국어 한두 문장: 무엇을 왜 고쳤는지, 고칠 것이 없으면 잘된 점이나 이 패턴의 쓰임 한마디", "ko": "고친 문장의 자연스러운 한국어 뜻"}',
   ].join('\n');
-  try {
-    const v = await CL.sample.json(prompt, { modelTier: 'quick' });
-    const fixed = v && typeof v.fixed === 'string' ? v.fixed.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-    if (!fixed || !/[a-z]/i.test(fixed)) return { msg: 'Claude가 답을 주지 못했어요. 한 번 더 눌러 보세요.' };
-    const same = fixed.toLowerCase().replace(/[^a-z0-9' ]/g, '') === String(sentence).toLowerCase().replace(/[^a-z0-9' ]/g, '');
-    return { fix: { ok: !!v.ok || same, fixed, why: typeof v.why === 'string' ? v.why.trim().slice(0, 300) : '', ko: typeof v.ko === 'string' ? v.ko.trim().slice(0, 200) : '' } };
-  } catch (e) {
+  const r = await claudeJSON(prompt);
+  if (!r.v) return r;
+  const v = r.v, fixed = v && typeof v.fixed === 'string' ? v.fixed.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  if (!fixed || !/[a-z]/i.test(fixed)) return { msg: 'Claude가 답을 주지 못했어요. 한 번 더 눌러 보세요.' };
+  const same = fixed.toLowerCase().replace(/[^a-z0-9' ]/g, '') === String(sentence).toLowerCase().replace(/[^a-z0-9' ]/g, '');
+  return { fix: { ok: !!v.ok || same, fixed, why: typeof v.why === 'string' ? v.why.trim().slice(0, 300) : '', ko: typeof v.ko === 'string' ? v.ko.trim().slice(0, 200) : '' } };
+}
+// Claude에게 짧은 JSON 하나 묻기(빠른 모델) → { v } 또는 { msg, off }. 허락하지 않으면 이 화면에서는 다시 묻지 않는다
+async function claudeJSON(prompt) {
+  try { return { v: await CL.sample.json(prompt, { modelTier: 'quick' }) }; }
+  catch (e) {
     const c = e && e.code;
-    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { CL.sampleOff = true; return { off: true, msg: 'Claude 문장 다듬기를 쓸 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요.' }; }
+    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { CL.sampleOff = true; return { off: true, msg: 'Claude에게 묻기를 쓸 수 없어요. 설정 → ‘Claude 기능 권한’에서 켤 수 있어요.' }; }
     if (c === 'cancelled') return {};
     if (c === 'rate_limited') return { msg: 'Claude가 잠시 쉬어야 해요. 조금 뒤 다시 눌러 주세요.' };
     if (c === 'session_expired') return { msg: 'Claude에 다시 로그인한 뒤 눌러 주세요.' };
-    return { msg: '다듬지 못했어요. 한 번 더 눌러 보세요.' };
+    return { msg: 'Claude가 답하지 못했어요. 한 번 더 눌러 보세요.' };
   }
 }
 
