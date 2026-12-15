@@ -14,7 +14,7 @@ const pagesArg = opt('--pages');
 const pagesDir = pagesArg ? path.resolve(pagesArg) : null;
 const appId = opt('--id') || '/apps/speak/';
 const ver = args.find((a, i) => !used.has(i) && !a.startsWith('--')) || pkg.appVersion;
-const DESC = '자주 쓰는 영어 문장 10개를 하루 15분씩 듣고 따라 말하고 우리말 보고 말하며 강세·억양·발음을 바로잡는 말하기 훈련 앱';
+const DESC = '자주 쓰는 영어 문장 10개를 하루 15분씩 듣고 따라 말하고 우리말 보고 말하며 강세·억양·발음을 바로잡고, 핵심 회화 패턴 100개를 덩어리로 입에 붙이는 말하기 훈련 앱';
 const THEME = '#5B3FD9';
 
 const read = dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => `// ── ${dir}/${f}\n` + fs.readFileSync(path.join(root, dir, f), 'utf8'));
@@ -52,7 +52,7 @@ fs.writeFileSync(path.join(web, 'manifest.json'), JSON.stringify(manifest, null,
 fs.writeFileSync(path.join(web, 'sw.js'), fs.readFileSync(path.join(root, 'src', 'web', 'sw.js.tpl'), 'utf8').replace('__VER__', ver));
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
 // 아티팩트 판: 같은 코드가 claude.ai 안에서는 Claude 기능을 쓴다. 검색용 설명(claude:search)은 제목 바로 뒤에
-const SEARCH = '영어 말하기 연습 앱. 자주 쓰는 영어 문장을 하루 10개씩 듣고 따라 말하면 음성 입력으로 낱말마다 채점하고, 틀린 소리의 원인(r/l, th, f/p 등)과 고치는 법을 알려 준다. 강세는 굵은 보라색으로, 이어 말하기·쉬는 곳·끝 억양까지 표시한 문장으로 30일 과정과 복습 일정을 따라간다. 영어 스피킹·발음 교정·쉐도잉 훈련 앱.';
+const SEARCH = '영어 말하기 연습 앱. 자주 쓰는 영어 문장을 하루 10개씩 듣고 따라 말하면 음성 입력으로 낱말마다 채점하고, 틀린 소리의 원인(r/l, th, f/p 등)과 고치는 법을 알려 준다. 강세는 굵은 보라색으로, 이어 말하기·쉬는 곳·끝 억양까지 표시한 문장으로 30일 과정과 복습 일정을 따라간다. 핵심 회화 패턴 100개(I was wondering if ~, I\'m concerned about ~ 등)는 앞부분을 덩어리로 익히고 뒷부분만 바꿔 말하며, 내가 만든 문장은 Claude가 다듬어 준다. 영어 스피킹·발음 교정·쉐도잉·패턴 영어 훈련 앱.';
 const art = path.join(dist, 'artifact');
 fs.rmSync(art, { recursive: true, force: true });
 fs.mkdirSync(art, { recursive: true });

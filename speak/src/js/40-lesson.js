@@ -1,14 +1,26 @@
 // ───────────────────────── 연습 진행: 발음 포인트 → 따라 말하기 → 우리말 보고 말하기 → 복습 → 마침 ─────────────────────────
 const SS = { ses: null, tick: 0 };
-const STAGE = { fi: '발음 포인트', fq: '발음 포인트', fs: '발음 포인트', fr: '발음 포인트', s: '따라 말하기', k: '우리말 보고 말하기', r: '복습', done: '마침' };
+const STAGE = { fi: '발음 포인트', fq: '발음 포인트', fs: '발음 포인트', fr: '발음 포인트', s: '따라 말하기', k: '우리말 보고 말하기', r: '복습',
+  pi: '핵심 패턴', pc: '덩어리 익히기', ps: '바꿔 말하기', pk: '우리말 보고 말하기', pm: '내 문장 만들기', pr: '패턴 복습', done: '마침' };
 const GOOD = 80;    // 따라 말하기 ‘잘 말함’ 점수(소리 실수 없이)
 const isGood = j => (j.good != null ? j.good : j.score >= GOOD);
 function sentP(step) {
+  if (step.p) {
+    const pat = patOf(step.p);
+    if (!pat) return plainSent('');
+    if (step.t === 'pc') { const C = parseMarkup(pat.m); C.words.forEach(w => { w.pat = true; }); return C; }
+    return patSent(pat, pat.ex[step.e || 0][0]);
+  }
   if (step.mine) { const m = store.mine.find(x => x.id === step.mine); return m ? plainSent(m.en) : plainSent(''); }
   const s = sentOf(step.id);
   return s ? parseMarkup(s.src) : plainSent('');
 }
 function sentInfo(step) {
+  if (step.p) {
+    const pat = patOf(step.p);
+    if (!pat) return { ko: '', note: '', d: 0 };
+    return step.t === 'pc' ? { ko: pat.ko, note: pat.tip, d: 0 } : { ko: pat.ex[step.e || 0][1], note: '', d: 0 };
+  }
   if (step.mine) { const m = store.mine.find(x => x.id === step.mine) || {}; return { ko: m.ko || '', note: '', d: 0 }; }
   return sentOf(step.id) || { ko: '', note: '', d: 0 };
 }
@@ -80,6 +92,12 @@ function prevStep() {
 // 단계를 떠날 때 기록: 우리말 보고 말하기·복습은 복습 상자에 반영
 function finishStep(i) {
   const s = SS.ses, st = s.steps[i], r = s.res[i] || {};
+  // 패턴 복습: 패턴 카드에 반영(새 패턴 카드는 연습을 마칠 때 만든다)
+  if (st.t === 'pr' && st.p && r.first != null && !r.graded) {
+    store.pcards[st.p] = gradeCard(store.pcards[st.p], r.first >= PASS && !r.peek, r.first, today());
+    r.graded = true;
+    save();
+  }
   if ((st.t === 'k' || st.t === 'r') && st.id && r.first != null && !r.graded) {
     const pass = r.first >= PASS && !r.peek;
     const c = store.cards[st.id];
@@ -100,14 +118,16 @@ function renderLesson() {
   if (!st) { go('home'); return; }
   if (st.t === 'done') { renderDone(); return; }
   const { n, of } = stageCount(s);
-  const label = ['s', 'k', 'r'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  let label = ['s', 'k', 'r', 'pr'].includes(st.t) ? `${STAGE[st.t]} ${n}/${of}` : STAGE[st.t];
+  if (st.t === 'pk') { const same = s.steps.map((x, k) => [x, k]).filter(([x]) => x.t === 'pk' && x.p === st.p); label = `${STAGE.pk} ${same.findIndex(([, k]) => k === s.i) + 1}/${same.length}`; }
   const total = s.steps.length - 1;
   const bar = h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': s.i }, h('i', { style: `width:${Math.round((s.i / total) * 100)}%` }));
   const body = h('section', { class: 'step step-' + st.t });
   const foot = h('footer', { class: 'stepfoot' });
   const el = screen('lesson', topBar(label, { back: quitLesson, backIcon: 'close', backLabel: '그만하고 나가기(이어서 할 수 있어요)', right: s.i > 0 ? h('button', { class: 'textbtn', type: 'button', 'aria-label': '앞 단계로', onclick: prevStep }, '이전') : null }), bar, body, foot);
   el.dataset.step = st.t;
-  ({ fi: viewFocusIntro, fq: viewFocusQuiz, fs: viewFocusSay, fr: viewFocusRepeat, s: viewLearn, k: viewRecall, r: viewRecall })[st.t](st, body, foot);
+  ({ fi: viewFocusIntro, fq: viewFocusQuiz, fs: viewFocusSay, fr: viewFocusRepeat, s: viewLearn, k: viewRecall, r: viewRecall,
+    pi: viewPatIntro, pc: viewLearn, ps: viewPatList, pk: viewRecall, pm: viewPatMake, pr: viewRecall })[st.t](st, body, foot);
 }
 function nextBtn(label = '다음', o = {}) {
   return h('button', { id: 'sNext', class: 'btn primary wide' + (o.quiet ? ' quietbtn' : ''), type: 'button', onclick: nextStep }, h('span', null, label), icEl('next', 20));
@@ -115,7 +135,8 @@ function nextBtn(label = '다음', o = {}) {
 function nextLabel() {
   const s = SS.ses, cur = s.steps[s.i], nx = s.steps[s.i + 1];
   if (!nx || nx.t === 'done') return '마치기';
-  if (STAGE[nx.t] !== STAGE[cur.t]) return `다음: ${STAGE[nx.t]}`;
+  if (nx.t === 'pi' && cur.p && nx.p !== cur.p) return '다음 패턴';
+  if (STAGE[nx.t] !== STAGE[cur.t] || (nx.t === 'pk' && cur.t === 'pk' && nx.p !== cur.p)) return `다음: ${STAGE[nx.t]}`;
   return cur.t === 's' ? '다음 문장' : '다음';
 }
 // 마이크 단추(누르고 말하기 → 저절로 멈춤 → 결과)
@@ -280,6 +301,7 @@ function viewLearn(st, body, foot) {
   const scoreBox = h('div', { class: 'scorebox' });
   const drawScore = () => { scoreBox.innerHTML = ''; scoreBox.append(scoreEl(P, { size: 'lg', marks: r.last ? r.last.words : null })); };
   drawScore();
+  if (st.t === 'pc') body.append(h('p', { class: 'patlead' }, '이 덩어리를 한 낱말처럼 — 막힘 없이 세 번 말해요. 뒷부분은 다음 단계에서 붙여요.'));
   body.append(scoreBox);
   if (info.ko && store.settings.ko) body.append(h('p', { class: 'ko' }, info.ko));
   if (info.note && store.settings.notes) body.append(h('p', { class: 'note' }, icEl('wave', 16), h('span', null, info.note)));
@@ -313,7 +335,7 @@ function viewLearn(st, body, foot) {
   } else {
     body.append(h('p', { class: 'warn' }, noListenMsg() + (canRecord() ? ' 아래 ‘녹음해서 억양 비교’로 내 소리를 들어 볼 수 있어요.' : ' 듣고 소리 내어 따라 해 보세요.')));
   }
-  body.append(intonationPanel(P, r));
+  if (st.t !== 'pc') body.append(intonationPanel(P, r));
   drawOut();
   foot.append(nextBtn(nextLabel()));
   if (store.settings.auto && !r.heardOnce) { r.heardOnce = true; autoSpeak(P.text); }
@@ -409,14 +431,21 @@ function sesForSave(s) { return JSON.parse(JSON.stringify(s, (k, v) => (k === 'r
 
 // ── 우리말 보고 말하기 · 복습 ──
 function viewRecall(st, body, foot) {
-  const P = sentP(st), info = sentInfo(st), r = stepRes();
+  const P = sentP(st), info = sentInfo(st), r = stepRes(), pat = st.p ? patOf(st.p) : null;
   if (st.t === 'r' && info.d) body.append(h('p', { class: 'from' }, `Day ${info.d} ${DAYS[info.d - 1].t}`));
+  if (st.t === 'pr') body.append(h('p', { class: 'from' }, '핵심 패턴 복습 — 어떤 패턴으로 말할지 떠올려 영어로'));
+  if (st.t === 'pk' && pat) body.append(h('div', { class: 'patcue' }, h('span', { class: 'lbl' }, '이 패턴으로'), patCueEl(pat, 'sm')));
   body.append(h('p', { class: 'koq' }, info.ko || '(뜻 없음)'));
   const hintBox = h('div', { class: 'hintbox' });
   const drawHint = () => {
     hintBox.innerHTML = '';
     if (r.done) return;
-    if (r.peek === 1) {
+    if (r.peek === 1 && pat && st.t === 'pr') hintBox.append(h('div', { class: 'patcue' }, h('span', { class: 'lbl' }, '패턴'), patCueEl(pat, 'sm')));
+    else if (r.peek === 1 && pat) {
+      // 패턴은 그대로, 뒷부분은 첫 글자만
+      const mask = t => { let seen = false; return t.replace(/[A-Za-z]/g, c => { if (seen) return '·'; seen = true; return c; }); };
+      hintBox.append(h('p', { class: 'hintline', lang: 'en' }, P.words.map(w => (w.pat ? w.t : mask(w.t))).join(' ')));
+    } else if (r.peek === 1) {
       const ws = P.words.map((w, i) => (i < Math.max(1, Math.ceil(P.words.length / 3)) ? w.t : w.t.replace(/[A-Za-z]/g, '·')));
       hintBox.append(h('p', { class: 'hintline', lang: 'en' }, ws.join(' ')));
     }
@@ -429,7 +458,11 @@ function viewRecall(st, body, foot) {
     ans.append(h('div', { class: 'scorebox' }, scoreEl(P, { size: 'md', marks: r.last ? r.last.words : null })));
     ans.append(h('div', { class: 'row listen' }, playBtn(() => P.text, { text: '듣기', cls: 'ghost' }), playBtn(() => P.text, { text: '천천히', slow: true, cls: 'ghost' })));
     if (r.last) ans.append(resultEl(r.last, P));
-    if (r.first != null) ans.append(h('p', { class: 'grade ' + (r.first >= PASS && !r.peek ? 'good' : 'near') }, r.peek >= 2 ? '정답을 보고 말했으니 내일 다시 나와요.' : r.first >= PASS ? (st.t === 'r' ? '복습 통과 — 다음엔 더 나중에 나와요.' : '통과 — 복습 일정에 넣었어요.') : '조금 더 연습해요 — 내일 다시 나와요.'));
+    const pass = r.first >= PASS && !r.peek;
+    const gradeMsg = st.t === 'pk'
+      ? (r.peek >= 2 ? '정답을 보고 말했어요. 듣고 한 번 더 따라 해 보세요.' : pass ? '통과 — 패턴으로 잘 말했어요.' : '조금 더 — 정답을 듣고 한 번 더 말해 보세요.')
+      : r.peek >= 2 ? '정답을 보고 말했으니 내일 다시 나와요.' : pass ? (st.t === 'r' || st.t === 'pr' ? '복습 통과 — 다음엔 더 나중에 나와요.' : '통과 — 복습 일정에 넣었어요.') : '조금 더 연습해요 — 내일 다시 나와요.';
+    if (r.first != null) ans.append(h('p', { class: 'grade ' + (pass ? 'good' : 'near') }, gradeMsg));
     else if (!canListen()) ans.append(h('div', { class: 'row selfgrade' },
       h('button', { class: 'btn ghost', type: 'button', onclick: () => { r.first = 100; r.self = true; drawAns(); persistSes(); } }, icEl('check', 16), h('span', null, '맞게 말했어요')),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => { r.first = 0; r.self = true; drawAns(); persistSes(); } }, icEl('x', 16), h('span', null, '못 했어요'))));
@@ -456,6 +489,7 @@ function viewRecall(st, body, foot) {
 
 // ── 마침 ──
 function renderDone() {
+  if (SS.ses && SS.ses.kind === 'pattern') { renderPatDone(SS.ses); return; }
   const s = SS.ses, t = today();
   addTime();
   const resOf = type => s.steps.map((x, i) => [x, s.res[i] || {}]).filter(([x]) => x.t === type);

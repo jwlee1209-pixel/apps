@@ -4,18 +4,21 @@ function arrowEl(dir) { return h('span', { class: 'ar ar-' + (dir === '↗' ? 'u
 function scoreEl(P, o = {}) {
   const marks = o.marks || null;
   const box = h('p', { class: 'score' + (o.size ? ' score-' + o.size : ''), lang: 'en' });
-  let grp = null;   // 이어 말하는 낱말은 한 줄에(줄이 바뀌지 않게)
+  let grp = null, pg = null;   // 이어 말하는 낱말은 한 줄에(줄이 바뀌지 않게), 핵심 패턴 낱말은 보라색 띠(pg) 안에
   P.words.forEach((w, i) => {
     const el = h('span', { class: 'w' + (marks ? ' m-' + marks[i] : '') });
-    for (const p of w.parts) el.append(h('span', { class: p.st ? 's' : 'u' }, p.s));
+    for (const p of w.parts) el.append(h('span', { class: p.st ? 's' : p.n ? 'n' : 'u' }, p.s));
     if (w.arrow && (o.arrows !== false)) el.append(arrowEl(w.arrow));
-    if (w.link && !grp) { grp = h('span', { class: 'grp' }); box.append(grp); }
-    (grp || box).append(el);
+    let host = box;
+    if (w.pat) { if (!pg) { pg = h('span', { class: 'ptg' }); box.append(pg); } host = pg; } else pg = null;
+    if (w.link && !grp) { grp = h('span', { class: 'grp' }); host.append(grp); }
+    (grp || host).append(el);
     if (i === P.words.length - 1) return;
     if (w.link) { grp.append(h('span', { class: 'lk', 'aria-hidden': 'true' })); return; }
     grp = null;
-    box.append(' ');
-    if (w.pause) box.append(h('span', { class: 'ps', 'aria-hidden': 'true' }), ' ');
+    const gap = w.pat && P.words[i + 1].pat ? pg : box;
+    gap.append(' ');
+    if (w.pause) gap.append(h('span', { class: 'ps', 'aria-hidden': 'true' }), ' ');
   });
   return box;
 }

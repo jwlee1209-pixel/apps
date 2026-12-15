@@ -4,8 +4,9 @@ function mergeStore(a, b) {
   const cp = x => JSON.parse(JSON.stringify(x || {}));
   const newer = (b && b.ts || 0) > (a && a.ts || 0) ? b : a, older = newer === a ? b : a;
   const o = cp(newer), old = cp(older);
-  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
+  for (const k of ['days', 'cards', 'log', 'weak', 'focus', 'fol', 'pcards']) { o[k] = o[k] || {}; old[k] = old[k] || {}; }
   o.mine = Array.isArray(o.mine) ? o.mine : [];
+  o.pown = Array.isArray(o.pown) ? o.pown : [];
   o.cycle = Math.max(o.cycle || 1, old.cycle || 1);
   for (const [d, e] of Object.entries(old.days)) {
     const x = o.days[d];
@@ -26,6 +27,13 @@ function mergeStore(a, b) {
   for (const [id, e] of Object.entries(old.fol)) { const x = o.fol[id]; if (!x || (e.n || 0) > (x.n || 0)) o.fol[id] = e; }
   const ids = new Set(o.mine.map(m => m && m.id));
   for (const m of old.mine || []) if (m && m.id && !ids.has(m.id)) o.mine.push(m);
+  // 핵심 패턴: 카드는 더 많이 한 쪽, 내 문장은 합치고, 오늘의 패턴은 더 나중 날(같은 날이면 마친 쪽)
+  for (const [k, c] of Object.entries(old.pcards)) { const x = o.pcards[k]; if (!x || (c.n || 0) > (x.n || 0)) o.pcards[k] = c; }
+  const pids = new Set(o.pown.map(m => m && m.id));
+  for (const m of Array.isArray(old.pown) ? old.pown : []) if (m && m.id && !pids.has(m.id)) o.pown.push(m);
+  const d1 = o.pday, d2 = old.pday;
+  if (d2 && (!d1 || d2.d > d1.d)) o.pday = d2;
+  else if (d1 && d2 && d1.d === d2.d) o.pday = Object.assign({}, d1, { done: !!(d1.done || d2.done) });
   const s1 = o.streak || {}, s2 = old.streak || {};
   if ((s2.last || 0) > (s1.last || 0)) o.streak = s2;
   o.ts = Math.max(a && a.ts || 0, b && b.ts || 0);

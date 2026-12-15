@@ -10,7 +10,7 @@ function viewHome() {
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
-    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : '연습';
+    const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : '연습';
     el.append(h('section', { class: 'resume' },
       h('p', null, h('b', null, '하던 연습이 있어요'), h('span', { class: 'muted' }, ` ${what} — ${s.i + 1}/${s.steps.length - 1}단계`)),
       h('div', { class: 'row' },
@@ -54,7 +54,9 @@ function viewHome() {
   if (weak.length) el.append(h('section', { class: 'weak' }, h('h2', { class: 'sec' }, '자주 틀리는 낱말'), h('p', { class: 'muted' }, '눌러서 들어 보세요. 세 번 맞게 말하면 빠져요.'),
     h('div', { class: 'chips' }, weak.map(x => h('button', { class: 'chip', type: 'button', lang: 'en', title: x.g ? `‘${x.g}’처럼 들렸어요` : '', onclick: () => { speak(x.w, store.settings.rate * 0.9); if (x.c && CAT[x.c]) toast(`${x.w}${x.g ? ` — ‘${x.g}’처럼 들렸어요` : ''}. ${CAT[x.c].tip}`, 6500); } }, icEl('sound', 16), h('span', null, x.w), x.c ? h('small', null, CAT[x.c].name) : null)))));
   // 도구
+  const pt = patToday();
   el.append(h('section', { class: 'tools' },
+    toolBtn('pat', '핵심 패턴 100', `앞부분은 덩어리로, 뒷부분만 바꿔 말하기 · 입에 붙음 ${pt.prog.auto}/100${pt.due.length ? ` · 복습 ${pt.due.length}` : ''}${pt.done ? ' · 오늘 마침' : ''}`, () => go('pat')),
     toolBtn('follow', '문장 따라하기', '문장을 골라 듣고 따라 말하기만. 잘 안 되면 요령과 단계별 연습', () => go('follow')),
     toolBtn('lab', '발음 연습실', '헷갈리는 소리 30가지를 따로 연습', () => go('lab')),
     toolBtn('mine', '내 문장 연습', '회의·통화에 쓸 문장을 넣고 연습', () => go('mine')),

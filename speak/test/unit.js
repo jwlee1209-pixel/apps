@@ -370,5 +370,104 @@ t('따라하기 코치: 요령과 단계', () => {
   assert.ok(c.tips.length >= 1);
   assert.strictEqual(c.steps[c.steps.length - 1].kind, 'all');
 });
+
+// ── 핵심 패턴 100 ──
+t('핵심 패턴 100: 갖춘 것(뜻·요령·묶음·예문 5개·우리말), 번호·id 겹침 없음', () => {
+  assert.strictEqual(C.PATTERNS.length, 100);
+  assert.strictEqual(new Set(C.PATTERNS.map(p => p.id)).size, 100);
+  C.PATTERNS.forEach((p, i) => {
+    assert.strictEqual(p.id, 'p' + (i + 1)); assert.strictEqual(p.n, i + 1);
+    assert.ok(p.m && p.p && p.ko && p.tip, p.id);
+    assert.ok(p.g >= 0 && p.g < C.PGROUPS.length, p.id);
+    assert.strictEqual(p.ex.length, 5, p.id);
+    for (const e of p.ex) { assert.strictEqual(e.length, 2); assert.ok(/^[A-Z]/.test(e[0]) && /[.?!]$/.test(e[0]), e[0]); assert.ok(/[가-힣]/.test(e[1]), e[1]); }
+    assert.ok(!p.q || p.q === '↘', p.id);
+  });
+  // 먼저 익힐 10개는 받은 표의 차례 그대로
+  const first = ['I was wondering if', 'What do you think about', "I'm concerned about", "I'm not sure if", "I'd rather", 'It depends on', 'As far as I know,', 'What makes you think', 'Is there any chance', 'Let me make sure'];
+  assert.deepStrictEqual([...C.PATTERNS.slice(0, 10).map(p => C.parseMarkup(p.m).text)], first);
+  const all = C.PATTERNS.flatMap(p => p.ex.map(e => e[0].toLowerCase()));
+  assert.strictEqual(new Set(all).size, 500, '예문 겹침');
+  assert.ok(!/keeneland|kentucky/i.test(JSON.stringify(C.PATTERNS)), '공개 앱에 특정 장소 없음');
+});
+t('핵심 패턴: 덩어리 표기 짝 맞음·강세 있음, 예문 500개 모두 덩어리로 시작, 보이는 꼴도 덩어리로 시작', () => {
+  for (const p of C.PATTERNS) {
+    for (const raw of p.m.split(/\s+/)) for (const piece of raw.split('_')) { assert.ok(piece, p.m); assert.strictEqual((piece.match(/\*/g) || []).length % 2, 0, p.m); }
+    const Cm = C.parseMarkup(p.m);
+    assert.ok(Cm.words.some(w => w.parts.some(x => x.st)), `강세 없음: ${p.m}`);
+    assert.ok(p.p.startsWith(Cm.text) && p.p.includes('~'), p.p);
+    for (const [en] of p.ex) assert.strictEqual(C.patPrefixLen(p, en), Cm.words.length, `${p.id}: ${en}`);
+  }
+});
+t('핵심 패턴: 예문 소리 악보 — 덩어리 낱말만 띠(pat), 글자 그대로, 질문 끝 억양(yes/no ↗, 의문사 ↘)', () => {
+  for (const p of C.PATTERNS) for (const [en] of p.ex) {
+    const P = C.patSent(p, en);
+    assert.strictEqual(P.text, en);
+    assert.strictEqual(P.words.map(w => w.parts.map(x => x.s).join('')).join(' '), en);
+    assert.strictEqual(P.words.filter(w => w.pat).length, C.parseMarkup(p.m).words.length, en);
+    assert.ok(P.words.every((w, i) => !!w.pat === i < P.patN), en);
+    assert.ok(!P.words[P.patN - 1].link, `덩어리 끝은 뒷부분과 잇지 않음: ${en}`);
+    if (P.q) assert.ok(P.words[P.words.length - 1].arrow, `끝 억양: ${en}`);
+  }
+  const p3 = C.patOf('p3'), P = C.patSent(p3, "I'm concerned about his weight.");
+  assert.deepStrictEqual([...P.words.map(w => w.parts.filter(x => x.st).map(x => x.s).join(''))], ['', 'cerned', 'bout', '', '']);
+  assert.ok(P.words[1].link && !P.words[2].link);
+  assert.strictEqual(C.patSent(C.patOf('p2'), 'What do you think about this colt?').end, '↘');
+  assert.strictEqual(C.patSent(C.patOf('p9'), 'Is there any chance of rain tomorrow?').end, '↗');
+  assert.strictEqual(C.patSent(C.patOf('p44'), 'Just to clarify, who pays for shipping?').end, '↘');
+  assert.strictEqual(C.patSent(C.patOf('p44'), 'Just to clarify, the price includes the vet check?').end, '↗');
+  // 인식기가 줄임말을 풀어 적어도(I am) 덩어리를 찾는다. 다른 패턴으로 시작하면 띠 없음
+  assert.strictEqual(C.patSent(p3, 'I am concerned about the weather').patN, 4);
+  assert.strictEqual(C.patSent(p3, 'I think it is fine').patN, 0);
+  assert.strictEqual(C.patTail(p3, "I'm concerned about the risk of injury."), 'the risk of injury');
+});
+t('핵심 패턴: 내 문장 채점 — 덩어리 또렷함 + 뒷부분 두 낱말 이상', () => {
+  const p3 = C.patOf('p3');
+  let j = C.judgePattern(p3, ["I'm concerned about the weather tomorrow"]);
+  assert.ok(j.ok && j.patOk && j.score === 100 && j.tailN === 3, JSON.stringify(j));
+  j = C.judgePattern(p3, ['I am concerned about the weather']);   // 줄임말 풀어 적음
+  assert.ok(j.ok, JSON.stringify(j));
+  j = C.judgePattern(p3, ['I am concern about the weather']);      // -ed 빠짐 → 소리 실수
+  assert.ok(!j.patOk && j.starts && j.chunk.cats.includes('ed'), JSON.stringify(j.chunk.cats));
+  j = C.judgePattern(p3, ["I'm concerned about"]);                // 뒷부분 없음
+  assert.ok(j.patOk && !j.ok && j.tailN === 0);
+  j = C.judgePattern(p3, ['I think it is fine']);                  // 다른 말
+  assert.ok(!j.ok && !j.starts);
+  // 여러 후보 중 덩어리가 맞는 쪽
+  j = C.judgePattern(C.patOf('p1'), ['I was wandering if you could come', 'I was wondering if you could come']);
+  assert.ok(j.ok && /wondering/.test(j.heard));
+  // 한 낱말 덩어리(Unless)·쉼표 덩어리(As far as I know,)
+  assert.ok(C.judgePattern(C.patOf('p53'), ['unless you have questions let us finish']).ok);
+  assert.ok(C.judgePattern(C.patOf('p7'), ['as far as I know the office is closed']).ok);
+});
+t('핵심 패턴: 하루 짜기 — 새 패턴은 앞에서부터, 단계 차례, 복습은 기한 순·다른 예문', () => {
+  assert.deepStrictEqual([...C.nextNewPatterns({}, 3)], ['p1', 'p2', 'p3']);
+  assert.deepStrictEqual([...C.nextNewPatterns({ p1: {}, p3: {} }, 3)], ['p2', 'p4', 'p5']);
+  assert.deepStrictEqual([...C.nextNewPatterns({}, 2, ['p1'])], ['p2', 'p3']);
+  const st = C.planPatterns(['p1'], { review: ['p5', 'p9'], pcards: { p5: { n: 7 }, p9: {} }, rnd: () => 0.3 });
+  assert.deepStrictEqual([...st.map(x => x.t)], ['pi', 'pc', 'ps', 'pk', 'pk', 'pk', 'pk', 'pk', 'pm', 'pr', 'pr', 'done']);
+  assert.deepStrictEqual([...st.filter(x => x.t === 'pk').map(x => x.e)].sort(), [0, 1, 2, 3, 4]);
+  assert.deepStrictEqual([...st.filter(x => x.t === 'pr').map(x => x.e)], [2, 0]);
+  const T = 20000, cards = { p4: { b: 2, d: T - 1 }, p2: { b: 0, d: T }, p8: { b: 1, d: T - 1 }, p30: { b: 4, d: T + 3 }, p1: { b: 0, d: T } };
+  assert.deepStrictEqual([...C.duePatterns(cards, T)], ['p8', 'p4', 'p1', 'p2']);
+  assert.deepStrictEqual([...C.duePatterns(cards, T, 2)], ['p8', 'p4']);
+  assert.deepStrictEqual([...C.duePatterns(cards, T, 9, ['p8'])], ['p4', 'p1', 'p2']);
+  const pr = C.patProgress({ p1: { b: 3 }, p2: { b: 1 }, p3: { b: 6 }, zz: { b: 5 } });
+  assert.deepStrictEqual({ ...pr }, { started: 3, auto: 2, total: 100 });
+});
+t('핵심 패턴: 기록 합치기(패턴 카드·내 문장·오늘의 패턴)', () => {
+  const a = { ts: 10, pcards: { p1: { n: 3, b: 2 }, p2: { n: 1 } }, pown: [{ id: 'q1', p: 'p1', en: 'A' }], pday: { d: 100, ids: ['p1', 'p2', 'p3'], done: false } };
+  const b = { ts: 20, pcards: { p1: { n: 2, b: 1 }, p4: { n: 1 } }, pown: [{ id: 'q2', p: 'p4', en: 'B' }], pday: { d: 100, ids: ['p1', 'p2', 'p3'], done: true } };
+  const m = C.mergeStore(a, b);
+  assert.strictEqual(m.pcards.p1.n, 3);
+  assert.ok(m.pcards.p2 && m.pcards.p4);
+  assert.deepStrictEqual([...m.pown.map(x => x.id)].sort(), ['q1', 'q2']);
+  assert.strictEqual(m.pday.done, true);
+  const m2 = C.mergeStore({ ts: 30, pday: { d: 99, ids: [], done: true } }, { ts: 5, pday: { d: 101, ids: ['p7'], done: false } });
+  assert.strictEqual(m2.pday.d, 101);
+  const m3 = C.mergeStore({ ts: 1 }, { ts: 2 });   // 예전 기록(패턴 없음)
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(m3.pcards)), {});
+  assert.ok(Array.isArray(m3.pown) && !m3.pown.length);
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

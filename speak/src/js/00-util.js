@@ -48,7 +48,8 @@ const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
 // claude.ai 아티팩트 안에서 열렸는지: 그러면 Claude 목소리·Claude 음성 입력·Claude 저장소(내 칸)를 쓴다
 const IN_CLAUDE = typeof window !== 'undefined' && !!(window.claude && typeof window.claude.use === 'function');
 // tts·dict: Claude 기능(없으면 null), *Ready: 알아봤는지, dictOff: 음성 입력을 허락하지 않음, dictLang: 음성 입력 언어
-const CL = { tts: null, dict: null, perm: null, dl: null, ttsReady: !IN_CLAUDE, dictReady: !IN_CLAUDE, dictOff: false, dictLang: '' };
+// sample: Claude에게 묻기(내 문장 다듬기), sampleOff: 허락하지 않음
+const CL = { tts: null, dict: null, perm: null, dl: null, sample: null, sampleOff: false, ttsReady: !IN_CLAUDE, dictReady: !IN_CLAUDE, dictOff: false, dictLang: '' };
 
 // 저장: 이 브라우저(localStorage) + 아티팩트 안에서는 Claude 저장소의 내 칸(기기끼리 이어짐)
 const STORE_KEY = 'speak.v1';
@@ -56,8 +57,8 @@ const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function freshStore(d) {
   d = obj(d);
   // rate 보통 빠르기, slow 천천히, accent 'us'·'gb'(인식·목소리), dvoice 기기 목소리, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지,
-  // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대
-  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, theme: 'auto' }, obj(d.settings));
+  // cvoice Claude 목소리, gvoice 구글 목소리, auto 문장이 나오면 먼저 들려주기, ko 우리말 뜻, notes 발음 도움말, warm 발음 포인트로 시작, rev 하루 복습 최대, pnew 하루 새 패턴
+  d.settings = Object.assign({ rate: 1, slow: 0.7, accent: 'us', dvoice: '', vSrc: 'dev', vSet: false, cvoice: 'buttery', gvoice: '', auto: true, ko: true, notes: true, warm: true, rev: 12, pnew: 3, theme: 'auto' }, obj(d.settings));
   if (!['us', 'gb'].includes(d.settings.accent)) d.settings.accent = 'us';
   if (!['dev', 'gc', 'claude'].includes(d.settings.vSrc)) d.settings.vSrc = 'dev';
   d.cycle = Math.max(1, d.cycle | 0);
@@ -70,18 +71,22 @@ function freshStore(d) {
   d.fol = obj(d.fol);         // 문장 → 따라 말하기 점수 { b 최고, l 마지막, n 횟수 }
   d.ses = d.ses && typeof d.ses === 'object' && Array.isArray(d.ses.steps) ? d.ses : null;
   d.mine = Array.isArray(d.mine) ? d.mine.filter(x => x && x.en) : [];
+  d.pcards = obj(d.pcards);   // 핵심 패턴 'p3' → 복습 카드 { b 상자, d 다음 날, n, best, last, ok }
+  d.pown = Array.isArray(d.pown) ? d.pown.filter(x => x && x.en && x.p) : [];   // 패턴으로 만든 내 문장 { id, p, en, ko, at }
+  d.pday = d.pday && typeof d.pday === 'object' && Array.isArray(d.pday.ids) ? d.pday : null;   // 오늘의 패턴 { d 날, ids, done }
   d.ts = +d.ts || 0;          // 이 기록을 마지막으로 바꾼 때
   d.syncTs = +d.syncTs || 0;  // Claude 저장소와 마지막으로 맞춘 기록의 ts
   return d;
 }
 let store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();
-// 기록이 한없이 커지지 않게(Claude 저장소 한 문서는 256 KiB까지): 날 기록 400일, 약한 낱말 400개, 내 문장 200개
+// 기록이 한없이 커지지 않게(Claude 저장소 한 문서는 256 KiB까지): 날 기록 400일, 약한 낱말 400개, 내 문장 200개, 패턴 내 문장 200개
 function trimStore(st) {
   const days = Object.keys(st.log).map(Number).sort((a, b) => a - b);
   for (const k of days.slice(0, Math.max(0, days.length - 400))) delete st.log[k];
   const ws = Object.keys(st.weak);
   if (ws.length > 400) ws.sort((a, b) => ((st.weak[a].n || 0) - (st.weak[a].ok || 0)) - ((st.weak[b].n || 0) - (st.weak[b].ok || 0)) || (st.weak[a].l || 0) - (st.weak[b].l || 0)).slice(0, ws.length - 400).forEach(w => delete st.weak[w]);
   if (st.mine.length > 200) st.mine = st.mine.slice(0, 200);
+  if (st.pown.length > 200) st.pown = st.pown.slice(0, 200);
 }
 let saveWarned = false;
 const DB = { doc: null, state: IN_CLAUDE ? 'wait' : 'off', pending: false, busy: false, again: false, t: 0 };

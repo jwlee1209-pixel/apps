@@ -279,6 +279,52 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .howto summary{cursor:pointer;font-weight:650;min-height:36px;display:flex;align-items:center}
 .howto ol{padding-left:20px;margin:4px 0}
 .out .result{margin-top:10px}
+/* 핵심 패턴: 덩어리는 보라색 띠, 뒷부분은 보통 글자 */
+.score .ptg{background:var(--acc-soft);border-radius:.3em;padding:.02em 0;box-shadow:.14em 0 0 var(--acc-soft),-.14em 0 0 var(--acc-soft);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.score .n{color:var(--ink2)}
+.tilde{font-family:var(--serif);color:var(--acc);font-weight:700}
+.pshape{margin:2px 0 0;font:16px var(--serif);color:var(--muted)}
+.patko{font-weight:650}
+.pattag{display:flex;gap:8px;align-items:center;font-size:14.5px;color:var(--ink2);font-weight:600;margin-bottom:6px}
+.patlead{margin:0 0 6px;font-size:14.5px;color:var(--ink2)}
+.patcue{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 4px}
+.patcue .lbl{font-size:13px;font-weight:700;color:var(--muted)}
+.patcue.big{margin:6px 0 2px}
+.tails{font-family:var(--serif);color:var(--ink2)}
+.typein{margin:12px 0 4px;font-size:14.5px}
+.typein summary{cursor:pointer;font-weight:650;color:var(--ink2);min-height:40px;display:flex;align-items:center}
+.typein .row{flex-wrap:nowrap}
+.typein input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;font:18px var(--serif)}
+.madecount{margin:12px 0 4px;font-size:14px}
+.madecard{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.mchecks{list-style:none;margin:6px 0 8px;padding:0;font-size:14.5px}
+.mchecks li{margin:2px 0}
+.fixbox{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--acc-soft)}
+.fixhead{margin:0 0 4px;font-weight:750;font-size:14.5px}
+.fixwhy{margin:6px 0 2px;font-size:14.5px;color:var(--ink2)}
+.fixbox .row{margin-top:6px}
+.savedline{display:flex;gap:6px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:650}
+.pathead{margin:2px 0 18px}
+.pprog{margin:10px 0 6px;font-size:15px;color:var(--ink2)}
+.pprog b{font-size:34px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pathead .prog{height:8px;margin:0 0 6px}
+.pattoday{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px 16px 14px;margin-bottom:8px}
+.pattoday .btn.big{margin-top:12px}
+.pattoday .muted.center{margin:8px 0 0;font-size:14px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{border-bottom:1px solid var(--line)}
+.plist li:last-child{border-bottom:0}
+.prow{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;width:100%;padding:10px 0;background:none;border:0;text-align:left}
+.pn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--acc);background:var(--acc-soft)}
+.pcue{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pcue small,.plist small{font-size:14px}
+.patdone .plist li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:8px 0}
+.dtxt b.pp{font-family:var(--serif);font-weight:600;font-size:17px}
+.plist100 .dtxt small{display:block}
+.pathero .scorebox{margin:8px 0 2px}
+.pathero .ko{margin:6px 0 10px}
+.pstat{margin:10px 0 0}
+.sents.pex li{grid-template-columns:44px 1fr}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14.5px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

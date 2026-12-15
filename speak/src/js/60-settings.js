@@ -46,8 +46,8 @@ function viewSettings() {
   if (canListen()) test.append(micButton({ hint: '누르고 말하기', maxMs: 6000, onResult: alts => { out.innerHTML = ''; out.append(resultEl(judge(P, alts), P)); } }), out);
   el.append(test);
   if (IN_CLAUDE && CL.perm) el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, 'Claude 기능 권한'),
-    h('p', { class: 'muted' }, 'Claude 목소리와 음성 입력을 이 아티팩트에서 켜고 끌 수 있어요.'),
-    h('button', { id: 'permBtn', class: 'btn ghost', type: 'button', onclick: () => { CL.perm.manage().then(async () => { try { const st = await CL.perm.state('dictation'); if (st === 'granted' || (st && st.dictation === 'granted')) CL.dictOff = false; } catch (e) { /* 무시 */ } viewSettings(); }).catch(() => toast('아티팩트 위쪽의 권한 메뉴에서 바꿀 수 있어요.')); } }, h('span', null, '권한 보기'))));
+    h('p', { class: 'muted' }, 'Claude 목소리·음성 입력·문장 다듬기(핵심 패턴 ‘내 문장 만들기’)를 이 아티팩트에서 켜고 끌 수 있어요.'),
+    h('button', { id: 'permBtn', class: 'btn ghost', type: 'button', onclick: () => { CL.perm.manage().then(async () => { try { const st = await CL.perm.state('dictation'); if (st === 'granted' || (st && st.dictation === 'granted')) CL.dictOff = false; const ss = await CL.perm.state('sample'); if (ss === 'granted' || (ss && ss.sample === 'granted')) CL.sampleOff = false; } catch (e) { /* 무시 */ } viewSettings(); }).catch(() => toast('아티팩트 위쪽의 권한 메뉴에서 바꿀 수 있어요.')); } }, h('span', null, '권한 보기'))));
   // 학습 방식
   const learn = h('section', { class: 'set' }, h('h2', { class: 'sec' }, '학습 방식'));
   learn.append(toggleRow('optWarm', '발음 포인트로 시작', '하루 학습 앞에 그날의 발음 연습(2분)', 'warm'),
@@ -56,6 +56,8 @@ function viewSettings() {
     toggleRow('optNotes', '발음 도움말 보기', '‘미츄’처럼 이어 말하기·강세 설명', 'notes'));
   const revLbl = h('output', null, `${S.rev}문장`);
   learn.append(h('div', { class: 'srow col' }, h('label', { for: 'rev' }, '하루 복습 최대 ', revLbl), h('input', { id: 'rev', type: 'range', min: 0, max: 30, step: 2, value: S.rev, oninput: e => { S.rev = +e.target.value; revLbl.textContent = `${S.rev}문장`; save(); } })));
+  const pnLbl = h('output', null, `${patNew()}개`);
+  learn.append(h('div', { class: 'srow col' }, h('label', { for: 'pnew' }, '핵심 패턴: 하루 새 패턴 ', pnLbl), h('input', { id: 'pnew', type: 'range', min: 1, max: 5, step: 1, value: patNew(), oninput: e => { S.pnew = +e.target.value; pnLbl.textContent = `${S.pnew}개`; save(); } })));
   el.append(learn);
   // 화면
   el.append(h('section', { class: 'set' }, h('h2', { class: 'sec' }, '화면'), h('div', { class: 'srow' }, h('span', null, '밝기'), seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => { S.theme = v; save(); applyTheme(); viewSettings(); }))));

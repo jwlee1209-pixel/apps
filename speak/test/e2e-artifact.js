@@ -3,6 +3,7 @@
 //  · 아티팩트 틀처럼 마이크를 막는다(document.featurePolicy): 녹음(억양 곡선)은 웹 판 안내로
 //  · Claude 목소리로 자동 듣기 → Claude 음성 입력으로 채점(말이 멈추면 저절로 끝) → 기록이 Claude 저장소에 → 다른 기기에서 이어짐·합침
 //  · Claude 목소리가 쉬어야 하면 기기 목소리로, 꺼 두었으면 대신 읽지 않음 · 음성 입력 거절 → 스스로 확인 · Claude 기능이 없는 화면(휴대폰 앱)
+//  · 핵심 패턴: 내 문장을 Claude에게 다듬기(sample) → 고친 문장 저장 → Claude 저장소, 허락하지 않으면 단추 숨김
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const assert = require('assert');
@@ -74,7 +75,19 @@ const CLAUDE_MOCK = `(() => {
   const user = Object.freeze({ id: () => Promise.resolve('u1'), me: () => Promise.resolve({ id: 'u1' }), isOwner: () => Promise.resolve(true), canEdit: () => Promise.resolve(true), can: () => Promise.resolve(true) });
   const permissions = Object.freeze({ state: () => Promise.resolve('granted'), request: () => Promise.resolve({}), manage: () => Promise.resolve() });
   const downloads = Object.freeze({ save: r => { log.dl = { filename: r.filename, data: String(r.data) }; return Promise.resolve({ status: 'saved' }); } });
-  const caps = { tts, dictation: dict, db, user, permissions, downloads };
+  // Claude에게 묻기(sample): 내 문장 다듬기. ‘can talk’ 이 들어 있으면 고쳐 주고, 아니면 그대로 좋다고
+  log.sample = [];
+  const sample = function (input) { return Promise.resolve({ text: 'ok', truncated: false, modelTierApplied: 'quick' }); };
+  sample.json = (input, opts) => {
+    log.sample.push({ input: String(input), opts: opts || {} });
+    if (window.__sampleFail) return Promise.reject({ code: window.__sampleFail, message: 'mock' });
+    const m = /The learner's sentence \\([^)]*\\): "([^"]*)"/.exec(String(input)), said = m ? m[1] : '';
+    return new Promise(res => setTimeout(() => res(/can talk/i.test(said)
+      ? { ok: false, fixed: 'I was wondering if we could talk later.', why: 'was wondering if 뒤에는 could가 자연스러워요.', ko: '나중에 이야기할 수 있을까 해서요.' }
+      : { ok: true, fixed: said.replace(/^i /, 'I '), why: '자연스러운 문장이에요.', ko: '좋은 문장' }), 60));
+  };
+  sample.limits = () => Promise.resolve({ maxPromptBytes: 262144 });
+  const caps = { tts, dictation: dict, db, user, permissions, downloads, sample: Object.freeze(sample) };
   window.claude = Object.freeze({ use: n => new Promise(res => setTimeout(() => res((window.__capsOff || []).includes(n) ? null : caps[n] || null), 40)) });
   // 아티팩트 틀처럼 마이크 막기
   try { Object.defineProperty(document, 'featurePolicy', { configurable: true, value: { allowsFeature: f => f !== 'microphone' } }); } catch (e) {}
@@ -294,6 +307,68 @@ async function dictate(page, sel, final, partials) {
     await E.page.screenshot({ path: path.join(OUT, 'art-nocaps.png'), fullPage: true });
     assert.deepStrictEqual(E.errors, []);
     await E.ctx.close();
+  });
+  await t('핵심 패턴(아티팩트): 내 문장 → Claude에게 다듬기 → 고친 문장·까닭·뜻 → 고친 문장 저장(Claude 저장소)', async () => {
+    const G = await open(browser);
+    const gp = G.page;
+    await gp.click('#tool-pat');
+    await gp.click('#patStart');
+    await jumpTo(gp, 'pm');
+    assert.ok(await gp.evaluate(() => typeof window.__speak.CL.sample === 'function'));
+    await dictate(gp, '.step > .micwrap .mic', 'I was wondering if we can talk later.');
+    assert.ok(await gp.$('.madecard .mchecks li.good'));
+    await gp.click('.fixbtn');
+    await gp.waitForSelector('.fixbox');
+    const fx = await gp.textContent('.fixbox');
+    assert.ok(fx.includes('Claude가 고친 문장') && fx.includes('could') && fx.includes('나중에 이야기할 수 있을까'), fx);
+    assert.ok(await gp.$('.fixbox .ptg'), '고친 문장에도 패턴 띠');
+    assert.ok(!(await gp.$('.fixbtn')), '다듬은 뒤에는 단추 없음');
+    assert.ok(!(await gp.$('.madecard > .row >> button:has-text("저장")')), '고칠 문장은 그대로 저장 안 함');
+    const call = await gp.evaluate(() => window.__claudeLog.sample[0]);
+    assert.strictEqual(call.opts.modelTier, 'quick');
+    assert.ok(call.input.includes('Pattern being practiced: "I was wondering if ~"') && call.input.includes('speech recognition'), call.input);
+    // 고친 문장 따라 말하기
+    await dictate(gp, '.fixbox .mic', 'I was wondering if we could talk later.');
+    assert.ok((await gp.textContent('.fixbox .sayres')).includes('100점'));
+    await gp.click('.fixbox button:has-text("고친 문장 저장")');
+    let st = await store(gp);
+    assert.deepStrictEqual([st.pown[0].en, st.pown[0].ko], ['I was wondering if we could talk later.', '나중에 이야기할 수 있을까 해서요.']);
+    await gp.waitForTimeout(1600);
+    const rm = await remote(gp);
+    assert.strictEqual(rm.state.pown[0].en, 'I was wondering if we could talk later.', 'Claude 저장소에도');
+    // 고칠 것 없는 문장(써서 넣기)
+    await gp.click('.typein summary');
+    await gp.fill('#patType', 'I was wondering if you could join us');
+    await gp.click('#patTypeAdd');
+    await gp.click('.madecard >> nth=0 >> .fixbtn');
+    await gp.waitForSelector('.madecard >> nth=0 >> .fixbox');
+    assert.ok((await gp.textContent('.madecard >> nth=0 >> .fixbox')).includes('자연스러운 문장'));
+    assert.ok((await gp.evaluate(() => window.__claudeLog.sample[1].input)).includes('typed by the learner'));
+    await gp.click('.madecard >> nth=0 >> button:has-text("저장")');
+    st = await store(gp);
+    assert.strictEqual(st.pown[0].en, 'I was wondering if you could join us.');
+    await gp.screenshot({ path: path.join(OUT, 'art-pat-fix.png'), fullPage: true });
+    // 허락하지 않으면: 안내하고 단추를 숨김, 연습은 계속
+    await gp.evaluate(() => { window.__sampleFail = 'not_granted'; });
+    await dictate(gp, '.step > .micwrap .mic', 'I was wondering if the van is ready.');
+    await gp.click('.madecard >> nth=0 >> .fixbtn');
+    await gp.waitForTimeout(300);
+    assert.ok((await gp.textContent('#toast')).includes('Claude 기능 권한'));
+    assert.strictEqual(await gp.$$eval('.fixbtn', els => els.length), 0);
+    assert.ok(await gp.$('.madecard >> nth=0 >> button:has-text("저장")'), '저장은 그대로');
+    assert.deepStrictEqual(G.errors, []);
+    await G.ctx.close();
+  });
+  await t('핵심 패턴(아티팩트): Claude에게 묻기가 없는 화면이면 다듬기 단추 없이 연습', async () => {
+    const H = await open(browser, { pre: `window.__capsOff = ['sample'];` });
+    await H.page.click('#tool-pat');
+    await H.page.click('#patStart');
+    await jumpTo(H.page, 'pm');
+    await dictate(H.page, '.step > .micwrap .mic', 'I was wondering if we can talk later.');
+    assert.ok(await H.page.$('.madecard'));
+    assert.ok(!(await H.page.$('.fixbtn')));
+    assert.deepStrictEqual(H.errors, []);
+    await H.ctx.close();
   });
   await t('320px: 넘침 없음', async () => {
     const F = await open(browser, { width: 320, height: 640 });

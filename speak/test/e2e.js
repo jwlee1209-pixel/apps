@@ -413,6 +413,230 @@ async function sayInto(page, sel, ...alts) { await heard(page, ...alts); await p
     await page.waitForSelector('#home');
     assert.ok((await store(page)).days[1].cy === 1);
   });
+  // ── 핵심 패턴 100 ──
+  const P = await open(browser);
+  const pp = P.page;
+  const exOf = (id, e) => pp.evaluate(([i, k]) => window.__speak.patOf(i).ex[k], [id, e]);
+  const wordsIn = sel => pp.$eval(sel, el => [...el.querySelectorAll('.w')].map(w => w.textContent).join(' '));   // 이어 말하는 낱말 사이엔 빈칸이 없어서
+  await t('핵심 패턴: 처음 화면 도구 → 목록(오늘의 패턴 3·묶음 11·100개)', async () => {
+    assert.ok((await pp.textContent('#tool-pat')).includes('입에 붙음 0/100'));
+    await pp.click('#tool-pat');
+    await pp.waitForSelector('#pat');
+    assert.strictEqual(await pp.$$eval('.pattoday .prow', els => els.length), 3);
+    assert.strictEqual(await wordsIn('.pattoday .prow .score'), 'I was wondering if');
+    assert.strictEqual(await pp.$$eval('.pattoday .ptg', els => els.length), 3, '덩어리 띠');
+    assert.strictEqual(await pp.$$eval('.plist100 li', els => els.length), 100);
+    assert.strictEqual(await pp.$$eval('#pat .coursebox', els => els.length), 11);
+    assert.ok(await noOverflow(pp));
+    await shot(pp, 'pat-hub');
+  });
+  await t('핵심 패턴: 소개(덩어리 띠·뜻·요령·예문 5, 먼저 들려줌) → 덩어리 익히기(세 번)', async () => {
+    await pp.click('#patStart');
+    await pp.waitForSelector('#lesson');
+    let s = await step(pp);
+    assert.deepStrictEqual([s.t, s.p], ['pi', 'p1']);
+    assert.strictEqual(await pp.textContent('.top .ttl'), '핵심 패턴');
+    assert.ok((await pp.textContent('.pattag')).includes('패턴 1/3'));
+    assert.ok(await pp.$('.scorebox .ptg'));
+    assert.strictEqual(await pp.$$eval('.sents.pex li', els => els.length), 5);
+    assert.strictEqual(await pp.$$eval('.sents.pex .ptg', els => els.length), 5, '예문마다 띠');
+    await pp.waitForTimeout(500);
+    assert.ok((await spoken(pp)).includes('I was wondering if'), '덩어리 먼저 들려줌');
+    assert.ok(!(await pp.textContent('.step')).includes('null'));
+    await shot(pp, 'pat-intro');
+    assert.ok((await pp.textContent('#sNext')).includes('덩어리 익히기'));
+    await next(pp);
+    s = await step(pp);
+    assert.strictEqual(s.t, 'pc');
+    assert.strictEqual(await pp.textContent('.top .ttl'), '덩어리 익히기');
+    assert.ok(await pp.$('.patlead'));
+    assert.ok(!(await pp.$('.into')), '덩어리에서는 억양 비교 없음');
+    for (let k = 0; k < 3; k++) await sayInto(pp, '.step > .micwrap .mic', 'I was wondering if');
+    assert.strictEqual(await pp.textContent('.result .rnum'), '100');
+    assert.strictEqual(await pp.$$eval('.dots i.on', els => els.length), 3);
+  });
+  await t('핵심 패턴: 바꿔 말하기 — 예문 다섯을 줄마다 따라 말하기(점수·잘 말한 수)', async () => {
+    await next(pp);
+    assert.strictEqual((await step(pp)).t, 'ps');
+    assert.strictEqual(await pp.$$eval('.saylist .sayrow', els => els.length), 5);
+    const [en0] = await exOf('p1', 0), [en1] = await exOf('p1', 1);
+    await sayInto(pp, '.saylist .sayrow:nth-child(1) .mic', en0);
+    assert.ok((await pp.textContent('.saylist .sayrow:nth-child(1) .sayres')).includes('100점'));
+    await sayInto(pp, '.saylist .sayrow:nth-child(2) .mic', en1.replace('meet tomorrow', 'eat'));
+    assert.ok(!(await pp.textContent('.saylist .sayrow:nth-child(2) .sayres')).includes('100점'));
+    assert.ok(await pp.$('.saylist .sayrow:nth-child(2) .w.m-sub, .saylist .sayrow:nth-child(2) .w.m-near'), '틀린 낱말 표시');
+    assert.ok((await pp.textContent('.step > .dots')).includes('1/5'));
+    await shot(pp, 'pat-list');
+  });
+  await t('핵심 패턴: 우리말 보고 패턴으로 말하기 5 — 패턴 보여 줌, 힌트(뒷부분 첫 글자), 통과·틀림', async () => {
+    await next(pp);
+    for (let k = 0; k < 5; k++) {
+      const s = await step(pp);
+      assert.strictEqual(s.t, 'pk');
+      assert.strictEqual(await pp.textContent('.top .ttl'), `우리말 보고 말하기 ${k + 1}/5`);
+      const [en, ko] = await exOf('p1', s.e);
+      assert.strictEqual(await pp.textContent('.koq'), ko);
+      assert.ok(await pp.$('.step > .patcue .ptg'));
+      if (k === 0) {
+        await pp.click('.hintbox .btn');
+        const hint = await pp.textContent('.hintline');
+        assert.ok(hint.startsWith('I was wondering if ') && hint.includes('·'), hint);
+        await sayInto(pp, '.step > .micwrap .mic', en);
+        assert.ok((await pp.textContent('.grade')).includes('조금 더'), '힌트를 보면 통과 아님');
+      } else if (k === 1) {
+        await sayInto(pp, '.step > .micwrap .mic', 'I was wondering if');
+        assert.ok((await pp.textContent('.grade')).includes('조금 더'));
+      } else {
+        await sayInto(pp, '.step > .micwrap .mic', en);
+        assert.ok((await pp.textContent('.grade')).includes('통과'));
+        assert.ok(await pp.$('.ans .scorebox .ptg'));
+      }
+      if (k === 2) await shot(pp, 'pat-recall');
+      await next(pp);
+    }
+  });
+  await t('핵심 패턴: 내 문장 만들기 — 말하기(패턴 확인·뒷부분)·써서 넣기·저장, 웹 판엔 Claude 다듬기 없음', async () => {
+    assert.strictEqual((await step(pp)).t, 'pm');
+    assert.ok((await pp.textContent('.step .tails')).includes('·'));
+    await sayInto(pp, '.step > .micwrap .mic', 'i was wondering if you could join us for dinner');
+    assert.strictEqual(await pp.$$eval('.madecard', els => els.length), 1);
+    assert.ok(await pp.$('.madecard .mchecks li.good'));
+    assert.strictEqual(await wordsIn('.madecard .score'), 'I was wondering if you could join us for dinner.');
+    assert.ok(await pp.$('.madecard .ptg'));
+    assert.ok(!(await pp.$('.fixbtn')), '웹 판에는 Claude 다듬기 없음');
+    await sayInto(pp, '.step > .micwrap .mic', 'I think we should go');
+    assert.ok(await pp.$('.madecard .mchecks li.bad'), '패턴으로 시작 안 함');
+    await sayInto(pp, '.step > .micwrap .mic', 'I was wondering if');
+    assert.ok((await pp.textContent('.madecard')).includes('두 낱말 이상'));
+    await pp.click('.typein summary');
+    await pp.fill('#patType', 'I was wondering if we can talk later');
+    await pp.click('#patTypeAdd');
+    assert.strictEqual(await pp.$$eval('.madecard', els => els.length), 4);
+    assert.ok((await pp.textContent('.madecard >> nth=0')).includes('써서 넣은'));
+    assert.ok(await pp.$('.madecard >> nth=0 >> button:has-text("저장")'), '써서 넣은 패턴 문장은 저장 가능');
+    assert.ok(!(await pp.$('.madecard >> nth=1 >> button:has-text("저장")')), '덩어리만 말한 문장은 저장 없음');
+    assert.ok(!(await pp.$('.madecard >> nth=2 >> button:has-text("저장")')), '패턴이 아닌 문장은 저장 없음');
+    assert.ok(!(await pp.textContent('.step')).includes('null'));
+    // 맨 아래(처음 말한 문장) 저장
+    await pp.click('.madecard >> nth=3 >> button:has-text("저장")');
+    const st = await store(pp);
+    assert.strictEqual(st.pown.length, 1);
+    assert.deepStrictEqual([st.pown[0].p, st.pown[0].en], ['p1', 'I was wondering if you could join us for dinner.']);
+    assert.ok((await pp.textContent('.madecard >> nth=3')).includes('저장했어요'));
+    assert.ok((await pp.textContent('.madecount')).includes('저장한 문장 1'));
+    assert.ok(await noOverflow(pp));
+    await shot(pp, 'pat-make');
+    assert.strictEqual(await pp.textContent('#sNext span'), '다음 패턴');
+  });
+  await t('핵심 패턴: 나머지 두 패턴 → 마침(새 패턴 3·통과 수·입에 붙은 패턴) → 카드·오늘 마침·연속 학습', async () => {
+    for (let guard = 0; guard < 40 && (await step(pp)).t !== 'done'; guard++) await next(pp);
+    await pp.waitForSelector('#done[data-kind="pattern"]');
+    const txt = await pp.textContent('#done');
+    assert.ok(txt.includes('새 패턴') && txt.includes('3개'), txt);
+    assert.ok(txt.includes('우리말 보고 말하기') && txt.includes('3 / 15 통과'), txt);
+    assert.ok(txt.includes('0 / 100'));
+    assert.ok(txt.includes('내일 새 패턴'));
+    assert.ok((await pp.textContent('#redoBtn')).includes('덜 익힌 12문장'));
+    await shot(pp, 'pat-done');
+    const st = await store(pp), T = await pp.evaluate(() => window.__speak.today());
+    assert.deepStrictEqual(Object.keys(st.pcards).sort(), ['p1', 'p2', 'p3']);
+    assert.strictEqual(st.pcards.p1.d, T + 1, '내일 복습');
+    assert.deepStrictEqual([st.pday.d, st.pday.done, st.pday.ids.join()], [T, true, 'p1,p2,p3']);
+    assert.ok(st.log[T].done);
+    assert.strictEqual(st.ses, null);
+    await pp.click('#patListBtn');
+    await pp.waitForSelector('#pat');
+    assert.ok((await pp.textContent('.pattoday h2')).includes('마침'));
+    assert.ok((await pp.textContent('#patAhead')).includes('다음 3개'));
+    assert.ok(!(await pp.$('#patReview')), '오늘 복습할 패턴 없음');
+    assert.ok((await pp.textContent('.plist100 li:nth-child(1) .dsc')).includes('복습'));
+  });
+  await t('핵심 패턴: 다음 날 복습 — 우리말만 보고 패턴 떠올리기(힌트=패턴), 통과하면 상자 올라감', async () => {
+    // 다음 날처럼: 오늘의 패턴은 어제 것, p1·p2 복습 기한이 오늘
+    await pp.evaluate(() => { const S = window.__speak, T = S.today(); for (const id of ['p1', 'p2']) S.store.pcards[id].d = T; S.store.pday.d = T - 1; S.save(); S.go('pat'); });
+    assert.ok(await pp.$('#patStart'), '오늘의 새 패턴(p4~)');
+    assert.ok((await pp.textContent('#patReview')).includes('(2)'));
+    await pp.click('#patReview');
+    let s = await step(pp);
+    assert.strictEqual(s.t, 'pr');
+    assert.strictEqual(await pp.textContent('.top .ttl'), '패턴 복습 1/2');
+    assert.ok(!(await pp.$('.step > .patcue')), '패턴은 숨김');
+    const before = (await store(pp)).pcards[s.p];
+    await pp.click('.hintbox .btn');
+    assert.ok(await pp.$('.hintbox .patcue .ptg'), '힌트는 패턴');
+    await next(pp);
+    s = await step(pp);
+    const [en] = await exOf(s.p, s.e);
+    const b0 = (await store(pp)).pcards[s.p].b;
+    await sayInto(pp, '.step > .micwrap .mic', en);
+    assert.ok((await pp.textContent('.grade')).includes('복습 통과'));
+    await next(pp);
+    await pp.waitForSelector('#done[data-kind="pattern"]');
+    const st = await store(pp);
+    assert.strictEqual(st.pcards[s.p].b, b0 + 1);
+    assert.ok(st.pcards[s.p].d > (await pp.evaluate(() => window.__speak.today())));
+    const other = Object.keys(st.pcards).find(k => k !== s.p && ['p1', 'p2'].includes(k));
+    assert.strictEqual(st.pcards[other].n, before.n, '건너뛴 복습은 채점 안 함');
+    assert.ok((await pp.textContent('#done .top .ttl')).includes('패턴 복습 마침'));
+  });
+  await t('핵심 패턴: 패턴 보기(예문·내 문장·지우기) → 이 패턴 연습하기, 이어서 하기 이름', async () => {
+    await pp.evaluate(() => window.__speak.go('pat'));
+    await pp.click('.plist100 li:nth-child(1) .dayrow');
+    await pp.waitForSelector('#patd');
+    assert.strictEqual(await pp.textContent('.top .ttl'), '패턴 1');
+    assert.strictEqual(await pp.$$eval('#patd .sents.pex li', els => els.length), 5);
+    assert.strictEqual(await pp.$$eval('#patd .sents.mine li', els => els.length), 1);
+    assert.ok(await noOverflow(pp));
+    await shot(pp, 'pat-detail');
+    await pp.click('#patd .sents.mine .iconbtn');
+    assert.strictEqual((await store(pp)).pown.length, 0);
+    await pp.click('#patPractice');
+    const s = await step(pp);
+    assert.deepStrictEqual([s.t, s.p], ['pi', 'p1']);
+    assert.ok((await pp.textContent('.pattag')).includes('패턴 1'));
+    await next(pp);
+    await pp.evaluate(() => window.__speak.go('home'));
+    assert.ok((await pp.textContent('.resume')).includes('핵심 패턴 · 패턴 1'));
+    await pp.click('#resumeBtn');
+    assert.strictEqual((await step(pp)).t, 'pc');
+  });
+  await t('핵심 패턴: 설정 ‘하루 새 패턴’ 5개 → 오늘의 패턴 다섯·복습 함께, 미리 하기', async () => {
+    await pp.evaluate(() => window.__speak.go('settings'));
+    await pp.$eval('#pnew', el => { el.value = '5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.strictEqual((await store(pp)).settings.pnew, 5);
+    await pp.evaluate(() => window.__speak.go('pat'));
+    assert.strictEqual(await pp.$$eval('.pattoday .prow', els => els.length), 5);
+    assert.ok((await pp.textContent('.pattoday')).includes('새 패턴 5'));
+    await pp.click('#patStart');
+    const st = await store(pp);
+    assert.deepStrictEqual([...new Set(st.ses.steps.filter(x => x.p && x.t !== 'pr').map(x => x.p))], ['p4', 'p5', 'p6', 'p7', 'p8']);
+    assert.deepStrictEqual([st.pday.ids.join(), st.pday.done], ['p4,p5,p6,p7,p8', false]);
+    assert.strictEqual(st.ses.steps.filter(x => x.t === 'pr').length, 1, '어제 건너뛴 복습 하나');
+    // 미리 하기는 오늘의 패턴을 바꾸지 않음
+    await pp.evaluate(() => { const S = window.__speak; S.store.pday.done = true; S.save(); S.go('pat'); });
+    assert.ok((await pp.textContent('#patAhead')).includes('다음 5개'));
+    await pp.click('#patAhead');
+    const st2 = await store(pp);
+    assert.deepStrictEqual([...new Set(st2.ses.steps.filter(x => x.p && x.t !== 'pr').map(x => x.p))], ['p4', 'p5', 'p6', 'p7', 'p8'], '카드가 아직 없으니 같은 다섯');
+    assert.strictEqual(st2.pday.ids.join(), 'p4,p5,p6,p7,p8');
+  });
+  await t('핵심 패턴: 320px 넘침 없음(목록·소개·바꿔 말하기·내 문장·마침)', async () => {
+    const N = await open(browser, { width: 320, height: 640 });
+    await N.page.click('#tool-pat');
+    assert.ok(await noOverflow(N.page), 'hub');
+    await N.page.click('#patStart');
+    for (const ty of ['pi', 'pc', 'ps', 'pk', 'pm']) {
+      await N.page.evaluate(x => { const S = window.__speak; S.SS.ses.i = S.SS.ses.steps.findIndex(y => y.t === x && y.p === 'p15'); if (S.SS.ses.i < 0) { S.SS.ses.steps.splice(1, 0, { t: x, p: 'p15', e: 0 }); S.SS.ses.i = 1; } S.go('lesson', false); }, ty);
+      assert.ok(await noOverflow(N.page), ty);
+    }
+    await shot(N.page, 'pat-320');
+    await sayInto(N.page, '.step > .micwrap .mic', "I'd appreciate it if you could call me back tomorrow");
+    assert.ok(await noOverflow(N.page), 'made card');
+    assert.deepStrictEqual(N.errors, []);
+    await N.ctx.close();
+  });
+  await t('핵심 패턴: 쪽 오류 없음', async () => { assert.deepStrictEqual(P.errors, []); });
+  await P.ctx.close();
   await t('320px·어두운 화면: 넘침 없음(처음·연습·마침)', async () => {
     const B = await open(browser, { width: 320, height: 640, dark: true });
     assert.ok(await noOverflow(B.page), 'home');
