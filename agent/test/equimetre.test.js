@@ -56,8 +56,8 @@ const REPORTS = {
   'old_3.pdf': { horse: '라온숲', datetime: '2026-11-22 07:10', summary: S({ max_speed: '50.2', best_600: '00:44.00' }), sectionals: [],
     history: [{ datetime: '2026-11-22 07:10', ...S({ max_speed: '50.2', best_600: '00:44.00' }) }, { datetime: '2026-11-08 07:10', ...S({ max_speed: '57.0', best_600: '00:38.80' }) }] },
 };
-const extractStep = body => {
-  if (!body.tool_choice || body.tool_choice.name !== 'equimetre_data') return { status: 500, json: { type: 'error', error: { type: 'api_error', message: '리포트 읽기 요청이 아님' } } };
+const extractStep = body => {   // 도구 강제든 자동 선택이든 equimetre_data 도구를 준 리포트 읽기 요청이면 값을 돌려줌
+  if (!(body.tools || []).some(t => t.name === 'equimetre_data') || (body.tool_choice && body.tool_choice.name !== 'equimetre_data')) return { status: 500, json: { type: 'error', error: { type: 'api_error', message: '리포트 읽기 요청이 아님' } } };
   const prompt = body.messages[0].content[1].text;
   const f = Object.keys(REPORTS).find(k => prompt.includes(`파일 이름: ${k}`) || prompt.includes(`_${k})`));
   return { id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu_x' + Math.random().toString(36).slice(2, 6), name: 'equimetre_data', input: REPORTS[f] || {} }], usage: { input_tokens: 3000, output_tokens: 900 } };
@@ -305,6 +305,52 @@ test('예전 리포트 넣기: 리포트마다 한 번 읽어(캐시) 측정 모
   const call = cl.calls[before].body;
   assert.equal(call.tool_choice.name, 'equimetre_data');
   assert.equal(call.messages[0].content[0].type, 'document');
+});
+
+// ───────────────────────── 도구 강제를 받지 않는 모델
+test('리포트 읽기: 도구 강제를 받지 않는 모델이면 자동 선택으로 다시 부르고(모델 기억), 글로 온 JSON 도 읽고, 없으면 한 번 더 부탁함', async () => {
+  const eq = require('../src/tools/equimetre');
+  const inbox = require('../src/tools/inbox');
+  const model0 = config.get().model;
+  config.update({ model: 'claude-test-noforce' });
+  try {
+    const V = (horse, dt, ms) => ({ horse, datetime: dt, summary: S({ max_speed: ms }), sectionals: [], history: [] });
+    const refuse = () => ({ status: 400, json: { type: 'error', error: { type: 'invalid_request_error', message: 'tool_choice: type "tool" and "any" are not supported for this model' } } });
+    const asTool = v => body => (body.tool_choice ? refuse() : cl.tool('equimetre_data', v)());
+    const before = cl.calls.length;
+    // ① 강제 → 400 → 자동 선택(도구로 답)
+    const f1 = inbox.save(Buffer.from('%PDF-1.4 nf_1'), 'nf_1.pdf');
+    cl.script.push(refuse, asTool(V('마루별', '2026-12-01 06:00', '57.1')));
+    const r1 = await eq.importFiles({ files: [f1] });
+    assert.match(r1.text, /측정 모음에 넣음 1개/);
+    assert.equal(cl.calls.length - before, 2);
+    assert.equal(cl.calls[before].body.tool_choice.type, 'tool');
+    assert.equal(cl.calls[before + 1].body.tool_choice, undefined);
+    assert.ok(cl.calls[before + 1].body.tools.some(t => t.name === 'equimetre_data'));
+    // ② 같은 모델은 강제 없이 바로 자동 선택 — 도구 대신 글로 준 JSON 도 읽음
+    const f2 = inbox.save(Buffer.from('%PDF-1.4 nf_2'), 'nf_2.pdf');
+    cl.script.push(body => (body.tool_choice ? refuse() : cl.reply('```json\n' + JSON.stringify(V('바람별(BARAM)', '2026-12-02 06:10', '55.3')) + '\n```')()));
+    const r2 = await eq.importFiles({ files: [f2] });
+    assert.match(r2.text, /측정 모음에 넣음 1개/);
+    assert.equal(cl.calls.length - before, 3);
+    // ③ 값 없이 글만 오면 한 번 더 부탁(반드시 도구로) → 도구로 답
+    const f3 = inbox.save(Buffer.from('%PDF-1.4 nf_3'), 'nf_3.pdf');
+    cl.script.push(cl.reply('리포트를 확인했습니다.'), asTool(V('구름별', '2026-12-03 06:20', '58.4')));
+    await eq.importFiles({ files: [f3] });
+    assert.equal(cl.calls.length - before, 5);
+    assert.match(cl.calls[before + 4].body.messages[0].content[1].text, /반드시 equimetre_data 도구를/);
+    const db = eq.db().sessions;
+    for (const n of ['마루별', '바람별', '구름별']) assert.ok(db.find(s => s.name === n), n);
+    assert.equal(db.find(s => s.name === '바람별').en, 'BARAM');
+    // ④ 두 번 다 값이 없으면 모델 답을 붙여 알림
+    const f4 = inbox.save(Buffer.from('%PDF-1.4 nf_4'), 'nf_4.pdf');
+    cl.script.push(cl.reply('이 파일은 읽을 수 없습니다.'), cl.reply('이 파일은 읽을 수 없습니다.'));
+    const r4 = await eq.importFiles({ files: [f4] });
+    assert.match(r4.text, /리포트에서 값을 읽지 못했습니다\(모델 답: 이 파일은 읽을 수 없습니다\.\)/);
+    assert.equal(cl.calls.length - before, 7);
+  } finally {
+    config.update({ model: model0 });
+  }
 });
 
 // ───────────────────────── 텔레그램 → 분석 → 보고서

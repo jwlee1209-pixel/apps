@@ -127,7 +127,44 @@ const PROMPT = file => `이 파일은 아리오네오 이퀴미터(Arioneo Equim
 - 날짜는 리포트에 ‘월-일-연도 시:분’ 순서로 적혀 있습니다(예: 11-30-2026 07:20 = 2026-11-30 07:20). 파일 이름 날짜와 맞춰 보고 YYYY-MM-DD HH:MM 으로 적습니다.
 - 위쪽 속도·심박 그래프 아래 구간표: 열마다 한 구간입니다. 첫 열은 '(29 m)'처럼 짧은 구간, 다음 열들은 거리 눈금 2000→0 사이의 200m 구간, 'End of Effort'(0) 점선 뒤 열들은 운동 뒤 구간(after_end=true)입니다. 왼쪽부터 모든 열을 옮깁니다.
 - 요약 칸(Work Dist·Work Dur·Work Spd·Work HR·Max Speed·Max HR·Best 200 m·Best 600 m·To 55 % HRmax·%HR 15 min·Str Freq Vmax·Str Lgth Vmax)은 이번 측정값만 옮깁니다. 게이지 양끝 숫자(국가 분포 범위)는 옮기지 않습니다.
-- 아래 'Date / Track / Training type' 표는 지난 측정까지 모든 줄을 history 로 옮깁니다.`;
+- 아래 'Date / Track / Training type' 표는 지난 측정까지 모든 줄을 history 로 옮깁니다.
+- 도구를 쓸 수 없으면 도구 입력과 같은 모양의 JSON 하나만 답합니다.`;
+const AGAIN = '\n\n반드시 equimetre_data 도구를 한 번 불러 값을 넣어 주세요(도구를 쓸 수 없으면 같은 모양의 JSON 하나만 답하고 다른 설명은 쓰지 않습니다).';
+
+// 리포트 값 읽기. 도구 강제(tool_choice: tool)를 받지 않는 모델이 있음
+// (예: 400 'tool_choice: type "tool" and "any" are not supported for this model') → 그 모델은 기억해 두고 자동 선택으로 부름.
+// 자동 선택이면 도구 대신 글로 JSON 을 줄 수 있어 그것도 읽고, 둘 다 없으면 한 번 더 부탁함.
+const NO_FORCE = new Set();
+const forceRefused = e => !!e && e.status === 400 && /tool_choice/i.test(String(e.message || ''));
+function jsonIn(t) {
+  const s = String(t || ''), a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; }
+}
+function valuesIn(r) {
+  const bl = (r && r.content) || [];
+  const tu = bl.find(b => b.type === 'tool_use' && b.name === TOOL.name);
+  if (tu && tu.input && typeof tu.input === 'object') return tu.input;
+  const js = jsonIn(bl.filter(b => b.type === 'text').map(b => b.text).join('\n'));
+  return js && typeof js === 'object' && (js.horse || js.summary) ? js : null;
+}
+async function readValues(key, model, media, prompt) {
+  const ask = async (text, force) => {
+    const r = await claude.createMessage(key, { model, max_tokens: 16000, tools: [TOOL], ...(force ? { tool_choice: { type: 'tool', name: TOOL.name } } : {}),
+      messages: [{ role: 'user', content: [media, { type: 'text', text }] }] });
+    claude.addUsage(model, r.usage || {});
+    return r;
+  };
+  if (!NO_FORCE.has(model)) {
+    let r = null;
+    try { r = await ask(prompt, true); } catch (e) { if (!forceRefused(e)) throw e; NO_FORCE.add(model); }
+    if (r) return { values: valuesIn(r), r };
+  }
+  let r = await ask(prompt, false);
+  let values = valuesIn(r);
+  if (!values && r.stop_reason !== 'max_tokens') { r = await ask(prompt + AGAIN, false); values = valuesIn(r); }
+  return { values, r };
+}
 
 async function extractFile(f) {
   const file = inbox.find(f);
@@ -144,12 +181,12 @@ async function extractFile(f) {
   const ext = path.extname(file).toLowerCase();
   const media = ext === '.pdf' ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } }
     : { type: 'image', source: { type: 'base64', media_type: ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg', data: buf.toString('base64') } };
-  const r = await claude.createMessage(key, { model: c.model, max_tokens: 8000, tools: [TOOL], tool_choice: { type: 'tool', name: TOOL.name },
-    messages: [{ role: 'user', content: [media, { type: 'text', text: PROMPT(inbox.original(path.basename(file))) }] }] });
-  claude.addUsage(c.model, r.usage || {});
-  const tu = (r.content || []).find(b => b.type === 'tool_use' && b.name === TOOL.name);
-  if (!tu) throw new Error('리포트에서 값을 읽지 못했습니다');
-  const data = normalize(tu.input, path.basename(file));
+  const { values, r } = await readValues(key, c.model, media, PROMPT(inbox.original(path.basename(file))));
+  if (!values) {
+    const said = ((r && r.content) || []).filter(b => b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
+    throw new Error('리포트에서 값을 읽지 못했습니다' + (r && r.stop_reason === 'max_tokens' ? '(답이 길어 잘림)' : said ? `(모델 답: ${said.slice(0, 120)})` : ''));
+  }
+  const data = normalize(values, path.basename(file));
   if (!data.datetime || !data.horse) throw new Error('리포트에서 마명·측정 날짜를 읽지 못했습니다');
   writeJson(cf, { ver: XVER, at: Date.now(), data });
   return { ...data, file: path.basename(file) };
