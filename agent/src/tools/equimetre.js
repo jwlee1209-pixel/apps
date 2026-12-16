@@ -246,7 +246,7 @@ function judge(s, d, c = crit(), kn = null, q90 = null) {
   if (c.v200 != null) out.push({ area: '심폐', item: 'V200', crit: `${c.v200}km/h 이상`, value: d.v200 != null ? `${n1(d.v200)}km/h` : '산출 못 함', res: d.v200 == null ? '판정 못 함' : d.v200 >= c.v200 ? '충족' : '미달' });
   if (c.rec55 != null) out.push({ area: '회복', item: '55% 회복', crit: `브리즈 뒤 ${mmss(c.rec55)} 이내`, value: sum.rec55 != null ? mmss(sum.rec55) : '미기록', res: !brz ? '해당 없음(브리즈 아님)' : sum.rec55 == null ? '판정 못 함' : sum.rec55 <= c.rec55 ? '충족' : '미달' });
   if (c.sf60 != null) out.push({ area: '보행', item: '60km/h 환산 보빈도', crit: `${c.sf60}회/초 미만(1,600m 이상)`, value: d.sf60 != null ? `${t2(d.sf60)}회/초` : '산출 못 함', res: d.sf60 == null ? '판정 못 함' : d.sf60 < c.sf60 ? '충족' : '미달' });
-  const bvCrit = c.bv_s != null ? { v: c.bv_s, text: `${c.bv_s} 이상` } : q90 ? { v: q90.q90, text: `${q90.year}년생 분석마 상위 10%(${q90.q90} 이상)` } : null;
+  const bvCrit = c.bv_s != null ? { v: c.bv_s, text: `${c.bv_s} 이상` } : q90 ? { v: q90.q90, text: `${q90.by}년생 ${q90.genomic ? '유전체 분석마' : '말'} ${q90.n}두 상위 10%(${q90.q90} 이상)` } : null;
   if (bvCrit) out.push({ area: '유전', item: '종합육종가', crit: bvCrit.text, value: kn && typeof kn.bv_s === 'number' ? String(r1(kn.bv_s)) : '결과 표에 없음', res: !kn || typeof kn.bv_s !== 'number' ? '판정 못 함' : kn.bv_s >= bvCrit.v ? '충족' : '미달' });
   if (c.mstn) {
     const want = String(c.mstn).split(',').filter(Boolean), g = kn && kn.mstn ? kn.mstn : '';
@@ -382,7 +382,8 @@ async function analyzeOne(ex, { name, hr_no } = {}) {
   const c = crit(), d = derive(me, c);
   const kn = knicks.find({ hrNo: horse.hrNo, name: horse.name });
   const rank = knicks.rankOf(kn);
-  const q90 = knicks.q90TwoYear();
+  const by = knicks.birthYear(kn);
+  const q90 = (isFinite(by) && knicks.q90Of(by)) || knicks.q90TwoYear();   // 그 말이 태어난 해의 분석마(모르면 올해 2세) 상위 10%
   const day = me.datetime.slice(0, 10);
   const facts = sb ? studbook.facts(sb, day) : null;
   // 공공데이터 조교(측정일 전 28일) — 그 말의 경마공원으로. 인증키가 있으면 모자란 날을 받아 둔다
@@ -403,9 +404,9 @@ async function analyzeOne(ex, { name, hr_no } = {}) {
 function knText(kn, rank, q90, asOf) {
   if (!kn) return '';
   const vals = Object.entries(knicks.LABEL).filter(([k]) => typeof kn[k] === 'number').map(([k, l]) => `${l} ${k === 'cd_s' ? kn[k].toFixed(3) : r1(kn[k])}`);
-  const where = rank ? ` · 순위: 결과 표 ${rank.all.n.toLocaleString('ko-KR')}두 가운데 ${rank.all.rank}위(상위 약 ${rank.pctAll}%)${rank.park ? `, ${rank.meet} ${rank.park.n.toLocaleString('ko-KR')}두 가운데 ${rank.park.rank}위(상위 약 ${rank.pctPark}%)` : ''}` : '';
+  const where = rank ? ` · 순위: ${rank.cohort ? `${rank.cohort.age}세(${rank.cohort.by}년생) ${rank.cohort.genomic ? '유전체 분석마' : '말'} ${rank.cohort.n.toLocaleString('ko-KR')}두 가운데 ${rank.cohort.rank}위(상위 약 ${rank.pctCohort}%), ` : ''}결과 표 ${rank.all.n.toLocaleString('ko-KR')}두 가운데 ${rank.all.rank}위(상위 약 ${rank.pctAll}%)${rank.park ? `, ${rank.meet} ${rank.park.n.toLocaleString('ko-KR')}두 가운데 ${rank.park.rank}위(상위 약 ${rank.pctPark}%)` : ''}` : '';
   return `K-NICKS(${kn.gebv === '유전체' ? '유전체 분석' : kn.gebv === '혈통' ? '혈통 기반(유전체 분석 전)' : '평가'}${kn.date ? `, 기준일 ${kn.date}` : asOf ? `, 표 기준 ${asOf}` : ''}): MSTN ${kn.mstn || '미확인'} · ${vals.join(' · ')}${where}` +
-    (q90 ? ` (참고: ${q90.year}년생 분석마 ${q90.n}두 상위 10% 경계 ${q90.q90})` : '') + (typeof kn.bv_bb !== 'number' ? ' · BayesB 세부 지수 없음' : '');
+    (q90 ? ` (참고: ${q90.by}년생 ${q90.genomic ? '유전체 분석마' : '말'} ${q90.n}두 상위 10% 경계 ${q90.q90})` : '') + (kn.birth ? ` · 생년월일 ${kn.birth}` : '') + (kn.country ? ` · ${kn.country}산` : '') + (typeof kn.bv_bb !== 'number' ? ' · BayesB 세부 지수 없음' : '');
 }
 function packText(A) {
   const { horse, me, d, kn, trn, cmp, mine, judge: jd } = A;

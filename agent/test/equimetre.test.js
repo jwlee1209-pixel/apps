@@ -182,6 +182,35 @@ test('K-NICKS 표: 열 이름 맞추기·엑셀 날짜·휴양마·순위, 치�
   kn.load(XLS, 'k.xls');   // 아래 시험들은 큰 표로
 });
 
+test('K-NICKS 표: 생년월일(엑셀 날짜·글자)이 있으면 같은 해 태어난 유전체 분석마끼리 순위·상위 10% 경계', () => {
+  const kn = require('../src/tools/knicks');
+  const eq = require('../src/tools/equimetre');
+  const Y = +core.kstDate().slice(0, 4);
+  const serial = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5);
+  const L = ['HR_NO,BV_S,MSTN,GEBV_CHK,HR_NM,BIRTH_DT,PRD_CTY'];
+  for (let i = 0; i < 20; i++) L.push(`"00980${String(i).padStart(2, '0')}",${100 + i * 2},AG,1,이세${i},${Y - 2}-03-${String(i + 1).padStart(2, '0')},한국`);   // 올해 2세 유전체 20두
+  for (let i = 0; i < 5; i++) L.push(`"009810${i}",200,GG,,혈통${i},${Y - 2}-04-01,미국`);                                                                   // 혈통 기반 — 무리에서 뺌
+  for (let i = 0; i < 10; i++) L.push(`"009820${i}",${150 + i},AA,1,삼세${i},${serial(Y - 3, 5, 1)},한국`);                                                   // 3세(엑셀 날짜 일련번호)
+  const t = kn.load(Buffer.from(L.join('\n')), 'k.csv');
+  assert.equal(t.n, 35);
+  assert.deepEqual(kn.q90Of(Y - 2), { q90: 134.2, n: 20, by: Y - 2, year: Y - 2, age: 2, genomic: true });
+  assert.equal(kn.q90TwoYear().q90, 134.2);
+  assert.equal(kn.q90Of(Y - 3).q90, 158.1);
+  const r = kn.find({ name: '이세10' });
+  assert.equal(r.birth, `${Y - 2}-03-11`);
+  assert.equal(r.country, '한국');
+  const rk = kn.rankOf(r);
+  assert.deepEqual(rk.cohort, { rank: 10, n: 20, by: Y - 2, age: 2, genomic: true });
+  assert.equal(rk.pctCohort, 50);
+  assert.equal(kn.find({ name: '삼세3' }).birth, `${Y - 3}-05-01`);
+  assert.equal(kn.rankOf(kn.find({ name: '혈통0' })).cohort.n, 20);   // 혈통 기반 말도 같은 해 유전체 분석마 무리와 견줌
+  assert.match(kn.loadText(t), new RegExp(`올해 2세\\(${Y - 2}년생\\) 유전체 분석마 20두의 종합육종가 상위 10% 경계: 134\\.2`));
+  const j = eq.judge({ sum: {} }, {}, { ...eq.PUBLIC }, r, kn.q90Of(Y - 2)).find(x => x.item === '종합육종가');
+  assert.deepEqual([j.crit, j.res], [`${Y - 2}년생 유전체 분석마 20두 상위 10%(134.2 이상)`, '미달']);
+  assert.match(eq.knText(r, rk, kn.q90Of(Y - 2), ''), new RegExp(`순위: 2세\\(${Y - 2}년생\\) 유전체 분석마 20두 가운데 10위\\(상위 약 50%\\)`));
+  kn.load(XLS, 'k.xls');   // 아래 시험들은 큰 표로
+});
+
 // ───────────────────────── 계산
 test('리포트 값 정리·V200·같은 속도 심박·60km/h 환산 보빈도·기준 판정', () => {
   const eq = require('../src/tools/equimetre');

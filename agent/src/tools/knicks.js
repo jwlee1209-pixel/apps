@@ -15,6 +15,7 @@ const COLS = {
   age: ['AGE', '연령', '나이'], sire: ['SIRE_NM', 'SIRE', 'FHR_NM', '부마', '부마명'], date: ['SYS_DATE', 'ANAL_DT', 'EVAL_DT', 'ANALYSIS_DATE', '분석일', '평가일', '기준일'],
   mstn: ['MSTN', 'MSTN_GT', 'MSTN_TYPE', 'MSTN유전자형', 'MSTN형'], gebv: ['GEBV_CHK', 'GENOMIC', '유전체분석'],
   part: ['PART', '소속조'], trainer: ['MGR_NM', 'TRAINER', 'TRAINER_NM', '조교사', '조교사명'], meet: ['F_IN_MEET', 'MEET', 'MEET_NM', '경마공원', '소속경마공원'],
+  country: ['PRD_CTY', 'PRD_CTY_NM', 'COUNTRY', '생산국'],
   bv_s: ['BV_S', '종합육종가'], cd_s: ['CD_S', 'ACC_S', 'REL_S', '종합정확도', '정확도'],
   bv_sp: ['BV_SP', '단거리육종가', '단거리'], bv_l: ['BV_L', '중장거리육종가', '중장거리'], bv_l2: ['BV_L2', '투턴육종가', '투턴'],
   s1f: ['S1F', 'BV_S1F'], g3f: ['G3F', 'BV_G3F'], precocity: ['PRECOCITY', '조숙성'], durability: ['DURABILITY', '내구성'],
@@ -23,7 +24,7 @@ const COLS = {
 // 보고서에 싣는 지수(유전체육종가·브리즈·체중은 정확도가 높은 BayesB 값만 — DEBV·BBV·BREEZE·WG_RR 은 쓰지 않음)
 const LABEL = { bv_s: '종합육종가', cd_s: '정확도', bv_sp: '단거리', bv_l: '중장거리(1,400m+)', bv_l2: '투턴(1,500m+)', s1f: '초반 200m(S1F)', g3f: '종반 600m(G3F)',
   precocity: '조숙성', durability: '내구성', bv_time: '주파기록', bv_bb: '유전체육종가(BayesB)', breeze_bb: '브리즈(BayesB)', wg_bb: '예측 체중(BayesB)' };
-const TEXT = ['hrNo', 'name', 'mstn', 'sex', 'sire', 'birth', 'date', 'gebv', 'trainer', 'meet'];
+const TEXT = ['hrNo', 'name', 'mstn', 'sex', 'sire', 'birth', 'date', 'gebv', 'trainer', 'meet', 'country'];
 const key = s => String(s || '').toUpperCase().replace(/[\s_\-()]/g, '');
 const bare = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+/g, '').replace(/^\[[^\]]*\]/, '');
 const padNo = s => (String(s || '').replace(/\D/g, '') ? String(s).replace(/\D/g, '').padStart(7, '0') : '');
@@ -113,19 +114,30 @@ function find({ hrNo, name } = {}) {
   if (!t) return null;
   return (hrNo && t.findByNo(hrNo)) || (name && t.findByName(name)) || null;
 }
-// 그 해 2세 분석마(출생연도 = 올해-2)의 종합육종가 상위 10% 경계 — 출생일·출생연도·나이 열 중 있는 것으로
-function q90TwoYear(year = +kstDate().slice(0, 4)) {
-  const t = data();
-  if (!t || !t.rows) return null;
-  const by = year - 2;
-  const v = t.rows.filter(r => {
-    const y = r.year ? +String(r.year).slice(0, 4) : r.birth ? +String(r.birth).replace(/\D/g, '').slice(0, 4) : r.age !== '' && r.age != null ? year - +r.age : NaN;
-    return y === by && typeof r.bv_s === 'number';
-  }).map(r => r.bv_s).sort((a, b) => a - b);
-  if (v.length < 10) return null;
-  const p = 0.9 * (v.length - 1), lo = Math.floor(p);
-  return { q90: Math.round((v[lo] + (v[Math.min(lo + 1, v.length - 1)] - v[lo]) * (p - lo)) * 10) / 10, n: v.length, year: by };
+// 출생연도: 생년월일·출생연도·나이 열 가운데 있는 것으로(나이는 그 해 기준)
+const thisYear = () => +kstDate().slice(0, 4);
+function birthYear(r, year = thisYear()) {
+  if (!r) return NaN;
+  if (r.year) return +String(r.year).slice(0, 4);
+  if (r.birth) return +String(r.birth).replace(/\D/g, '').slice(0, 4);
+  return r.age !== '' && r.age != null ? year - +r.age : NaN;
 }
+// 같은 해 태어난 ‘분석마’ 무리: 표에 유전체 분석 여부(GEBV_CHK) 열이 있으면 유전체 분석마만
+function cohort(by, t = data()) {
+  if (!t || !t.rows || !isFinite(by)) return null;
+  const genomic = (t.cols || []).includes('gebv');
+  const rows = t.rows.filter(r => birthYear(r) === by && typeof r.bv_s === 'number' && (!genomic || r.gebv === '유전체'));
+  return { rows, genomic, by, age: thisYear() - by };
+}
+// 종합육종가 상위 10% 경계(R 기본 분위수와 같은 선형 보간) — by 년생 분석마(기본: 올해 2세)
+function q90Of(by = thisYear() - 2) {
+  const c = cohort(by);
+  if (!c || c.rows.length < 10) return null;
+  const v = c.rows.map(r => r.bv_s).sort((a, b) => a - b);
+  const p = 0.9 * (v.length - 1), lo = Math.floor(p);
+  return { q90: Math.round((v[lo] + (v[Math.min(lo + 1, v.length - 1)] - v[lo]) * (p - lo)) * 10) / 10, n: v.length, by, year: by, age: c.age, genomic: c.genomic };
+}
+const q90TwoYear = (year = thisYear()) => q90Of(year - 2);
 // 종합육종가 순위: 표 전체와 같은 경마공원 안에서(높을수록 앞)
 function rankOf(r) {
   const t = data();
@@ -133,7 +145,9 @@ function rankOf(r) {
   const one = list => { const v = list.filter(x => typeof x.bv_s === 'number'); return v.length ? { rank: v.filter(x => x.bv_s > r.bv_s).length + 1, n: v.length } : null; };
   const all = one(t.rows), park = r.meet ? one(t.rows.filter(x => x.meet === r.meet)) : null;
   const pct = x => (x ? Math.max(1, Math.round(x.rank / x.n * 100)) : null);
-  return { all, park, meet: r.meet || '', pctAll: pct(all), pctPark: pct(park) };
+  const co = cohort(birthYear(r), t);
+  const age = co && co.rows.length >= 10 ? { ...one(co.rows), by: co.by, age: co.age, genomic: co.genomic } : null;
+  return { all, park, meet: r.meet || '', pctAll: pct(all), pctPark: pct(park), cohort: age, pctCohort: pct(age) };
 }
 function status() {
   const t = data();
@@ -145,9 +159,11 @@ function loadText(t) {
   for (const r of t.rows) if (r.meet in m) m[r.meet]++;
   const g = { AA: 0, AG: 0, GG: 0 };
   for (const r of t.rows) if (r.mstn in g) g[r.mstn]++;
+  const q = q90Of();
+  const two = q ? `\n올해 2세(${q.by}년생) ${q.genomic ? '유전체 분석마' : '말'} ${q.n}두의 종합육종가 상위 10% 경계: ${q.q90}` : (t.cols || []).includes('birth') || (t.cols || []).includes('year') || (t.cols || []).includes('age') ? '' : '\n(생년월일 열이 없어 2세 상위 10% 경계는 계산하지 않음)';
   return `K-NICKS 결과 표를 저장했습니다: ${t.file} · ${t.n.toLocaleString('ko-KR')}두${t.asOf ? ` (기준 ${t.asOf})` : ''}\n` +
-    `경마공원: ${Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') || '-'} · MSTN: AA ${g.AA} · AG ${g.AG} · GG ${g.GG} · 미확인 ${t.n - g.AA - g.AG - g.GG}\n` +
+    `경마공원: ${Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') || '-'} · MSTN: AA ${g.AA} · AG ${g.AG} · GG ${g.GG} · 미확인 ${t.n - g.AA - g.AG - g.GG}${two}\n` +
     `이퀴미터 분석 때 마번·마명으로 MSTN·종합육종가·BayesB 지수를 찾아 씁니다(이 표는 집 PC에만 저장).`;
 }
 
-module.exports = { looksLike, loadText, load, table, find, q90TwoYear, rankOf, status, LABEL, COLS, headerOf, mstnOf, dateOf, meetOf };
+module.exports = { looksLike, loadText, load, table, find, q90TwoYear, q90Of, birthYear, rankOf, status, LABEL, COLS, headerOf, mstnOf, dateOf, meetOf };

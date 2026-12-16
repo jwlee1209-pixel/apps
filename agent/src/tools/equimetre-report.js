@@ -117,8 +117,8 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   const trainer = [f.trainer || (kn && kn.trainer && `${kn.trainer}${kn.part ? `(${kn.part}조)` : ''}`) || '', A.meet ? A.meet : ''].filter(Boolean).join(' · ');
   K.push(kv([
     ['마명', `${h.name}${h.en ? `(${h.en})` : ''}`], ['마번', h.hrNo || '모름'],
-    ['성별·연령', sexAge(f)], ['생년월일', f.born],
-    ['모색', f.color], ['생산국', f.country],
+    ['성별·연령', sexAge(f)], ['생년월일', f.born || (kn && kn.birth) || ''],
+    ['모색', f.color], ['생산국', f.country || (kn && kn.country) || ''],
     ['부마', f.sire], ['모마', f.dam],
     ['외조부', f.damSire], ['소속', trainer || (kn && kn.rest ? '휴양마(K-NICKS 표)' : '')],
     ['지금 소재지', f.place ? `${f.place}${f.placeSince ? `(${f.placeSince}~)` : ''}` : ''], ['경주성적', [f.record, f.grade].filter(Boolean).join(' · ')],
@@ -212,9 +212,9 @@ async function build(A, { summary = '', sections = [], title } = {}) {
       ['유전체육종가(BayesB)', v('bv_bb')], ['브리즈(BayesB)', v('breeze_bb')],
       ['예측 체중(BayesB)', typeof kn.wg_bb === 'number' ? `${r1(kn.wg_bb)}kg` : '없음'], ['평가 방식', kn.gebv === '유전체' ? '유전체 분석' : kn.gebv === '혈통' ? '혈통 기반(유전체 분석 전)' : '-'],
     ], { size: 17 }));
-    const where = rank ? `순위: 결과 표 ${rank.all.n.toLocaleString('ko-KR')}두 가운데 ${rank.all.rank}위(상위 약 ${rank.pctAll}%)${rank.park ? `, ${rank.meet} ${rank.park.n.toLocaleString('ko-KR')}두 가운데 ${rank.park.rank}위(상위 약 ${rank.pctPark}%)` : ''}. ` : '';
+    const where = rank ? `순위: ${rank.cohort ? `${rank.cohort.age}세(${rank.cohort.by}년생) ${rank.cohort.genomic ? '유전체 분석마' : '말'} ${rank.cohort.n.toLocaleString('ko-KR')}두 가운데 ${rank.cohort.rank}위(상위 약 ${rank.pctCohort}%), ` : ''}결과 표 ${rank.all.n.toLocaleString('ko-KR')}두 가운데 ${rank.all.rank}위(상위 약 ${rank.pctAll}%)${rank.park ? `, ${rank.meet} ${rank.park.n.toLocaleString('ko-KR')}두 가운데 ${rank.park.rank}위(상위 약 ${rank.pctPark}%)` : ''}. ` : '';
     const st = knicks.status();
-    K.push(cap(`${where}종합육종가는 평균 110·표준편차 20 척도. 기준일 ${kn.date || (st && st.asOf) || '-'}.${A.q90 ? ` ${A.q90.year}년생 분석마 ${A.q90.n}두의 상위 10% 경계는 ${A.q90.q90}.` : ''}`));
+    K.push(cap(`${where}종합육종가는 평균 110·표준편차 20 척도. 기준일 ${kn.date || (st && st.asOf) || '-'}.${A.q90 ? ` ${A.q90.by}년생 ${A.q90.genomic ? '유전체 분석마' : '말'} ${A.q90.n}두의 상위 10% 경계는 ${A.q90.q90}.` : ''}`));
   }
 
   // 8. 경주·조교·진료 이력
