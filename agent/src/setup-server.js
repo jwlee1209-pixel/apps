@@ -14,6 +14,8 @@ const daangn = require('./tools/daangn');
 const price = require('./tools/price');
 const shop = require('./tools/shop');
 const phone = require('./tools/phone');
+const equimetre = require('./tools/equimetre');
+const knicks = require('./tools/knicks');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
@@ -80,6 +82,7 @@ function create({ bot, onQuit }) {
       agent: bot.agent.status(), activity: activity.slice(-40).reverse(),
       models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
       trn: training.status(),
+      equimetre: equimetre.status(),
       daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
       price: { intervalHours: (c.price || {}).intervalHours || 6, watches: price.load().map(w => ({ id: w.id, label: w.label, url: w.url, price: w.price, low: w.low, target: w.target, last: w.last })) },
       owned: shop.ownedAll().map(x => ({ id: x.id, name: x.name, brand: x.brand, category: x.category })),
@@ -91,7 +94,7 @@ function create({ bot, onQuit }) {
     const p = url.pathname;
     if (req.method === 'GET' && p === '/api/state') return json(res, 200, state());
     if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
-    const b = await body(req, p === '/api/models/add' ? 60e6 : 1e6);
+    const b = await body(req, p === '/api/models/add' || p === '/api/knicks/add' ? 60e6 : 1e6);
     switch (p) {
       case '/api/save': {
         const sec = {};
@@ -104,6 +107,9 @@ function create({ bot, onQuit }) {
         // 전화 설정은 저장 전에 모두 확인한다(잘못된 값이면 아무것도 바꾸지 않음)
         let ph = null;
         try { ph = phonePatch(b); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
+        // 이퀴미터 기준(⑬): eq_ 로 시작하는 칸. 값을 먼저 모두 확인한다
+        const eqSet = Object.fromEntries(Object.entries(b).filter(([k]) => k.startsWith('eq_') && Object.prototype.hasOwnProperty.call(equimetre.CRIT, k.slice(3))).map(([k, v]) => [k.slice(3), v]));
+        if (Object.keys(eqSet).length) { try { equimetre.cleanCrit(eqSet); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); } }
         try { await secrets.set(sec); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
         const patch = {};
         if (ph) {
@@ -128,6 +134,7 @@ function create({ bot, onQuit }) {
         if (b.priceInterval != null) { const h = Math.round(+b.priceInterval); if (h >= 3 && h <= 48) patch.price = { intervalHours: h }; }
         if (b.daangnInterval != null) { const h = Math.round(+b.daangnInterval); if (h >= 1 && h <= 24) patch.daangn = { ...(patch.daangn || {}), intervalHours: h }; }
         config.update(patch);
+        if (Object.keys(eqSet).length) equimetre.saveCrit(eqSet);
         if (tokenChanged) { config.update({ telegram: { ownerChatId: null, ownerName: '', offset: 0 } }); await bot.start(); }
         note('설정', '저장');
         return json(res, 200, { ok: true, state: state() });
@@ -184,6 +191,14 @@ function create({ bot, onQuit }) {
           for (const f of [].concat(b.files || [])) saved.push(race.saveModel(f.name, Buffer.from(String(f.data || ''), 'base64')));
           return json(res, 200, { ok: true, saved, state: state() });
         } catch (e) { return json(res, 200, { ok: false, message: e.message }); }
+      }
+      case '/api/knicks/add': {
+        try {
+          const buf = Buffer.from(String(b.data || ''), 'base64');
+          if (!buf.length) throw new Error('파일이 비어 있습니다');
+          const t = knicks.load(buf, String(b.name || 'knicks.xlsx'));
+          return json(res, 200, { ok: true, message: knicks.loadText(t), state: state() });
+        } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
       }
       case '/api/models/remove': race.removeModel(b.name); return json(res, 200, { ok: true, state: state() });
       case '/api/race/trncheck': {

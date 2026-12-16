@@ -223,6 +223,18 @@ function html(token) {
  <div class="row"><button data-save="12">저장</button><button class="plain" id="phoneConnect">연결하기</button><button class="plain" data-test="phone">키 확인</button><button class="plain" id="phoneTest">시험 통화(내 휴대폰)</button><span class="msg" id="m12"></span></div>
  <ul class="log" id="calls"></ul>
  <div class="help" id="noAiHead" hidden>AI 전화를 원하지 않은 곳(비서가 다시 걸지 않음)</div><ul class="log" id="noAi"></ul></li>
+<li class="stop" id="s13"><span class="dot">13</span><h2>이퀴미터 조교 분석</h2><div class="state"></div>
+ <ul class="help"><li>텔레그램으로 <b>이퀴미터(Equimetre) 리포트</b> PDF·사진을 보내면, 말혈통정보(studbook.kra.co.kr)에서 그 말의 마적·혈통·경주성적·조교·진료·소재를 모으고 K-NICKS 결과와 공공데이터 조교(8번 인증키)를 붙여 <b>조교 분석 Word 보고서</b>를 보내 줍니다. 보고서에 사람 이름은 조교사만 씁니다.</li>
+ <li><b>K-NICKS 결과 표</b>(DB에서 받은 엑셀 .xls·.xlsx 또는 CSV — 첫 줄에 HR_NO·BV_S·MSTN 등)를 텔레그램으로 보내거나 아래에서 넣으면, 마번·마명으로 MSTN·종합육종가·BayesB 지수를 찾아 씁니다.</li>
+ <li><b>비교 기준</b>: 예전 리포트들을 텔레그램으로 보내며 “비교 기준으로 넣어 줘”라고 하면 측정 모음에 쌓아 새 측정과 견줍니다(리포트 하나에 Claude 사용료 약 5~10센트). 새로 분석한 리포트도 저절로 쌓입니다.</li>
+ <li><b>기준값</b>은 이 PC에만 저장됩니다(프로그램·저장소에는 들어 있지 않음). 비워 둔 기준은 판정하지 않습니다. 텔레그램으로 “이퀴미터 기준: V200 42, 55% 회복 2:30 …”처럼 보내도 됩니다.</li>
+ <li>마명 검색·프로필 탭은 말혈통정보 로그인이 필요할 수 있습니다. 6번의 비서용 크롬에서 말혈통정보에 한 번 로그인해 두세요.</li></ul>
+ <div class="row"><input type="file" id="knFile" accept=".xls,.xlsx,.csv"><button class="plain" id="addKn">K-NICKS 표 넣기</button></div>
+ <div class="row"><label class="f">회귀식 기울기(45→60km/h 보빈도)<input type="text" id="eq_reg_a" inputmode="decimal"></label><label class="f">회귀식 절편<input type="text" id="eq_reg_b" inputmode="decimal"></label><label class="f">1km/h당 보빈도 증가<input type="text" id="eq_slope" inputmode="decimal"></label></div>
+ <div class="row"><label class="f">브리즈 최고속도(km/h 이상)<input type="text" id="eq_vmax" inputmode="decimal"></label><label class="f">베스트 600m(초 이내)<input type="text" id="eq_best600" inputmode="decimal"></label><label class="f">V200(km/h 이상)<input type="text" id="eq_v200" inputmode="decimal"></label><label class="f">55% 회복(예 2:30 이내)<input type="text" id="eq_rec55"></label></div>
+ <div class="row"><label class="f">60km/h 보빈도(회/초 미만)<input type="text" id="eq_sf60" inputmode="decimal"></label><label class="f">종합육종가(이상)<input type="text" id="eq_bv_s" inputmode="decimal"></label><label class="f">우선 MSTN(예 AG)<input type="text" id="eq_mstn"></label><label class="f">보고서 작성 기관<input type="text" id="eq_org"></label></div>
+ <div class="row"><label class="f">스프린터형(60km/h 보빈도 초과)<input type="text" id="eq_sprint" inputmode="decimal"></label><label class="f">마일러형(미만)<input type="text" id="eq_miler" inputmode="decimal"></label><label class="f">스테이어형(미만)<input type="text" id="eq_stayer" inputmode="decimal"></label></div>
+ <div class="row"><button data-save="13">저장</button><span class="msg" id="m13"></span></div></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <details class="how diag" id="diag"><summary>진단 정보 — 문제가 생기면 이 부분을 펼쳐 캡처해 보내 주세요</summary><div class="howb" id="diagb"></div></details>
@@ -284,6 +296,9 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  const ow=$('owned');ow.textContent='';
  for(const x of s.owned){const li=document.createElement('li');const t=document.createElement('time');t.textContent=x.category;const k=document.createElement('span');k.className='k';k.textContent='보유';const y=document.createElement('span');y.textContent=(x.brand?x.brand+' ':'')+x.name+' ';const del=document.createElement('button');del.className='danger';del.textContent='빼기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/owned/remove',{id:x.id})).state)};y.append(del);li.append(t,k,y);ow.append(li)}
  keyPh('elevenlabsKey',s.keys.elevenlabs,'ElevenLabs API 키');keyPh('twilioToken',s.keys.twilio,'Auth Token');keyPh('sipPassword',s.keys.sip,'SIP 비밀번호');
+ const eqs=s.equimetre||{},ek=eqs.knicks;
+ if(firstFill){for(const k of EQK){const v=(eqs.crit||{})[k];$('eq_'+k).value=v==null?'':k==='rec55'?Math.floor(v/60)+':'+String(Math.round(v%60)).padStart(2,'0'):v}}
+ step(13,ek||eqs.sessions,'기준 '+(eqs.set||[]).length+'개 · 측정 모음 '+(eqs.sessions||0)+'회 '+(eqs.horses||0)+'두 · '+(ek?'K-NICKS '+ek.n.toLocaleString('ko-KR')+'두'+(ek.asOf?'(기준 '+ek.asOf+')':''):'K-NICKS 표 없음'));
  step(12,ph.ready,ph.ready?('연결됨 · '+ph.number+(ph.voiceName?' · 목소리 '+ph.voiceName:'')+' · 오늘 '+ph.today+'/'+ph.dailyMax+'통'+(ph.busy?' · 통화 중':'')):(ph.problem?'선택 — '+ph.problem:'저장한 뒤 ‘연결하기’를 눌러 주세요'));
  const cl=$('calls');cl.textContent='';
  for(const x of ph.calls||[]){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(x.at);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=x.status;const y=document.createElement('span');y.textContent=x.name+' '+x.display+(x.outcome?' · '+x.outcome:'')+(x.confirmed?' · '+x.confirmed:'');li.append(t,k,y);cl.append(li)}
@@ -297,6 +312,7 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
 const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],8:['dataGoKey'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval'],
  12:['elevenlabsKey','phoneProvider','twilioSid','twilioToken','sipAddress','sipUser','sipPassword','sipTransport','phoneNumber','bookingName','phoneCallback','voiceId','phoneLlm','phoneMaxMinutes','phoneDailyMax','phoneHourFrom','phoneHourTo']};
+const EQK=['reg_a','reg_b','slope','vmax','best600','v200','rec55','sf60','bv_s','mstn','org','sprint','miler','stayer'];FIELDS[13]=EQK.map(k=>'eq_'+k);
 function provRows(){const sip=$('phoneProvider').value==='sip';$('sipRow').hidden=!sip;$('twilioRow').hidden=sip}
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
  b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
@@ -309,6 +325,7 @@ $('openBrowser').onclick=async()=>{say(6,true,'여는 중…');const r=await cal
 $('autostart').onchange=async e=>{const r=await call('/api/autostart',{on:e.target.checked});if(!r.ok){say(7,false,r.message);e.target.checked=!e.target.checked}else{render(r.state);say(7,true,e.target.checked?'켰습니다.':'껐습니다.')}};
 $('addModels').onclick=async()=>{const fs=[...$('modelFiles').files];if(!fs.length)return say(8,false,'파일을 고르세요.');say(8,true,'넣는 중…');const files=[];for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));files.push({name:f.name,data:btoa(s)})}const r=await call('/api/models/add',{files});if(!r.ok)return say(8,false,r.message);render(r.state);say(8,true,'넣었습니다: '+r.saved.join(', '));$('modelFiles').value=''};
 $('trnCheck').onclick=async()=>{const b=$('trnCheck');b.disabled=true;say(8,true,'확인하는 중… 처음에는 두세 달치 조교 자료를 받느라 몇 분 걸립니다.');try{const r=await call('/api/race/trncheck',{});render(r.state);say(8,r.ok,r.message)}catch(e){say(8,false,e.message)}b.disabled=false};
+$('addKn').onclick=async()=>{const f=$('knFile').files[0];if(!f)return say(13,false,'파일을 고르세요.');say(13,true,'넣는 중…');const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));try{const r=await call('/api/knicks/add',{name:f.name,data:btoa(s)});if(r.state)render(r.state);say(13,r.ok,r.message);if(r.ok)$('knFile').value=''}catch(e){say(13,false,e.message)}};
 $('phoneProvider').onchange=provRows;
 $('phoneConnect').onclick=async()=>{const b=$('phoneConnect');b.disabled=true;say(12,true,'연결하는 중… (1분쯤 걸릴 수 있음)');try{const r=await call('/api/phone/connect',{});render(r.state);say(12,r.ok,r.message);if(!r.ok)$('how12').open=true}catch(e){say(12,false,e.message)}b.disabled=false};
 $('phoneTest').onclick=async()=>{if(!confirm('회신 번호(내 휴대폰)로 시험 전화를 걸까요? 1분 안쪽의 짧은 통화입니다(요금이 조금 듭니다).'))return;const b=$('phoneTest');b.disabled=true;try{const r=await call('/api/phone/testcall',{});render(r.state);say(12,r.ok,r.message)}catch(e){say(12,false,e.message)}b.disabled=false};

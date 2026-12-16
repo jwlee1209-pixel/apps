@@ -12,6 +12,9 @@ const daangn = require('./daangn');
 const price = require('./price');
 const shop = require('./shop');
 const phone = require('./phone');
+const equimetre = require('./equimetre');
+const knicks = require('./knicks');
+const inbox = require('./inbox');
 
 const S =(props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -82,6 +85,14 @@ const PHONE = [
   }, ['to', 'name', 'topic', 'goal']), run: null },
   { name: 'phone_log', description: '최근 전화 기록(결과·확정 내용)과 AI 전화를 원하지 않은 곳 목록', input_schema: S({}), run: () => phone.logText(15) },
 ];
+const EQUI = [
+  { name: 'equimetre_analyze', description: '이퀴미터(Arioneo Equimetre) 조교 리포트(PDF·사진)를 분석합니다. 리포트 값(요약·200m 구간표·지난 측정 표)을 읽어 측정 모음에 쌓고, 말혈통정보(studbook.kra.co.kr)에서 그 말의 마적·혈통·경주성적·조교·진료·조교검사·소재를 모으고, K-NICKS 결과 표(MSTN·종합육종가 등)와 공공데이터 조교를 붙여 V200·같은 속도 심박·60km/h 환산 보빈도를 계산해 설정 기준·측정 모음·같은 말의 지난 측정과 견준 자료를 돌려줍니다. 여러 말의 리포트가 섞여 있으면 말마다 나눕니다(한 번에 4두까지). 그다음 돌려준 [판정 쓰는 법]대로 말마다 equimetre_report 를 부르세요.', input_schema: S({ files: arr('리포트 파일 이름들([받은 파일] 목록의 이름 그대로)'), name: str('마명(리포트에 적힌 이름과 다를 때만)'), hr_no: str('마번 7자리(알면)') }, ['files']), run: null },
+  { name: 'equimetre_report', description: '방금 분석한 말의 이퀴미터 조교 분석 Word 보고서를 만들어 주인에게 보냅니다. 말 정보·측정 요약·200m 구간표·계산 지표·기준 대비·측정 모음 비교·같은 말 추이·K-NICKS·경주·조교·진료 이력 표는 프로그램이 넣고, 판정 글(summary·sections)만 쓰면 됩니다.', input_schema: S({ horse: str('마명(분석한 말)'), summary: str('종합 판정: 개조식 3~6줄(줄마다 하나, ‘~임·~함’)'), sections: { type: 'array', description: "분석 의견: ‘클래스(경주능력)’, ‘거리 적성’, ‘심폐·회복’, ‘보행’, ‘이력·건강’, ‘권고’ 순서", items: S({ heading: str('소제목'), body: str('본문(개조식, 줄마다 ‘- ’)') }, ['body']) } }, ['horse', 'summary']), run: null },
+  { name: 'equimetre_import', description: '예전 이퀴미터 리포트들을 측정 모음(비교 기준)에 넣기만 합니다(말혈통정보는 들르지 않고 보고서도 안 만듦). 주인이 ‘예전 리포트·비교 기준으로 넣어 줘’라고 할 때. 리포트 하나에 Claude 호출 한 번(약 5~10센트)이 듭니다.', input_schema: S({ files: arr('리포트 파일 이름들') }, ['files']), run: null },
+  { name: 'equimetre_settings', description: '이퀴미터 분석 기준값(주인 설정, 집 PC에만 저장)을 보거나 바꿉니다. set 의 키: reg_a·reg_b(45→60km/h 보빈도 회귀식 기울기·절편), slope(속도 1km/h당 보빈도 증가), vmax(브리즈 최고속도 km/h 이상), best600(베스트 600m 초 이내), v200(km/h 이상), rec55(55% 회복, 예 2:30), sf60(60km/h 보빈도 미만), bv_s(종합육종가 이상), mstn(우선 유전자형, 예 AG), sprint·miler·stayer(매뉴얼 유형 경계), org(보고서 작성 기관). 값을 빈 글로 주면 지웁니다. set 없이 부르면 지금 값을 봅니다.', input_schema: S({ set: { type: 'object', description: '바꿀 기준(키 → 값)' } }), run: i => equimetre.settings(i).text },
+  { name: 'knicks_load', description: '받은 K-NICKS 결과 표(엑셀 .xls·.xlsx 또는 CSV)를 저장합니다(집 PC에만). 텔레그램으로 받은 K-NICKS 표는 보통 저절로 저장되니, 저절로 안 됐을 때만 씁니다.', input_schema: S({ file: str('받은 파일 이름') }, ['file']), run: i => { const f = inbox.find(i.file); if (!f) throw new Error(`받은 파일함에서 찾지 못했습니다: ${i.file}`); return knicks.loadText(knicks.load(require('fs').readFileSync(f), inbox.original(require('path').basename(f)))); } },
+  { name: 'horse_info', description: '말혈통정보(studbook.kra.co.kr)에서 말 한 두의 마적·혈통·경주성적·조교·진료·조교검사·소재·육종가·출주정보를 모아 요약하고(K-NICKS 값이 있으면 함께), 원문 TXT 를 주인에게 보냅니다.', input_schema: S({ name: str('마명'), hr_no: str('마번 7자리') }), run: null },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -94,7 +105,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...(phone.ready() ? PHONE : []), ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...(phone.ready() ? PHONE : []), ...EQUI, ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP, PHONE };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP, PHONE, EQUI };

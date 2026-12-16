@@ -12,6 +12,9 @@ const race = require('./tools/race');
 const daangn = require('./tools/daangn');
 const price = require('./tools/price');
 const phone = require('./tools/phone');
+const knicks = require('./tools/knicks');
+const inbox = require('./tools/inbox');
+const { readTable } = require('./tools/xlsx');
 const { Telegram } = require('./telegram');
 const { Agent } = require('./agent');
 const { log, note, sleep, clip, fmtKst } = require('./core');
@@ -30,12 +33,34 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) 우유 2L·계란 30구·신라면 멀티팩 장보기 — 제일 싸게 장바구니에 담아 줘
 예) 이 선크림 실제 사용 후기만(광고·협찬 빼고) 정리해 줘 / (가진 화장품 사진) 이거 보유 제품에 넣어 줘
 예) 가온식당에 전화해서 토요일 저녁 7시 4명 예약해 줘 — 걸기 전에 승인을 받고, AI 비서라고 밝히고 겁니다(설정 화면 ⑫에서 연결)
+예) (이퀴미터 리포트 PDF를 보내며) 분석해 줘 → 말혈통정보·K-NICKS·조교 자료를 붙인 조교 분석 Word 보고서
+예) (예전 이퀴미터 리포트 여러 개) 비교 기준으로 넣어 줘 / (K-NICKS 결과 엑셀) → 저절로 저장
 
 명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
+
+// 이퀴미터 리포트 알아보기: 주인이 그렇게 말했거나, 파일 이름·PDF 제목에 있으면
+const EQ_WORDS = /이퀴|equim|아리오네오|arioneo|조교\s*분석/i;
+function eqPdf(name, buf) {
+  if (/equim|이퀴|arioneo/i.test(name)) return true;
+  const n = buf.length, s = buf.subarray(0, Math.min(n, 65536)).toString('latin1') + buf.subarray(Math.max(0, n - 65536)).toString('latin1');
+  return /\/Title\s*\(\s*(Equimetre|Arioneo)/i.test(s);
+}
+// 받은 표(엑셀·CSV)의 앞부분을 글로
+function tablePreview(buf, name) {
+  try {
+    const sheets = readTable(buf, name);
+    const sh = sheets.slice().sort((a, b) => b.rows.length - a.rows.length)[0];
+    if (!sh) return '(빈 표)';
+    const head = `시트 ${sheets.map(x => `${x.name}(${x.rows.length}줄)`).join(', ')} — ${sh.name} 앞 40줄:`;
+    return clip(head + '\n' + sh.rows.slice(0, 40).map(r => r.join('\t')).join('\n'), 20000);
+  } catch (e) { return `(표를 읽지 못함: ${e.message})`; }
+}
+const GROUP_MS = 1500;
 
 class Bot {
   constructor() {
     this.tg = null;
+    this.groups = new Map();   // 여러 장 묶음(media_group_id) 모으는 중
     this.running = false;
     this.pending = new Map(); // 승인 대기
     this.badTries = new Map();
@@ -113,59 +138,104 @@ class Bot {
     const owner = this.owner();
     if (!owner) return this.tryPair(m);
     if (chat !== owner) return; // 주인이 아니면 대답하지 않는다
+    if (m.media_group_id) return this.groupAdd(m);   // 여러 장을 한 번에 보낸 것은 모아서 한 번에
     const text = (m.text || m.caption || '').trim();
     if (text.startsWith('/')) return this.command(text);
     // 승인 대기 중 글로 답하기
     if (this.pending.size && /^(예|네|응|ㅇㅇ|좋아|승인|확인|yes|ok|y)$/i.test(text)) return this.resolveLatest(true);
     if (this.pending.size && /^(아니|아니요|아뇨|거절|취소|no|n)$/i.test(text)) return this.resolveLatest(false);
-    const content = await this.contentOf(m, text);
+    const content = await this.contentOf([m], text);
     if (!content) return;
     const r = this.agent.submit(content);
     if (r === 'queued') await this.tg.sendPlain(owner, '(하던 일에 이어서 반영할게요. 멈추려면 /stop)');
   }
+  groupAdd(m) {
+    const id = m.media_group_id;
+    let g = this.groups.get(id);
+    if (!g) { g = { msgs: [], timer: null }; this.groups.set(id, g); }
+    g.msgs.push(m);
+    clearTimeout(g.timer);
+    g.timer = setTimeout(() => { this.groups.delete(id); this.flushGroup(g.msgs).catch(e => log('묶음 처리 오류', e)); }, GROUP_MS);
+  }
+  async flushGroup(msgs) {
+    msgs.sort((a, b) => a.message_id - b.message_id);
+    const text = msgs.map(x => String(x.caption || '').trim()).filter(Boolean).join('\n');
+    if (text.startsWith('/')) return this.command(text);
+    const content = await this.contentOf(msgs, text);
+    if (!content) return;
+    const r = this.agent.submit(content);
+    if (r === 'queued') await this.tg.sendPlain(this.owner(), '(하던 일에 이어서 반영할게요. 멈추려면 /stop)');
+  }
 
-  async contentOf(m, text) {
-    const blocks = [];
+  // 받은 메시지(들) → Claude 에게 줄 내용. 받은 파일은 받은 파일함(inbox)에 저장하고 이름을 알려 준다(도구가 그 이름으로 씀).
+  async contentOf(msgs, text) {
+    const blocks = [], got = [], notes = [];
+    const eqHint = EQ_WORDS.test(text || '');
+    let pdfShown = 0, hidden = 0;
+    const say = t => this.tg.sendPlain(this.owner(), t);
     try {
-      if (m.photo && m.photo.length) {
-        const best = m.photo[m.photo.length - 1];
-        const { buf } = await this.tg.download(best.file_id, 10 * 1024 * 1024);
-        blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: buf.toString('base64') } });
-      } else if (m.document) {
-        const d = m.document;
-        const mime = d.mime_type || '';
-        if (/\.html?$/i.test(d.file_name || '')) {
-          // 주인이 보낸 HTML = 출마표 예상기 파일로 저장(경마 예상에 씀)
-          const { buf } = await this.tg.download(d.file_id, 40 * 1024 * 1024);
-          const saved = race.saveModel(d.file_name, buf);
-          const now = race.models().map(x => x.name).join(', ');
-          await this.tg.sendPlain(this.owner(), `예상기 파일로 저장했습니다: ${saved}\n지금 쓰는 예상기: ${now}\n“이번 주 경마 예상”이라고 보내면 이 예상기로 계산합니다.`);
-          if (!text) return null;
-          blocks.push({ type: 'text', text: `[예상기 파일 ${saved} 를 저장함]` });
-        } else if (/^image\/(jpeg|png|gif|webp)$/.test(mime)) {
-          const { buf } = await this.tg.download(d.file_id, 10 * 1024 * 1024);
-          blocks.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
-        } else if (mime === 'application/pdf') {
-          const { buf } = await this.tg.download(d.file_id, 20 * 1024 * 1024);
-          blocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: d.file_name || 'PDF' });
-        } else if (/^text\//.test(mime) || /\.(txt|csv|md|json)$/i.test(d.file_name || '')) {
-          const { buf } = await this.tg.download(d.file_id, 2 * 1024 * 1024);
-          blocks.push({ type: 'text', text: `[첨부 파일 ${d.file_name}]\n${clip(buf.toString('utf8'), 60000)}` });
-        } else {
-          await this.tg.sendPlain(this.owner(), '이 파일 형식은 아직 못 읽습니다(사진·PDF·글 파일만). 내용을 글로 보내 주세요.');
+      for (const m of msgs) {
+        if (m.photo && m.photo.length) {
+          const best = m.photo[m.photo.length - 1];
+          const { buf } = await this.tg.download(best.file_id, 10 * 1024 * 1024);
+          got.push({ name: inbox.save(buf, `photo${got.length + 1}.jpg`), kind: '사진' });
+          blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: buf.toString('base64') } });
+        } else if (m.document) {
+          const d = m.document, fname = d.file_name || 'file', mime = d.mime_type || '';
+          if (/\.html?$/i.test(fname)) {
+            // 주인이 보낸 HTML = 출마표 예상기 파일로 저장(경마 예상에 씀)
+            const { buf } = await this.tg.download(d.file_id, 40 * 1024 * 1024);
+            const saved = race.saveModel(fname, buf);
+            const now = race.models().map(x => x.name).join(', ');
+            await say(`예상기 파일로 저장했습니다: ${saved}\n지금 쓰는 예상기: ${now}\n“이번 주 경마 예상”이라고 보내면 이 예상기로 계산합니다.`);
+            notes.push(`[예상기 파일 ${saved} 를 저장함]`);
+          } else if (/\.(xlsx|xlsm|xls|csv|tsv)$/i.test(fname) || /spreadsheet|ms-excel|text\/csv/.test(mime)) {
+            const { buf } = await this.tg.download(d.file_id, 20 * 1024 * 1024);
+            const saved = inbox.save(buf, fname);
+            if (knicks.looksLike(buf, fname)) {
+              // K-NICKS 결과 표 = 저장해 두고 이퀴미터 분석에 씀
+              const t = knicks.load(buf, fname);
+              await say(knicks.loadText(t));
+              notes.push(`[K-NICKS 결과 표 ${fname} 를 저장함: ${t.n}두 — 이퀴미터 분석에 씀]`);
+            } else {
+              got.push({ name: saved, kind: '표' });
+              blocks.push({ type: 'text', text: `[첨부 표 ${fname}]\n${tablePreview(buf, fname)}` });
+            }
+          } else if (/^image\/(jpeg|png|gif|webp)$/.test(mime)) {
+            const { buf } = await this.tg.download(d.file_id, 10 * 1024 * 1024);
+            got.push({ name: inbox.save(buf, fname), kind: '사진' });
+            blocks.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
+          } else if (mime === 'application/pdf' || /\.pdf$/i.test(fname)) {
+            const { buf } = await this.tg.download(d.file_id, 20 * 1024 * 1024);
+            const saved = inbox.save(buf, fname);
+            // 이퀴미터 리포트로 보이면 내용을 붙이지 않는다(도구가 따로 읽음). 다른 PDF 는 두 개까지만 붙인다.
+            const eq = eqHint || eqPdf(fname, buf);
+            const attach = !eq && pdfShown < 2;
+            if (!eq && !attach) hidden++;
+            got.push({ name: saved, kind: eq ? 'PDF, 이퀴미터 리포트로 보임' : attach ? 'PDF' : 'PDF, 내용은 붙이지 않음' });
+            if (attach) { pdfShown++; blocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: fname }); }
+          } else if (/^text\//.test(mime) || /\.(txt|md|json)$/i.test(fname)) {
+            const { buf } = await this.tg.download(d.file_id, 2 * 1024 * 1024);
+            blocks.push({ type: 'text', text: `[첨부 파일 ${fname}]\n${clip(buf.toString('utf8'), 60000)}` });
+          } else {
+            await say(`이 파일 형식은 아직 못 읽습니다(${fname}). 사진·PDF·엑셀·글 파일을 보내 주세요.`);
+          }
+        } else if (m.voice || m.audio || m.video_note) {
+          await say('음성은 아직 못 알아듣습니다. 휴대폰 키보드의 마이크(받아쓰기)로 글을 보내 주세요.');
           return null;
         }
-      } else if (m.voice || m.audio || m.video_note) {
-        await this.tg.sendPlain(this.owner(), '음성은 아직 못 알아듣습니다. 휴대폰 키보드의 마이크(받아쓰기)로 글을 보내 주세요.');
-        return null;
       }
     } catch (e) {
-      await this.tg.sendPlain(this.owner(), '파일을 받지 못했습니다: ' + e.message);
+      await say('파일을 받지 못했습니다: ' + e.message);
       return null;
     }
-    if (text) blocks.push({ type: 'text', text });
-    else if (blocks.length) blocks.push({ type: 'text', text: '(첨부를 보냈습니다. 무엇을 할지 모르면 짧게 물어보세요.)' });
-    return blocks.length ? blocks : null;
+    const media = blocks.length > 0 || got.length > 0;
+    if (!text && !media) return null;   // 저장만 하고 끝난 것(예상기·K-NICKS 표) — 비서를 부르지 않음
+    if (got.length) blocks.push({ type: 'text', text: `[받은 파일 — 도구에는 이 이름을 그대로 쓰세요] ${got.map((g, i) => `${i + 1}) ${g.name} (${g.kind})`).join(' · ')}` +
+      (hidden ? `\n(PDF 가 여러 개라 처음 ${pdfShown}개만 내용을 붙였습니다. 나머지도 같은 종류로 보이면 이름으로 도구를 부르세요.)` : '') });
+    if (notes.length) blocks.push({ type: 'text', text: notes.join('\n') });
+    blocks.push({ type: 'text', text: text || '(첨부만 보냈습니다. 이퀴미터 리포트면 분석하고, 그 밖에 무엇을 할지 모르면 짧게 물어보세요.)' });
+    return blocks;
   }
 
   async tryPair(m) {

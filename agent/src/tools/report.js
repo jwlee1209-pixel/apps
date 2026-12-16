@@ -106,4 +106,4 @@ async function makeReport({ title, summary, sections = [], sources = [] } = {}) 
   return { name, path: dataPath('reports', name), buf };
 }
 
-module.exports = { makeReport };
+module.exports = { makeReport, bodyBlocks, runs };

@@ -36,7 +36,10 @@ const r4 = x => Math.round(x * 1e4) / 1e4;
 
 // ── 저장(날짜별 원자료는 크니 한 줄 JSON으로)
 const dir = (...p) => { const d = dataPath('races', 'trn', ...p); fs.mkdirSync(d, { recursive: true }); return d; };
-const dayFile = ds => path.join(dir('days'), `${ds}.json`);
+// 경마장: 1 서울(경주 예상의 조교표용, 폴더 days) · 2 제주 · 3 부산경남(이퀴미터 분석에서 그 말 조교를 볼 때만, 폴더 days-2·days-3)
+const daysDir = (meet = 1) => dir(+meet === 1 ? 'days' : `days-${+meet}`);
+const dayFile = (ds, meet = 1) => path.join(daysDir(meet), `${ds}.json`);
+const MEET_RE = { 1: /서울/, 2: /제주/, 3: /부산|부경|영남|경남/ };
 const CHECK = () => path.join(dir(), 'check.json');
 const CALLS = () => path.join(dir(), 'calls.json');
 const TABLES = () => path.join(dir(), 'tables.json');
@@ -114,7 +117,7 @@ function useCall() {
 const callsToday = () => { const c = readFile(CALLS(), {}); return c.date === kstDate() ? +c.n || 0 : 0; };
 
 // ── 하루치 받기(서울, 여러 쪽)
-async function fetchDay(ds) {
+async function fetchDay(ds, meet = 1) {
   const key = apiKey();
   if (!key) throw new ApiError('공공데이터포털 인증키가 없습니다.', true);
   const want = ds.replace(/-/g, '');
@@ -122,7 +125,7 @@ async function fetchDay(ds) {
   let total = 0, got = 0, other = 0;
   for (let pg = 1; pg <= 40; pg++) {
     useCall();
-    const q = new URLSearchParams({ serviceKey: key, pageNo: String(pg), numOfRows: String(ROWS), meet: '1', tr_date: want, _type: 'json' });
+    const q = new URLSearchParams({ serviceKey: key, pageNo: String(pg), numOfRows: String(ROWS), meet: String(+meet || 1), tr_date: want, _type: 'json' });
     let res, text;
     try { res = await fetch(`${API()}?${q}`, { signal: AbortSignal.timeout(30000) }); text = await res.text(); }
     catch (e) {   // fetch 의 오류 글은 ‘fetch failed’뿐이라 원인(인증서·주소·연결) 코드를 붙인다
@@ -134,8 +137,8 @@ async function fetchDay(ds) {
     got += p.items.length;
     for (const o of p.items) {
       const d = String(val(o, 'trDate', 'trdate', 'tr_date')).replace(/\D/g, '');
-      const meet = String(val(o, 'meetNm', 'meetnm', 'meet_nm'));
-      if ((d && d !== want) || (meet && !meet.includes('서울'))) { other++; continue; }
+      const mt = String(val(o, 'meetNm', 'meetnm', 'meet_nm'));
+      if ((d && d !== want) || (mt && !(MEET_RE[+meet] || /./).test(mt))) { other++; continue; }
       const r = rowOf(o);
       if (r[0]) rows.push(r);
     }
@@ -144,25 +147,25 @@ async function fetchDay(ds) {
   }
   if (other && !rows.length) throw new ApiError(`${md(ds)} 조교 자료를 달라고 했는데 다른 날·다른 경마장 자료가 왔습니다.`, false);
   const out = { date: ds, at: Date.now(), n: rows.length, rows };
-  save(dayFile(ds), out);
+  save(dayFile(ds, meet), out);
   return out;
 }
-const cached = ds => { const c = readFile(dayFile(ds), null); return c && Array.isArray(c.rows) ? c : null; };
+const cached = (ds, meet = 1) => { const c = readFile(dayFile(ds, meet), null); return c && Array.isArray(c.rows) ? c : null; };
 const finalDay = (c, ds) => c.at >= Date.parse(`${ds}T00:00:00+09:00`) + 2 * 86400e3;   // 이틀 지나 받은 자료는 다시 받지 않음
 
 // 기간(포함)의 자료를 모자람 없이 받아 둔다. 같은 때 두 번 받지 않게 한 줄로 세운다.
 let chain = Promise.resolve();
 const serial = fn => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
-function ensure(from, to) {
+function ensure(from, to, meet = 1) {
   return serial(async () => {
     const now = Date.now(), today = kstDate(), h = kst().h;
     const missing = [];
     let fetched = 0, fails = 0, lastErr = '';
     for (let d = dnum(from); d <= dnum(to); d++) {
-      const ds = dstr(d), c = cached(ds);
+      const ds = dstr(d), c = cached(ds, meet);
       if (ds > today || (ds === today && h < 11)) { if (!c) missing.push(ds); continue; }   // 오늘 조교는 오전 조교가 끝난 뒤(11시)부터
       if (c && (finalDay(c, ds) || now - c.at < 3 * 3600e3)) continue;
-      try { await fetchDay(ds); fetched++; fails = 0; await sleep(PACE()); }
+      try { await fetchDay(ds, meet); fetched++; fails = 0; await sleep(PACE()); }
       catch (e) {
         if (e.fatal) throw e;
         lastErr = e.message;
@@ -176,10 +179,10 @@ function ensure(from, to) {
 }
 
 // 받은 자료를 말 이름별로: { by: Map(이름 → [{d, c, g, sec, pr, st, sp}]), counts: {날짜: 줄 수} }
-function index(from, to) {
+function index(from, to, meet = 1) {
   const by = new Map(), counts = {};
   for (let d = dnum(from); d <= dnum(to); d++) {
-    const ds = dstr(d), c = cached(ds);
+    const ds = dstr(d), c = cached(ds, meet);
     if (!c) continue;
     counts[ds] = c.n;
     for (const [name, , pr, cn, gn, sec, st, sp] of c.rows) {
@@ -470,6 +473,36 @@ async function fill(t, byDate) {
       (skip.length ? ` ${skip.join(', ')} 조교 없이 계산했습니다.${later}` : '') };
 }
 
+// ── 마명으로 마번 찾기, 한 말의 최근 조교 요약(받아 둔 공공데이터 조교 자료로) — 이퀴미터 분석에서 씀
+const bareName = s => trnNm(String(s || '').replace(/\s*\([^)]*\)\s*$/, ''));
+function cachedDays(meet = 1) {
+  try { return fs.readdirSync(daysDir(meet)).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map(f => f.slice(0, 10)).sort(); } catch { return []; }
+}
+function lookup(name, back = 120, meet = 1) {
+  const want = bareName(name);
+  if (!want) return null;
+  for (const ds of cachedDays(meet).reverse().slice(0, back)) {
+    const c = cached(ds, meet);
+    for (const r of (c && c.rows) || []) if (r[1] && bareName(r[0]) === want) return { hrNo: String(r[1]).replace(/\D/g, '').padStart(7, '0'), name: bareName(r[0]), date: ds };
+  }
+  return null;
+}
+// end(YYYY-MM-DD, 포함) 전 n일: 조교 일수·분, 습보·구보 수, 마지막 습보·조교, 기승자 구분별 조교 수(조·관·기·생·트)
+function horseSummary(name, end = kstDate(), n = 28, meet = 1) {
+  const want = bareName(name), E = dnum(end);
+  const days = cachedDays(meet).filter(ds => dnum(ds) <= E && dnum(ds) > E - 60);
+  if (!want || !days.length) return null;
+  const idx = index(days[0], days[days.length - 1], meet);
+  const recs = (idx.by.get(want) || []).filter(r => r.d <= E);
+  const w = recs.filter(r => r.d > E - n);
+  const last = (f) => { const ds = recs.filter(f).map(r => r.d); return ds.length ? dstr(Math.max(...ds)) : ''; };
+  const riders = {};
+  for (const r of w) if (r.pr) riders[r.pr] = (riders[r.pr] || 0) + 1;
+  return { n, meet: +meet, from: dstr(E - n + 1), to: days[days.length - 1] < end ? days[days.length - 1] : end, days: new Set(w.map(r => r.d)).size, sessions: w.length,
+    minutes: Math.round(w.reduce((a, r) => a + r.sec, 0) / 60), gallops: w.reduce((a, r) => a + r.g, 0), canters: w.reduce((a, r) => a + r.c, 0),
+    lastGallop: last(r => r.g > 0), lastTraining: last(() => true), riders };
+}
+
 function status() {
   let days = [];
   try { days = fs.readdirSync(dir('days')).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map(f => f.slice(0, 10)).sort(); } catch {}
@@ -477,4 +510,4 @@ function status() {
   return { key: hasKey(), last: days.length ? days[days.length - 1] : '', days: days.length, calls: callsToday(), check: c ? { at: c.at, pass: !!c.pass, short: c.short || '', model: c.model || '' } : null };
 }
 
-module.exports = { check, prepare, status, ensure, fetchDay, parse, base, usual, row, evaluate, trnOf, inject, seoulRunners, denom, apiKey, hasKey, index, FEATS, DEF, _dnum: dnum, _dstr: dstr };
+module.exports = { lookup, horseSummary, cachedDays, check, prepare, status, ensure, fetchDay, parse, base, usual, row, evaluate, trnOf, inject, seoulRunners, denom, apiKey, hasKey, index, FEATS, DEF, _dnum: dnum, _dstr: dstr };
