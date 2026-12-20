@@ -17,7 +17,7 @@ config.load();
 
 const ID = 'tester01', PW = 'Pw!2#가9x', WRONG = 'wrong-pass-77';
 const posts = [], evil = [];            // 가짜 로그인 화면이 받은 로그인 요청
-const mode = { captcha: false };
+const mode = { captcha: false, noKeys: false, prefill: false };   // noKeys: 키 입력이 칸에 닿지 않음, prefill: 칸에 다른 값이 미리 들어 있음
 let epoch = 1;                          // 말혈통정보 세션 번호: 올리면 지금 세션이 풀림(로그아웃)
 let kra, sb, tg, cl, app, base;
 
@@ -26,7 +26,8 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replac
 // 실제 한국마사회 로그인 화면 모양: 보이는 칸(fe_loginId·fe_loginPwd)과 숨은 폼(frm: returnURL·loginId·loginPwd), 단추는 fnLogin()
 const loginPage = (ret, action) => html('한국마사회 회원 로그인', `<a href="/memb/login.do">로그인</a>
   <form id=frm method=post><input type=hidden name=returnURL id=returnURL value="${esc(ret)}"><input type=hidden name=loginId id=loginId><input type=hidden name=loginPwd id=loginPwd></form>
-  <div class=box>아이디 <input type=text id=fe_loginId name=fe_loginId> 비밀번호 <input type=password id=fe_loginPwd name=fe_loginPwd>
+  <div class=box>아이디 <input type=text id=fe_loginId name=fe_loginId${mode.prefill ? ' value="olduser"' : ''}${mode.noKeys ? ' onbeforeinput="event.preventDefault()"' : ''}>
+  비밀번호 <input type=password id=fe_loginPwd name=fe_loginPwd onkeydown="if (event.keyCode == 13) fnLogin();"${mode.prefill ? ' value="oldpass-1234"' : ''}${mode.noKeys ? ' onbeforeinput="event.preventDefault()"' : ''}>
   <button class=btn onclick="fnLogin();">로그인</button>${mode.captcha ? ' <img id=captchaImg src="/captcha.png" alt="보안 문자">' : ''}</div>
   <script>
   function enc(s) { return btoa(unescape(encodeURIComponent(s))).split('').reverse().join(''); }
@@ -186,6 +187,19 @@ test('맞는 비밀번호로 다시 저장하면 한 번 더 — 설정 화면 �
   const t2 = await api('/api/test', { what: 'kra' });
   assert.match(t2.message, /이미 로그인되어 있습니다/);
   assert.equal(posts.length, n + 1);
+});
+
+test('키 입력이 칸에 닿지 않거나(주인 PC v1.8.3 에서 실패한 경우) 칸에 다른 값이 미리 들어 있어도 정확히 넣어 로그인', { skip: !CHROME }, async () => {
+  epoch++;
+  mode.noKeys = true; mode.prefill = true;
+  const n = posts.length;
+  try {
+    const pg = await studbook().readPage(profile());
+    assert.ok(!pg.login, pg.why);
+    assert.match(pg.text, /가짜말/);
+    assert.equal(posts.length, n + 1);
+    assert.deepEqual(posts[n], { id: ID, ok: true, pwOk: true });
+  } finally { mode.noKeys = false; mode.prefill = false; }
 });
 
 test('보안 문자가 보이면 넣지 않음, 한국마사회가 아닌 곳의 로그인 화면에도 넣지 않음', { skip: !CHROME }, async () => {

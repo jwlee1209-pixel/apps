@@ -3,14 +3,15 @@
 // · 비서용 크롬이 말혈통정보를 열다가 한국마사회 회원 로그인 화면(https://www.kra.co.kr/memb/login.do)으로
 //   넘겨졌을 때, 그 화면에서만 넣는다(다른 주소·http 화면에는 넣지 않음).
 // · 아이디·비밀번호는 Claude(AI)에게 보내지 않고(도구로 내보내지 않음), 기록·대화·오류 메시지에도 남기지 않는다.
-//   값은 페이지 스크립트 글에 넣지 않고 키보드 입력(insertText)으로 넣는다. 비밀번호는 secrets.dat(DPAPI)에만 둔다.
+//   값은 페이지 스크립트 글에 넣지 않고 함수 인자로 칸 값을 바꾼다(키 입력은 쓰지 않음 — 크롬에 저장된 비밀번호와 겹침).
+//   비밀번호는 secrets.dat(DPAPI)에만 둔다.
 // · 로그인이 되지 않으면 같은 아이디·비밀번호로는 다시 시도하지 않는다(계정 잠김 방지) — 설정에서 다시 저장하면 한 번 더.
 // · 보안 문자(자동입력 방지)가 보이면 시도하지 않는다.
 const crypto = require('crypto');
 const config = require('../config');
 const secrets = require('../secrets');
 const browser = require('./browser');
-const { note, clip } = require('../core');
+const { note, clip, sleep } = require('../core');
 
 const EP = () => config.get().endpoints || {};
 const LOGIN = () => String(EP().kraLogin || 'https://www.kra.co.kr/memb/login.do');
@@ -59,7 +60,8 @@ const LOOK = `(() => {
   if (id) id.setAttribute('data-gn-login', 'id');
   if (pw) pw.setAttribute('data-gn-login', 'pw');
   const btn = !!document.querySelector('button[onclick*="fnLogin"],a[onclick*="fnLogin"],input[onclick*="fnLogin"]') || typeof window.fnLogin === 'function';
-  return { id: !!id, pw: !!pw, captcha, btn };
+  const af = e => { try { return !!e && (e.matches(':autofill') || e.matches(':-webkit-autofill')); } catch (x) { try { return !!e && e.matches(':-webkit-autofill'); } catch (y) { return false; } } };
+  return { id: !!id, pw: !!pw, captcha, btn, autofill: af(id) || af(pw) };
 })()`;
 // 넣은 글자 수만 확인(값은 읽지 않음)
 const LENS = `(() => { const n = k => { const e = document.querySelector('[data-gn-login=' + k + ']'); return e ? String(e.value).length : -1; }; return n('id') + ',' + n('pw'); })()`;
@@ -73,15 +75,32 @@ const CLICK = `(() => {
 const CLEAR = `(() => { document.querySelectorAll('[data-gn-login],#fe_loginId,#fe_loginPwd,#loginId,#loginPwd').forEach(e => { try { e.value = ''; } catch {} e.removeAttribute('data-gn-login'); }); return true; })()`;
 const clear = () => browser.evalTrusted(CLEAR).catch(() => {});
 
+// 칸 하나의 상태(글자 수는 알리지 않음)
+const fieldState = (got, want) => (got === want ? '맞음' : got < 0 ? '칸이 사라짐' : got === 0 ? '비어 있음' : got > want ? '더 길게 들어감' : '덜 들어감');
+
+// 아이디·비밀번호 넣기: 화면을 살피고 넣은 뒤 글자 수로 확인. 화면이 늦게 다시 그려지는 경우를 생각해 두 번까지
+async function fill(c) {
+  let look = null, state = '';
+  for (let round = 0; round < 2; round++) {
+    if (round) await sleep(800);
+    look = await browser.evalTrusted(LOOK);
+    if (look.captcha) return { why: '로그인 화면에 보안 문자(자동입력 방지)가 있어 자동 로그인을 하지 않았습니다 — 비서용 크롬에서 직접 로그인해 주세요' };
+    if (!look.id || !look.pw || !look.btn) { state = 'none'; continue; }
+    await browser.fillTrusted('[data-gn-login=id]', c.id);
+    await browser.fillTrusted('[data-gn-login=pw]', c.pw);
+    const [li, lp] = String(await browser.evalTrusted(LENS)).split(',').map(Number);
+    if (li === c.id.length && lp === c.pw.length) return { ok: true };
+    state = `아이디 칸: ${fieldState(li, c.id.length)} · 비밀번호 칸: ${fieldState(lp, c.pw.length)}`;
+  }
+  await clear();
+  if (state === 'none') return { why: '로그인 화면에서 아이디·비밀번호 칸이나 로그인 단추를 찾지 못했습니다(사이트 화면이 바뀌었을 수 있음) — 비서용 크롬에서 직접 로그인해 주세요' };
+  return { why: `아이디·비밀번호 칸에 제대로 들어가지 않아 로그인 단추를 누르지 않았습니다(${state}${look && look.autofill ? ' · 크롬에 저장된 로그인 정보가 칸에 채워져 있었음' : ''})` };
+}
+
 // 한 번 로그인해 보기 → { ok, url } 또는 { why, tried }(tried: 로그인 단추까지 눌렀음)
 async function attempt(c, target) {
-  const look = await browser.evalTrusted(LOOK);
-  if (look.captcha) return { why: '로그인 화면에 보안 문자(자동입력 방지)가 있어 자동 로그인을 하지 않았습니다 — 비서용 크롬에서 직접 로그인해 주세요' };
-  if (!look.id || !look.pw || !look.btn) return { why: '로그인 화면에서 아이디·비밀번호 칸이나 로그인 단추를 찾지 못했습니다(사이트 화면이 바뀌었을 수 있음) — 비서용 크롬에서 직접 로그인해 주세요' };
-  const okId = await browser.fillTrusted('[data-gn-login=id]', c.id);
-  const okPw = okId && await browser.fillTrusted('[data-gn-login=pw]', c.pw);
-  const lens = okPw ? String(await browser.evalTrusted(LENS)) : '';
-  if (lens !== `${c.id.length},${c.pw.length}`) { await clear(); return { why: '아이디·비밀번호 칸에 제대로 들어가지 않아 로그인 단추를 누르지 않았습니다' }; }
+  const f = await fill(c);
+  if (!f.ok) return { why: f.why };
   const host = hostOf(target);
   const act = await browser.actTrusted(CLICK, u => hostOf(u) === host && !needsLogin(u), WAIT());
   if (act.ret === '') { await clear(); return { why: '로그인 단추를 누르지 못했습니다' }; }

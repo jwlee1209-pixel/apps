@@ -450,15 +450,28 @@ async function evalTrusted(expression, timeout = 15000) {
   if (dialog) { const msg = await dismissDialog(); throw new Error('페이지 알림: ' + clip(msg, 200)); }
   return p;
 }
-// 저장해 둔 로그인 정보 넣기용(말혈통정보 자동 로그인, kra-login.js): 선택자로 칸을 골라 키보드 입력처럼 넣는다.
-// 값은 페이지 스크립트 글에 넣지 않는다(스크립트 오류 메시지·기록에 남지 않게).
+// 저장해 둔 로그인 정보 넣기용(말혈통정보 자동 로그인, kra-login.js): 선택자로 고른 칸의 값을 바꾼다.
+// · 값은 페이지 스크립트 글에 넣지 않고 함수 인자로만 넘긴다(스크립트 오류 메시지·기록에 남지 않게).
+// · 키보드 입력(insertText)은 쓰지 않는다: 크롬에 저장된 비밀번호가 칸에 숨어 있으면 첫 키 입력 때 그 값이 드러나
+//   넣은 글자와 겹친다(v1.8.3 에서 주인 PC 의 실제 로그인이 이렇게 실패). 칸 값을 비우고 통째로 넣는다.
+// · 돌려주는 것: 넣은 뒤 글자 수가 맞는지(true/false). 값은 읽어 오지 않는다.
+const FILL_FN = `function (v) {
+  this.value = '';
+  this.value = v;
+  this.dispatchEvent(new Event('input', { bubbles: true }));
+  this.dispatchEvent(new Event('change', { bubbles: true }));
+  return String(this.value).length === v.length;
+}`;
 async function fillTrusted(selector, text) {
   await ensure();
   await dismissDialog();
-  const ok = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.focus(); try { el.select(); } catch {} return document.activeElement === el; })()`);
-  if (!ok) return false;
-  await S('Input.insertText', { text: String(text) });
-  return true;
+  const r = await S('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)})`, returnByValue: false });
+  const objectId = r && r.result && r.result.objectId;
+  if (!objectId) return false;
+  try {
+    const set = await S('Runtime.callFunctionOn', { objectId, functionDeclaration: FILL_FN, arguments: [{ value: String(text) }], returnByValue: true });
+    return !set.exceptionDetails && !!(set.result && set.result.value);
+  } finally { S('Runtime.releaseObject', { objectId }).catch(() => {}); }
 }
 // 스크립트(예: 로그인 단추 누르기)를 실행하고 주소가 until(주소)을 만족할 때까지(최대 max) 기다린다.
 // 그사이 뜬 알림창은 닫고 글을 모아 돌려준다. 알림창이 뜬 뒤 주소가 2.5초 넘게 그대로면 더 기다리지 않는다.
