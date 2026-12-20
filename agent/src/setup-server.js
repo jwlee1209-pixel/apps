@@ -16,6 +16,7 @@ const shop = require('./tools/shop');
 const phone = require('./tools/phone');
 const equimetre = require('./tools/equimetre');
 const knicks = require('./tools/knicks');
+const kraLogin = require('./tools/kra-login');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
@@ -73,7 +74,8 @@ function create({ bot, onQuit }) {
     const acc = mail.accounts();
     return {
       version: VERSION, model: c.model, dailyBudgetUsd: c.dailyBudgetUsd, todayUsd: claude.todayUsd(), monthUsd: claude.monthUsd(),
-      ownerName: c.ownerName, keys: { anthropic: s.anthropicKey || '', telegram: s.telegramToken || '', gmail: s.gmailAppPassword || '', naver: s.naverAppPassword || '', googleSecret: s.googleClientSecret || '', elevenlabs: s.elevenlabsKey || '', twilio: s.twilioToken || '', sip: s.sipPassword || '', dataGo: s.dataGoKey || '' },
+      ownerName: c.ownerName, keys: { anthropic: s.anthropicKey || '', telegram: s.telegramToken || '', gmail: s.gmailAppPassword || '', naver: s.naverAppPassword || '', googleSecret: s.googleClientSecret || '', elevenlabs: s.elevenlabsKey || '', twilio: s.twilioToken || '', sip: s.sipPassword || '', dataGo: s.dataGoKey || '', kra: s.kraPassword ? '●●●●' : '' },
+      kraLogin: kraLogin.status(),
       phone: phone.status(),
       telegram: { status: bot.status, bot: bot.me ? bot.me.username : '', owner: c.telegram.ownerChatId ? (c.telegram.ownerName || '연결됨') : '', pairCode: c.telegram.pairUntil > Date.now() ? c.telegram.pairCode : '' },
       gmail: { address: c.gmail.address, ready: !!acc.gmail }, naver: { id: c.naver.id, ready: !!acc.naver },
@@ -101,8 +103,8 @@ function create({ bot, onQuit }) {
         const pick = (k, v) => { if (typeof v === 'string' && v.trim()) sec[k] = v.trim(); };
         pick('anthropicKey', b.anthropicKey); pick('telegramToken', b.telegramToken); pick('gmailAppPassword', b.gmailAppPassword);
         pick('naverAppPassword', b.naverAppPassword); pick('googleClientSecret', b.googleClientSecret);
-        pick('elevenlabsKey', b.elevenlabsKey); pick('twilioToken', b.twilioToken); pick('sipPassword', b.sipPassword); pick('dataGoKey', b.dataGoKey);
-        for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken', 'elevenlabsKey', 'twilioToken', 'sipPassword', 'dataGoKey'].includes(k)) sec[k] = null;
+        pick('elevenlabsKey', b.elevenlabsKey); pick('twilioToken', b.twilioToken); pick('sipPassword', b.sipPassword); pick('dataGoKey', b.dataGoKey); pick('kraPassword', b.kraPassword);
+        for (const k of b.clear || []) if (['anthropicKey', 'telegramToken', 'gmailAppPassword', 'naverAppPassword', 'googleClientSecret', 'googleRefreshToken', 'elevenlabsKey', 'twilioToken', 'sipPassword', 'dataGoKey', 'kraPassword'].includes(k)) sec[k] = null;
         const tokenChanged = 'telegramToken' in sec;
         // 전화 설정은 저장 전에 모두 확인한다(잘못된 값이면 아무것도 바꾸지 않음)
         let ph = null;
@@ -125,6 +127,7 @@ function create({ bot, onQuit }) {
         if (typeof b.naverCal === 'boolean') patch.naverCal = { enabled: b.naverCal };
         if (typeof b.googleClientId === 'string') patch.googleCal = { clientId: b.googleClientId.trim() };
         if (typeof b.browserPath === 'string') patch.browser = { path: b.browserPath.trim() };
+        if (typeof b.kraId === 'string') patch.kra = { id: b.kraId.trim().slice(0, 50) };
         if (b.clear && b.clear.includes('googleRefreshToken')) patch.googleCal = { ...(patch.googleCal || {}), connected: false };
         if (typeof b.daangnRegionUrl === 'string') {
           const v = b.daangnRegionUrl.trim();
@@ -135,6 +138,7 @@ function create({ bot, onQuit }) {
         if (b.daangnInterval != null) { const h = Math.round(+b.daangnInterval); if (h >= 1 && h <= 24) patch.daangn = { ...(patch.daangn || {}), intervalHours: h }; }
         config.update(patch);
         if (Object.keys(eqSet).length) equimetre.saveCrit(eqSet);
+        if ('kraId' in b || 'kraPassword' in b || (b.clear || []).includes('kraPassword')) kraLogin.reset();   // 다시 저장하면 자동 로그인을 한 번 더 시도
         if (tokenChanged) { config.update({ telegram: { ownerChatId: null, ownerName: '', offset: 0 } }); await bot.start(); }
         note('설정', '저장');
         return json(res, 200, { ok: true, state: state() });
@@ -155,6 +159,7 @@ function create({ bot, onQuit }) {
         else if (b.what === 'naverCal') r = await calendar.test('naver');
         else if (b.what === 'googleCal') r = await calendar.test('google');
         else if (b.what === 'phone') r = await phone.test();
+        else if (b.what === 'kra') r = await kraLogin.test();
         else r = { ok: false, message: '?' };
         return json(res, 200, r);
       }

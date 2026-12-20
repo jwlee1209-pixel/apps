@@ -235,7 +235,7 @@ test('리포트 값 정리·V200·같은 속도 심박·60km/h 환산 보빈도�
   assert.equal(d.sf60, null);
   assert.deepEqual(d.fast, { speed: 57.1, sf: 2.19, sl: 7.25, hr: 212 });
   // 시험용 기준(지어낸 값)
-  const C = { ...eq.PUBLIC, reg_a: 0.9, reg_b: 0.4, slope: 0.015, vmax: 58, best600: 38, v200: 42, rec55: 150, sf60: 2.4, bv_s: 140, mstn: 'AG' };
+  const C = { ...eq.PUBLIC, reg_a: 0.9, reg_b: 0.4, slope: 0.015, vmax: 58.5, best600: 37.5, v200: 41, rec55: 130, sf60: 2.4, bv_s: 140, mstn: 'AG' };
   d = eq.derive(ex, C);
   assert.equal(d.sf60reg, 2.24);
   assert.equal(d.sf60ext, 2.23);
@@ -356,7 +356,7 @@ test('리포트 읽기: 도구 강제를 받지 않는 모델이면 자동 선�
 // ───────────────────────── 텔레그램 → 분석 → 보고서
 test('텔레그램: K-NICKS 엑셀은 저절로 저장, 이퀴미터 리포트 묶음 → 말혈통정보·K-NICKS 를 붙여 분석 → Word 보고서', { skip: !CHROME }, async () => {
   const eq = require('../src/tools/equimetre');
-  eq.saveCrit({ reg_a: 0.9, reg_b: 0.4, slope: 0.015, vmax: 58, best600: 38, v200: 42, rec55: '2:30', sf60: 2.4, bv_s: 140, mstn: 'AG', org: '시험연구소' });
+  eq.saveCrit({ reg_a: 0.9, reg_b: 0.4, slope: 0.015, vmax: 58.5, best600: 37.5, v200: 41, rec55: '2:10', sf60: 2.4, bv_s: 140, mstn: 'AG', org: '시험연구소' });
   // ① K-NICKS 표(엑셀)를 보냄 → 비서(Claude)를 부르지 않고 저장
   const calls0 = cl.calls.length;
   tg.files['docs/KN1'] = XLS;

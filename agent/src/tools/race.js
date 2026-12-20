@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const browser = require('./browser');
+const kra = require('./kra-login');
 const training = require('./training');
 const config = require('../config');
 const { dataPath, readJson, writeJson, kst, kstDate, p2, WD, sleep, log, note, clip, fmtKst } = require('../core');
@@ -24,7 +25,7 @@ const circ = n => CIRC[n - 1] || `(${n})`;
 const dirOf = name => { const d = dataPath(name); fs.mkdirSync(d, { recursive: true }); return d; };
 const STORE = () => path.join(dirOf('races'), 'forecast.json');
 
-class LoginNeeded extends Error {}
+class LoginNeeded extends Error { constructor(why = '', none = false) { super(why || '말혈통정보 로그인이 필요합니다'); this.why = why; this.none = none; } }
 
 // ── 날짜: 오늘(또는 from)부터 다가오는 일요일(또는 to)까지, 한국 시간
 const dayMs = s => Date.parse(`${s}T00:00:00+09:00`);
@@ -69,8 +70,12 @@ function trimBody(text) {
 
 async function fetchRace(date, meet, no, raw) {
   const url = `${base()}${DIR}s_rc_program3.jsp?rc_ilja=${encodeURIComponent(raw || date)}&rc_race=${no}&meet=${meet}`;
-  const at = await browser.gotoTrusted(url);
-  if (/\/sso\/|login/i.test(at)) throw new LoginNeeded();
+  let at = await browser.gotoTrusted(url);
+  if (/\/sso\/|login/i.test(at)) {   // 로그인 화면으로 넘겨지면 저장된 아이디·비밀번호로 자동 로그인하고 다시 연다(kra-login.js)
+    const r = await kra.login(url, at);
+    if (!r.ok) throw new LoginNeeded(r.why, r.none);
+    at = r.url;
+  }
   // 글이 그려질 때까지(AJAX 포함) 기다린다. 경주 머리줄이 없고 글이 1.2초 넘게 그대로면 그 경주는 없는 것으로 본다.
   let text = '', last = -1, still = 0;
   for (let i = 0; i < 40; i++) {
@@ -174,7 +179,7 @@ async function collect({ from, to, meets, only } = {}) {
       }
     }
   } catch (e) {
-    if (e instanceof LoginNeeded) throw new Error('말혈통정보 사이트가 로그인을 요구합니다. 집 PC의 비서용 크롬에서 studbook.kra.co.kr 에 로그인해 두면 다시 모을 수 있습니다.');
+    if (e instanceof LoginNeeded) throw new Error(`말혈통정보 사이트가 로그인을 요구합니다. ${!e.why || e.none ? `${kra.SETUP_HINT}(또는 집 PC의 비서용 크롬에서 studbook.kra.co.kr 에 직접 로그인해 두면 다시 모을 수 있습니다).` : e.why}`);
     throw e;
   }
   if (!got.length) return { files: [], races: [], days, text: specs ? `${days[0]}~${days[days.length - 1]} 기간에 ${specs.map(specLabel).join(', ')} 출전마분석정보가 없습니다(경주일·번호를 확인해 주세요. 보통 경주 2~3일 전에 올라옵니다).` : `${days[0]}~${days[days.length - 1]} 기간에 올라온 출전마분석정보가 없습니다(보통 경주 2~3일 전에 올라옵니다).` };

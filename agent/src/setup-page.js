@@ -158,7 +158,7 @@ function html(token) {
  <div class="row"><button data-save="5">저장</button><button class="plain" id="gconnect">구글 계정 연결</button><button class="plain" data-test="googleCal">시험</button><span class="msg" id="m5"></span></div></li>
 
 <li class="stop" id="s6"><span class="dot">6</span><h2>비서용 크롬에 로그인</h2><div class="state"></div>
- <ul class="help"><li>비서는 내 크롬과 따로인 전용 크롬을 씁니다. 열어서 네이버·캐치테이블·똑닥 등에 <b>직접 로그인</b>해 두면 예약할 때 그대로 씁니다.</li><li>비서는 비밀번호·카드번호·인증번호를 입력하지 않습니다.</li></ul>
+ <ul class="help"><li>비서는 내 크롬과 따로인 전용 크롬을 씁니다. 열어서 네이버·캐치테이블·똑닥 등에 <b>직접 로그인</b>해 두면 예약할 때 그대로 씁니다.</li><li>비서(AI)는 비밀번호·카드번호·인증번호를 입력하지 않습니다. 예외로 ⑬에 저장한 한국마사회 회원 아이디·비밀번호만 프로그램이 한국마사회 로그인 화면에 넣습니다(말혈통정보 자동 로그인).</li></ul>
  <div class="row"><label class="f">브라우저 위치(비우면 자동)<input type="text" id="browserPath" placeholder="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"></label></div>
  <div class="row"><button data-save="6">저장</button><button class="plain" id="openBrowser">비서용 크롬 열기</button><span class="msg" id="m6"></span></div></li>
 
@@ -227,11 +227,13 @@ function html(token) {
  <ul class="help"><li>텔레그램으로 <b>이퀴미터(Equimetre) 리포트</b> PDF·사진을 보내면, 말혈통정보(studbook.kra.co.kr)에서 그 말의 마적·혈통·경주성적·조교·진료·소재를 모으고 K-NICKS 결과와 공공데이터 조교(8번 인증키)를 붙여 <b>조교 분석 Word 보고서</b>를 보내 줍니다. 보고서에 사람 이름은 조교사만 씁니다.</li>
  <li><b>K-NICKS 결과 표</b>(DB에서 받은 엑셀 .xls·.xlsx 또는 CSV — 첫 줄에 HR_NO·BV_S·MSTN 등)를 텔레그램으로 보내거나 아래에서 넣으면, 마번·마명으로 MSTN·종합육종가·BayesB 지수를 찾아 씁니다.</li>
  <li><b>비교 기준</b>: 예전 리포트들을 텔레그램으로 보내며 “비교 기준으로 넣어 줘”라고 하면 측정 모음에 쌓아 새 측정과 견줍니다(리포트 하나에 Claude 사용료 약 5~10센트). 새로 분석한 리포트도 저절로 쌓입니다.</li>
- <li><b>기준값</b>은 이 PC에만 저장됩니다(프로그램·저장소에는 들어 있지 않음). 비워 둔 기준은 판정하지 않습니다. 텔레그램으로 “이퀴미터 기준: V200 42, 55% 회복 2:30 …”처럼 보내도 됩니다.</li>
- <li>마명 검색·프로필 탭은 말혈통정보 로그인이 필요할 수 있습니다. 6번의 비서용 크롬에서 말혈통정보에 한 번 로그인해 두세요.</li></ul>
+ <li><b>기준값</b>은 이 PC에만 저장됩니다(프로그램·저장소에는 들어 있지 않음). 비워 둔 기준은 판정하지 않습니다. 텔레그램으로 “이퀴미터 기준: V200 ○○, 55% 회복 ○:○○ …”처럼 보내도 됩니다.</li>
+ <li><b>말혈통정보 자동 로그인</b>: 마명 검색·프로필 탭은 로그인이 필요하고, 로그인은 몇 시간 지나면 풀립니다. 아래에 한국마사회(KRA) 회원 아이디·비밀번호를 저장해 두면, 로그인이 풀려 있을 때 비서가 비서용 크롬의 한국마사회 로그인 화면(www.kra.co.kr)에 넣어 로그인합니다. 비밀번호는 이 PC에만 암호화해 두고 Claude(AI)에게는 보내지 않습니다. 로그인이 되지 않으면 같은 비밀번호로는 다시 시도하지 않습니다(계정 잠김 방지) — 고쳐서 다시 저장하면 한 번 더 합니다. 저장하지 않으면 6번의 비서용 크롬에서 직접 로그인해 두면 됩니다.</li></ul>
+ <div class="row"><label class="f">한국마사회 회원 아이디<input type="text" id="kraId" autocomplete="off"></label><label class="f">비밀번호<input type="password" id="kraPassword" autocomplete="off"></label></div>
+ <div class="row"><button data-save="13k">로그인 정보 저장</button><button class="plain" data-test="kra">로그인 시험</button><span class="msg" id="m13k"></span></div>
  <div class="row"><input type="file" id="knFile" accept=".xls,.xlsx,.csv"><button class="plain" id="addKn">K-NICKS 표 넣기</button></div>
  <div class="row"><label class="f">회귀식 기울기(45→60km/h 보빈도)<input type="text" id="eq_reg_a" inputmode="decimal"></label><label class="f">회귀식 절편<input type="text" id="eq_reg_b" inputmode="decimal"></label><label class="f">1km/h당 보빈도 증가<input type="text" id="eq_slope" inputmode="decimal"></label></div>
- <div class="row"><label class="f">브리즈 최고속도(km/h 이상)<input type="text" id="eq_vmax" inputmode="decimal"></label><label class="f">베스트 600m(초 이내)<input type="text" id="eq_best600" inputmode="decimal"></label><label class="f">V200(km/h 이상)<input type="text" id="eq_v200" inputmode="decimal"></label><label class="f">55% 회복(예 2:30 이내)<input type="text" id="eq_rec55"></label></div>
+ <div class="row"><label class="f">브리즈 최고속도(km/h 이상)<input type="text" id="eq_vmax" inputmode="decimal"></label><label class="f">베스트 600m(초 이내)<input type="text" id="eq_best600" inputmode="decimal"></label><label class="f">V200(km/h 이상)<input type="text" id="eq_v200" inputmode="decimal"></label><label class="f">55% 회복(분:초 이내)<input type="text" id="eq_rec55"></label></div>
  <div class="row"><label class="f">60km/h 보빈도(회/초 미만)<input type="text" id="eq_sf60" inputmode="decimal"></label><label class="f">종합육종가(이상)<input type="text" id="eq_bv_s" inputmode="decimal"></label><label class="f">우선 MSTN(예 AG)<input type="text" id="eq_mstn"></label><label class="f">보고서 작성 기관<input type="text" id="eq_org"></label></div>
  <div class="row"><label class="f">스프린터형(60km/h 보빈도 초과)<input type="text" id="eq_sprint" inputmode="decimal"></label><label class="f">마일러형(미만)<input type="text" id="eq_miler" inputmode="decimal"></label><label class="f">스테이어형(미만)<input type="text" id="eq_stayer" inputmode="decimal"></label></div>
  <div class="row"><button data-save="13">저장</button><span class="msg" id="m13"></span></div></li>
@@ -246,7 +248,7 @@ async function call(path,body){const r=await fetch(path,{method:body?'POST':'GET
 const say=(n,ok,t)=>{const m=$('m'+n);t=String(t);m.className='msg '+(ok?'ok':'bad')+(t.length>60||t.includes('\\n')?' long':'');m.textContent=t};
 const keyPh=(id,v,ph)=>{const e=$(id),k=String(v||'');if(e.dataset.v!==k){e.value='';e.dataset.v=k}e.placeholder=v?'저장됨 '+v+' (바꿀 때만 입력)':ph};   // 저장된 값이 바뀔 때만 비운다(4초마다 새로 그려도 입력 중인 키는 그대로)
 const step=(n,done,text)=>{const s=$('s'+n);s.classList.toggle('done',!!done);s.classList.toggle('todo',!done);s.querySelector('.state').textContent=text};
-let S=null,firstFill=true;
+let S=null,firstFill=true,firstEq=true;
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 function health(h){const box=$('health');box.textContent='';const it=[];const c=h.config||{},k=h.secrets||{};
  if(c.status==='recovered')it.push([1,'설정을 백업에서 되살렸습니다',c.reason+(c.kept?'\\n읽지 못한 원본은 '+c.kept+' 로 남겨 두었습니다.':'')]);
@@ -256,7 +258,7 @@ function health(h){const box=$('health');box.textContent='';const it=[];const c=
  if(k.kept)it.push([1,'풀지 못한 예전 키 파일을 남겨 두었습니다',k.kept+' — 나중에 풀리면 빠진 값을 되살립니다.']);
  box.hidden=!it.length;
  for(const [ok,t,d] of it){const p=el('div',null,'it'+(ok?'':' bad'));p.append(el('b',t),el('span',d));box.append(p)}
- if(it.some(x=>!x[0])){const r=el('div',null,'row');const b=el('button','다시 읽기');const m=el('span','','msg');b.onclick=async()=>{b.disabled=true;m.textContent='읽는 중…';try{const r2=await call('/api/reload',{});firstFill=true;render(r2.state);}catch(e){m.className='msg bad';m.textContent=e.message}finally{b.disabled=false}};r.append(b,m);box.append(r)}
+ if(it.some(x=>!x[0])){const r=el('div',null,'row');const b=el('button','다시 읽기');const m=el('span','','msg');b.onclick=async()=>{b.disabled=true;m.textContent='읽는 중…';try{const r2=await call('/api/reload',{});firstFill=true;firstEq=true;render(r2.state);}catch(e){m.className='msg bad';m.textContent=e.message}finally{b.disabled=false}};r.append(b,m);box.append(r)}
  const d=$('diagb');d.textContent='';d.append(el('p','데이터 폴더: '+(h.dataDir||'')));
  const tb=el('table');const hr=el('tr');for(const x of ['파일','크기','고친 시각','방식'])hr.append(el('th',x));tb.append(hr);
  for(const f of h.files||[]){const tr=el('tr');tr.append(el('td',f.name),el('td',f.size<0?'?':f.size.toLocaleString()+' B'),el('td',f.mtime||''),el('td',f.kind||''));tb.append(tr)}
@@ -270,7 +272,7 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  if(firstFill){$('daangnRegionUrl').value=s.daangn.regionUrl||'';$('daangnInterval').value=s.daangn.intervalHours;$('priceInterval').value=s.price.intervalHours;}
  const ph=s.phone||{};
  if(firstFill){$('phoneProvider').value=ph.provider||'twilio';$('twilioSid').value=ph.twilioSid||'';$('sipAddress').value=ph.sipAddress||'';$('sipUser').value=ph.sipUser||'';$('sipTransport').value=ph.sipTransport||'auto';$('phoneNumber').value=ph.number||'';$('bookingName').value=ph.bookingName||'';$('phoneCallback').value=ph.callback||'';$('voiceId').value=ph.voiceId||'';$('phoneLlm').value=ph.llm||'claude-haiku-5-5';$('phoneMaxMinutes').value=ph.maxMinutes||5;$('phoneDailyMax').value=ph.dailyMax||10;const hh=String(ph.hours||'9-21').split('-');$('phoneHourFrom').value=hh[0];$('phoneHourTo').value=hh[1];provRows()}
- if(firstFill){firstFill=false;$('model').value=s.model;$('dailyBudgetUsd').value=s.dailyBudgetUsd;$('ownerName').value=s.ownerName||'';$('gmailAddress').value=s.gmail.address||'';$('naverId').value=s.naver.id||'';$('naverCal').checked=!!s.naverCal.enabled;$('googleClientId').value=s.googleCal.clientId||'';$('browserPath').value=s.browser.path||''}
+ if(firstFill){firstFill=false;$('model').value=s.model;$('dailyBudgetUsd').value=s.dailyBudgetUsd;$('ownerName').value=s.ownerName||'';$('gmailAddress').value=s.gmail.address||'';$('naverId').value=s.naver.id||'';$('naverCal').checked=!!s.naverCal.enabled;$('googleClientId').value=s.googleCal.clientId||'';$('browserPath').value=s.browser.path||'';$('kraId').value=(s.kraLogin||{}).id||''}
  $('autostart').checked=!!s.autostart;$('exe').textContent=s.exe;
  keyPh('anthropicKey',s.keys.anthropic,'sk-ant-…');keyPh('telegramToken',s.keys.telegram,'123456789:AA…');keyPh('gmailAppPassword',s.keys.gmail,'xxxx xxxx xxxx xxxx');keyPh('naverAppPassword',s.keys.naver,'애플리케이션 비밀번호');keyPh('googleClientSecret',s.keys.googleSecret,'GOCSPX-…');
  step(1,s.keys.anthropic,s.keys.anthropic?'키 저장됨':'키를 넣어 주세요');
@@ -295,10 +297,10 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  step(11,s.owned.length,'보유 제품 '+s.owned.length+'개');
  const ow=$('owned');ow.textContent='';
  for(const x of s.owned){const li=document.createElement('li');const t=document.createElement('time');t.textContent=x.category;const k=document.createElement('span');k.className='k';k.textContent='보유';const y=document.createElement('span');y.textContent=(x.brand?x.brand+' ':'')+x.name+' ';const del=document.createElement('button');del.className='danger';del.textContent='빼기';del.style.padding='2px 8px';del.onclick=async()=>{render((await call('/api/owned/remove',{id:x.id})).state)};y.append(del);li.append(t,k,y);ow.append(li)}
- keyPh('elevenlabsKey',s.keys.elevenlabs,'ElevenLabs API 키');keyPh('twilioToken',s.keys.twilio,'Auth Token');keyPh('sipPassword',s.keys.sip,'SIP 비밀번호');
+ keyPh('kraPassword',s.keys.kra,'한국마사회 비밀번호');keyPh('elevenlabsKey',s.keys.elevenlabs,'ElevenLabs API 키');keyPh('twilioToken',s.keys.twilio,'Auth Token');keyPh('sipPassword',s.keys.sip,'SIP 비밀번호');
  const eqs=s.equimetre||{},ek=eqs.knicks;
- if(firstFill){for(const k of EQK){const v=(eqs.crit||{})[k];$('eq_'+k).value=v==null?'':k==='rec55'?Math.floor(v/60)+':'+String(Math.round(v%60)).padStart(2,'0'):v}}
- step(13,ek||eqs.sessions,'기준 '+(eqs.set||[]).length+'개 · 측정 모음 '+(eqs.sessions||0)+'회 '+(eqs.horses||0)+'두 · '+(ek?'K-NICKS '+ek.n.toLocaleString('ko-KR')+'두'+(ek.asOf?'(기준 '+ek.asOf+')':''):'K-NICKS 표 없음'));
+ if(firstEq){firstEq=false;for(const k of EQK){const v=(eqs.crit||{})[k];$('eq_'+k).value=v==null?'':k==='rec55'?Math.floor(v/60)+':'+String(Math.round(v%60)).padStart(2,'0'):v}}
+ step(13,ek||eqs.sessions,'기준 '+(eqs.set||[]).length+'개 · 측정 모음 '+(eqs.sessions||0)+'회 '+(eqs.horses||0)+'두 · '+(ek?'K-NICKS '+ek.n.toLocaleString('ko-KR')+'두'+(ek.asOf?'(기준 '+ek.asOf+')':''):'K-NICKS 표 없음')+' · 자동 로그인 '+(!(s.kraLogin||{}).saved?'꺼짐':s.kraLogin.blocked?'멈춤(다시 저장하면 한 번 더)':'켜짐'));
  step(12,ph.ready,ph.ready?('연결됨 · '+ph.number+(ph.voiceName?' · 목소리 '+ph.voiceName:'')+' · 오늘 '+ph.today+'/'+ph.dailyMax+'통'+(ph.busy?' · 통화 중':'')):(ph.problem?'선택 — '+ph.problem:'저장한 뒤 ‘연결하기’를 눌러 주세요'));
  const cl=$('calls');cl.textContent='';
  for(const x of ph.calls||[]){const li=document.createElement('li');const t=document.createElement('time');const d=new Date(x.at);t.textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');const k=document.createElement('span');k.className='k';k.textContent=x.status;const y=document.createElement('span');y.textContent=x.name+' '+x.display+(x.outcome?' · '+x.outcome:'')+(x.confirmed?' · '+x.confirmed:'');li.append(t,k,y);cl.append(li)}
@@ -312,11 +314,11 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
 const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],8:['dataGoKey'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval'],
  12:['elevenlabsKey','phoneProvider','twilioSid','twilioToken','sipAddress','sipUser','sipPassword','sipTransport','phoneNumber','bookingName','phoneCallback','voiceId','phoneLlm','phoneMaxMinutes','phoneDailyMax','phoneHourFrom','phoneHourTo']};
-const EQK=['reg_a','reg_b','slope','vmax','best600','v200','rec55','sf60','bv_s','mstn','org','sprint','miler','stayer'];FIELDS[13]=EQK.map(k=>'eq_'+k);
+const EQK=['reg_a','reg_b','slope','vmax','best600','v200','rec55','sf60','bv_s','mstn','org','sprint','miler','stayer'];FIELDS[13]=EQK.map(k=>'eq_'+k);FIELDS['13k']=['kraId','kraPassword'];
 function provRows(){const sip=$('phoneProvider').value==='sip';$('sipRow').hidden=!sip;$('twilioRow').hidden=sip}
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
- b.disabled=true;try{const r=await call('/api/save',body);render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
-const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5,phone:12};
+ b.disabled=true;try{const r=await call('/api/save',body);if(r.ok!==false)for(const f of FIELDS[n])if($(f).type==='password')$(f).value='';render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
+const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5,phone:12,kra:'13k'};
 document.querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{const w=b.dataset.test;b.disabled=true;say(TN[w],true,'확인하는 중…');try{const r=await call('/api/test',{what:w});say(TN[w],r.ok,r.message);const h=$('how'+TN[w]);if(h&&!r.ok)h.open=true}catch(e){say(TN[w],false,e.message)}b.disabled=false});
 $('pair').onclick=async()=>{try{const r=await call('/api/pair',{});if(!r.ok)return say(2,false,r.message);await refresh();say(2,true,'코드를 봇에게 보내세요.')}catch(e){say(2,false,e.message)}};
 $('unpair').onclick=async()=>{if(!confirm('텔레그램 연결을 끊을까요?'))return;await call('/api/unpair',{});refresh()};

@@ -1,10 +1,12 @@
 'use strict';
 // 말혈통정보(studbook.kra.co.kr) 개별말정보 — 마번 하나로 열리는 탭들을 비서용 크롬으로 읽어 표로 정리한다.
 // 마번 찾기: 주인이 준 마번 → K-NICKS 결과 표 → 받아 둔 공공데이터 조교 자료(서울 마필의 마명·마번) → 말혈통정보 마명 검색.
-// 프로필 탭과 마명 검색은 마사회 로그인이 필요할 수 있다(비서용 크롬에서 한 번 로그인해 두면 됨).
+// 프로필 탭과 마명 검색은 마사회 로그인이 필요할 수 있다 — 로그인 화면으로 넘겨지면 설정에 저장한 아이디·비밀번호로
+// 자동 로그인하고(kra-login.js) 한 번 다시 연다. 저장하지 않았으면 비서용 크롬에서 직접 로그인해 두면 된다.
 const fs = require('fs');
 const path = require('path');
 const browser = require('./browser');
+const kra = require('./kra-login');
 const training = require('./training');
 const config = require('../config');
 const { dataPath, kstDate, fmtKst, sleep, log, note } = require('../core');
@@ -34,11 +36,19 @@ const READ = `(() => {
   return JSON.stringify({ url: location.href, title: document.title, text: String(root.innerText || '').slice(0, 80000), tables, pages });
 })()`;
 
-class LoginNeeded extends Error {}
-const isLogin = u => /\/memb\/login|login\.do|login_proc|\/sso\//i.test(String(u || ''));
+// why: 자동 로그인을 못 한 까닭, none: 아이디·비밀번호를 저장하지 않음
+class LoginNeeded extends Error { constructor(why = '', none = false) { super(why || '말혈통정보 로그인이 필요합니다'); this.why = why; this.none = none; } }
+const isLogin = u => kra.needsLogin(u);
+// 로그인이 필요한 탭을 못 읽었을 때 덧붙일 말
+const loginNote = r => (!r ? '' : r.none ? '설정 ⑬에 한국마사회 회원 아이디·비밀번호를 저장하면 자동 로그인' : `자동 로그인 못 함: ${r.why}`);
 
 async function readPage(url) {
-  const at = await browser.gotoTrusted(url);
+  let at = await browser.gotoTrusted(url);
+  if (isLogin(at)) {
+    const r = await kra.login(url, at);
+    if (!r.ok) return { login: true, url: at, why: r.why, none: !!r.none };
+    at = r.url;
+  }
   if (isLogin(at) || !String(at).startsWith(base())) return { login: true, url: at };
   let r = null;
   for (let i = 0; i < 20; i++) {   // 표가 늦게 그려지는 경우를 기다림
@@ -119,10 +129,14 @@ function parse(key, pg) {
 }
 
 // ── 마번 찾기
-async function search(name) {
+async function search(name, again = true) {
   // 말혈통정보 마명 검색(동일마명) — 검색 단추를 눌러 사이트 자체 검사(valid_mabun)를 거쳐 보낸다
-  const at = await browser.gotoTrusted(`${base()}${IND}stud_s_mapil_retrieve.jsp`);
-  if (isLogin(at)) throw new LoginNeeded();
+  const target = `${base()}${IND}stud_s_mapil_retrieve.jsp`;
+  const at = await browser.gotoTrusted(target);
+  if (isLogin(at)) {
+    const r = await kra.login(target, at);
+    if (!r.ok) throw new LoginNeeded(r.why, r.none);
+  }
   const ok = await browser.evalTrusted(`(() => { const f = document.forms['form']; if (!f) return false; f.mabun.value = ${JSON.stringify(String(name))};
     const r = f.querySelector('input[name=sel][value="1"]'); if (r) r.checked = true; const b = f.querySelector('input[type=image],input[type=submit],button');
     if (b) b.click(); else f.requestSubmit(); return true; })()`);
@@ -130,7 +144,12 @@ async function search(name) {
   for (let i = 0; i < 30; i++) {
     await sleep(300);
     const u = await browser.currentUrl();
-    if (isLogin(u)) throw new LoginNeeded();
+    if (isLogin(u)) {   // 검색을 보내자 로그인 화면 → 로그인하고 한 번만 다시 검색
+      if (!again) throw new LoginNeeded('검색을 보내자 다시 로그인 화면이 나왔습니다');
+      const r = await kra.login(target, u);
+      if (!r.ok) throw new LoginNeeded(r.why, r.none);
+      return search(name, false);
+    }
     if (/s_majuck\.jsp/.test(u)) {   // 한 마리면 바로 마적사항으로 감
       const pg = JSON.parse(String(await browser.evalTrusted(READ)));
       const m = pairsOf(pg.tables);
@@ -163,7 +182,10 @@ async function resolve({ name, hr_no } = {}, knicks = null) {
     if (exact.length > 1) return { candidates: exact };
     return { error: `마명 ‘${nm}’의 마번을 찾지 못했습니다${r.why ? ` — ${r.why}` : ''}. 마번(7자리)을 알려 주세요.` };
   } catch (e) {
-    if (e instanceof LoginNeeded) return { error: `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요합니다. 마번(7자리)을 알려 주거나 비서용 크롬에서 말혈통정보에 로그인해 두세요.` };
+    if (e instanceof LoginNeeded) {
+      return { error: e.none ? `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요합니다. 마번(7자리)을 알려 주거나, ${kra.SETUP_HINT}(또는 비서용 크롬에서 직접 로그인).`
+        : `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요한데 ${e.why || '로그인하지 못했습니다'}. 마번(7자리)을 알려 주세요.` };
+    }
     return { error: `마명 ‘${nm}’의 마번을 찾지 못했습니다: ${e.message}` };
   }
 }
@@ -171,7 +193,7 @@ async function resolve({ name, hr_no } = {}, knicks = null) {
 // ── 모으기: 탭들을 차례로 읽어 정리하고 원문을 TXT 로 저장
 async function collect(hrNo, keys = TABS.map(t => t[0])) {
   hrNo = padNo(hrNo);
-  const out = { hrNo, at: Date.now(), pages: {}, data: {}, login: [], failed: [] };
+  const out = { hrNo, at: Date.now(), pages: {}, data: {}, login: [], loginWhy: '', failed: [] };
   for (const [k, label, jsp] of TABS) {
     if (!keys.includes(k)) continue;
     let pg;
@@ -189,7 +211,7 @@ async function collect(hrNo, keys = TABS.map(t => t[0])) {
         }
       }
     } catch (e) { pg = { error: e.message }; }
-    if (pg.login) out.login.push(label);
+    if (pg.login) { out.login.push(label); if (!out.loginWhy) out.loginWhy = loginNote(pg); }
     else if (pg.error) out.failed.push(`${label}(${pg.error})`);
     out.pages[k] = pg;
     try { out.data[k] = parse(k, pg); } catch (e) { out.failed.push(`${label} 정리(${e.message})`); }
@@ -198,7 +220,10 @@ async function collect(hrNo, keys = TABS.map(t => t[0])) {
   const m = out.data.majuck || {};
   out.name = String(m['마명'] || '').replace(/\(.*$/, '').trim();
   out.nameEn = (String(m['마명'] || '').match(/\(([^)]+)\)/) || [])[1] || '';
-  if (!out.name && out.login.length === keys.length) throw new Error('말혈통정보가 로그인을 요구합니다. 집 PC의 비서용 크롬에서 studbook.kra.co.kr 에 로그인해 두면 다시 모을 수 있습니다.');
+  if (!out.name && out.login.length === keys.length) {
+    const p = Object.values(out.pages).find(x => x && x.login && x.why) || {};
+    throw new Error(`말혈통정보가 로그인을 요구합니다. ${!p.why || p.none ? `${kra.SETUP_HINT}(또는 집 PC의 비서용 크롬에서 studbook.kra.co.kr 에 직접 로그인해 두면 다시 모을 수 있습니다).` : p.why}`);
+  }
   // 원문 저장(주인 참고용 — 사람 이름 포함)
   const txt = [`말혈통정보 개별말정보 — ${out.name || ''} (${hrNo}) · 모은 때 ${fmtKst(new Date(out.at))}`, ''];
   for (const [k, label, jsp] of TABS) {
@@ -259,7 +284,7 @@ function brief(h, { at = kstDate(), trn = null } = {}) {
   const ent = (h.data.entry || []).filter(e => e.date >= at);
   if (ent.length) L.push(`출주 예정: ${ent.map(e => `${e.date} ${e.park} ${e.no}경주 ${e.dist}m`).join(', ')}`);
   if (places.length && f.place && !/\d+조/.test(f.place)) L.push(`※ 지금 경마공원 밖(${f.place}${f.placeSince ? `, ${f.placeSince}~` : ''})에 있음`);
-  if (h.login.length) L.push(`(로그인이 필요해 못 읽은 탭: ${h.login.join(', ')})`);
+  if (h.login.length) L.push(`(로그인이 필요해 못 읽은 탭: ${h.login.join(', ')}${h.loginWhy ? ` — ${h.loginWhy}` : ''})`);
   if (h.failed.length) L.push(`(못 읽은 탭: ${h.failed.join(', ')})`);
   return L.join('\n');
 }

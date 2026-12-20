@@ -51,7 +51,7 @@ function cleanCrit(b = {}) {
   return out;
 }
 
-// 회복 시간: 2:30 · 2분 30초 · 2분 · 150초 · 150 → 초
+// 회복 시간: 1:45 · 1분 45초 · 2분 · 105초 · 105 → 초
 function recOf(v) {
   const t = String(v ?? '').trim();
   let m;
@@ -434,7 +434,7 @@ async function analyzeOne(ex, { name, hr_no } = {}) {
   const mine = db().sessions.filter(x => x.name === horse.name).sort((a, b) => a.datetime.localeCompare(b.datetime));
   const jd = judge(me, d, c, kn, q90);
   const A = { at: Date.now(), horse, meet: meetName, me, d, crit: c, kn, rank, q90, trn, cmp, mine, judge: jd,
-    sb: sb ? { data: sb.data, file: sb.file, login: sb.login, failed: sb.failed, facts } : null, sbErr, files: ex.map(e => e.file), notes: ex.map(e => e.notes).filter(Boolean) };
+    sb: sb ? { data: sb.data, file: sb.file, login: sb.login, loginWhy: sb.loginWhy || '', failed: sb.failed, facts } : null, sbErr, files: ex.map(e => e.file), notes: ex.map(e => e.notes).filter(Boolean) };
   note('이퀴미터', `${horse.name} ${me.datetime} 분석 자료`);
   return A;
 }

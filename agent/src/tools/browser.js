@@ -411,11 +411,12 @@ async function handleDialog(accept, promptText) {
 const GUIDE = `<!doctype html><meta charset="utf-8"><title>길잡이 비서 — 전용 크롬</title>
 <body style="font-family:'Malgun Gothic',sans-serif;max-width:640px;margin:40px auto;line-height:1.7;color:#1f2937">
 <h2>이 크롬 창은 길잡이 비서 전용입니다</h2>
-<p>여기에 로그인해 두면 비서가 예약·조회할 때 그대로 씁니다. 비서는 비밀번호를 입력하지 않으니 <b>로그인은 직접</b> 해 주세요(로그인 상태 유지 체크).</p>
+<p>여기에 로그인해 두면 비서가 예약·조회할 때 그대로 씁니다. 비서는 비밀번호를 입력하지 않으니 <b>로그인은 직접</b> 해 주세요(로그인 상태 유지 체크). 한국마사회 말혈통정보만은 설정 ⑬에 아이디·비밀번호를 저장하면 비서가 자동으로 로그인합니다.</p>
 <ul><li><a href="https://nid.naver.com/nidlogin.login">네이버</a> — 네이버 예약·지도</li>
 <li><a href="https://app.catchtable.co.kr/">캐치테이블</a> — 식당 예약</li>
 <li><a href="https://www.ddocdoc.com/">똑닥</a> — 병원 접수·예약</li>
 <li><a href="https://accounts.google.com/">구글</a></li>
+<li><a href="https://www.kra.co.kr/memb/login.do">한국마사회</a> — 말혈통정보(마명 검색·프로필 탭)</li>
 <li>장보기·쇼핑(장바구니에 담을 때): <a href="https://login.coupang.com/login/login.pang">쿠팡</a> · <a href="https://login.11st.co.kr/auth/front/login.tmall">11번가</a> · <a href="https://signinssl.gmarket.co.kr/login/login">G마켓</a> · <a href="https://member.ssg.com/member/login.ssg">SSG</a> · <a href="https://www.kurly.com/member/login">컬리</a></li></ul>
 <p>코레일·SRT는 로그인하지 않아도 됩니다(비서는 조회만 합니다).</p></body>`;
 async function openForLogin() {
@@ -448,6 +449,45 @@ async function evalTrusted(expression, timeout = 15000) {
   await orDialog(p, timeout);
   if (dialog) { const msg = await dismissDialog(); throw new Error('페이지 알림: ' + clip(msg, 200)); }
   return p;
+}
+// 저장해 둔 로그인 정보 넣기용(말혈통정보 자동 로그인, kra-login.js): 선택자로 칸을 골라 키보드 입력처럼 넣는다.
+// 값은 페이지 스크립트 글에 넣지 않는다(스크립트 오류 메시지·기록에 남지 않게).
+async function fillTrusted(selector, text) {
+  await ensure();
+  await dismissDialog();
+  const ok = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.focus(); try { el.select(); } catch {} return document.activeElement === el; })()`);
+  if (!ok) return false;
+  await S('Input.insertText', { text: String(text) });
+  return true;
+}
+// 스크립트(예: 로그인 단추 누르기)를 실행하고 주소가 until(주소)을 만족할 때까지(최대 max) 기다린다.
+// 그사이 뜬 알림창은 닫고 글을 모아 돌려준다. 알림창이 뜬 뒤 주소가 2.5초 넘게 그대로면 더 기다리지 않는다.
+async function actTrusted(expression, until, max = 20000) {
+  await ensure();
+  await dismissDialog();
+  const alerts = [];
+  let ret = null;
+  try {
+    const p = evaluate(expression, 10000);
+    await orDialog(p, 10000);
+    if (!dialog) ret = await p;
+  } catch (e) { if (!/context|navigat|destroy|detach|closed|target/i.test(e.message)) throw e; }   // 누르자마자 페이지가 바뀐 경우
+  const end = Date.now() + max;
+  let url = '', same = 0;
+  while (Date.now() < end) {
+    if (dialog) { alerts.push(await dismissDialog()); same = 0; }
+    let u = '';
+    try { u = await currentUrl(); } catch {}
+    if (u && until(u)) { url = u; break; }
+    same = u === url ? same + 1 : 0;
+    url = u;
+    if (alerts.length && same >= 10) break;
+    await sleep(250);
+  }
+  await settle(10000);
+  if (dialog) alerts.push(await dismissDialog());
+  try { url = await currentUrl(); } catch {}
+  return { ret, url, alert: alerts.filter(Boolean).map(m => clip(String(m).replace(/\s+/g, ' ').trim(), 150)).join(' / '), done: !!(url && until(url)) };
 }
 
 // ── 따로 쓰는 탭: 비서가 쓰는 탭을 건드리지 않고(예: 당근 새 매물 확인) 뒤에서 열어 보고 닫는다
@@ -491,4 +531,4 @@ async function shutdown(closeBrowser = false) {
   conn = null; page = null;
 }
 
-module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, evalTrusted, withTab, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };
+module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, evalTrusted, fillTrusted, actTrusted, withTab, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };
