@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- Claude 아티팩트 갤러리 카드 그림(1200×630): 제목, 말하기 평가 세 점수(보기 숫자), 소리 악보 한 줄.
+     보기 문장은 Day 1 첫 문장, 점수는 앱 채점대로(맞음 3 + 비슷함 1 = 88점 ‘좋아요’). 개인 기록·이름은 넣지 않는다. 글꼴은 이 컴퓨터에 있는 것(Noto Sans CJK KR·Gelasio, 없으면 기본 글꼴) -->
+<style>
+html,body{margin:0}
+body{width:1200px;height:630px;background:#5B3FD9;color:#fff;font-family:"Noto Sans CJK KR","Noto Sans KR",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;position:relative;overflow:hidden}
+.top{position:absolute;left:72px;right:72px;top:58px;display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:36px;align-items:start}
+.brand{display:flex;gap:26px;align-items:center}
+.mark{width:112px;height:112px;flex:none;border-radius:26px;background:#4930BF;display:grid;place-items:center}
+.mark svg{width:78px;height:78px}
+h1{font-size:88px;line-height:1;margin:0;letter-spacing:-.03em;font-weight:900;white-space:nowrap}
+.sub{font-size:33px;margin:30px 0 0;font-weight:500;opacity:.94;white-space:nowrap}
+.panel{background:#4930BF;border-radius:24px;padding:22px 26px 20px}
+.panel h2{margin:0 0 12px;font-size:21px;font-weight:700;opacity:.9;display:flex;justify-content:space-between;align-items:baseline}
+.panel h2 span{font-size:15px;font-weight:500;opacity:.8}
+.bar{display:grid;grid-template-columns:86px 1fr 46px;gap:12px;align-items:center;font-size:22px;font-weight:700;margin-top:10px}
+.bar i{display:block;height:16px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden}
+.bar i b{display:block;height:100%;border-radius:8px;background:#fff}
+.bar.hi i b{background:#FFB547}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.sheet{position:absolute;left:72px;right:72px;bottom:52px;height:214px;background:#fff;border-radius:28px;display:flex;align-items:center;gap:32px;padding:0 42px;color:#1E1B2E}
+.mic{width:108px;height:108px;border-radius:50%;background:#5B3FD9;display:grid;place-items:center;flex:none}
+.mic svg{width:52px;height:52px}
+.score{font-family:Gelasio,Georgia,"Iowan Old Style","Palatino Linotype","Noto Serif",serif;font-size:76px;line-height:1.1;white-space:nowrap;display:flex;align-items:baseline;gap:.26em;flex:1;min-width:0}
+.w{position:relative;color:#625E79;padding-bottom:16px}
+.w b{color:#5B3FD9;font-weight:700}
+.w::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;border-radius:5px;background:#0D8259}
+.w.near::after{background:#9E5B0A}
+.grp{display:inline-flex;align-items:baseline}
+.lk{display:inline-block;width:.42em;height:.2em;margin:0 -.03em;border:.065em solid #5B3FD9;border-top:0;border-radius:0 0 .5em .5em;vertical-align:-.2em;opacity:.62}
+.num{flex:none;text-align:center;font-family:"Noto Sans CJK KR","Noto Sans KR",sans-serif}
+.num b{display:block;font-size:64px;line-height:1;font-weight:900;color:#0D8259;font-variant-numeric:tabular-nums}
+.num span{display:block;margin-top:8px;font-size:21px;font-weight:700;color:#46425C}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="brand">
+      <div class="mark"><svg viewBox="96 100 320 334" aria-hidden="true"><path d="M152 112h208a56 56 0 0 1 56 56v136a56 56 0 0 1-56 56H226l-74 62v-62a56 56 0 0 1-56-56V168a56 56 0 0 1 56-56z" fill="none" stroke="#fff" stroke-width="26" stroke-linejoin="round"/><path d="M178 214v44M282 214v44" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M230 174v124M334 174v124" stroke="#FFB547" stroke-width="30" stroke-linecap="round"/></svg></div>
+      <h1>영어 입 트기</h1>
+    </div>
+    <p class="sub">말하고, 평가받고, 고쳐 말하는 하루 30분</p>
+  </div>
+  <div class="panel">
+    <h2>말하기 평가 <span>보기</span></h2>
+    <div class="bar"><span>문법</span><i><b style="width:84%"></b></i><em>84</em></div>
+    <div class="bar hi"><span>발음</span><i><b style="width:76%"></b></i><em>76</em></div>
+    <div class="bar"><span>유창성</span><i><b style="width:71%"></b></i><em>71</em></div>
+  </div>
+</div>
+<div class="sheet">
+  <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></div>
+  <div class="score"><span class="w"><b>Nice</b></span><span class="w">to</span><span class="grp"><span class="w"><b>meet</b></span><i class="lk"></i><span class="w near">you.</span></span></div>
+  <div class="num"><b>88</b><span>좋아요</span></div>
+</div>
+</body>
+</html>

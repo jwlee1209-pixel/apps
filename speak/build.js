@@ -1,7 +1,8 @@
 // 빌드: node build.js [버전] [--pages 폴더] [--id 경로]
 //  · dist/영어입트기_v버전.html : 파일 하나로 여는 판(기록은 그 브라우저)
 //  · dist/web/speak/               : 웹 주소에 올리는 판(설치형 앱: manifest·서비스 워커·아이콘)
-//  · dist/artifact/index.html    : claude.ai 아티팩트로 올리는 판(Claude 목소리·Claude 음성 입력·Claude 저장소, 서비스 워커 없음)
+//  · dist/artifact/index.html, thumb.png : claude.ai 아티팩트로 올리는 판(Claude 목소리·Claude 음성 입력·Claude 저장소, 서비스 워커 없음)
+//                                   thumb.png 는 갤러리 카드 그림(src/thumb.png, tools/thumb.js 로 만듦)
 //  · --pages 폴더                 : dist/web/speak/    를 그 폴더로 복사(GitHub Pages: apps 저장소 docs/speak)
 // 코드: src/core/*.js(문장 표기·채점·발음 원인·내용·복습 일정·억양) + src/js/*.js(화면)를 한 스크립트로
 const fs = require('fs'), path = require('path');
@@ -61,10 +62,18 @@ const art = path.join(dist, 'artifact');
 fs.rmSync(art, { recursive: true, force: true });
 fs.mkdirSync(art, { recursive: true });
 [headPart, bodyPart] = parts(artCode);
-const artDoc = doc([]).replace('</title>', `</title>\n<meta name="claude:search" content="${SEARCH}">`);
+// 갤러리 카드 그림(v2.1): 제목 바로 뒤에 알리고(문서 앞 8KB 안이어야 읽힌다) 그림 파일을 함께 올린다
+const thumb = path.join(root, 'src', 'thumb.png');
+const hasThumb = fs.existsSync(thumb);
+const artDoc = doc([]).replace('</title>', `</title>${hasThumb ? '\n<link rel="artifact-thumbnail" href="thumb.png">' : ''}\n<meta name="claude:search" content="${SEARCH}">`);
 if (!artDoc.includes('claude:search')) throw new Error('claude:search 자리 없음');
+if (hasThumb) {
+  const at = Buffer.byteLength(artDoc.slice(0, artDoc.indexOf('rel="artifact-thumbnail"')));
+  if (at > 7000) throw new Error(`카드 그림 알림이 문서 앞 8KB 를 넘음(${at}바이트)`);
+  fs.copyFileSync(thumb, path.join(art, 'thumb.png'));
+}
 fs.writeFileSync(path.join(art, 'index.html'), artDoc);
-console.log(`빌드 v${ver}: ${name} ${(Buffer.byteLength(single) / 1024).toFixed(0)}KB, 웹 판 dist/web/speak (${fs.readdirSync(web).length}개 파일, 앱 id ${appId}), 아티팩트 판 dist/artifact/index.html`);
+console.log(`빌드 v${ver}: ${name} ${(Buffer.byteLength(single) / 1024).toFixed(0)}KB, 웹 판 dist/web/speak (${fs.readdirSync(web).length}개 파일, 앱 id ${appId}), 아티팩트 판 dist/artifact/index.html${hasThumb ? ' + thumb.png' : ''}`);
 if (pagesDir) {
   fs.rmSync(pagesDir, { recursive: true, force: true });
   fs.mkdirSync(pagesDir, { recursive: true });

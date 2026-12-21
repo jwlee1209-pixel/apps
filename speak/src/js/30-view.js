@@ -90,6 +90,7 @@ function screen(id, ...kids) {
   stopSpeak();
   stopListen();
   stopRecord();
+  closeA2hsGuide();
   app.innerHTML = '';
   const el = h('main', { id, class: 'screen' }, ...kids);
   app.append(el);

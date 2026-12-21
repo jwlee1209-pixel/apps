@@ -844,5 +844,69 @@ t('성과지표 유창성에 말하기 평가 기록도(4-3-2 마지막 라운�
   const a = { ts: 1, evals: [{ id: 'e1', ts: 5 }] }, b = { ts: 2, evals: [{ id: 'e2', ts: 3 }, { id: 'e1', ts: 5 }] };
   DE2(C.mergeStore(a, b).evals.map(e => e.id), ['e2', 'e1']);
 });
+// ── 홈 화면에 추가(v2.1)
+const A2UA = {
+  chrome: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  samsung: 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+  ipad: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15',
+  kakaoA: 'Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 KAKAOTALK/25.9.2 (INAPP)',
+  kakaoI: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK/25.9.2 (INAPP)',
+  line: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.1.0',
+  naver: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.3)',
+  webview: 'Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
+  samsungInKakao: 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36 KAKAOTALK/25.9.2 (INAPP)',
+  desktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15',
+};
+t('홈 화면에 추가: 브라우저 알아보기(안드로이드 크롬·삼성 인터넷·아이폰·아이패드·카카오톡·라인·네이버·웹뷰·컴퓨터) → 안내 종류', () => {
+  const kind = (ua, tp) => { const e = C.a2hsEnvOf(ua, tp); return [e.mobile, C.a2hsKindOf(e)]; };
+  DE(kind(A2UA.chrome, 5), [true, 'android']);
+  DE(kind(A2UA.samsung, 5), [true, 'samsung']);
+  DE(kind(A2UA.iphone, 5), [true, 'ios']);
+  DE(kind(A2UA.ipad, 5), [true, 'ios']);          // 아이패드는 맥이라고 알려 오지만 손가락 터치가 있다
+  DE(kind(A2UA.mac, 0), [false, 'android']);      // 진짜 맥: 휴대폰이 아니라 카드를 보이지 않는다
+  assert.strictEqual(C.a2hsEnvOf(A2UA.desktop, 0).mobile, false);
+  for (const k of ['kakaoA', 'kakaoI', 'line', 'naver', 'webview', 'samsungInKakao']) DE(kind(A2UA[k], 5), [true, 'inapp'], k);
+  const e = C.a2hsEnvOf(A2UA.samsungInKakao, 5);
+  assert.ok(e.kakao && e.inapp && !e.samsung, '카카오톡 안에서는 삼성 인터넷 안내를 쓰지 않음');
+  assert.ok(C.a2hsEnvOf(A2UA.kakaoI, 5).ios && C.a2hsEnvOf(A2UA.kakaoA, 5).android);
+  DE(kind('', 0), [false, 'android']);
+  DE(kind(undefined, undefined), [false, 'android']);
+});
+t('홈 화면에 추가: 안내 순서(세 줄·메뉴 이름·공유 그림)', () => {
+  const text = st => st.map(line => line.map(x => (typeof x === 'string' ? x : x.b || (x.k === 'share' ? '[공유]' : `[${x.k}]`))).join(''));
+  const env = k => C.a2hsEnvOf(A2UA[k], 5);
+  const steps = k => text(C.a2hsStepsOf(C.a2hsKindOf(env(k)), env(k)));
+  for (const k of Object.keys(A2UA)) assert.strictEqual(steps(k).length, 3, k);
+  assert.ok(steps('chrome')[0].includes('[⋮]') && steps('chrome')[1].includes('홈 화면에 추가') && steps('chrome')[1].includes('앱 설치'));
+  assert.ok(steps('samsung')[0].includes('[≡]') && steps('samsung')[1].includes('현재 페이지 추가 → 홈 화면'));
+  assert.ok(steps('iphone')[0].includes('[공유]') && steps('iphone')[1].includes('홈 화면에 추가') && steps('iphone')[2].includes('추가'));
+  assert.ok(steps('kakaoA')[1].includes('다른 브라우저로 열기') && steps('kakaoI')[1].includes('Safari'));
+  assert.ok(steps('line')[1].includes('Safari로 열기') && steps('naver')[1].includes('Chrome으로 열기'));
+  // 굵은 글자(메뉴 이름)는 조각으로 따로
+  assert.ok(C.a2hsStepsOf('ios', env('iphone'))[1].some(x => x.b === '홈 화면에 추가'));
+  // 문장마다 마침표로 끝남
+  for (const k of Object.keys(A2UA)) for (const l of steps(k)) assert.ok(/[.]$/.test(l), `${k}: ${l}`);
+});
+t('홈 화면에 추가: 앱 안 화면에서 옮겨 갈 주소(카카오톡·라인만, ?add=home)·알림(기록 따로·음성 인식)', () => {
+  const U = 'https://example.test/apps/speak/';
+  const env = k => C.a2hsEnvOf(A2UA[k], 5);
+  assert.strictEqual(C.a2hsExternalOf(env('kakaoA'), U), 'kakaotalk://web/openExternal?url=' + encodeURIComponent(U + '?add=home'));
+  assert.strictEqual(C.a2hsExternalOf(env('line'), U), U + '?add=home&openExternalBrowser=1');
+  assert.strictEqual(C.a2hsExternalOf(env('naver'), U), null);
+  assert.strictEqual(C.a2hsExternalOf(env('webview'), U), null);
+  // 알림
+  assert.strictEqual(C.a2hsNoteOf('inapp', env('kakaoA'), { has: false, hear: true }), '');
+  assert.ok(C.a2hsNoteOf('inapp', env('kakaoA'), { has: true }).startsWith('카카오톡 안 화면에서 연습한 기록'));
+  assert.ok(C.a2hsNoteOf('inapp', env('naver'), { has: true }).startsWith('앱 안 화면에서 연습한 기록'));
+  const ios = C.a2hsNoteOf('ios', env('iphone'), { has: false, hear: true });
+  assert.ok(ios.includes('음성 인식') && ios.includes('Safari') && !ios.includes('기록을 따로'));
+  assert.ok(C.a2hsNoteOf('ios', env('iphone'), { has: true, hear: true }).includes('기록을 따로'));
+  assert.strictEqual(C.a2hsNoteOf('android', env('chrome'), { has: true, hear: true }), '');
+  assert.ok(C.a2hsNoteOf('samsung', env('samsung'), { has: false, hear: false }).includes('크롬에서'));
+  assert.ok(C.a2hsNoteOf('android', env('chrome'), {}).includes('크롬에서'));
+  assert.strictEqual(C.A2HS_HIDE_DAYS, 60);
+});
 console.log(fails ? `\n${fails}/${n} 실패` : `\n모두 통과 (${n})`);
 process.exit(fails ? 1 : 0);

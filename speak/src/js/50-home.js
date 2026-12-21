@@ -8,6 +8,9 @@ function viewHome() {
   const p = todayPlan(), day = DAYS[p.d - 1], first = parseMarkup(day.s[0][0]);
   const gear = h('button', { class: 'iconbtn', type: 'button', 'aria-label': '설정', onclick: () => go('settings'), html: ic('gear') });
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
+  // 홈 화면에 추가(웹 주소로 연 휴대폰 브라우저에서만)
+  const a2 = installCard();
+  if (a2) el.append(a2);
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
     const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : s.kind === 'quick' ? `3초 즉문즉답${s.label ? ' · ' + s.label : ''}` : s.kind === 'shadow' ? '쉐도잉' : s.kind === 'role' ? `상황 대화 · ${s.label}` : s.kind === 'fix' ? '교정 및 반복' : '연습';
@@ -85,8 +88,10 @@ function viewHome() {
     ? `말소리는 Claude 음성 입력이 글로 바꿔 이 화면에는 글만 와요. 목소리는 ${engine() === 'claude' ? 'Claude 목소리' : '기기 목소리'}예요. 기록은 ${DB.state === 'on' ? 'Claude 저장소의 내 칸(나만 볼 수 있음)에 저장돼 PC·휴대폰 어디서 열어도 이어져요.' : DB.state === 'wait' ? '불러오는 중이에요.' : '이 브라우저에만 저장돼요.'}`
     : '음성 인식은 브라우저 기능이라 크롬에서는 말소리가 구글 인식 서버로 가서 글로 바뀌어요. 녹음(억양 비교)은 이 기기 밖으로 나가지 않아요. 기록은 이 브라우저에만 저장돼요.')));
 }
+// 메뉴 단추: 앞에 그림 아이콘(v2.1), 제목·설명, 끝에 화살표
+const TOOL_IC = { assess: 'gauge', quick: 'stopwatch', pat: 'puzzle', shadow: 'phones', flu: 'hourglass', role: 'chat', mail: 'mail', goal: 'flag', follow: 'repeat', lab: 'lips', mine: 'pen', review: 'box', hard: 'target', today: 'cal' };
 function toolBtn(id, title, sub, fn) {
-  return h('button', { class: 'tool', type: 'button', id: 'tool-' + id, onclick: fn }, h('b', null, title), h('small', null, sub), icEl('next', 18));
+  return h('button', { class: 'tool', type: 'button', id: 'tool-' + id, onclick: fn }, h('span', { class: 'tic', html: ic(TOOL_IC[id] || 'next', 22) }), h('b', null, title), h('small', null, sub), icEl('next', 18));
 }
 // 날 보기: 열 문장 미리 듣기 + 이 날 연습하기
 function viewDay(d) {

@@ -673,6 +673,52 @@ async function dictate(page, sel, final, partials) {
     assert.ok(await F.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'settings');
     await F.ctx.close();
   });
+  await t('v2.1(아티팩트): 갤러리 카드 그림을 제목 바로 뒤에 알리고 파일을 함께 둠(웹 판·파일 판에는 없음)', async () => {
+    const dist = path.join(__dirname, '..', 'dist'), dir = path.join(dist, 'artifact');
+    const html = fs.readFileSync(path.join(dir, 'index.html'));
+    const tag = '<link rel="artifact-thumbnail" href="thumb.png">';
+    const at = html.indexOf(tag);
+    assert.ok(at > 0 && at + tag.length < 8192, `카드 그림 알림은 문서 앞 8KB 안(${at})`);
+    assert.strictEqual(html.indexOf('</title>') + '</title>\n'.length, at, '제목 바로 뒤');
+    assert.ok(at < html.indexOf('<meta name="claude:search"'));
+    assert.strictEqual(html.toString().split(tag).length, 2, '한 번만');
+    const png = fs.readFileSync(path.join(dir, 'thumb.png'));
+    assert.strictEqual(png.slice(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG');
+    assert.deepStrictEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    assert.ok(png.length > 10000 && png.length < 1024 * 1024, `1MB 아래(${png.length})`);
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['index.html', 'thumb.png']);
+    assert.ok(png.equals(fs.readFileSync(path.join(__dirname, '..', 'src', 'thumb.png'))));
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    for (const f of [path.join(dist, 'web', 'speak', 'index.html'), path.join(dist, `영어입트기_v${pkg.appVersion}.html`)]) assert.ok(!fs.readFileSync(f, 'utf8').includes('artifact-thumbnail'), f);
+    assert.ok(!fs.existsSync(path.join(dist, 'web', 'speak', 'thumb.png')));
+  });
+  await t('v2.1(아티팩트): 메뉴 아이콘은 똑같이, 홈 화면 추가 카드는 휴대폰에서도 없고 설정 칸은 웹 판 안내', async () => {
+    await A.page.evaluate(() => window.__speak.go('home', false));
+    assert.strictEqual(await A.page.$$eval('#home .tools .tool .tic svg', els => new Set(els.map(e => e.innerHTML)).size), 11);
+    // 휴대폰 크롬으로 claude.ai 에서 연 것처럼
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ko-KR', hasTouch: true, isMobile: true,
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
+    await ctx.addInitScript(SPEECH_MOCK);
+    await ctx.addInitScript(CLAUDE_MOCK);
+    const M = await open(browser, { ctx });
+    assert.strictEqual(await M.page.evaluate(() => window.__speak.A2ENV.mobile), true);
+    assert.ok(!(await M.page.$('#a2hsCard')));
+    // 설치 창 신호가 와도 카드는 생기지 않음
+    await M.page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => Promise.resolve(); e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
+    assert.ok(!(await M.page.$('#a2hsCard')));
+    assert.strictEqual(await M.page.$$eval('#home .tools .tool .tic svg', els => els.length), 11);
+    await M.page.click('.home-top .iconbtn');
+    await M.page.waitForSelector('#a2hsSet');
+    assert.strictEqual(await M.page.getAttribute('#a2hsSet a', 'href'), 'https://jwlee1209-pixel.github.io/apps/speak/');
+    assert.strictEqual(await M.page.getAttribute('#a2hsSet a', 'target'), '_blank');
+    const txt = await M.page.textContent('#a2hsSet');
+    assert.ok(txt.includes('웹 판을 휴대폰 브라우저') && txt.includes('웹 판의 기록은 따로예요'), txt);
+    assert.ok(!(await M.page.$('#setA2hs')));
+    assert.ok(await M.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await M.page.screenshot({ path: path.join(OUT, 'art-v21-settings.png'), fullPage: true });
+    assert.deepStrictEqual(M.errors, []);
+    await ctx.close();
+  });
   await t('쪽 오류 없음', async () => { assert.deepStrictEqual(A.errors, []); });
   await A.ctx.close();
   await browser.close();

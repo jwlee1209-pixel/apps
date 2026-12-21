@@ -122,10 +122,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .small{font-size:13.5px}
 .muted a{color:var(--acc);font-weight:650}
 .tools{display:grid;gap:10px;margin:24px 0 6px}
-.tool{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);gap:0 10px}
-.tool b{font-size:16px}
-.tool small{grid-column:1;color:var(--muted);font-size:14px}
-.tool .ic{grid-column:2;grid-row:1/3;color:var(--muted)}
+.tool{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;text-align:left;padding:12px 14px 12px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);gap:0 12px}
+.tool .tic{grid-column:1;grid-row:1/3;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);line-height:0}
+.tool b{grid-column:2;font-size:16px}
+.tool small{grid-column:2;color:var(--muted);font-size:14px}
+.tool .ic{grid-column:3;grid-row:1/3;color:var(--muted)}
+.tool:hover{border-color:var(--acc-line)}
 .coursebox{margin:24px 0 0}
 .course{list-style:none;margin:0;padding:0}
 .dayrow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;width:100%;padding:11px 2px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left}
@@ -573,6 +575,32 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .ac-hit{fill:transparent}
 .ac-lab{fill:var(--ink2);font-size:11px;font-weight:650;font-family:var(--sans)}
 .aslist .dayrow small{display:block}
+/* 홈 화면에 추가(v2.1): 처음 화면 카드 · 안내 창 */
+.a2hs{display:flex;align-items:center;background:var(--surface);border:1px solid var(--acc-line);border-radius:16px;margin:0 0 14px;padding-right:2px}
+.a2hs-main{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 4px 10px 12px;background:none;border:0;border-radius:16px;text-align:left}
+.a2hs-mark{width:40px;height:40px;line-height:0}
+.a2hs-mark svg{display:block;width:100%;height:100%}
+.a2hs-mark.lg{width:52px;height:52px;flex:none}
+.a2hs-txt{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.a2hs-txt b{font-size:15.5px}
+.a2hs-txt small{color:var(--muted);font-size:13.5px}
+.a2hs-go{background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:14px;border-radius:999px;padding:7px 14px;white-space:nowrap}
+.a2hs-x{color:var(--muted);flex:none}
+.dlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(20,16,36,.55)}
+.dlg[hidden]{display:none}
+.dlgbox{width:min(100%,440px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;background:var(--surface);color:var(--ink);border-radius:22px;padding:20px 20px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dlgbox:focus{outline:none}
+.a2g-head{display:flex;gap:14px;align-items:flex-start}
+.a2g-head h2{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+.a2g-lead{margin:0;color:var(--ink2);font-size:14.5px}
+.a2g-steps{list-style:none;margin:16px 0 0;padding:0;counter-reset:a2g;display:grid;gap:10px}
+.a2g-steps li{counter-increment:a2g;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:15px}
+.a2g-steps li::before{content:counter(a2g);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);font-weight:800;font-size:14px}
+.a2g-steps li>span{padding-top:1px;line-height:1.75}
+.a2g-key{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;margin:0 1px;border:1.5px solid var(--line);border-radius:7px;font-weight:800;line-height:1;vertical-align:middle;color:var(--ink2)}
+.a2g-url{margin:14px 0 0;padding:8px 12px;border-radius:10px;background:var(--bg);color:var(--ink2);font-size:13.5px;word-break:break-all;-webkit-user-select:all;user-select:all}
+.a2g-note{margin:14px 0 0;padding:8px 12px;border-radius:10px;background:var(--near-soft);color:var(--near);font-size:13.5px}
+.dlgbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14.5px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -586,7 +614,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script>
 (() => {
 'use strict';
-const APP_VER = "2.0";
+const APP_VER = "2.1";
 // ── src/core/00-text.js
 // ───────────────────────── 문장 표기 읽기 · 비교용 낱말 만들기 ─────────────────────────
 // 표기: *강세*(낱말 일부도: a*gain*), 낱말_낱말 = 이어 말하기(‿), | = 쉬는 곳, ↗ ↘ = 억양(맨 끝이 끝 억양)
@@ -3694,6 +3722,78 @@ function evalAvg(evals, fromDay, toDay) {
 }
 
 ;
+// ── src/core/98-install.js
+// ───────────────────────── 홈 화면에 추가(v2.1): 어느 브라우저인지 보고 방법을 고른다 ─────────────────────────
+// · 크롬·엣지(안드로이드): 브라우저가 주는 설치 창을 단추 하나로 띄운다(화면은 src/js/55-install.js)
+// · 아이폰·삼성 인터넷, 설치 창을 아직 못 받은 크롬: 그 브라우저의 메뉴 순서를 보여 준다
+// · 카카오톡·라인 같은 앱 안 화면은 홈 화면 추가를 막으므로 먼저 휴대폰 브라우저로 옮긴다
+const A2HS_HIDE_DAYS = 60;   // 처음 화면 카드를 닫으면 이만큼 숨긴다
+function a2hsEnvOf(ua, touchPoints) {
+  ua = String(ua || '');
+  const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (touchPoints | 0) > 1);   // 아이패드는 맥이라고 알려 온다
+  const android = /Android/i.test(ua);
+  const kakao = /KAKAOTALK/i.test(ua);
+  const line = /\sLine\//.test(ua);
+  // 네이버·다음·인스타그램·페이스북·밴드 앱 안 화면, 그 밖의 안드로이드 웹뷰(; wv)
+  const inapp = kakao || line || /NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|FB_IAB|BAND\//i.test(ua) || (android && /;\s?wv\)/.test(ua));
+  return { ios, android, kakao, line, inapp, samsung: !inapp && /SamsungBrowser/i.test(ua), mobile: ios || android };
+}
+// 이 브라우저에서 보여 줄 안내 종류
+const a2hsKindOf = env => (env.inapp ? 'inapp' : env.ios ? 'ios' : env.samsung ? 'samsung' : 'android');
+// 순서 안내: 줄마다 조각 배열 — 글자, { b: 굵은 글자(메뉴 이름) }, { k: 단추 글자 }, { k: 'share' }(아이폰 공유 그림)
+function a2hsStepsOf(kind, env) {
+  const b = t => ({ b: t }), k = t => ({ k: t });
+  if (kind === 'ios') return [
+    ['공유 단추 ', k('share'), '를 눌러요. 안 보이면 ', k('⋯'), ' 단추를 누르고 ', b('공유'), '를 눌러요.'],
+    ['목록을 위로 올려 ', b('홈 화면에 추가'), '를 눌러요.'],
+    ['오른쪽 위 ', b('추가'), '를 눌러요.']];
+  if (kind === 'samsung') return [
+    ['오른쪽 아래 ', k('≡'), ' 메뉴를 눌러요.'],
+    [b('현재 페이지 추가'), ' → ', b('홈 화면'), '을 차례로 눌러요. 메뉴에 없으면 ', b('도구'), ' 안에 있어요.'],
+    [b('추가'), '를 눌러요.']];
+  if (kind === 'inapp') {
+    if (env.kakao && env.ios) return [
+      ['오른쪽 아래 공유 단추 ', k('share'), '를 눌러요.'],
+      ['목록에서 ', b('Safari'), '를 골라요.'],
+      ['Safari에서 열리면 ', b('홈 화면에 추가'), '를 다시 눌러요.']];
+    if (env.kakao) return [
+      ['오른쪽 아래 ', k('⋮'), ' 메뉴를 눌러요.'],
+      [b('다른 브라우저로 열기'), '를 눌러요.'],
+      ['열린 브라우저에서 ', b('홈 화면에 추가'), '를 다시 눌러요.']];
+    if (env.ios) return [
+      ['화면 위나 아래의 ', k('⋯'), ' 메뉴(또는 공유 단추)를 눌러요.'],
+      [b('Safari로 열기'), '를 눌러요.'],
+      ['Safari에서 열리면 ', b('홈 화면에 추가'), '를 다시 눌러요.']];
+    return [
+      ['화면 위나 아래의 ', k('⋮'), ' 메뉴를 눌러요.'],
+      [b('다른 브라우저로 열기'), '(또는 ', b('Chrome으로 열기'), ')를 눌러요.'],
+      ['열린 브라우저에서 ', b('홈 화면에 추가'), '를 다시 눌러요.']];
+  }
+  return [   // 크롬 등 안드로이드 브라우저(설치 창을 아직 못 받았을 때)
+    ['오른쪽 위 ', k('⋮'), ' 메뉴를 눌러요.'],
+    [b('홈 화면에 추가'), ' 또는 ', b('앱 설치'), '를 눌러요.'],
+    [b('설치'), '(또는 ', b('추가'), ')를 눌러요.']];
+}
+// 앱 안 화면에서 휴대폰 브라우저로 옮기는 주소. 옮겨 간 브라우저가 바로 안내를 띄우도록 ?add=home 을 붙인다.
+// 카카오톡은 기본 브라우저로, 라인은 외부 브라우저로. 다른 앱은 여는 방법이 제각각이라 null(메뉴 안내만)
+function a2hsExternalOf(env, url) {
+  const u = url + '?add=home';
+  if (env.kakao) return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u);
+  if (env.line) return u + '&openExternalBrowser=1';
+  return null;
+}
+// 덧붙이는 알림. o.has 연습 기록이 있음, o.hear 이 브라우저에서 음성 인식(채점)이 됨
+// · 앱 안 화면·아이폰 홈 화면 앱은 저장 공간이 따로라 기록이 옮겨지지 않는다
+// · 아이폰 홈 화면 앱은 음성 인식이 안 될 수 있고, 안드로이드는 음성 인식이 되는 브라우저(크롬)에서 추가해야 채점까지 된다
+function a2hsNoteOf(kind, env, o) {
+  o = o || {};
+  if (kind === 'inapp') return o.has ? `${env.kakao ? '카카오톡' : '앱'} 안 화면에서 연습한 기록은 브라우저로 옮겨지지 않아요. 옮기려면 설정 → 기록 옮기기에서 내보낸 파일을 옮겨 간 브라우저에서 가져오세요.` : '';
+  if (kind === 'ios') return '아이폰의 홈 화면 앱에서는 음성 인식(따라 말하기 채점)이 안 될 수 있어요. 그러면 Safari에서 열어 주세요.' + (o.has ? ' 홈 화면 앱은 Safari와 기록을 따로 저장해요. 설정 → 기록 옮기기의 파일로 옮길 수 있어요.' : '');
+  if (!o.hear) return '이 브라우저는 음성 인식(따라 말하기 채점)이 안 돼요. 채점까지 쓰려면 크롬에서 이 주소를 열어 홈 화면에 추가하세요.';
+  return '';
+}
+
+;
 // ── src/js/00-util.js
 // ───────────────────────── 화면 도우미·저장 ─────────────────────────
 const $ = (q, el = document) => el.querySelector(q);
@@ -3742,6 +3842,19 @@ const IC = {
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  // 처음 화면 메뉴(v2.1): 계기판·초시계·퍼즐·헤드폰·모래시계·말풍선 둘·편지·깃발·되풀이·입술·카드 상자
+  gauge: '<path d="M5.64 18.36a9 9 0 1 1 12.72 0"/><path d="M12 12l3.6-3.6"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+  stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.8M9.5 2.8h5M12 2.8V6M18.3 7.2l1.2-1.2"/>',
+  puzzle: '<path d="M4.5 8.5h4a2 2 0 1 1 3.2 0h4.8v4.4a2 2 0 1 1 0 3.2v4.4h-12z"/>',
+  phones: '<path d="M5.25 13.5V12a6.75 6.75 0 0 1 13.5 0v1.5"/><rect x="3" y="13.5" width="4.5" height="7" rx="1.8"/><rect x="16.5" y="13.5" width="4.5" height="7" rx="1.8"/>',
+  hourglass: '<path d="M6.5 3.5h11M6.5 20.5h11M8 3.5v2.8c0 2.2 4 3.9 4 5.7 0 1.8-4 3.5-4 5.7v2.8M16 3.5v2.8c0 2.2-4 3.9-4 5.7 0 1.8 4 3.5 4 5.7v2.8"/>',
+  chat: '<path d="M4.5 4h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9.5L6 16v-3H4.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M18.5 9.5h1a2 2 0 0 1 2 2V16a2 2 0 0 1-2 2h-1v3L15 18h-3.5"/>',
+  mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.8 7.5 12 13.5l8.2-6"/>',
+  flag: '<path d="M6 21V4M6 4.8h11l-2.6 3.6 2.6 3.6H6"/>',
+  repeat: '<path d="M4.5 11V9.5A3.5 3.5 0 0 1 8 6h11M16 3l3 3-3 3M19.5 13v1.5A3.5 3.5 0 0 1 16 18H5M8 21l-3-3 3-3"/>',
+  lips: '<path d="M2.5 12c2.2-3.2 4.6-5 6.6-5 1.2 0 1.9.8 2.9.8s1.7-.8 2.9-.8c2 0 4.4 1.8 6.6 5-2.4 3.6-5.6 5.5-9.5 5.5S4.9 15.6 2.5 12z"/><path d="M2.5 12c3.4.9 6.3 1.3 9.5 1.3s6.1-.4 9.5-1.3"/>',
+  box: '<rect x="4" y="9" width="16" height="11.5" rx="2"/><path d="M6.5 6h11M9 3h6"/>',
+  share: '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5h-2v10h11v-10h-2"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
@@ -4554,6 +4667,7 @@ function screen(id, ...kids) {
   stopSpeak();
   stopListen();
   stopRecord();
+  closeA2hsGuide();
   app.innerHTML = '';
   const el = h('main', { id, class: 'screen' }, ...kids);
   app.append(el);
@@ -6383,6 +6497,9 @@ function viewHome() {
   const p = todayPlan(), day = DAYS[p.d - 1], first = parseMarkup(day.s[0][0]);
   const gear = h('button', { class: 'iconbtn', type: 'button', 'aria-label': '설정', onclick: () => go('settings'), html: ic('gear') });
   const el = screen('home', h('header', { class: 'top home-top' }, h('h1', { class: 'brand' }, '영어 입 트기'), gear));
+  // 홈 화면에 추가(웹 주소로 연 휴대폰 브라우저에서만)
+  const a2 = installCard();
+  if (a2) el.append(a2);
   // 하던 연습
   if (store.ses && store.ses.steps && store.ses.steps[store.ses.i]) {
     const s = store.ses, what = s.kind === 'day' ? `Day ${s.d} ${DAYS[s.d - 1].t}` : s.kind === 'review' ? '복습' : s.kind === 'focus' ? `발음 연습 ${FOCUS[s.fid] ? FOCUS[s.fid].name : ''}` : s.kind === 'follow' ? `문장 따라하기${s.label ? ' ' + s.label : ''}` : s.kind === 'pattern' ? `핵심 패턴${s.label ? ' · ' + s.label : ''}` : s.kind === 'quick' ? `3초 즉문즉답${s.label ? ' · ' + s.label : ''}` : s.kind === 'shadow' ? '쉐도잉' : s.kind === 'role' ? `상황 대화 · ${s.label}` : s.kind === 'fix' ? '교정 및 반복' : '연습';
@@ -6460,8 +6577,10 @@ function viewHome() {
     ? `말소리는 Claude 음성 입력이 글로 바꿔 이 화면에는 글만 와요. 목소리는 ${engine() === 'claude' ? 'Claude 목소리' : '기기 목소리'}예요. 기록은 ${DB.state === 'on' ? 'Claude 저장소의 내 칸(나만 볼 수 있음)에 저장돼 PC·휴대폰 어디서 열어도 이어져요.' : DB.state === 'wait' ? '불러오는 중이에요.' : '이 브라우저에만 저장돼요.'}`
     : '음성 인식은 브라우저 기능이라 크롬에서는 말소리가 구글 인식 서버로 가서 글로 바뀌어요. 녹음(억양 비교)은 이 기기 밖으로 나가지 않아요. 기록은 이 브라우저에만 저장돼요.')));
 }
+// 메뉴 단추: 앞에 그림 아이콘(v2.1), 제목·설명, 끝에 화살표
+const TOOL_IC = { assess: 'gauge', quick: 'stopwatch', pat: 'puzzle', shadow: 'phones', flu: 'hourglass', role: 'chat', mail: 'mail', goal: 'flag', follow: 'repeat', lab: 'lips', mine: 'pen', review: 'box', hard: 'target', today: 'cal' };
 function toolBtn(id, title, sub, fn) {
-  return h('button', { class: 'tool', type: 'button', id: 'tool-' + id, onclick: fn }, h('b', null, title), h('small', null, sub), icEl('next', 18));
+  return h('button', { class: 'tool', type: 'button', id: 'tool-' + id, onclick: fn }, h('span', { class: 'tic', html: ic(TOOL_IC[id] || 'next', 22) }), h('b', null, title), h('small', null, sub), icEl('next', 18));
 }
 // 날 보기: 열 문장 미리 듣기 + 이 날 연습하기
 function viewDay(d) {
@@ -7309,6 +7428,172 @@ async function asCopy(R) {
 }
 
 ;
+// ── src/js/55-install.js
+// ───────────────────────── 홈 화면에 추가(v2.1): 처음 화면 카드 · 안내 창 · 설정 칸 ─────────────────────────
+// 방법 고르기·안내 글은 src/core/98-install.js. 웹 주소로 연 휴대폰 브라우저에서만 카드가 보인다
+// (내려받은 파일·Claude 아티팩트·이미 홈 화면 앱으로 연 때·컴퓨터에서는 보이지 않는다)
+const A2HS_KEY = 'speak.a2hs.v1';   // 카드를 숨길 때(이 시각까지). 이 브라우저에만 — 연습 기록(store)과 따로
+const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
+// 앱 아이콘(src/web/icon.svg 와 같은 그림): 보라 바탕 + 말풍선 + 강세 리듬 막대
+const APP_MARK = '<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#5B3FD9"/><path d="M152 112h208a56 56 0 0 1 56 56v136a56 56 0 0 1-56 56H226l-74 62v-62a56 56 0 0 1-56-56V168a56 56 0 0 1 56-56z" fill="none" stroke="#fff" stroke-width="26" stroke-linejoin="round"/><path d="M178 214v44M282 214v44" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M230 174v124M334 174v124" stroke="#FFB547" stroke-width="30" stroke-linecap="round"/></svg>';
+let installEvt = null;   // 크롬이 준 설치 창(한 번 쓰면 끝)
+let a2g = null;          // 열려 있는 안내 { kind }
+let a2hsDone = false;    // 이번에 홈 화면에 추가함
+
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+// 웹 주소(https)로 열었고 앱 설명서(manifest)가 있을 때만 홈 화면에 추가할 수 있다
+const webApp = () => !IN_CLAUDE && window.isSecureContext && /^https?:$/.test(location.protocol) && !!document.querySelector('link[rel="manifest"]');
+const a2hsOffer = () => webApp() && A2ENV.mobile && !isStandalone() && !a2hsDone;   // 휴대폰에서만(컴퓨터는 주소창의 설치 아이콘)
+const a2hsHidden = () => { try { return +localStorage.getItem(A2HS_KEY) > Date.now(); } catch (e) { return false; } };
+const hideA2hs = days => { try { localStorage.setItem(A2HS_KEY, String(Date.now() + days * 864e5)); } catch (e) { /* 저장 못 하면 이번만 */ } };
+const pageUrl = () => location.origin + location.pathname;
+const hasRecords = () => Object.keys(store.log).length > 0 || store.mine.length > 0 || store.evals.length > 0;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();   // 브라우저 자체 알림 대신 처음 화면 카드·안내의 단추로 띄운다
+  installEvt = e;
+  a2hsChanged();
+});
+window.addEventListener('appinstalled', () => {
+  installEvt = null;
+  a2hsAdded();
+  toast('홈 화면에 추가했어요. 다음부터는 아이콘을 눌러 여세요.', 4000);
+});
+function a2hsAdded() {
+  a2hsDone = true;
+  hideA2hs(3650);   // 이 브라우저로 다시 열어도 카드는 보이지 않게
+  closeA2hsGuide();
+  a2hsChanged();
+}
+// 설치 창이 오거나 추가가 끝났을 때: 열린 안내를 다시 그리고, 필요 없어진 카드만 뺀다(보던 자리 유지)
+function a2hsChanged() {
+  if (a2g) renderA2hsGuide();
+  const card = $('#a2hsCard');
+  if (card && !(a2hsOffer() && !a2hsHidden())) card.remove();
+  if (VIEW === 'settings' && a2hsDone) refreshView();
+}
+
+// 처음 화면 맨 위의 카드(보일 때가 아니면 null)
+function installCard() {
+  if (!a2hsOffer() || a2hsHidden()) return null;
+  const sub = A2ENV.kakao ? '카카오톡에서는 휴대폰 브라우저로 옮겨서 추가해요'
+    : A2ENV.inapp ? '앱 안 화면에서는 휴대폰 브라우저로 옮겨서 추가해요'
+      : '아이콘을 눌러 앱처럼 바로 열어요';
+  return h('div', { class: 'a2hs', id: 'a2hsCard' },
+    h('button', { class: 'a2hs-main', type: 'button', id: 'btnA2hs', onclick: addToHome },
+      h('span', { class: 'a2hs-mark', html: APP_MARK }),
+      h('span', { class: 'a2hs-txt' }, h('b', null, '홈 화면에 추가'), h('small', null, sub)),
+      h('span', { class: 'a2hs-go' }, '추가')),
+    h('button', { class: 'iconbtn a2hs-x', type: 'button', id: 'btnA2hsX', 'aria-label': '홈 화면 추가 카드 닫기', html: ic('close', 18),
+      onclick: () => { hideA2hs(A2HS_HIDE_DAYS); const c = $('#a2hsCard'); if (c) c.remove(); toast('설정에서 언제든 홈 화면에 추가할 수 있어요.', 3500); } }));
+}
+
+// ‘홈 화면에 추가’ 단추
+function addToHome() {
+  if (A2ENV.inapp) { leaveInApp(); return; }
+  if (installEvt) { promptInstall(); return; }
+  openA2hsGuide(a2hsKindOf(A2ENV));
+}
+// 앱 안 화면 → 휴대폰 브라우저. 못 옮기면(모르는 앱이거나 2초 뒤에도 이 화면이면) 메뉴 안내
+function leaveInApp() {
+  const target = a2hsExternalOf(A2ENV, pageUrl());
+  if (!target) { openA2hsGuide('inapp'); return; }
+  window.__lastExternal = target;   // 시험용
+  try { location.href = target; } catch (e) { /* 아래에서 안내 */ }
+  setTimeout(() => { if (document.visibilityState === 'visible') openA2hsGuide('inapp'); }, 2000);
+}
+async function promptInstall() {
+  const ev = installEvt;
+  if (!ev) { openA2hsGuide(a2hsKindOf(A2ENV)); return; }
+  installEvt = null;   // 설치 창은 한 번만 띄울 수 있다
+  try {
+    await ev.prompt();
+    const r = await ev.userChoice;
+    if (r && r.outcome === 'accepted') { a2hsAdded(); toast('홈 화면에 추가하는 중이에요. 잠시 뒤 아이콘이 생겨요.', 4000); }
+    else if (a2g) renderA2hsGuide();
+  } catch (e) {
+    openA2hsGuide(a2hsKindOf(A2ENV));
+  }
+}
+// 다른 앱(카카오톡 등)에서 ‘홈 화면에 추가’로 옮겨 왔으면(?add=home) 바로 안내를 띄운다
+function initA2hs() {
+  let q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  if (q.get('add') !== 'home') return;
+  q.delete('add'); q.delete('openExternalBrowser');
+  const rest = q.toString();
+  try { history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e) { /* 주소는 그대로 */ }
+  if (!webApp() || !A2ENV.mobile || isStandalone() || A2ENV.inapp) return;
+  setTimeout(() => { if (!a2g && !isStandalone() && !a2hsDone) openA2hsGuide(a2hsKindOf(A2ENV)); }, 600);
+}
+
+// ── 안내 창 ──
+function dialogBox() {
+  let box = $('#dialog');
+  if (!box) { box = h('div', { id: 'dialog', class: 'dlg', hidden: true }); document.body.append(box); }
+  return box;
+}
+function openA2hsGuide(kind) { a2g = { kind, from: a2g ? a2g.from : document.activeElement }; renderA2hsGuide(); }
+function closeA2hsGuide() {
+  if (!a2g) return;
+  const from = a2g.from;
+  a2g = null;
+  const box = $('#dialog');
+  if (box) { box.hidden = true; box.replaceChildren(); }
+  if (from && from.isConnected && from.focus) from.focus({ preventScroll: true });   // 누른 단추로 돌아감
+}
+const a2hsSeg = x => (typeof x === 'string' ? x : x.b ? h('b', null, x.b) : x.k === 'share' ? h('span', { class: 'a2g-key', role: 'img', 'aria-label': '공유', html: ic('share', 16) }) : h('span', { class: 'a2g-key' }, x.k));
+function renderA2hsGuide() {
+  const box = dialogBox(), kind = a2g.kind;
+  const quick = kind !== 'inapp' && !!installEvt;   // 크롬이 설치 창을 주면 단추 하나로
+  const lead = quick ? '아래 단추를 누르면 바로 추가돼요. 다음부터는 홈 화면 아이콘으로 열어요.'
+    : kind === 'inapp' ? `${A2ENV.kakao ? '카카오톡' : '앱'} 안 화면에서는 홈 화면에 추가할 수 없어요. 휴대폰 브라우저로 옮겨서 추가하세요.`
+      : '한 번 추가하면 홈 화면 아이콘으로 바로 열리고, 주소창 없이 넓은 화면으로 써요.';
+  const note = quick ? '' : a2hsNoteOf(kind, A2ENV, { has: hasRecords(), hear: !!SR_CLASS });
+  const btns = [];
+  if (quick) btns.push(h('button', { class: 'btn primary', type: 'button', id: 'a2gInstall', onclick: promptInstall }, h('span', null, '홈 화면에 추가')));
+  if (kind === 'inapp') btns.push(h('button', { class: 'btn', type: 'button', id: 'a2gCopy', onclick: () => copyText(pageUrl(), '주소를 복사했어요. 크롬이나 Safari 주소창에 붙여 넣으세요.') }, icEl('copy', 18), h('span', null, '주소 복사')));
+  btns.push(h('button', { class: 'btn ' + (quick || kind === 'inapp' ? 'ghost' : 'primary'), type: 'button', id: 'a2gClose', onclick: closeA2hsGuide }, h('span', null, quick ? '나중에' : '닫기')));
+  const dlg = h('div', { class: 'dlgbox a2g', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'a2gTitle', dataset: { kind }, tabindex: '-1' },
+    h('div', { class: 'a2g-head' },
+      h('span', { class: 'a2hs-mark lg', html: APP_MARK }),
+      h('div', null, h('h2', { id: 'a2gTitle' }, '홈 화면에 추가'), h('p', { class: 'a2g-lead' }, lead))),
+    quick ? null : h('ol', { class: 'a2g-steps' }, a2hsStepsOf(kind, A2ENV).map(s => h('li', null, h('span', null, s.map(a2hsSeg))))),
+    kind === 'inapp' ? h('p', { class: 'a2g-url' }, pageUrl()) : null,
+    note ? h('p', { class: 'a2g-note' }, note) : null,
+    h('div', { class: 'dlgbtns' }, btns));
+  box.replaceChildren(dlg);
+  box.hidden = false;
+  box.onclick = e => { if (e.target === box) closeA2hsGuide(); };
+  box.onkeydown = e => {
+    if (e.key === 'Escape') { closeA2hsGuide(); return; }
+    if (e.key !== 'Tab') return;   // Tab 은 창 안의 단추끼리만 돈다
+    const bs = [...dlg.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (!bs.length) return;
+    e.preventDefault();
+    bs[e.shiftKey ? (i <= 0 ? bs.length - 1 : i - 1) : (i + 1) % bs.length].focus();
+  };
+  dlg.focus({ preventScroll: true });   // 화면 읽기·키보드는 창 안에서 시작
+}
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg, 3500); }
+  catch (e) { toast(text, 6000); }   // 복사를 막는 화면: 주소를 보여 준다
+}
+
+// 설정의 ‘홈 화면에 추가’ 칸: 어디서 열었는지에 따라 단추 또는 안내
+function a2hsSettings() {
+  const box = h('section', { class: 'set', id: 'a2hsSet' }, h('h2', { class: 'sec' }, '홈 화면에 추가'));
+  if (isStandalone()) box.append(h('p', { class: 'muted' }, '지금 홈 화면 앱으로 열려 있어요.'));
+  else if (a2hsDone) box.append(h('p', { class: 'muted' }, '홈 화면에 추가했어요. 다음부터는 아이콘을 눌러 여세요.'));
+  else if (a2hsOffer()) box.append(h('p', { class: 'muted' }, '휴대폰 홈 화면에 아이콘을 두고 앱처럼 바로 열 수 있어요.'),
+    h('div', { class: 'row' }, h('button', { id: 'setA2hs', class: 'btn', type: 'button', onclick: addToHome }, icEl('plus', 18), h('span', null, '홈 화면에 추가'))));
+  else if (webApp()) box.append(h('p', { class: 'muted' }, '휴대폰에서 이 주소를 열면 홈 화면에 아이콘으로 둘 수 있어요. 컴퓨터의 크롬·엣지에서는 주소창 오른쪽의 설치 아이콘으로 앱처럼 설치할 수 있어요.'));
+  else box.append(h('p', { class: 'muted' }, '휴대폰 홈 화면에 아이콘으로 두려면 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'),
+    '을 휴대폰 브라우저(안드로이드는 크롬, 아이폰은 Safari)에서 열고 ‘홈 화면에 추가’를 누르세요.' + (IN_CLAUDE ? ' 웹 판의 기록은 따로예요.' : '')));
+  return box;
+}
+
+;
 // ── src/js/60-settings.js
 // ───────────────────────── 설정: 목소리·빠르기·마이크 시험·학습 방식·화면·기록 옮기기 ─────────────────────────
 function seg(name, opts, cur, onPick) {
@@ -7402,6 +7687,7 @@ function viewSettings() {
       canExport ? h('button', { id: 'exportBtn', class: 'btn ghost', type: 'button', onclick: exportRecords }, icEl('save', 18), h('span', null, '내보내기')) : null,
       h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, icEl('load', 18), h('span', null, '가져오기')), file),
     h('div', { class: 'row' }, wipe)));
+  el.append(a2hsSettings());
   el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}`)));
 }
 function exportRecords() {
@@ -7512,6 +7798,7 @@ applyTheme();
 initTTS();
 try { history.replaceState({ s: 'home' }, ''); } catch (e) { /* 무시 */ }
 go('home', false);
+initA2hs();
 // claude.ai 아티팩트 안: 화면을 먼저 그리고, Claude 기능은 준비되는 대로 켠다
 if (IN_CLAUDE) {
   const use = n => Promise.resolve().then(() => window.claude.use(n)).catch(() => null);
@@ -7528,7 +7815,7 @@ window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB,
   PATTERNS, patOf, patSent, judgePattern, startPatterns, startPatternToday, startPatternReview, patToday, duePatterns,
   QUESTIONS, QORDER, qOf, FILLERS, fillerOf, planQuick, startQuick, quickDays, quickSummary,
   SHADOW, shOf, startShadow, ROLES, roleOf, startRole, FLU_TOPICS, startFix, startBlock, kpiValues, KPIS, WEEKDAY, weekdayOf, addFix, coachPrompt,
-  QUESTIONS, ruleErrors, asTask, assessRun };
+  QUESTIONS, ruleErrors, asTask, assessRun, A2ENV, TOOL_IC };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

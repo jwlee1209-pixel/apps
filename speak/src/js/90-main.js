@@ -29,6 +29,7 @@ applyTheme();
 initTTS();
 try { history.replaceState({ s: 'home' }, ''); } catch (e) { /* 무시 */ }
 go('home', false);
+initA2hs();
 // claude.ai 아티팩트 안: 화면을 먼저 그리고, Claude 기능은 준비되는 대로 켠다
 if (IN_CLAUDE) {
   const use = n => Promise.resolve().then(() => window.claude.use(n)).catch(() => null);
@@ -45,7 +46,7 @@ window.__speak = { get store() { return store; }, save, go, SS, scoreEl, CL, DB,
   PATTERNS, patOf, patSent, judgePattern, startPatterns, startPatternToday, startPatternReview, patToday, duePatterns,
   QUESTIONS, QORDER, qOf, FILLERS, fillerOf, planQuick, startQuick, quickDays, quickSummary,
   SHADOW, shOf, startShadow, ROLES, roleOf, startRole, FLU_TOPICS, startFix, startBlock, kpiValues, KPIS, WEEKDAY, weekdayOf, addFix, coachPrompt,
-  QUESTIONS, ruleErrors, asTask, assessRun };
+  QUESTIONS, ruleErrors, asTask, assessRun, A2ENV, TOOL_IC };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

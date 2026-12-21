@@ -90,6 +90,7 @@ function viewSettings() {
       canExport ? h('button', { id: 'exportBtn', class: 'btn ghost', type: 'button', onclick: exportRecords }, icEl('save', 18), h('span', null, '내보내기')) : null,
       h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, icEl('load', 18), h('span', null, '가져오기')), file),
     h('div', { class: 'row' }, wipe)));
+  el.append(a2hsSettings());
   el.append(h('footer', { class: 'foot' }, h('p', null, `영어 입 트기 v${APP_VER}`)));
 }
 function exportRecords() {

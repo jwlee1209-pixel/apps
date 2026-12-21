@@ -45,6 +45,19 @@ const IC = {
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  // 처음 화면 메뉴(v2.1): 계기판·초시계·퍼즐·헤드폰·모래시계·말풍선 둘·편지·깃발·되풀이·입술·카드 상자
+  gauge: '<path d="M5.64 18.36a9 9 0 1 1 12.72 0"/><path d="M12 12l3.6-3.6"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+  stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.8M9.5 2.8h5M12 2.8V6M18.3 7.2l1.2-1.2"/>',
+  puzzle: '<path d="M4.5 8.5h4a2 2 0 1 1 3.2 0h4.8v4.4a2 2 0 1 1 0 3.2v4.4h-12z"/>',
+  phones: '<path d="M5.25 13.5V12a6.75 6.75 0 0 1 13.5 0v1.5"/><rect x="3" y="13.5" width="4.5" height="7" rx="1.8"/><rect x="16.5" y="13.5" width="4.5" height="7" rx="1.8"/>',
+  hourglass: '<path d="M6.5 3.5h11M6.5 20.5h11M8 3.5v2.8c0 2.2 4 3.9 4 5.7 0 1.8-4 3.5-4 5.7v2.8M16 3.5v2.8c0 2.2-4 3.9-4 5.7 0 1.8 4 3.5 4 5.7v2.8"/>',
+  chat: '<path d="M4.5 4h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9.5L6 16v-3H4.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M18.5 9.5h1a2 2 0 0 1 2 2V16a2 2 0 0 1-2 2h-1v3L15 18h-3.5"/>',
+  mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.8 7.5 12 13.5l8.2-6"/>',
+  flag: '<path d="M6 21V4M6 4.8h11l-2.6 3.6 2.6 3.6H6"/>',
+  repeat: '<path d="M4.5 11V9.5A3.5 3.5 0 0 1 8 6h11M16 3l3 3-3 3M19.5 13v1.5A3.5 3.5 0 0 1 16 18H5M8 21l-3-3 3-3"/>',
+  lips: '<path d="M2.5 12c2.2-3.2 4.6-5 6.6-5 1.2 0 1.9.8 2.9.8s1.7-.8 2.9-.8c2 0 4.4 1.8 6.6 5-2.4 3.6-5.6 5.5-9.5 5.5S4.9 15.6 2.5 12z"/><path d="M2.5 12c3.4.9 6.3 1.3 9.5 1.3s6.1-.4 9.5-1.3"/>',
+  box: '<rect x="4" y="9" width="16" height="11.5" rx="2"/><path d="M6.5 6h11M9 3h6"/>',
+  share: '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5h-2v10h11v-10h-2"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const icEl = (n, size) => h('span', { class: 'ic', html: ic(n, size) });
