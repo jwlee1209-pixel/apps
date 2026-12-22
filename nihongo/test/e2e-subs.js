@@ -2,6 +2,7 @@
 //  · 예시 자막(사전 없이 후리가나 표기) → 읽기 사전 내려받기(jsDelivr 주소를 node_modules/kuromoji 로 대신) → 덩이·한글 소리·배운 낱말 뜻
 //  · Shift_JIS 자막 + 기계 번역(MyMemory 흉내) → EUC-KR 우리말 자막 더하기 → 영상(ffmpeg 로 만든 WebM) 장면 듣기·자막 시간·영상 가리기
 //  · 일본어 가리기, 한 줄씩 공부(들린 조사 고르기·들은 대사 고르기) → 구간 기록, ☆ 모으기 → 문장 화면, 그만두고 이어서 공부하기
+//  · 첫 화면의 ① 자막 ② 영상 차례, 영상을 먼저 골라도 이어짐, 구간 화면에서 영상 열기, 못 여는 영상
 //  · 320px 넘침 없음, 웹 판: 사전을 서비스 워커가 보관 → 인터넷 끊고 다시 열어도 사전이 열림
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), cp = require('child_process');
@@ -77,12 +78,16 @@ async function answerSub(page, right = true) {
   await P.click('#tSubs');
   await P.waitForSelector('#subs');
   await t('자막 화면: 자막 열기·예시 자막·읽기 사전 안내', async () => { assert(await P.$('#btnSubOpen')); assert(await P.$('#btnSample')); assert(await P.$('#btnDict')); });
+  const steps = await P.$$eval('#subSteps .step', x => x.map(s => [s.querySelector('.no').textContent, s.querySelector('b').textContent, s.querySelector('button').textContent]));
+  await t('처음부터 ① 자막 ② 영상 차례와 단추가 보인다', () => assert.deepStrictEqual(steps, [['1', '일본어 자막', '일본어 자막 열기'], ['2', '영상·소리(있으면)', '영상·소리 열기']]));
+  await t('빈 화면에 null 같은 글자가 새어 나오지 않는다', async () => assert(!/null|undefined|NaN/.test(await P.evaluate(() => document.querySelector('#subs').innerText))));
   await P.screenshot({ path: path.join(OUT, 's01-subs-empty.png') });
   await P.click('#btnSample');
   await P.waitForSelector('.seg-row');
   await P.click('.seg-row');
   await P.waitForSelector('#subseg');
   const pv0 = await P.evaluate(() => ({ rows: document.querySelectorAll('.srow').length, rt: document.querySelectorAll('.srow rt').length, ko: [...document.querySelectorAll('.srow .sko')].filter(x => !x.classList.contains('none')).length, chips: document.querySelectorAll('.srow .chip').length }));
+  await t('예시 자막에는 영상 열기 단추가 없다', async () => assert.strictEqual(await P.$('#btnSegMedia'), null));
   await t('예시 자막 미리 보기(사전 없이): 12줄·후리가나·우리말·배운 낱말', () => { assert.strictEqual(pv0.rows, 12); assert(pv0.rt > 10, JSON.stringify(pv0)); assert.strictEqual(pv0.ko, 12); assert(pv0.chips > 10); });
   // 2. 읽기 사전 내려받기
   await P.click('.top .iconbtn');
@@ -186,10 +191,54 @@ async function answerSub(page, right = true) {
   await t('파일 판: 오류 없음', () => assert.deepStrictEqual(a.errors, []));
   await a.ctx.close();
 
+  // 영상을 먼저 고르고 자막을 열기
+  const m = await open(browser);
+  const M = m.page;
+  await M.click('#tSubs');
+  await M.waitForSelector('#subs');
+  await pickFile(M, '#btnMedia', VIDEO);
+  await M.waitForSelector('#subSteps .step.done');
+  const mv = await M.evaluate(() => { const s = document.querySelectorAll('#subSteps .step')[1]; return { sub: s.querySelector('small').textContent, btn: s.querySelector('button').textContent, tick: !!s.querySelector('.no svg') }; });
+  await t('영상을 먼저 고르면 ②에 ✓와 이름, 이제 자막을 열라는 안내', () => { assert(/test\.webm/.test(mv.sub) && /이제 일본어 자막을 여세요/.test(mv.sub), mv.sub); assert.strictEqual(mv.btn, '영상 바꾸기'); assert(mv.tick); });
+  await M.screenshot({ path: path.join(OUT, 's10-video-first.png'), fullPage: true });
+  await pickFile(M, '#btnSubOpen', FX('ja.srt'));
+  await M.waitForSelector('.seg-row');
+  await t('이어서 자막을 열면 영상이 그대로 붙는다', async () => { assert(/영상: test\.webm/.test(await M.textContent('.subhead'))); assert.strictEqual(await M.$('#mediaHint'), null); });
+  await M.click('.seg-row');
+  await M.waitForSelector('#subseg video');
+  await M.click('.srow >> nth=0 >> .say');
+  await M.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 0.9; }, null, { timeout: 10000 });
+  await t('그 영상으로 장면 듣기', async () => assert(await M.evaluate(() => document.querySelector('video').currentTime > 0.9)));
+  await t('영상 먼저: 오류 없음', () => assert.deepStrictEqual(m.errors, []));
+  await m.ctx.close();
+  // 구간 화면에서 영상 열기(자막만 연 뒤), 못 여는 파일
+  const g = await open(browser);
+  const G = g.page;
+  await G.click('#tSubs');
+  await G.waitForSelector('#subs');
+  await pickFile(G, '#btnSubOpen', FX('ja.srt'));
+  await G.waitForSelector('.seg-row');
+  await t('자막만 열었으면 영상을 열라는 안내(다시 열면 다시 고름)', async () => assert(/영상은 다시 골라야 합니다/.test(await G.textContent('#mediaHint'))));
+  await G.click('.seg-row');
+  await G.waitForSelector('#btnSegMedia');
+  await G.screenshot({ path: path.join(OUT, 's11-seg-open-video.png') });
+  const BROKEN = path.join(OUT, 'broken.mp4');
+  fs.writeFileSync(BROKEN, 'not a video');
+  await pickFile(G, '#btnSegMedia', BROKEN);
+  await G.waitForSelector('#subseg .novideo .note');
+  await t('못 여는 영상이면 구간 화면에서 까닭을 보이고 다시 고를 수 있다', async () => { assert(/재생할 수 없습니다/.test(await G.textContent('#subseg .novideo .note'))); assert(await G.$('#btnSegMedia')); });
+  await pickFile(G, '#btnSegMedia', VIDEO);
+  await G.waitForSelector('#subseg video');
+  const gs = await G.evaluate(() => ({ rows: document.querySelectorAll('.srow').length, btn: !!document.querySelector('#btnSegMedia'), title: document.querySelector('.top h1').textContent }));
+  await t('구간 화면에서 바로 영상 열기(같은 구간에 그대로)', () => { assert.strictEqual(gs.rows, 6); assert.strictEqual(gs.btn, false); assert.strictEqual(gs.title, '1–6줄'); });
+  await t('구간 화면 영상 열기: 오류 없음', () => assert.deepStrictEqual(g.errors, []));
+  await g.ctx.close();
+
   // 8. 320px
   const n = await open(browser, { width: 320, height: 640 });
   const over = [];
   await n.page.click('#tSubs'); await n.page.waitForSelector('#subs'); if (!(await noOverflow(n.page))) over.push('subs-empty');
+  await n.page.screenshot({ path: path.join(OUT, 's12-320-empty.png'), fullPage: true });
   await n.page.click('#btnDict'); await n.page.waitForFunction(() => window.__nihongo.KURO.st === 'ready', null, { timeout: 60000 });
   await pickFile(n.page, '#btnSubOpen', FX('ja.srt'));
   await n.page.waitForSelector('.seg-row'); if (!(await noOverflow(n.page))) over.push('subs');

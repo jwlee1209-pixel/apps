@@ -1,7 +1,7 @@
 // 핵심 코드 시험: node test/unit-core.js
 //  · 가나 → 한글 소리(받침 ん·っ, 긴소리, 조사 は·へ, 동사 끝 う, て+います)
 //  · 우리말 조사 고르기·우리말 활용(불규칙 포함)
-//  · 일본어 활용(1·2·3그룹, 예외, い·な형용사)과 틀린 보기
+//  · 일본어 활용(1·2·3그룹, 예외, い·な형용사)과 틀린 보기, 활용 풀이(규칙 한 줄)
 //  · 나란히 문장 읽기(조사 고침·서술어·풀이·주의할 짝)
 //  · 복습 일정·오늘의 학습 짜기·문제 만들기
 const assert = require('assert');
@@ -91,6 +91,20 @@ t('틀린 보기에 정답이 없다', () => {
     const right = L.furiKana(L.jaFormOf(w, f));
     assert(!L.jaWrong(w, f).some(x => L.furiKana(x) === right), `${w.id} ${f}`);
   }
+});
+t('활용 풀이: 모든 동사·형용사 꼴에 규칙이 있다(붙는 끝말만 되풀이하지 않음)', () => {
+  for (const w of L.WORDS.filter(x => x.kind !== 'n')) for (const f of L.conjForms(w, 99)) {
+    const rule = L.conjRule(w, f), tail = L.furiText(L.jaFormOf(w, f)).replace(L.furiText(w.ja), '');
+    assert(/[가-힣→]/.test(rule) && rule.length > 5 && rule !== tail, `${w.id} ${f}: ${rule}`);
+  }
+});
+t('な형용사 풀이: 낱말은 그대로, い형용사 꼴과 견주기, い로 끝나는 말', () => {
+  const r = (id, f) => L.conjRule(L.WORD[id], f);
+  eq(r('元気', 'pastNeg'), '낱말은 그대로 두고 뒤에 じゃなかったです를 붙입니다. くなかったです는 い형용사에 쓰는 꼴입니다.');
+  eq(r('静か', 'desu'), '낱말은 그대로 두고 뒤에 です를 붙입니다.');
+  assert(/낱말 뒤에 な를 붙입니다/.test(r('有名', 'mod')));
+  assert(/きれい는 い로 끝나도 な형용사입니다/.test(r('きれい', 'neg')) && /嫌い는 い로 끝나도/.test(r('嫌い', 'past')));
+  assert(!/끝나도/.test(r('元気', 'neg')));
 });
 
 // ── 나란히 문장 ──

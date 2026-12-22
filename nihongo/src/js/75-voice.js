@@ -78,7 +78,9 @@ function gcPane(draw) {
   const S = store.settings, out = h('div', { id: 'gcPane' });
   const keyIn = h('input', { class: 'inp', id: 'gcKey', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'AIza 로 시작하는 키', 'aria-label': '구글 클라우드 API 키' });
   keyIn.value = GC.key;
-  const msg = h('p', { class: 'hint' + (GC.err ? ' bad' : ''), id: 'gcMsg', role: 'status', text: GC.err || (GC.ready() ? `일본어 목소리 ${GC.voices.length}개를 쓸 수 있습니다.` : '키를 넣고 ‘확인’을 누르면 일본어 목소리를 불러옵니다.') });
+  // ‘영어 입 트기’에 넣은 키: 이 앱에 키가 없거나 지금 키가 막혔을 때만 권한다
+  const other = GC.otherKey(), useOther = other && other !== GC.key && (!GC.key || !!GC.err);
+  const msg = h('p', { class: 'hint' + (GC.err ? ' bad' : ''), id: 'gcMsg', role: 'status', text: GC.err || (GC.ready() ? `일본어 목소리 ${GC.voices.length}개를 쓸 수 있습니다.` : useOther ? '‘영어 입 트기’에 넣은 키를 그대로 쓸 수 있습니다. 다른 키를 쓰려면 붙여 넣고 ‘확인’을 누르세요.' : '키를 넣고 ‘확인’을 누르면 일본어 목소리를 불러옵니다.') });
   const btn = h('button', { class: 'btn', type: 'button', id: 'gcCheck', text: GC.key ? '다시 확인' : '확인', onclick: async () => {
     const k = keyIn.value.trim();
     if (!k) { msg.textContent = '키를 붙여 넣어 주세요.'; keyIn.focus(); return; }
@@ -93,7 +95,9 @@ function gcPane(draw) {
     } catch (e) { btn.disabled = false; msg.classList.add('bad'); msg.textContent = (e && e.text) || '확인하지 못했습니다.'; }
   } });
   keyIn.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
-  out.append(h('div', { class: 'field', style: 'margin-top:14px' }, h('span', { class: 'lab', text: 'API 키(Cloud Text-to-Speech)' }), h('div', { class: 'keyrow' }, keyIn, btn), msg));
+  out.append(h('div', { class: 'field', style: 'margin-top:14px' }, h('span', { class: 'lab', text: 'API 키(Cloud Text-to-Speech)' }),
+    useOther ? h('button', { class: 'btn btn--primary btn--block', type: 'button', id: 'gcOther', style: 'margin-bottom:10px', text: '‘영어 입 트기’에 넣은 키 쓰기', onclick: () => { keyIn.value = other; btn.click(); } }) : null,
+    h('div', { class: 'keyrow' }, keyIn, btn), msg));
   if (GC.ready() && !GC.err) {
     const items = TTS.gcItems(), ids = TTS.gcCast(true).map(x => x.id);
     const row = it => voiceRow(it, {
@@ -127,15 +131,17 @@ function gcPane(draw) {
 }
 function gcHelp() {
   const steps = [
-    'console.cloud.google.com 에 구글 계정으로 들어가 위쪽 프로젝트 고르기에서 ‘새 프로젝트’를 만듭니다.',
+    'console.cloud.google.com 에 구글 계정으로 들어가 위쪽 프로젝트 고르기에서 ‘새 프로젝트’를 만듭니다(처음 가입하면 생기는 ‘My First Project’를 써도 됩니다).',
     '왼쪽 메뉴 ‘결제’에서 결제 계정(카드)을 연결합니다. 무료 사용량 안에서는 돈이 나가지 않지만 연결은 꼭 해야 합니다. ‘예산 및 알림’에 작은 예산 알림을 걸어 두면 안심입니다.',
-    '‘API 및 서비스 → 라이브러리’에서 ‘Cloud Text-to-Speech API’를 찾아 ‘사용’을 누릅니다.',
-    '‘API 및 서비스 → 사용자 인증 정보 → 사용자 인증 정보 만들기 → API 키’로 키를 만듭니다.',
-    '만든 키를 눌러 ‘API 제한사항’을 ‘키 제한’으로 하고 Cloud Text-to-Speech API 하나만 고릅니다. 웹 판(설치형 앱)으로만 쓰면 ‘애플리케이션 제한사항’을 ‘웹사이트’로 하고 https://jwlee1209-pixel.github.io/* 를 넣으세요.',
-    'AIza 로 시작하는 키를 복사해 위 칸에 붙여 넣고 ‘확인’을 누릅니다.',
+    '‘API 및 서비스 → 라이브러리’에서 ‘Cloud Text-to-Speech API’를 찾아 ‘사용’을 누릅니다(이름이 비슷한 Speech-to-Text 가 아닙니다).',
+    '‘API 및 서비스 → 사용자 인증 정보’ 위쪽의 ‘+ 사용자 인증 정보 만들기’에서 ‘API 키’를 고릅니다.',
+    '열린 칸의 ‘API 제한사항’에서 Cloud Text-to-Speech API 에 체크하고 ‘확인’을 누릅니다. 하나 이상 골라야 키가 만들어집니다. 서비스 계정으로 인증하는 칸은 비워 두세요.',
+    '웹 판(설치형 앱)으로만 쓰면 ‘애플리케이션 제한사항’에서 ‘웹사이트’를 고르고 ‘추가’를 눌러 https://jwlee1209-pixel.github.io/* 를 넣으세요.',
+    '맨 아래 ‘만들기’를 누르고, 나온 키를 복사해 위 칸에 붙여 넣은 뒤 ‘확인’을 누릅니다. 바로 안 되면 몇 분 뒤 다시 눌러 보세요.',
   ];
-  return h('details', { class: 'help', open: !GC.key || null }, h('summary', { text: '구글 키 만드는 법(처음 한 번, 10분쯤)' }),
+  return h('details', { class: 'help', open: (!GC.key && !GC.otherKey()) || null }, h('summary', { text: '구글 키 만드는 법(처음 한 번, 10분쯤)' }),
     h('ol', null, steps.map(s => h('li', { text: s }))),
-    h('p', { text: '무료 사용량(한 달): HD(Chirp 3)·Neural2 100만 자, WaveNet·표준 400만 자. 넘으면 100만 자마다 HD 30달러·Neural2 16달러·WaveNet·표준 4달러(2026년 12월 구글 요금표). 만든 소리는 이 기기에 저장해 두어, 같은 목소리로 같은 말을 다시 보내지 않습니다.' }),
+    h('p', { text: '무료 사용량(한 달): HD(Chirp 3)·Neural2 100만 자, WaveNet·표준 400만 자. 넘으면 100만 자마다 HD 30달러·Neural2 16달러·WaveNet·표준 4달러(2026년 12월 구글 요금표). 만든 소리는 이 기기에 저장해 두어, 같은 목소리로 같은 말을 다시 보내지 않습니다. ‘영어 입 트기’와 같은 키를 쓰면 무료 사용량도 함께 씁니다.' }),
+    h('p', { text: '처음 가입하면 90일 무료 체험으로 시작합니다. 체험이 끝난 뒤에도 구글 목소리를 쓰려면 끝나기 전에 콘솔의 ‘업그레이드’로 유료 계정으로 바꿔야 합니다. 바꿔도 한 달 무료 사용량은 그대로입니다.' }),
     h('p', { text: '파일 판(.html)보다 웹 판(설치형 앱)에서 쓰기를 권합니다.' }));
 }

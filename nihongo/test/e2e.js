@@ -231,6 +231,15 @@ async function runToEnd(page, { shots = {}, prefix = '', limit = 200 } = {}) {
   await runToEnd(a.page);
   await a.page.click('#sHome');
   await a.page.waitForSelector('#conj');
+  await a.page.evaluate(() => window.__nihongo.startPractice('활용 연습', [{ t: 'conj', id: '元気', f: 'pastNeg' }]));
+  await a.page.waitForSelector('#session');
+  await answer(a.page, false);
+  const naRule = await a.page.textContent('#session .note');
+  await t('な형용사를 틀리면 규칙 문장과 い형용사 꼴 견주기(元気じゃなかったです)', () => assert.strictEqual(naRule, '낱말은 그대로 두고 뒤에 じゃなかったです를 붙입니다. くなかったです는 い형용사에 쓰는 꼴입니다.'));
+  await a.page.screenshot({ path: path.join(OUT, '12b-conj-na.png'), fullPage: true });
+  await next(a.page);
+  await a.page.click('#sHome');
+  await a.page.waitForSelector('#conj');
   await a.page.click('.top .iconbtn');
   await a.page.waitForSelector('#home');
 

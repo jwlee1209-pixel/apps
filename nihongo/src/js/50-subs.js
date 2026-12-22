@@ -6,7 +6,7 @@
 //  · 읽기 사전(kuromoji·IPADIC, 약 18MB)은 처음 한 번 내려받는다(웹 판은 그 뒤 인터넷 없이도)
 // 자막 글은 이 브라우저에만 두고, 영상은 열 때마다 고른다. 파일은 어디에도 올리지 않는다.
 const SUBTXT_KEY = 'nihongo.sub';
-const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, media: null, url: '', mediaName: '', isVideo: false, err: '', tok: new Map() };
+const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, media: null, url: '', mediaName: '', isVideo: false, err: '', seg: 0, tok: new Map() };
 let segTok = 0;
 const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); const mm = Math.floor(t / 60), ss = t % 60; return `${mm}:${String(ss).padStart(2, '0')}`; };
 function storeSub() {
@@ -186,7 +186,7 @@ function setMedia(file) {
     SUB.media = null;
     SUB.err = '이 파일을 재생할 수 없습니다. mp4·webm·mp3 같은 흔한 형식인지 확인해 주세요.';
     toast(SUB.err, 6000);
-    if ($('#subs')) showSubs();
+    if ($('#subs')) showSubs(); else if ($('#subseg')) showSubSeg(SUB.seg);
   });
   SUB.url = URL.createObjectURL(file);
   el.src = SUB.url;
@@ -234,9 +234,12 @@ async function playLineRep(c, n, gap = 900) {
     if (k + 1 < n) await new Promise(r => setTimeout(r, gap));
   }
 }
-function mediaBox() {
+// 영상 칸. 영상이 없으면 무엇으로 읽는지 알리고, onOpen 이 있으면 그 자리에서 영상을 열게 한다
+function mediaBox(onOpen) {
   const v = SUB.media;
-  if (!v) return h('p', { class: 'hint', style: 'margin:0 0 10px', text: (SUB.sample ? (store.settings.vMix ? '예시 자막은 두 사람의 목소리로 읽어 드립니다.' : '예시 자막은 목소리로 읽어 드립니다.') : '영상 없이 자막을 목소리로 읽어 드립니다' + (store.settings.vMix ? '(말하는 사람 표시가 있으면 사람마다 다른 목소리). ' : '. ') + '영상·소리 파일을 열면 그 장면을 들려줍니다.') + ` 지금 목소리: ${TTS.nowText()}` });
+  if (!v) return h('div', { class: 'novideo' }, h('p', { class: 'hint', style: 'margin:0 0 10px', text: (SUB.sample ? (store.settings.vMix ? '예시 자막은 두 사람의 목소리로 읽어 드립니다.' : '예시 자막은 목소리로 읽어 드립니다.') : '영상 없이 자막을 목소리로 읽어 드립니다' + (store.settings.vMix ? '(말하는 사람 표시가 있으면 사람마다 다른 목소리). ' : '. ') + '영상·소리 파일을 열면 그 장면을 들려줍니다.') + ` 지금 목소리: ${TTS.nowText()}` }),
+    SUB.err ? h('p', { class: 'note note--shu', style: 'margin:0 0 10px', text: SUB.err }) : null,
+    onOpen && !SUB.sample ? h('button', { class: 'btn btn--block', type: 'button', id: 'btnSegMedia', text: '영상·소리 열기', onclick: onOpen }) : null);
   const rec = subRec(), val = h('b', { class: 'num', text: offTxt(rec.off) });
   const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = offTxt(rec.off); save(); };
   const row = h('div', { class: 'offrow' }, '자막 시간',
@@ -307,6 +310,11 @@ async function openKoFile(f) {
   toast(`우리말 해석 ${n}줄을 붙였습니다.`);
   showSubs();
 }
+// 영상·소리 고르기(고르면 after 로 화면을 다시 그린다)
+const mediaInput = after => fileInput('video/*,audio/*,.mkv,.mp4,.webm,.m4a,.mp3', f => { setMedia(f); after(); });
+// 빈 화면의 차례 한 칸: 번호(마쳤으면 ✓)·제목·풀이·단추
+const stepRow = (no, done, title, sub, btn) => h('li', { class: 'step' + (done ? ' done' : '') },
+  h('span', { class: 'no', 'aria-hidden': 'true', html: done ? ic('check', 16) : null }, done ? null : String(no)), h('div', null, h('b', { text: title }), h('small', { text: sub })), btn);
 function openSample() {
   setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko, who], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false, who })), true);
   if (SUB.media) { stopMedia(); SUB.media = null; }
@@ -335,13 +343,18 @@ function showSubs() {
   const body = screen('subs', '애니 자막');
   const inSub = fileInput('.srt,.vtt,.smi,.sami,.ass,.ssa,.txt', openSubFile);
   const inKo = fileInput('.srt,.vtt,.smi,.sami,.ass,.ssa,.txt', openKoFile);
-  const inMed = fileInput('video/*,audio/*,.mkv,.mp4,.webm,.m4a,.mp3', f => { setMedia(f); showSubs(); });
+  const inMed = mediaInput(showSubs);
   body.append(inSub, inKo, inMed);
   if (!SUB.cues.length) {
     body.append(h('h2', { class: 'h2', text: '좋아하는 애니로 듣기 공부' }),
-      h('p', { class: 'lead2', text: '가지고 있는 일본어 자막 파일(.srt·.ass·.smi·.vtt)을 열면 20줄씩 나눠, 한 줄씩 장면을 듣고 들린 조사를 고르며 배운 낱말을 찾아 줍니다. 영상 파일을 함께 열면 그 장면만 잘라 들려줍니다.' }),
-      h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'button', id: 'btnSubOpen', text: '일본어 자막 열기', onclick: () => inSub.click() }),
-        h('button', { class: 'btn', type: 'button', id: 'btnSample', text: '예시로 해 보기', onclick: openSample })),
+      h('p', { class: 'lead2', text: '자막을 20줄씩 나눠, 한 줄씩 장면을 듣고 들린 조사를 고르며 배운 낱말을 찾아 줍니다. 기기에 있는 파일을 차례로 여세요.' }),
+      SUB.err ? h('p', { class: 'note note--shu', style: 'margin:0 0 12px', text: SUB.err }) : '',
+      h('ol', { class: 'list steps', id: 'subSteps' },
+        stepRow(1, false, '일본어 자막', '.srt·.ass·.smi·.vtt 파일',
+          h('button', { class: 'btn btn--primary', type: 'button', id: 'btnSubOpen', text: '일본어 자막 열기', onclick: () => inSub.click() })),
+        stepRow(2, !!SUB.media, '영상·소리(있으면)', SUB.media ? `${SUB.mediaName} — 골랐습니다. 이제 일본어 자막을 여세요.` : '자막과 같은 회차의 mp4·webm·mp3 파일. 열면 그 장면을 성우 목소리로 들려주고, 없으면 앱이 대사를 읽어 줍니다.',
+          h('button', { class: 'btn', type: 'button', id: 'btnMedia', text: SUB.media ? '영상 바꾸기' : '영상·소리 열기', onclick: () => inMed.click() }))),
+      h('button', { class: 'btn btn--ghost btn--block', type: 'button', id: 'btnSample', style: 'margin-top:12px', text: '파일 없이 예시로 해 보기', onclick: openSample }),
       h('div', { style: 'margin-top:16px' }, dictCard()),
       h('p', { class: 'foot', text: '자막·영상 파일은 이 기기 안에서만 엽니다. 자막 글은 이 브라우저에만 남고, 번역을 켜면 해석이 없는 일본어 줄만 번역 서비스로 보냅니다.' }));
     savedLink(body);
@@ -356,7 +369,8 @@ function showSubs() {
     h('div', { class: 'row' },
       SUB.sample ? null : h('button', { class: 'btn', type: 'button', id: 'btnMedia', text: SUB.media ? '영상 바꾸기' : '영상·소리 열기', onclick: () => inMed.click() }),
       SUB.sample ? null : h('button', { class: 'btn', type: 'button', id: 'btnKo', text: '우리말 자막 더하기', onclick: () => inKo.click() }),
-      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnSubOther', text: '다른 자막', onclick: () => inSub.click() }))));
+      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnSubOther', text: '다른 자막', onclick: () => inSub.click() })),
+    SUB.sample || SUB.media ? null : h('p', { class: 'hint', id: 'mediaHint', style: 'margin:10px 0 0', text: '영상·소리 파일을 열면 그 장면을 성우 목소리로 들려줍니다. 앱을 다시 열면 영상은 다시 골라야 합니다.' })));
   if (KURO.st !== 'ready') body.append(h('div', { style: 'margin-top:12px' }, dictCard()));
   // 이어서 하기
   const at = items.findIndex(i => i > rec.at);
@@ -391,11 +405,13 @@ function showSubSeg(k) {
   if (store.kuro && KURO.st === 'none') loadKuro();
   const items = subItems(), nSeg = Math.ceil(items.length / SUB_CHUNK);
   k = Math.max(0, Math.min(nSeg - 1, k | 0));
+  SUB.seg = k;
   const its = items.slice(k * SUB_CHUNK, (k + 1) * SUB_CHUNK), cs = its.map(i => SUB.cues[i]);
   const body = screen('subseg', `${k * SUB_CHUNK + 1}–${k * SUB_CHUNK + its.length}줄`);
   const rec = subRec();
   translateRun(cs);
-  body.append(mediaBox());
+  const inMed = mediaInput(() => showSubSeg(k));
+  body.append(inMed, mediaBox(() => inMed.click()));
   let cur = -1, act = 0, allOn = false;
   const rows = [];
   const listBox = h('ol', { class: 'plist' + (store.settings.subHideJa ? ' hide-ja' : '') });

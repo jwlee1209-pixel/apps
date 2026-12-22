@@ -106,3 +106,33 @@ function jaTable(word) {
   return [];
 }
 const groupName = w => (w.kind === 'v' ? `${w.g}그룹 동사` : w.kind === 'i' ? 'い형용사' : w.kind === 'na' ? 'な형용사' : '');
+// 활용 문제를 풀고 나서 보여 줄 규칙 한 줄(활용 이름 form 은 VERB_FORMS·ADJ_FORMS 의 열쇠)
+const NA_END = { desu: 'です', neg: 'じゃないです', past: 'でした', pastNeg: 'じゃなかったです', te: 'で' };
+const I_END = { neg: 'くないです', past: 'かったです', pastNeg: 'くなかったです', te: 'くて' };
+function conjRule(w, form) {
+  if (w.kind === 'v') {
+    const end = w.kana.slice(-1);
+    if (w.g === 3) return w.ja.endsWith('する') ? 'する는 し로 바뀝니다: します·して·しない.' : '来る는 来(き)ます·来(き)て·来(こ)ない처럼 읽기가 바뀝니다.';
+    if (form === 'te' || form === 'ta' || form === 'teiru') {
+      const tail = form === 'ta' ? ' (た형은 て형의 て를 た로)' : form === 'teiru' ? ' + います' : '';
+      if (w.g === 2) return `2그룹: る → て${tail}`;
+      return (w.ja.startsWith('行') ? '行く는 예외로 行って' : `1그룹 て형: ${end} → ${G1_TE[end]}`) + tail;
+    }
+    if (form === 'nai' || form === 'nakatta') {
+      const tail = form === 'nakatta' ? ' (과거는 ない → なかった)' : '';
+      if (w.ja === 'ある') return 'ある의 부정은 ない(없다)' + tail;
+      return (w.g === 2 ? '2그룹: る를 떼고 ない' : `1그룹: 끝소리 ${end} → ${G1_A[end]}${end === 'う' ? '(う는 わ)' : ''}, 그다음 ない`) + tail;
+    }
+    if (JA_SUF[form]) return w.g === 2 ? `2그룹: る를 떼고 ${JA_SUF[form]}` : `1그룹: 끝소리 ${end} → ${G1_I[end]}, 그다음 ${JA_SUF[form]}`;
+    return '';
+  }
+  if (w.kind === 'i') return ({ desu: '그대로 です', neg: 'い → くないです', past: 'い → かったです', pastNeg: 'い → くなかったです', te: 'い → くて', mod: '명사 앞에는 그대로' }[form] || '') + (w.ja === 'いい' ? ' (いい는 よ로 바뀝니다: よくない·よかった)' : '');
+  if (w.kind === 'na') {
+    // な형용사는 낱말이 바뀌지 않는다. 헷갈리기 쉬운 い형용사 꼴(보기의 틀린 꼴)과 견준다
+    const t = furiText(w.ja);
+    return (form === 'mod' ? '명사 앞에서는 낱말 뒤에 な를 붙입니다. い형용사는 붙이지 않고 그대로 씁니다.'
+      : NA_END[form] ? `낱말은 그대로 두고 뒤에 ${NA_END[form]}를 붙입니다.` + (I_END[form] ? ` ${I_END[form]}는 い형용사에 쓰는 꼴입니다.` : '') : '')
+      + (/い$/.test(t) ? ` ${t}는 い로 끝나도 な형용사입니다.` : '');
+  }
+  return '';
+}

@@ -22,6 +22,8 @@ const GC = {
     } catch (e) { /* 무시 */ }
   },
   keep() { try { localStorage.setItem(GC_STORE, JSON.stringify({ key: this.key, voices: this.voices, use: this.use, err: this.err })); } catch (e) { /* 무시 */ } },
+  // 같은 사이트의 ‘영어 입 트기’에 넣어 둔 키(파일 판에서는 보이지 않음)
+  otherKey() { try { const x = JSON.parse(localStorage.getItem('speak.gc') || 'null'); return x && x.key ? String(x.key) : ''; } catch (e) { return ''; } },
   ready() { return !!this.key && this.voices.length > 0; },
   // 구글 목소리로 읽을 차례인가(키를 고칠 때까지 막힌 오류가 없으면)
   on() { return store.settings.vSrc === 'gc' && this.ready() && !this.err; },

@@ -213,6 +213,15 @@ rt { font-size: .5em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; 
 .prow small { display: block; font-size: 13.5px; color: var(--ink-2); }
 .prow svg { width: 18px; height: 18px; color: var(--ink-3); }
 .point { margin: 0 0 18px; }
+.steps { margin: 0; padding: 0; list-style: none; }
+.step { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 12px; padding: 14px; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; }
+.step .no { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ai-soft); color: var(--ai); font-size: 14px; font-weight: 800; }
+.step.done .no { background: var(--good-soft); color: var(--good); }
+.step b { display: block; font-size: 16px; }
+.step small { display: block; font-size: 13.5px; color: var(--ink-2); }
+.step .btn { grid-column: 2; margin-top: 10px; }
+.novideo { margin: 0 0 12px; }
 .point p { margin: 0 0 8px; font-size: 16px; line-height: 1.65; }
 .ctab { display: grid; }
 .crow { display: grid; grid-template-columns: 76px minmax(0, 1fr) 40px; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }

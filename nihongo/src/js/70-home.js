@@ -90,7 +90,7 @@ function showHome() {
         tile('tConj', '書く', '활용', 'ます·ない·て·た', () => go('conj')),
         tile('tSents', '文', '문장', '덩이 차례대로 문장 만들기', () => go('sents')),
         tile('tKana', 'あア', '가나', `${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2)),
-        tile('tSubs', '字幕', '애니 자막', '자막으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
+        tile('tSubs', '字幕', '애니 자막', '자막·영상으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
       h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 ${GC.on() ? '구글 클라우드 목소리' : '기기의 일본어 목소리'}로 냅니다(설정 → 목소리).` }))));
 }
 
@@ -113,6 +113,7 @@ function settingsSheet() {
         h('button', { class: 'btn', type: 'button', id: 'btnVoices', onclick: () => { close(); voiceSheet(); } }, h('span', { html: ic('sound', 20) }), '목소리 고르기'),
         h('button', { class: 'btn', type: 'button', text: '소리 시험', onclick: () => TTS.speak(TEST_LINE) })),
       h('p', { class: 'hint', text: GC.on() ? '구글 클라우드의 사람 같은 목소리로 읽습니다. 인터넷이 안 되면 기기 목소리로 읽습니다.'
+        : !GC.key && GC.otherKey() ? '‘영어 입 트기’에 넣은 구글 키를 여기서도 쓸 수 있습니다. ‘목소리 고르기 → 구글 클라우드’에서 켜세요.'
         : !TTS.dev ? '이 브라우저는 기기 목소리(음성 합성)를 지원하지 않습니다. ‘목소리 고르기’에서 구글 클라우드 목소리를 쓸 수 있습니다.'
           : ja === false ? '이 기기에서 일본어 목소리를 찾지 못했습니다. ‘목소리 고르기’에서 좋은 목소리 받는 법을 보세요.'
             : ja ? '여러 사람 목소리·더 자연스러운 목소리는 ‘목소리 고르기’에서 고릅니다.' : '일본어 목소리를 찾는 중입니다.' })));

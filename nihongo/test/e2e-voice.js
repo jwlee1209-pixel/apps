@@ -2,6 +2,7 @@
 //  · 가짜 기기 목소리(엣지처럼 여럿·안드로이드처럼 하나): 목소리 칸 순위·자동 차례, 여러 목소리 번갈아, 한 목소리, 직접 고르기
 //  · 예시 대화: 두 사람 목소리(목소리가 하나면 높낮이를 바꿔), 줄을 어디서부터 들어도 같은 사람은 같은 목소리
 //  · 가짜 구글 Cloud TTS: 틀린 키·맞는 키 → HD 목소리 목록 → 들어 보기 → 번갈아 → 저장한 소리 다시 쓰기(다시 열어도) → 사용량
+//  · ‘영어 입 트기’(speak.gc)에 넣은 키 쓰기: 단추 → 목소리 목록, 이 앱 키가 막혔을 때, 틀린 키면 까닭
 //  · 오류: API 꺼짐 → 기기 목소리로 대신·안내·다시 확인, 인터넷 끊김 → 잠시 기기 목소리, 저장한 소리 지우기·키 지우기
 //  · 320px·어두운 화면, 웹 판(서비스 워커)에서도 구글 요청이 그대로
 const { chromium } = require('playwright');
@@ -96,7 +97,7 @@ async function voicesSheet(P) {
   await P.click('#btnVoices');
   await P.waitForSelector('#voiceBody');
 }
-const closeSheet = P => P.click('.sheet .btn--primary.btn--block');
+const closeSheet = P => P.click('.sheet > .btn--primary.btn--block');   // ‘닫기’(칸 바로 아래 단추)
 async function heroSay(P) { await P.click('.hero .say'); }
 async function sampleSeg(P) {
   await P.click('#tSubs');
@@ -218,6 +219,11 @@ const sheetFits = P => P.evaluate(() => { const s = document.querySelector('.she
   await C.waitForSelector('#gcPane');
   const help = await C.evaluate(() => { const d = document.querySelector('#gcPane details.help'); return { open: d.open, text: d.textContent }; });
   await t('구글 칸: 키 만드는 법(펼침)·요금 안내', () => { assert(help.open); assert(/Cloud Text-to-Speech API/.test(help.text) && /100만 자/.test(help.text), help.text); });
+  await t('키 만드는 법: API 제한은 만들 때 고르고, 서비스 계정 칸은 비우고, 웹사이트 제한·체험 끝나기 전 업그레이드', () => {
+    const at = ['API 키’를 고릅니다', '하나 이상 골라야 키가 만들어집니다', '비워 두세요', 'https://jwlee1209-pixel.github.io/*', '맨 아래 ‘만들기’', '‘업그레이드’'].map(x => help.text.indexOf(x));
+    assert(at.every(i => i >= 0) && at.every((x, i) => !i || x > at[i - 1]), at.join(','));
+  });
+  await t('영어 입 트기에 키가 없으면 가져오기 단추도 없다', async () => assert.strictEqual(await C.$('#gcOther'), null));
   await C.screenshot({ path: path.join(OUT, 'v02-google-key.png'), fullPage: true });
   await C.fill('#gcKey', BAD);
   await C.click('#gcCheck');
@@ -355,6 +361,39 @@ const sheetFits = P => P.evaluate(() => { const s = document.querySelector('.she
   await t('320px: 목소리 칸 넘침 없음(기기·구글)', () => { assert(fit1); assert(fit2); });
   await t('320px: 오류 없음', () => assert.deepStrictEqual(d.errors, []));
   await d.ctx.close();
+
+  // ── ‘영어 입 트기’에 넣은 키 쓰기(같은 사이트라 speak.gc 를 읽을 수 있음, 웹 판) ──
+  const log4 = { list: 0, calls: 0, syn: [] };
+  const o = await open(browser, { log: log4, mode: { m: '' }, url: BASE });
+  const O = o.page;
+  const speakKey = k => O.evaluate(x => localStorage.setItem('speak.gc', JSON.stringify({ key: x, voices: [], use: {}, err: '' })), k);
+  const gcTab = async () => { await voicesSheet(O); await O.click('#voiceBody .seg button[data-v="gc"]'); await O.waitForSelector('#gcPane'); };
+  await speakKey(BAD);
+  await O.click('#btnSettings');
+  const setHint = await O.textContent('.sheet');
+  await t('설정: 영어 입 트기에 넣은 구글 키를 쓸 수 있다고 알림', () => assert(/‘영어 입 트기’에 넣은 구글 키를 여기서도 쓸 수 있습니다/.test(setHint), setHint));
+  await closeSheet(O);
+  await gcTab();
+  const oth = await O.evaluate(() => ({ btn: document.querySelector('#gcOther') && document.querySelector('#gcOther').textContent, open: document.querySelector('#gcPane details.help').open, msg: document.querySelector('#gcMsg').textContent }));
+  await t('구글 칸: ‘영어 입 트기’에 넣은 키 쓰기 단추, 키 만드는 법은 접힘', () => { assert.strictEqual(oth.btn, '‘영어 입 트기’에 넣은 키 쓰기'); assert.strictEqual(oth.open, false); assert(/그대로 쓸 수 있습니다/.test(oth.msg), oth.msg); });
+  await O.screenshot({ path: path.join(OUT, 'v07-other-key.png'), fullPage: true });
+  await O.click('#gcOther');
+  await O.waitForSelector('#gcMsg.bad');
+  await t('그 키가 틀리면 까닭을 보이고 저장하지 않는다', async () => { assert(/키가 올바르지 않습니다/.test(await O.textContent('#gcMsg'))); assert.strictEqual(await O.evaluate(() => window.__nihongo.GC.key), ''); });
+  await closeSheet(O);
+  await speakKey(GOOD);
+  await gcTab();
+  await O.click('#gcOther');
+  await O.waitForSelector('#gcPane .vrow');
+  const got = await O.evaluate(() => ({ key: window.__nihongo.GC.key, on: window.__nihongo.GC.on(), btn: !!document.querySelector('#gcOther'), speak: JSON.parse(localStorage.getItem('speak.gc')).key }));
+  await t('한 번 누르면 그 키로 구글 목소리가 켜지고 단추는 사라짐(영어 앱의 키는 그대로)', () => assert.deepStrictEqual(got, { key: GOOD, on: true, btn: false, speak: GOOD }));
+  await closeSheet(O);
+  await O.evaluate(k => { const G = window.__nihongo.GC; G.key = k; G.err = '키가 올바르지 않습니다.'; G.keep(); }, BAD);
+  await voicesSheet(O);
+  await O.waitForSelector('#gcPane');
+  await t('이 앱의 키가 막혔고 영어 앱에 다른 키가 있으면 다시 권한다', async () => assert(await O.$('#gcOther')));
+  await t('영어 입 트기 키 쓰기: 오류 없음', () => assert.deepStrictEqual(o.errors, []));
+  await o.ctx.close();
 
   // ── 5. 웹 판(서비스 워커)에서도 구글 요청이 그대로 ──
   const log3 = { list: 0, calls: 0, syn: [] };

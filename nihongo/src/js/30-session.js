@@ -245,27 +245,6 @@ function stepBuild(step, body) {
   body.append(stage, bank, hint);
 }
 // ── 단계: 활용 ──
-const JA_SUF_NAME = { masu: 'ます', masen: 'ません', mashita: 'ました', masendeshita: 'ませんでした', tai: 'たい', mashou: 'ましょう' };
-function conjRule(w, form) {
-  if (w.kind === 'v') {
-    const end = w.kana.slice(-1);
-    if (w.g === 3) return w.ja.endsWith('する') ? 'する는 し로 바뀝니다: します·して·しない.' : '来る는 来(き)ます·来(き)て·来(こ)ない처럼 읽기가 바뀝니다.';
-    if (JA_SUF_NAME[form]) return w.g === 2 ? `2그룹: る를 떼고 ${JA_SUF_NAME[form]}` : `1그룹: 끝소리 ${end} → ${G1_I[end]}, 그다음 ${JA_SUF_NAME[form]}`;
-    if (form === 'te' || form === 'ta' || form === 'teiru') {
-      const tail = form === 'ta' ? ' (た형은 て형의 て를 た로)' : form === 'teiru' ? ' + います' : '';
-      if (w.g === 2) return `2그룹: る → て${tail}`;
-      return (w.ja.startsWith('行') ? '行く는 예외로 行って' : `1그룹 て형: ${end} → ${G1_TE[end]}`) + tail;
-    }
-    if (form === 'nai' || form === 'nakatta') {
-      const tail = form === 'nakatta' ? ' (과거는 ない → なかった)' : '';
-      if (w.ja === 'ある') return 'ある의 부정은 ない(없다)' + tail;
-      return (w.g === 2 ? '2그룹: る를 떼고 ない' : `1그룹: 끝소리 ${end} → ${G1_A[end]}${end === 'う' ? '(う는 わ)' : ''}, 그다음 ない`) + tail;
-    }
-    return '';
-  }
-  if (w.kind === 'i') return ({ desu: '그대로 です', neg: 'い → くないです', past: 'い → かったです', pastNeg: 'い → くなかったです', te: 'い → くて', mod: '명사 앞에는 그대로' }[form] || '') + (w.ja === 'いい' ? ' (いい는 よ로 바뀝니다: よくない·よかった)' : '');
-  return ({ desu: 'です', neg: 'じゃないです', past: 'でした', pastNeg: 'じゃなかったです', te: 'で', mod: '명사 앞에는 な' }[form] || '') + (/い$/.test(furiText(w.ja)) ? ' — い로 끝나도 な형용사입니다' : '');
-}
 function stepConj(step, body) {
   const w = WORD[step.id], q = conjQ(w, step.f);
   const fname = (w.kind === 'v' ? VERB_FORMS : ADJ_FORMS).find(f => f[0] === step.f)[1];
