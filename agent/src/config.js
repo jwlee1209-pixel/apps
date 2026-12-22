@@ -19,6 +19,8 @@ const DEFAULTS = {
   price: { intervalHours: 6 },
   // 1세마 체형·보행 평가(conformation.js): 평가 프로그램의 AI 물음에 쓰는 모델(보통 일·정밀 판독)과, 텔레그램으로 못 받는 큰 영상을 찾을 PC 폴더(비우면 다운로드)
   conformation: { model: 'claude-sonnet-5-6', complexModel: 'claude-opus-5-6', folder: '' },
+  // 휴대폰 배터리 방전 대비(battery.js): 외출 일정이 있으면 전날 밤 at 에 충전 알림
+  battery: { night: true, at: '22:00' },
   // 말혈통정보 자동 로그인: 한국마사회 회원 아이디(비밀번호는 secrets.js 의 kraPassword)
   kra: { id: '' },
   // 전화 대행(ElevenLabs 음성 에이전트 + Twilio 또는 SIP 번호). 비밀 값(키·토큰·SIP 비밀번호)은 secrets.js

@@ -17,6 +17,7 @@ const knicks = require('./knicks');
 const inbox = require('./inbox');
 const kra = require('./kra-login');
 const conformation = require('./conformation');
+const battery = require('./battery');
 
 const S =(props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -114,6 +115,7 @@ const CONF = [
   { name: 'conformation_records', description: '지난 체형·보행 평가 목록(등급·점수·MSTN)을 보거나, 그 말의 Word 평가서(word)나 기록 파일(json — 원래 프로그램에서 열어 점·점수·문장을 고칠 수 있음)을 주인에게 다시 보냅니다.', input_schema: S({ query: str('마번·마명·부마 등(비우면 최근 것)'), send: { type: 'string', enum: ['word', 'json'] } }), run: null },
 ];
 const OTHER = [
+  { name: 'battery', description: '휴대폰 배터리 방전 대비. what=now: 배터리가 얼마 없을 때 할 일(충전돼지 앱 여는 단추, 가까운 편의점, 오늘 남은 일정)을 주인에게 바로 보냄. what=ready: 미리 해 둘 것(앱 가입, 갤럭시 루틴, 사무실 PC 텔레그램, 전화번호 적기)을 보냄. what=night: 외출 일정이 있을 때 전날 밤 보내는 충전 알림을 켜고 끄거나(on) 시각(at)을 바꿈.', input_schema: S({ what: { type: 'string', enum: ['now', 'ready', 'night'] }, percent: num('남은 배터리 %(말했으면)'), on: { type: 'boolean' }, at: str('충전 알림 시각 HH:MM') }, ['what']), run: null },
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
   { name: 'schedule_list', description: '예약 목록', input_schema: S({}), run: () => schedule.listText() },

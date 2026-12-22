@@ -247,6 +247,13 @@ function html(token) {
  <div class="row"><label class="f">영상을 찾을 PC 폴더(비우면 다운로드)<input type="text" id="confFolder"></label>
  <label class="f">사진 판독 모델<select id="confModel"><option value="claude-opus-5-6">Claude Opus 5.6 (정밀·권장)</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6 (절반 값·정확도는 낮을 수 있음)</option></select></label></div>
  <div class="row"><button data-save="14">저장</button><button class="plain" data-test="conformation">열어 보기 시험</button><span class="msg" id="m14"></span></div></li>
+<li class="stop" id="s15"><span class="dot">15</span><h2>휴대폰 배터리 방전 대비</h2><div class="state"></div>
+ <ul class="help"><li>밖에서 배터리가 얼마 없을 때 텔레그램에 <b>“배터리”</b>나 “배터리 10%”라고만 보내면, Claude 를 거치지 않고 바로 <b>충전돼지 앱을 여는 단추</b>·가까운 편의점 단추와 오늘 남은 일정을 보내 줍니다(사용료 없음).</li>
+ <li>충전돼지 대여소 위치는 충전돼지 앱에서만 볼 수 있어, 비서가 “몇 m 앞 어디”까지 알려 주지는 못합니다.</li>
+ <li><b>충전 알림</b>: 다음 날 밖에 나가는 일정(장소가 적혀 있거나 출장·세미나 같은 일정)이 있으면 전날 밤 아래 시각에 충전하라고 알려 줍니다. ④ 네이버나 ⑤ 구글 캘린더가 연결되어 있어야 합니다.</li></ul>
+ <label class="check"><input type="checkbox" id="batteryNight"> 외출 전날 밤 충전 알림</label>
+ <div class="row"><label class="f" style="flex:0 1 150px">알림 시각<input type="text" id="batteryAt" placeholder="22:00"></label></div>
+ <div class="row"><button data-save="15">저장</button><button class="plain" data-test="battery">내일 일정으로 미리 보기</button><button class="plain" id="battCard">텔레그램으로 안내 보내 보기</button><span class="msg" id="m15"></span></div></li>
 </ol>
 <h3>최근 활동</h3><ul class="log" id="log"></ul>
 <details class="how diag" id="diag"><summary>진단 정보 — 문제가 생기면 이 부분을 펼쳐 캡처해 보내 주세요</summary><div class="howb" id="diagb"></div></details>
@@ -286,6 +293,9 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
  if(firstFill){$('confFolder').value=cf.folderSet?cf.folder:'';$('confModel').value=cf.complexModel||'claude-opus-5-6'}
  $('confFolder').placeholder=cf.folder||'';
  step(14,cf.program,cf.program?('프로그램 '+cf.program.ver+' · 대장 '+(cd.ledger||0)+'두 · 구매마 기록 '+(cd.field||0)+'두 · 경매 결과 '+((cd.sales||[]).length||'없음')+((cd.sales||[]).length?'건':'')+' · 평가 기록 '+(cd.evals||0)+'건'):'선택 — 평가 프로그램 HTML 을 넣어 주세요');
+ const bt=s.battery||{};
+ if(firstFill){$('batteryNight').checked=!!bt.night;$('batteryAt').value=bt.at||''}
+ step(15,true,!bt.night?'“배터리” 안내 사용 중 · 충전 알림 꺼짐':bt.cal?('“배터리” 안내 사용 중 · 외출 전날 밤 '+bt.at+' 충전 알림'):'“배터리” 안내 사용 중 · 캘린더(④·⑤)를 연결하면 충전 알림도 됩니다');
  if(firstFill){firstFill=false;$('model').value=s.model;$('dailyBudgetUsd').value=s.dailyBudgetUsd;$('ownerName').value=s.ownerName||'';$('gmailAddress').value=s.gmail.address||'';$('naverId').value=s.naver.id||'';$('naverCal').checked=!!s.naverCal.enabled;$('googleClientId').value=s.googleCal.clientId||'';$('browserPath').value=s.browser.path||'';$('kraId').value=(s.kraLogin||{}).id||''}
  $('autostart').checked=!!s.autostart;$('exe').textContent=s.exe;
  keyPh('anthropicKey',s.keys.anthropic,'sk-ant-…');keyPh('telegramToken',s.keys.telegram,'123456789:AA…');keyPh('gmailAppPassword',s.keys.gmail,'xxxx xxxx xxxx xxxx');keyPh('naverAppPassword',s.keys.naver,'애플리케이션 비밀번호');keyPh('googleClientSecret',s.keys.googleSecret,'GOCSPX-…');
@@ -328,11 +338,11 @@ function render(s){S=s;$('ver').textContent='v'+s.version;health(s.health||{});
 async function refresh(){try{render(await call('/api/state'))}catch(e){}}
 const FIELDS={1:['anthropicKey','model','dailyBudgetUsd','ownerName'],2:['telegramToken'],3:['gmailAddress','gmailAppPassword'],4:['naverId','naverAppPassword','naverCal'],5:['googleClientId','googleClientSecret'],6:['browserPath'],8:['dataGoKey'],9:['daangnRegionUrl','daangnInterval'],10:['priceInterval'],
  12:['elevenlabsKey','phoneProvider','twilioSid','twilioToken','sipAddress','sipUser','sipPassword','sipTransport','phoneNumber','bookingName','phoneCallback','voiceId','phoneLlm','phoneMaxMinutes','phoneDailyMax','phoneHourFrom','phoneHourTo']};
-const EQK=['reg_a','reg_b','slope','vmax','best600','v200','rec55','sf60','bv_s','mstn','org','sprint','miler','stayer'];FIELDS[13]=EQK.map(k=>'eq_'+k);FIELDS['13k']=['kraId','kraPassword'];FIELDS[14]=['confFolder','confModel'];
+const EQK=['reg_a','reg_b','slope','vmax','best600','v200','rec55','sf60','bv_s','mstn','org','sprint','miler','stayer'];FIELDS[13]=EQK.map(k=>'eq_'+k);FIELDS['13k']=['kraId','kraPassword'];FIELDS[14]=['confFolder','confModel'];FIELDS[15]=['batteryNight','batteryAt'];
 function provRows(){const sip=$('phoneProvider').value==='sip';$('sipRow').hidden=!sip;$('twilioRow').hidden=sip}
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const n=b.dataset.save;const body={};for(const f of FIELDS[n]){const e=$(f);body[f]=e.type==='checkbox'?e.checked:e.value}
  b.disabled=true;try{const r=await call('/api/save',body);if(r.ok!==false)for(const f of FIELDS[n])if($(f).type==='password')$(f).value='';render(r.state);say(n,r.ok!==false,r.ok===false?r.message:'저장했습니다.')}catch(e){say(n,false,'저장 실패: '+e.message)}b.disabled=false});
-const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5,phone:12,kra:'13k',conformation:14};
+const TN={claude:1,telegram:2,gmail:3,naver:4,naverCal:4,googleCal:5,phone:12,kra:'13k',conformation:14,battery:15};
 document.querySelectorAll('[data-test]').forEach(b=>b.onclick=async()=>{const w=b.dataset.test;b.disabled=true;say(TN[w],true,'확인하는 중…');try{const r=await call('/api/test',{what:w});say(TN[w],r.ok,r.message);const h=$('how'+TN[w]);if(h&&!r.ok)h.open=true}catch(e){say(TN[w],false,e.message)}b.disabled=false});
 $('pair').onclick=async()=>{try{const r=await call('/api/pair',{});if(!r.ok)return say(2,false,r.message);await refresh();say(2,true,'코드를 봇에게 보내세요.')}catch(e){say(2,false,e.message)}};
 $('unpair').onclick=async()=>{if(!confirm('텔레그램 연결을 끊을까요?'))return;await call('/api/unpair',{});refresh()};
@@ -343,6 +353,7 @@ $('addModels').onclick=async()=>{const fs=[...$('modelFiles').files];if(!fs.leng
 $('trnCheck').onclick=async()=>{const b=$('trnCheck');b.disabled=true;say(8,true,'확인하는 중… 처음에는 두세 달치 조교 자료를 받느라 몇 분 걸립니다.');try{const r=await call('/api/race/trncheck',{});render(r.state);say(8,r.ok,r.message)}catch(e){say(8,false,e.message)}b.disabled=false};
 $('addKn').onclick=async()=>{const f=$('knFile').files[0];if(!f)return say(13,false,'파일을 고르세요.');say(13,true,'넣는 중…');const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));try{const r=await call('/api/knicks/add',{name:f.name,data:btoa(s)});if(r.state)render(r.state);say(13,r.ok,r.message);if(r.ok)$('knFile').value=''}catch(e){say(13,false,e.message)}};
 $('addConf').onclick=async()=>{const fs=[...$('confFiles').files];if(!fs.length)return say(14,false,'파일을 고르세요.');say(14,true,'넣는 중…');const files=[];for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));files.push({name:f.name,data:btoa(s)})}try{const r=await call('/api/conformation/add',{files});if(r.state)render(r.state);say(14,r.ok,r.message);if(r.ok)$('confFiles').value=''}catch(e){say(14,false,e.message)}};
+$('battCard').onclick=async()=>{const b=$('battCard');b.disabled=true;try{const r=await call('/api/battery/card',{});say(15,r.ok,r.message)}catch(e){say(15,false,e.message)}b.disabled=false};
 $('phoneProvider').onchange=provRows;
 $('phoneConnect').onclick=async()=>{const b=$('phoneConnect');b.disabled=true;say(12,true,'연결하는 중… (1분쯤 걸릴 수 있음)');try{const r=await call('/api/phone/connect',{});render(r.state);say(12,r.ok,r.message);if(!r.ok)$('how12').open=true}catch(e){say(12,false,e.message)}b.disabled=false};
 $('phoneTest').onclick=async()=>{if(!confirm('회신 번호(내 휴대폰)로 시험 전화를 걸까요? 1분 안쪽의 짧은 통화입니다(요금이 조금 듭니다).'))return;const b=$('phoneTest');b.disabled=true;try{const r=await call('/api/phone/testcall',{});render(r.state);say(12,r.ok,r.message)}catch(e){say(12,false,e.message)}b.disabled=false};

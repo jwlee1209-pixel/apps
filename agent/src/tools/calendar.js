@@ -368,17 +368,21 @@ function range(from, to) {
   else if (isDateOnly(to)) t = new Date(t.getTime() + 86400e3);
   return [f, t];
 }
-async function list({ from, to, calendar = 'all' } = {}) {
-  const [f, t] = range(from, to || from);
-  const w = which();
-  const lines = [], evs = [];
-  const srcs = calendar === 'all' ? ['naver', 'google'].filter(k => w[k]) : [calendar];
-  if (!srcs.length) throw new Error('연결된 캘린더가 없습니다. 설정 화면에서 네이버·구글 캘린더를 연결해 주세요.');
+const sources = () => { const w = which(); return ['naver', 'google'].filter(k => w[k]); };
+// 일정 그대로(시작 순). bad: 읽지 못한 캘린더와 까닭
+async function events(f, t, srcs = sources()) {
+  const evs = [], bad = [];
   for (const s of srcs) {
     try { evs.push(...(s === 'naver' ? await naverList(f, t) : await googleList(f, t))); }
-    catch (e) { lines.push(`(${s === 'naver' ? '네이버' : '구글'}: ${e.message})`); }
+    catch (e) { bad.push(`(${s === 'naver' ? '네이버' : '구글'}: ${e.message})`); }
   }
-  evs.sort((a, b) => a.start - b.start);
+  return { evs: evs.sort((a, b) => a.start - b.start), bad };
+}
+async function list({ from, to, calendar = 'all' } = {}) {
+  const [f, t] = range(from, to || from);
+  const srcs = calendar === 'all' ? sources() : [calendar];
+  if (!srcs.length) throw new Error('연결된 캘린더가 없습니다. 설정 화면에서 네이버·구글 캘린더를 연결해 주세요.');
+  const { evs, bad: lines } = await events(f, t, srcs);
   const head = `${fmtRange(f, t)} 일정 ${evs.length}개`;
   return [head, ...evs.map(e => `• [${e.src}] ` + fmtEvent(e)), ...lines].join('\n');
 }
@@ -434,4 +438,4 @@ async function test(kind) {
   }
 }
 
-module.exports = { _davCalendars: davCalendars, _davHref: davHref, _resetNaverCache: () => { naverAccCache = null; }, setApprover, buildIcs, parseIcs, expand, list, add, remove, test, which, oauthStart, oauthFinish, fmtEvent, _reset: () => { access = null; } };
+module.exports = { _davCalendars: davCalendars, _davHref: davHref, _resetNaverCache: () => { naverAccCache = null; }, setApprover, buildIcs, parseIcs, expand, list, events, connected: () => sources().length > 0, add, remove, test, which, oauthStart, oauthFinish, fmtEvent, _reset: () => { access = null; } };

@@ -15,6 +15,7 @@ const phone = require('./tools/phone');
 const knicks = require('./tools/knicks');
 const horse = require('./tools/horse');
 const conformation = require('./tools/conformation');
+const battery = require('./tools/battery');
 const inbox = require('./tools/inbox');
 const { readTable } = require('./tools/xlsx');
 const { Telegram } = require('./telegram');
@@ -39,8 +40,9 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) (예전 이퀴미터 리포트 여러 개) 비교 기준으로 넣어 줘 / (K-NICKS 결과 엑셀) → 저절로 저장
 예) 가온마루 → 마명만 보내면 종합평가: 마적·5대 혈통표·도시지·경주성적·조교·K-NICKS III(부마×모마)를 모은 Word 보고서
 예) (경주마 옆모습 사진·걸음걸이 영상·경매 카탈로그 PDF를 보내며) 평가해 줘 → 1세마 체형·보행 평가 Word 평가서(5~10분)
+예) 배터리 10% → 꺼지기 전에 할 일(충전돼지 앱 단추·오늘 남은 일정)을 바로 보냄
 
-명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
+명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기 · /battery 배터리 방전 대비`;
 
 // 이퀴미터 리포트 알아보기: 주인이 그렇게 말했거나, 파일 이름·PDF 제목에 있으면
 const EQ_WORDS = /이퀴|equim|아리오네오|arioneo|조교\s*분석/i;
@@ -88,6 +90,7 @@ class Bot {
       typing: () => (this.tg && to() ? this.tg.typing(to()) : null),
       approve: q => this.approve(q),
       receiving: () => this.getting > 0 || this.groups.size > 0,
+      battery: o => this.batteryCard(o),
     };
   }
 
@@ -154,10 +157,19 @@ class Bot {
     // 승인 대기 중 글로 답하기
     if (this.pending.size && /^(예|네|응|ㅇㅇ|좋아|승인|확인|yes|ok|y)$/i.test(text)) return this.resolveLatest(true);
     if (this.pending.size && /^(아니|아니요|아뇨|거절|취소|no|n)$/i.test(text)) return this.resolveLatest(false);
+    const bt = m.text && battery.isCall(text);   // ‘배터리 10%’ — 곧 꺼질 휴대폰이라 Claude 를 거치지 않고 바로 답한다
+    if (bt) return this.batteryCard(bt);
     const content = await this.contentOf([m], text);
     if (!content) return;
     const r = this.agent.submit(content);
     if (r === 'queued') await this.tg.sendPlain(owner, '(하던 일에 이어서 반영할게요. 멈추려면 /stop)');
+  }
+  // 배터리 안내: 단추 달린 글을 먼저 보내고, 오늘 남은 일정은 캘린더를 읽는 대로 이어 보낸다
+  async batteryCard(o = {}) {
+    const to = this.owner(), c = o.ready ? battery.ready() : battery.card(o);
+    await this.tg.sendText(to, c.text, { reply_markup: c.markup });
+    if (o.ready) return;
+    try { const t = await battery.today(); if (t) await this.tg.sendText(to, t); } catch (e) { log('배터리 안내: 일정을 읽지 못함', e.message); }
   }
   groupAdd(m) {
     const id = m.media_group_id;
@@ -255,6 +267,9 @@ class Bot {
           } else {
             await say(/\.hei[cf]$/i.test(fname) ? `아이폰 HEIC 사진(${fname})은 못 읽습니다. ‘파일’이 아니라 ‘사진’으로 보내면 텔레그램이 JPG 로 바꿔 보냅니다.` : `이 파일 형식은 아직 못 읽습니다(${fname}). 사진·영상(MP4·MOV)·PDF·엑셀·글 파일을 보내 주세요.`);
           }
+        } else if (m.location) {
+          const { latitude: y, longitude: x } = m.location, v = m.venue;
+          blocks.push({ type: 'text', text: `[받은 위치] ${v ? `${v.title}${v.address ? ` (${v.address})` : ''}, ` : ''}위도 ${y}, 경도 ${x} — https://map.kakao.com/link/map/${encodeURIComponent((v && v.title || '받은 위치').replace(/[,/]/g, ' '))},${y},${x}` });
         } else if (m.voice || m.audio || m.video_note) {
           await say('음성은 아직 못 알아듣습니다. 휴대폰 키보드의 마이크(받아쓰기)로 글을 보내 주세요.');
           return null;
@@ -271,7 +286,7 @@ class Bot {
     if (notes.length) blocks.push({ type: 'text', text: notes.join('\n') });
     const hn = media ? null : horse.onlyName(text);   // 마명만 보냈으면(K-NICKS 결과 표에 있는 이름) 비서에게 알려 준다
     if (hn) blocks.push({ type: 'text', text: `(‘${hn.name}’은 K-NICKS 결과 표에 있는 말 이름${hn.hrNo ? `, 마번 ${hn.hrNo}` : ''}. 앞 대화에 대한 답이 아니면 horse_evaluate 로 종합평가하라는 뜻)` });
-    blocks.push({ type: 'text', text: text || '(첨부만 보냈습니다. 이퀴미터 리포트면 분석하고, 경주마 옆모습 사진·걸음걸이 영상·경매 카탈로그면 체형·보행 평가 안내대로 하고, 그 밖에 무엇을 할지 모르면 짧게 물어보세요.)' });
+    blocks.push({ type: 'text', text: text || '(글 없이 보냈습니다. 이퀴미터 리포트면 분석하고, 경주마 옆모습 사진·걸음걸이 영상·경매 카탈로그면 체형·보행 평가 안내대로 하고, 그 밖에 무엇을 할지 모르면 짧게 물어보세요.)' });
     return blocks;
   }
 
@@ -317,6 +332,7 @@ class Bot {
         config.update({ dailyBudgetUsd: v });
         return say(`하루 한도를 $${v} 로 바꿨습니다.`);
       }
+      case '/battery': return this.batteryCard(/준비|대비|미리/.test(arg) ? { ready: true } : { pct: /^\d{1,3}%?$/.test(arg) ? parseInt(arg, 10) : null });
       case '/schedules': return say(schedule.listText());
       case '/memory': return say(memory.text() || '기억한 것이 없습니다.');
       default: return say('모르는 명령입니다. /help');
@@ -383,6 +399,11 @@ class Bot {
       const to = this.owner();
       price.watchCheck({ send: t => this.tg.sendText(to, t) })
         .catch(e => log('가격 알림 확인 오류', e.message)).finally(() => { this.pricing = false; });
+    }
+    if (!this.charging && battery.due()) {
+      this.charging = true;
+      const to = this.owner();
+      battery.night().then(t => (t ? this.tg.sendText(to, t) : null)).catch(e => log('충전 알림 오류', e.message)).finally(() => { this.charging = false; });
     }
     for (const it of schedule.due()) {
       if (it.kind === 'remind') await this.tg.sendText(this.owner(), `⏰ ${it.text}${it.late ? ' (PC가 꺼져 있어 늦게 알림)' : ''}`).catch(() => {});

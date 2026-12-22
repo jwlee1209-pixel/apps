@@ -19,6 +19,7 @@ const equimetre = require('./tools/equimetre');
 const knicks = require('./tools/knicks');
 const kraLogin = require('./tools/kra-login');
 const conformation = require('./tools/conformation');
+const battery = require('./tools/battery');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
@@ -88,6 +89,7 @@ function create({ bot, onQuit }) {
       trn: training.status(),
       equimetre: equimetre.status(),
       conformation: conformation.status(),
+      battery: battery.status(),
       daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
       price: { intervalHours: (c.price || {}).intervalHours || 6, watches: price.load().map(w => ({ id: w.id, label: w.label, url: w.url, price: w.price, low: w.low, target: w.target, last: w.last })) },
       owned: shop.ownedAll().map(x => ({ id: x.id, name: x.name, brand: x.brand, category: x.category })),
@@ -136,6 +138,9 @@ function create({ bot, onQuit }) {
           patch.conformation = { ...(patch.conformation || {}), folder: v };
         }
         if (typeof b.confModel === 'string' && /^claude-[\w.-]+$/.test(b.confModel)) patch.conformation = { ...(patch.conformation || {}), complexModel: b.confModel };
+        if (typeof b.batteryNight === 'boolean' || b.batteryAt) {
+          try { battery.setNight({ on: typeof b.batteryNight === 'boolean' ? b.batteryNight : undefined, at: b.batteryAt }); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
+        }
         if (typeof b.kraId === 'string') patch.kra = { id: b.kraId.trim().slice(0, 50) };
         if (b.clear && b.clear.includes('googleRefreshToken')) patch.googleCal = { ...(patch.googleCal || {}), connected: false };
         if (typeof b.daangnRegionUrl === 'string') {
@@ -169,6 +174,7 @@ function create({ bot, onQuit }) {
         else if (b.what === 'googleCal') r = await calendar.test('google');
         else if (b.what === 'phone') r = await phone.test();
         else if (b.what === 'kra') r = await kraLogin.test();
+        else if (b.what === 'battery') r = await battery.test().catch(e => ({ ok: false, message: e.message }));
         else if (b.what === 'conformation') r = await conformation.test().catch(e => ({ ok: false, message: e.message }));
         else r = { ok: false, message: '?' };
         return json(res, 200, r);
@@ -215,6 +221,10 @@ function create({ bot, onQuit }) {
           return json(res, 200, { ok: true, message: knicks.loadText(t), state: state() });
         } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
       }
+      case '/api/battery/card':
+        if (!bot.tg || !bot.owner()) return json(res, 200, { ok: false, message: '텔레그램을 먼저 연결해 주세요(②).' });
+        await bot.batteryCard({ ready: !!b.ready });
+        return json(res, 200, { ok: true, message: '텔레그램으로 보냈습니다. 휴대폰에서 단추를 눌러 보세요.' });
       case '/api/conformation/add': {
         // 평가 프로그램(HTML) 또는 자료 묶음(JSON)
         try {
