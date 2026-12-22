@@ -1,9 +1,10 @@
 'use strict';
 // 말 종합평가 — 마명(또는 마번) 하나로
-// ① 말혈통정보 개별말정보: 마적사항·경주성적·연령별성적·조교내역·조교검사·진료·소재·육종가·혈통표(5대·도시지·근친)
+// ① 말혈통정보 개별말정보: 마적사항·경주성적·연령별성적·조교내역·조교검사·진료·소재·육종가·혈통표(5대·도시지·근친),
+//    프로필(3대 조상 성적·거리별 기록·주로상태별·외국 성적·자마 성적 — 로그인이 필요해 설정 ⑬에 저장한 정보로 자동 로그인, 안 되면 빼고 까닭을 적음)
 // ② 교배정보 > K-NICKS III 교배프로그램 1:1(부마×모마): 추정 스피드유전자형·종합등급·GCV·배합등급·도시지·자마 체고·체중, 혈통이 비슷한 말들의 성적
 // ③ K-NICKS 결과 표(주인이 넣은 것)의 본마 평가, ④ 공공데이터 일별 조교(그 말의 경마장), ⑤ 이퀴미터 측정 모음에 있으면 그 측정
-// 을 모아 비서(Claude)에게 넘기고, 비서가 쓴 평가 글로 Word 보고서(horse-report.js)를 만든다. 로그인이 필요한 탭(프로필)은 쓰지 않는다.
+// 을 모아 비서(Claude)에게 넘기고, 비서가 쓴 평가 글로 Word 보고서(horse-report.js)를 만든다.
 const fs = require('fs');
 const path = require('path');
 const studbook = require('./studbook');
@@ -11,9 +12,10 @@ const knicks = require('./knicks');
 const knicks3 = require('./knicks3');
 const training = require('./training');
 const equimetre = require('./equimetre');
+const profile = require('./profile');
 const { readJson, writeJson, kstDate, log, note } = require('../core');
 
-const KEYS = ['majuck', 'race', 'age', 'train', 'test', 'clinic', 'tame', 'place', 'bv', 'blood', 'entry'];
+const KEYS = ['majuck', 'race', 'age', 'train', 'test', 'clinic', 'tame', 'place', 'bv', 'blood', 'entry', 'profile'];
 const LAST = () => path.join(studbook.DIR(), 'eval.json');
 const LAST_MAX = 12;
 const TRAIN_DAYS = 28;
@@ -110,7 +112,7 @@ async function evaluate({ name, hr_no } = {}, { progress } = {}) {
   const horse = { name: sb.name, en: sb.nameEn, hrNo: sb.hrNo, how: who.how || '' };
   const facts = studbook.facts(sb, at);
   facts.sex = String(facts.sex || '').replace(/\s*\((\d{4}-\d{2}-\d{2})\)\s*/, '($1 거세)');   // ‘거 (날짜)’
-  const A = { at: Date.now(), day: at, horse, facts, ids: sb.ids, file: sb.file, login: sb.login, failed: sb.failed, why: {} };
+  const A = { at: Date.now(), day: at, horse, facts, ids: sb.ids, file: sb.file, login: sb.login, loginWhy: sb.loginWhy, failed: sb.failed, why: {} };
   // 5대 혈통표
   try {
     A.ped = sb.ids.ped5 ? await studbook.pedigree5(sb.ids.ped5) : null;
@@ -167,7 +169,17 @@ async function evaluate({ name, hr_no } = {}, { progress } = {}) {
   A.places = (D.place || []).map(p => ({ place: p.place, in: p.in, out: p.out, inWhy: why(p.inWhy), outWhy: why(p.outWhy) })).sort((a, b) => String(b.in).localeCompare(String(a.in)));
   A.entry = (D.entry || []).filter(e => e.date >= at);
   A.ebv = ebvOf(D.bv);
+  // 프로필 탭(로그인). 못 읽었으면 까닭을 남긴다
+  if (D.profile && (D.profile.anc || D.profile.home || D.profile.abroad || D.profile.foals)) {
+    const { text, ...p } = D.profile, F = p.foals || {};
+    A.prof = p;
+    A.awd = profile.ancestorAwd(p.anc);
+    for (const x of [...(p.anc || []), ...((F.list && F.list.list) || []), ...((F.listAbroad && F.listAbroad.list) || [])]) x.mstn = mstnOf(x.name, x.born);
+    if (!facts.damSire && p.anc) facts.damSire = p.anc.find(a => a.pos === '외조부').name;   // 혈통표 탭이 비었을 때
+  }
+  else A.why.prof = sb.login.includes('프로필') ? sb.loginWhy || '로그인이 필요함' : (sb.failed.find(x => /^프로필/.test(x)) || '프로필 화면에서 표를 찾지 못함').replace(/^프로필\((.*)\)$/, '$1');
   A.major = { ...Object.fromEntries(['국제마번', '품종', '마명부여일', '경주마등록', '번식등록일', '최종용도', '소재지', '조교사', '외국경주', '외국경주/수득상금', '우승거리', '부마명/생산국', '모마명/생산국', '모마명/생산년도'].map(k => [k, M[k] || ''])), '부마명/생산년도': M['부마명/생산년도'] || M['생산년도'] || '' };
+  A.abroad = A.major['외국경주'] || (A.prof && A.prof.abroad && A.prof.abroad.rec) || '';   // 외국에서 뛴 적이 있으면 전적
   // 이퀴미터 측정 모음에 이 말이 있으면
   A.equi = equimetre.db().sessions.filter(x => (x.hrNo && x.hrNo === horse.hrNo) || (!x.hrNo && x.name === horse.name)).sort((a, b) => b.datetime.localeCompare(a.datetime)).slice(0, 5)
     .map(s => ({ datetime: s.datetime, kind: s.kind, sum: s.sum, d: s.sect && s.sect.length ? equimetre.derive(s) : {} }));
@@ -206,7 +218,7 @@ function board(A) {
     if (num(all.ri) != null) L.push(['경주', 'RI(출전당 상금 지수)', all.ri, '1 = 같은 연도·산지·경마장·연령 평균']);
     if (num(all.spr) != null) L.push(['경주', 'SPR(상금 백분위)', all.spr, '0~100, 클수록 우수']);
     if (num(all.si) != null) L.push(['경주', '속도지수(평균·최대)', `${all.si} · ${all.siMax || '-'}`, '100 = 최근 3년 우승마 평균 기록']);
-  } else L.push(['경주', '경주성적', A.stats.n ? `${A.stats.n}전` : '없음', [A.stats.n ? '연령별 지수 없음' : '국내 출전 없음(미출주)', A.major['외국경주'] ? `외국 ${A.major['외국경주']}` : ''].filter(Boolean).join(' · ')]);
+  } else L.push(['경주', '경주성적', A.stats.n ? `${A.stats.n}전` : '없음', [A.stats.n ? '연령별 지수 없음' : `국내 출전 없음${A.abroad ? '' : '(미출주)'}`, A.abroad ? `외국 ${A.abroad}` : ''].filter(Boolean).join(' · ')]);
   if (kn && typeof kn.bv_s === 'number') {
     const r = A.rank && A.rank.cohort;
     L.push(['유전(본마)', '종합육종가', String(r1(kn.bv_s)), r ? `${r.by}년생 ${r.genomic ? '유전체 분석마' : '말'} ${ko(r.n)}두 중 ${ko(r.rank)}위(${topText(A.rank.pctCohort)})` : A.rank && A.rank.all ? `결과 표 ${ko(A.rank.all.n)}두 중 ${ko(A.rank.all.rank)}위(${topText(A.rank.pctAll)})` : '']);
@@ -224,10 +236,44 @@ function board(A) {
   const di = A.ped && A.ped.di != null ? A.ped.di : k ? k.foal.di : null, cd = A.ped && A.ped.cd != null ? A.ped.cd : k ? k.foal.cd : null, coi = A.ped && A.ped.coi != null ? A.ped.coi : k ? k.foal.coi : null;
   if (di != null || cd != null) L.push(['혈통', '도시지 DI · CD', `${di ?? '-'} · ${cd ?? '-'}`, `${dosageLean(di, cd)}(참고 지표)`]);
   if (coi != null) L.push(['혈통', '근교계수', `${coi}%`, coi >= 6 ? '6% 이상 — 주의' : '6% 미만']);
+  const F = A.prof && A.prof.foals;
+  for (const [k, f] of [['국내', F && F.home], ['외국', F && F.abroad]]) if (f && f.ran) L.push([`자마(${k})`, '출전·우승 두수', `${f.ran}·${f.won ?? '-'}두`, `${f.n == null ? '-' : ko(f.n)}전 ${f.w == null ? '-' : ko(f.w)}승(승률 ${pc(f.wPct)})${f.awd ? ` · 평균우승거리 ${ko(f.awd)}m` : ''}`]);
   if (A.trn && A.trn.sessions) {
     const h = A.herd, m = f => (h ? `${A.meet} ${ko(h.n)}두 가운데값 ${ko(h.med[f])}${h.top[f] ? ` · 많은 순으로 ${topText(h.top[f])}` : ''}` : '');
     L.push(['조교(28일)', '습보', `${A.trn.gallops}회`, m('gallops')], ['조교(28일)', '구보', `${A.trn.canters}회`, m('canters')], ['조교(28일)', '조교 시간', `${A.trn.minutes}분(${A.trn.days}일)`, m('minutes')]);
   } else if (A.trainRows.length) L.push(['조교(28일)', '말혈통정보 조교', `${uniq(A.trainRows.filter(r => r.rider !== '수영').map(r => r.date)).length}일`, `마지막 조교 ${A.lastTrain}`]);
+  return L;
+}
+
+// ── 프로필 탭을 글로(비서용)
+const { clock } = profile;
+const cutText = (s, n) => (String(s || '').length > n ? String(s).slice(0, n - 1) + '…' : String(s || ''));
+const pc = v => (v == null ? '-' : `${v}%`);
+const recOf = a => (a.n === 0 ? '미출전' : a.n == null ? a.rest || '-' : `${a.n}전(${a.w}/${a.p2}/${a.p3})`);
+const ancText = a => `${a.pos} ${a.name || '?'}${a.mstn ? `(${a.mstn})` : ''} ${recOf(a)}${a.awd ? ` 평균우승거리 ${ko(a.awd)}m` : ''}`;
+const foalText = f => `생산 ${f.born ?? '-'}두·출전 ${f.ran ?? '-'}두·우승 ${f.won ?? '-'}두${f.wonPct != null ? `(${f.wonPct}%)` : ''} · ${f.n == null ? '-' : ko(f.n)}전 ${f.w == null ? '-' : ko(f.w)}승(승률 ${pc(f.wPct)}·복승률 ${pc(f.topPct)})${f.awd ? ` · 평균우승거리 ${ko(f.awd)}m` : ''}${f.big ? ` · 대상경주 우승 ${f.big}` : ''}`;
+function profText(P, awd) {
+  const L = [], H = P.home, B = P.abroad, F = P.foals;
+  if (P.anc) L.push(`조상 성적(프로필, 전적은 1·2·3위): ${P.anc.slice(0, 6).map(ancText).join(' / ')}${awd && (awd.sire || awd.dam) ? ` · 3대 조상의 평균우승거리 평균: 부계 ${awd.sire ? `${ko(awd.sire.m)}m(${awd.sire.n}두)` : '-'}, 모계 ${awd.dam ? `${ko(awd.dam.m)}m(${awd.dam.n}두)` : '-'}` : ''}`);
+  if (H) {
+    if (H.awd) L.push(`평균우승거리(본마): ${ko(H.awd)}m`);
+    if (H.dist.length) L.push('거리별 기록(프로필): ' + H.dist.map(d => `${d.park} ${ko(d.dist)}m ${d.n}전 ${d.w}-${d.p2} 평균 ${clock(d.avg)}·최고 ${clock(d.best)}·최근 ${clock(d.last)}·평균 S1F ${clock(d.s1f) || '-'}·G3F ${clock(d.g3f) || '-'}`).join(' / '));
+    const g = L2 => L2.map(x => `${x.k} ${x.n}전 ${x.w}-${x.p2}-${x.p3}(승률 ${pc(x.winPct)}·복승률 ${pc(x.topPct)}·3위 안 ${pc(x.showPct)})`).join(' / ');
+    if (H.track.length) L.push('주로상태별: ' + g(H.track));
+    if (H.grade.length) L.push('등급별: ' + g(H.grade));
+    if (H.stakes.length) L.push('대상경주 등 주요성적: ' + H.stakes.slice(0, 12).map(x => `${x.date} ${x.name} ${x.dist ? ko(x.dist) + 'm' : ''} ${x.rank ?? '-'}착/${x.runners ?? '-'}두 ${x.time || ''}`.replace(/\s+/g, ' ')).join(' / '));
+  }
+  if (B && B.rec) {
+    L.push(`외국 성적: ${B.rec} · 상금 ${B.prize || '-'}${B.black ? ` · 블랙타입 ${B.black}` : ''}${B.awd ? ` · 평균우승거리 ${ko(B.awd)}m` : ''}`);
+    if (B.dist.length) L.push('외국 거리별: ' + B.dist.filter(d => d.dist).map(d => `${ko(d.dist)}m ${d.n}전 ${d.w}-${d.p2}-${d.p3}`).join(' / '));
+  }
+  if (B && B.stakes.length) L.push('수상·주요 경주(프로필): ' + profile.stakesOf(B.stakes).list.map(x => `${x.year} ${x.cty} ${x.rank ? x.rank + '위 ' : ''}${cutText(x.what, 90)}`).join(' / '));
+  if (F) {
+    if (F.home) L.push(`자마 성적(국내): ${foalText(F.home)}`);
+    if (F.dist.length) L.push('자마 거리별(국내): ' + F.dist.map(d => `${ko(parseInt(d.k, 10))}m ${ko(d.n)}전 ${ko(d.w)}승(${pc(d.wPct)})`).join(' / '));
+    if (F.abroad) L.push(`자마 성적(외국): ${foalText(F.abroad)}`);
+    for (const [k, v] of [['국내', F.list], ['외국', F.listAbroad]]) if (v && v.list.length) L.push(`주요 자마(${k}, ${v.all ? `뛴 ${v.ran}두 가운데` : '사이트의 주요자마 목록에서'} 상금순): ` + v.list.slice(0, 8).map(x => `${horseTag(x.name, x.mstn)} ${x.born}${x.sex} ${v.mate} ${x.mate} ${x.n}전 ${x.w}-${x.p2}-${x.p3}${x.best ? ` ${cutText(x.best, 60)}` : ''}`).join(' / '));
+  }
   return L;
 }
 
@@ -255,10 +301,12 @@ function pack(A) {
   else L.push(`K-NICKS 결과 표(본마 평가): ${A.knTable ? '이 말이 표에 없음' : '표를 아직 안 넣음(엑셀을 텔레그램으로 보내면 저장됨)'}`);
   if (A.ebv.length) { const u = r => (r.kind === '주파기록' ? '초' : ''), e = A.ebv[0]; L.push(`말혈통정보 육종가(본마, ${e.ym} 평가): ${e.rows.map(r => `${r.kind} 단거리 ${r.sp || '-'}${u(r)}(정확도 ${r.spAcc || '-'})·중장거리 ${r.lg || '-'}${u(r)}(${r.lgAcc || '-'})·전체 ${r.all || '-'}${u(r)}(${r.allAcc || '-'})`).join(' / ')} (수득상금은 평균 100·표준편차 20으로 클수록, 주파기록은 집단 평균 대비 초로 낮을수록 우수)`); }
   const S = A.stats;
-  L.push(`경주: ${f.record || (S.n ? S.n + '전' : '국내 출전 없음')}${f.grade ? ` · ${f.grade}` : ''}${f.prize ? ` · 상금 ${f.prize}` : ''}${m['외국경주'] ? ` · 외국 ${m['외국경주']}${m['외국경주/수득상금'] ? `(${m['외국경주/수득상금']})` : ''}` : ''}`);
+  L.push(`경주: ${f.record || (S.n ? S.n + '전' : '국내 출전 없음')}${f.grade ? ` · ${f.grade}` : ''}${f.prize ? ` · 상금 ${f.prize}` : ''}${A.abroad ? ` · 외국 ${A.abroad}${m['외국경주/수득상금'] ? `(${m['외국경주/수득상금']})` : ''}` : ''}`);
   for (const r of A.races.slice(0, 10)) L.push(`  ${r.date} ${r.park} ${r.dist ? ko(r.dist) : '-'}m ${r.grade || '등급 표시 없음'} ${r.rank ? `${r.rank}착` : r.rankText}/${r.runners ?? '-'}두(차 ${r.margin || '-'}) ${r.time} · S1F ${r.s1f} · G3F ${r.g3f} · G1F ${r.g1f} · ${r.track} · 부담 ${r.wt || '-'} · 마체중 ${r.body ?? '-'}`);
   if (S.dist.length) L.push('거리별: ' + S.dist.map(d => `${ko(d.dist)}m ${d.n}전 ${d.w}-${d.p2}-${d.p3}${d.avg != null ? `, 평균 ${d.avg}착/${d.field}두` : ''}${d.best ? `, 최고 ${d.best}` : ''}`).join(' / '));
   if (A.ages.length) L.push('연령별 지수: ' + A.ages.map(x => `${x.age}${/^\d{4}$/.test(x.year) ? `(${x.year})` : ''} ${x.n}전 ${x.w}승 RI ${x.ri || '-'}·CPI ${x.cpi || '-'}·SPR ${x.spr || '-'}·속도지수 평균 ${x.si || '-'}/최대 ${x.siMax || '-'}`).join(' / '));
+  if (A.prof) L.push(...profText(A.prof, A.awd));
+  else L.push(`프로필 탭: 못 읽음 — ${A.why.prof}`);
   L.push(`조교 4주(새 주부터): ${A.weeks.map(w => `${w.from.slice(5)}~${w.to.slice(5)} 말혈통 ${w.days}일 ${w.min}분${w.swim ? ` 수영 ${w.swim}회` : ''}${A.trn ? ` · 공공데이터 ${w.gDays}일 ${w.gMin}분 구보 ${w.c}·습보 ${w.g}` : ''}`).join(' / ')}`);
   if (A.trn && A.trn.sessions) L.push(`공공데이터 조교 28일: ${A.trn.days}일·${A.trn.minutes}분·구보 ${A.trn.canters}회·습보 ${A.trn.gallops}회 · 기승 ${ridersText(A.trn.riders)} · 마지막 습보 ${A.trn.lastGallop || '없음'}${A.herd ? ` · ${A.meet} ${A.herd.n}두 가운데값: 습보 ${A.herd.med.gallops}·구보 ${A.herd.med.canters}·${A.herd.med.minutes}분` : ''}`);
   if (A.why.trn) L.push(`공공데이터 조교: ${A.why.trn}`);
@@ -269,7 +317,8 @@ function pack(A) {
   if (A.entry.length) L.push(`출주 예정: ${A.entry.map(e => `${e.date} ${e.park} ${e.no}경주 ${e.dist}m`).join(', ')}`);
   if (A.equi.length) L.push('이퀴미터 측정: ' + A.equi.map(s => `${s.datetime.slice(0, 10)} ${s.kind} 최고 ${s.sum.max_speed ?? '-'}km/h·600m ${s.sum.best_600 ?? '-'}초${s.d.v200 != null ? `·V200 ${s.d.v200}` : ''}`).join(' / '));
   if (A.notes.length) L.push('자료끼리 맞춰 본 것:\n' + A.notes.map(n => `- ${n}`).join('\n'));
-  if (A.failed.length) L.push(`(못 읽은 탭: ${A.failed.join(', ')})`);
+  const lost = A.failed.filter(x => !/^프로필/.test(x));   // 프로필은 위에 까닭을 적었음
+  if (lost.length) L.push(`(못 읽은 탭: ${lost.join(', ')})`);
   L.push(`→ 보고서: horse_report(horse='${A.horse.name}')`, GUIDE);
   return L.join('\n');
 }
@@ -280,9 +329,10 @@ const GUIDE = `[평가 쓰는 법] 위 자료로 평가 글을 써서 horse_repo
 - 경주능력: RI 1 = 평균, SPR 은 백분위(클수록 우수), 속도지수 100 = 최근 3년 우승마 평균 기록(0.2초에 1). 출전이 적으면 잠정. 미출주마는 조교검사·조교·유전·비슷한 혈통 말들의 성적으로만 보고 그렇다고 밝힘.
 - 거리 적성: 실제 거리별 성적 → MSTN(GG 단거리, AG 중거리, AA 장거리) → 부모·비슷한 말들의 평균우승거리·K-NICKS 거리 지수 → 도시지(DI 4·CD 1 이상이면 스피드 쪽)가 같은 방향인지 봄.
 - 조교: 습보·구보·시간의 흐름과 같은 경마장 가운데값. 조교 양이 곧 능력은 아님. 공백·수영 위주면 진료·소재와 함께 봄.
+- 프로필 자료: 거리별 평균·최고 기록과 S1F·G3F, 주로상태별·등급별 성적도 근거로 씀(출전 5번 미만인 칸은 경향이라고 하지 않음). 조상의 평균우승거리는 거리 적성의 보조 근거(실제 성적·MSTN 다음). 번식마는 본마 성적과 자마 성적을 나누어 쓰고, 뛴 자마가 적으면 잠정이라고 밝힘. 프로필을 못 읽었으면 답에 까닭을 한 줄로 알림.
 - 건강·이력: 근골격 진료, 휴양, 조교검사 불합격·재검, 마체중 변화. 병을 진단하지 않음.
 - 문체: 개조식 ‘~임·~함’. 마명 뒤에 MSTN 을 괄호로(실측이 없으면 ‘미확인’). 사람 이름은 조교사만(마주·생산자·기수 이름은 쓰지 않음). 마권 구매나 말 매매를 권하지 않음. 자료에 없는 숫자는 쓰지 않음.
-- summary 는 첫 줄에 한 문장 결론, 이어 근거 3~5줄. sections 는 ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지)’, ‘조교 상태’, ‘건강·이력’, ‘전망·확인할 점’ 순서(해당 없는 것은 빼도 됨).`;
+- summary 는 첫 줄에 한 문장 결론, 이어 근거 3~5줄. sections 는 ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지)’, ‘조교 상태’, ‘건강·이력’, ‘자마 성적’(번식마), ‘전망·확인할 점’ 순서(해당 없는 것은 빼도 됨).`;
 
 function lastEvaluation(name) {
   const list = (readJson(LAST(), null) || {}).list || [];
@@ -298,4 +348,4 @@ function onlyName(text) {
   return k && k.name === t ? { name: k.name, hrNo: k.hrNo || '' } : null;
 }
 
-module.exports = { evaluate, pack, board, notes, ebvOf, raceList, raceStats, weeks, dosageLean, dpText, ridersText, lastEvaluation, onlyName, GUIDE, KEYS, RIDER, horseTag, topText };
+module.exports = { evaluate, pack, board, notes, ebvOf, profText, recOf, raceList, raceStats, weeks, dosageLean, dpText, ridersText, lastEvaluation, onlyName, GUIDE, KEYS, RIDER, horseTag, topText };

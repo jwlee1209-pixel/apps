@@ -2,12 +2,13 @@
 // 말혈통정보(studbook.kra.co.kr) 개별말정보 — 마번 하나로 열리는 탭들을 비서용 크롬으로 읽어 표로 정리한다.
 // 마번 찾기: 주인이 준 마번 → K-NICKS 결과 표 → 받아 둔 공공데이터 조교 자료(마명·마번) → K-NICKS III 말 검색 창(로그인 없이)
 //   → 말혈통정보 마명 검색(로그인 필요).
-// 프로필 탭과 마명 검색은 마사회 로그인이 필요할 수 있다 — 로그인 화면으로 넘겨지면 설정에 저장한 아이디·비밀번호로
+// 프로필 탭(profile.js 가 표를 정리)과 마명 검색은 마사회 로그인이 필요하다 — 로그인 화면으로 넘겨지면 설정에 저장한 아이디·비밀번호로
 // 자동 로그인하고(kra-login.js) 한 번 다시 연다. 저장하지 않았으면 비서용 크롬에서 직접 로그인해 두면 된다.
 const fs = require('fs');
 const path = require('path');
 const browser = require('./browser');
 const kra = require('./kra-login');
+const { parseProfile } = require('./profile');
 const training = require('./training');
 const config = require('../config');
 const { dataPath, kstDate, fmtKst, sleep, log, note } = require('../core');
@@ -48,20 +49,23 @@ const loginNote = r => (!r ? '' : r.none ? '설정 ⑬에 한국마사회 회원
 
 async function readPage(url, script = READ) {
   let at = await browser.gotoTrusted(url);
-  if (isLogin(at)) {
-    const r = await kra.login(url, at);
-    if (!r.ok) return { login: true, url: at, why: r.why, none: !!r.none };
+  for (let turn = 0; ; turn++) {
+    if (!kra.inside(at)) {   // 로그인 화면이나 그리로 넘겨지는 중 — 끝까지 기다렸다가 저장된 정보로 로그인하고 다시 연다
+      const r = await kra.login(url, at);
+      if (!r.ok) return { login: true, url: at, why: r.why, none: !!r.none };
+      at = r.url;
+    }
+    let r = null, err = null;
+    for (let i = 0; i < 20; i++) {   // 표가 늦게 그려지는 경우를 기다림
+      try { r = JSON.parse(String(await browser.evalTrusted(script))); err = null; } catch (e) { err = e; }   // 읽는 사이 화면이 넘어간 경우
+      if (r && (!kra.inside(r.url) || r.tables.length || /해당 내용이 없습니다|검색결과가 없습니다/.test(r.text))) break;
+      await sleep(300);
+    }
+    if (!r) throw err || new Error('화면을 읽지 못했습니다');
+    if (kra.inside(r.url)) return r;
+    if (turn) return { login: true, url: r.url, why: '로그인한 뒤에도 말혈통정보가 다시 로그인을 요구했습니다' };
     at = r.url;
   }
-  if (isLogin(at) || !String(at).startsWith(base())) return { login: true, url: at };
-  let r = null;
-  for (let i = 0; i < 20; i++) {   // 표가 늦게 그려지는 경우를 기다림
-    r = JSON.parse(String(await browser.evalTrusted(script)));
-    if (r.tables.length || /해당 내용이 없습니다|검색결과가 없습니다/.test(r.text)) break;
-    await sleep(300);
-  }
-  if (isLogin(r.url)) return { login: true, url: r.url };
-  return r;
 }
 
 // ── 표 다루기
@@ -129,7 +133,7 @@ function parse(key, pg) {
     }
     case 'age': return rowsOf(T, ['연령', 'RI', 'SPR']).map(r => ({ age: r['연령'], year: r['연도'], n: r['출전'], w: r['1위'], p2: r['2위'], big: r['대상우승'], prize: r['수득상금'], awd: r['우승거리'],
       ri: r['RI'], cpi: r['CPI'], spr: r['SPR'], si: r['평균속도지수'], siMax: r['최대속도지수'] }));
-    case 'profile': return { text: pg.text.slice(0, 6000) };
+    case 'profile': return { text: pg.text.slice(0, 6000), ...parseProfile(pg, { rowsOf, pairsOf, norm, val }) };
     default: return null;
   }
 }
@@ -213,7 +217,7 @@ async function search(name, again = true) {
   // 말혈통정보 마명 검색(동일마명) — 검색 단추를 눌러 사이트 자체 검사(valid_mabun)를 거쳐 보낸다
   const target = `${base()}${IND}stud_s_mapil_retrieve.jsp`;
   const at = await browser.gotoTrusted(target);
-  if (isLogin(at)) {
+  if (!kra.inside(at)) {
     const r = await kra.login(target, at);
     if (!r.ok) throw new LoginNeeded(r.why, r.none);
   }
@@ -224,7 +228,7 @@ async function search(name, again = true) {
   for (let i = 0; i < 30; i++) {
     await sleep(300);
     const u = await browser.currentUrl();
-    if (isLogin(u)) {   // 검색을 보내자 로그인 화면 → 로그인하고 한 번만 다시 검색
+    if (isLogin(u) || !kra.inside(u)) {   // 검색을 보내자 로그인 화면 → 로그인하고 한 번만 다시 검색
       if (!again) throw new LoginNeeded('검색을 보내자 다시 로그인 화면이 나왔습니다');
       const r = await kra.login(target, u);
       if (!r.ok) throw new LoginNeeded(r.why, r.none);
@@ -263,6 +267,8 @@ async function resolve({ name, hr_no } = {}, knicks = null) {
     looked = !!o.ok;
   } catch (e) { log('말 검색 창 실패 — 마명 검색으로', e.message); }
   const maybe = near.length ? ` 비슷한 이름: ${near.join(', ')}.` : '';
+  // 검색 창이 제대로 열렸는데 없으면 없는 이름 — 로그인 검색까지 하지 않는다
+  if (looked) return { error: `말혈통정보 말 검색에 이 마명이 없습니다: ${nm}.${maybe} 이름을 확인하거나 마번(7자리)을 알려 주세요.` };
   try {
     const r = await search(nm);
     const exact = r.list.filter(x => String(x.name).replace(/\s+/g, '').replace(/\(.*$/, '') === nm);
@@ -272,7 +278,6 @@ async function resolve({ name, hr_no } = {}, knicks = null) {
     return { error: `마명 ‘${nm}’의 마번을 찾지 못했습니다${r.why ? ` — ${r.why}` : ''}.${maybe} 마번(7자리)을 알려 주세요.` };
   } catch (e) {
     if (e instanceof LoginNeeded) {
-      if (looked || near.length) return { error: `말혈통정보 말 검색에 이 마명이 없습니다: ${nm}.${maybe} 이름을 확인하거나 마번(7자리)을 알려 주세요.` };
       return { error: e.none ? `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요합니다. 마번(7자리)을 알려 주거나, ${kra.SETUP_HINT}(또는 비서용 크롬에서 직접 로그인).`
         : `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요한데 ${e.why || '로그인하지 못했습니다'}. 마번(7자리)을 알려 주세요.` };
     }

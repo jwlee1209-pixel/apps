@@ -443,6 +443,20 @@ async function gotoTrusted(url, { wait = true } = {}) {
   await dismissDialog();
   return currentUrl();
 }
+// 여러 주소를 거쳐 저절로 넘겨지는 화면(예: 한국마사회 통합 로그인)에서 until(주소)가 참이 될 때까지 기다린 뒤, 그 화면이 다 열리면 주소를 돌려준다(시간이 지나면 마지막 주소)
+async function landTrusted(until, max = 15000) {
+  await ensure();
+  const end = Date.now() + max;
+  let u = await currentUrl().catch(() => '');
+  while (!until(u) && Date.now() < end) {
+    await sleep(250);
+    await dismissDialog();
+    try { u = await currentUrl(); } catch {}
+  }
+  await settle(10000);
+  await dismissDialog();
+  return currentUrl();
+}
 async function evalTrusted(expression, timeout = 15000) {
   await ensure();
   const p = evaluate(expression, timeout);
@@ -544,4 +558,4 @@ async function shutdown(closeBrowser = false) {
   conn = null; page = null;
 }
 
-module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, evalTrusted, fillTrusted, actTrusted, withTab, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };
+module.exports = { setApprover, newTask, findBrowser, snapshot, screenshot, open, click, type, select, scroll, back, read, handleDialog, openForLogin, status, shutdown, gotoTrusted, landTrusted, evalTrusted, fillTrusted, actTrusted, withTab, currentUrl: async () => { await ensure(); return currentUrl(); }, _evaluate: evaluate };

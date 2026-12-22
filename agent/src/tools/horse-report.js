@@ -7,6 +7,7 @@ const docx = require('docx');
 const horse = require('./horse');
 const knicks3 = require('./knicks3');
 const equimetre = require('./equimetre');
+const { clock, stakesOf } = require('./profile');
 const R = require('./equimetre-report');
 const { knBlocks, wordOf, prose, P, run, H1, H2, cap, bullet, dash, W, FONT } = R;
 const { dataPath, fmtKst, note } = require('../core');
@@ -20,7 +21,7 @@ const m1 = v => (v ? `${ko(v)}m` : '-');
 const grid = (rows, o = {}) => R.grid(rows, { keep: rows.length <= 16 ? 'all' : false, ...o });
 const kv = (pairs, o = {}) => R.kv(pairs, { keep: 'all', ...o });
 const gap = () => new Paragraph({ spacing: { before: 0, after: 0, line: 160, lineRule: LineRuleType.EXACT }, children: [] });   // 표 뒤의 좁은 빈 줄
-const small = t => new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 20 }, children: [run(t, { size: 17, color: '5B6675' })] });
+const small = (t, keepNext = false) => new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 20 }, keepNext, keepLines: true, children: [run(t, { size: 17, color: '5B6675' })] });
 
 // 5대 혈통표: 위쪽 절반이 부계, 아래쪽이 모계. 셰프드라스 표시는 이름 뒤 { }, 근친 공통선조는 굵게
 const LINE = { style: BorderStyle.SINGLE, size: 4, color: 'B8C2CC' };
@@ -39,6 +40,70 @@ function pedigree(gens) {
   return new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, rows: [head, ...Array.from({ length: 32 }, (_, r) => new TableRow({ cantSplit: true, children: [0, 1, 2, 3, 4].map(g => cell(g, r)) }))] });
 }
 
+// ── 프로필 탭(로그인)에서 온 표들
+const pc = v => (v == null ? '-' : `${v}%`);
+const man = v => (v == null || v === '' ? '-' : ko(Math.round(Number(String(v).replace(/[^\d.]/g, '')) / 1e4)));   // 원 → 만원
+const parkOf = t => (/서울/.test(t) ? '서울' : /제주/.test(t) ? '제주' : /부산|부경|영천/.test(t) ? '부경' : t);
+function ancestorBlocks(A) {
+  const P = A.prof, k = A.k3, w = A.awd || {};
+  if (!P || !P.anc) return [];
+  const parent = { 부마: (k && k.sire.mstn) || '미확인', 모마: (k && k.dam.mstn) || '미확인' };
+  const nm = a => { const g = a.mstn || parent[a.pos]; return `${a.name || '-'}${g ? `(${g})` : ''}`; };
+  const side = (t, x) => (x ? `${t} ${ko(x.m)}m(${x.n}두)` : `${t} 자료 없음`);
+  return [H2('3대 조상의 경주 성적'), grid([['관계', '마명', '생산국·생년', '전적(1·2·3위)', '상금', '평균\n우승거리'], ...P.anc.map(a => [a.pos, nm(a), [a.cty, a.born].filter(Boolean).join(' ') || '-', horse.recOf(a), a.prize || '-', m1(a.awd)])], { widths: [8, 14, 8, 10, 11, 7], size: 15, mark: [1, 2] }),
+    cap(`평균우승거리가 있는 조상의 단순 평균: ${side('부계', w.sire)} · ${side('모계', w.dam)}. 외국 경주마는 외국 성적 기준임.`)];
+}
+function distBlocks(A) {
+  const D = A.prof && A.prof.home && A.prof.home.dist, S = A.stats;
+  if (!D || !D.length) return S.dist.length ? [H2('거리별'), grid([['거리', '출전', '1착', '2착', '3착', '평균 착순', '최고 기록'], ...S.dist.map(d => [m1(d.dist), d.n, d.w, d.p2, d.p3, d.avg != null ? `${d.avg}/${d.field}두` : '-', d.best ? `${d.best}(${ymd(d.bestDate)})` : '-'])], { widths: [6, 5, 4, 4, 4, 8, 12], size: 16 }), gap()] : [];
+  const tails = [...new Set(D.map(d => (d.tail == null ? '' : d.tail < 20 ? 'G1F' : 'G2F')).filter(Boolean))].sort();
+  const rows = D.map(d => {   // 3착·평균 착순은 경주성적 탭에서(출전 횟수가 맞을 때만)
+    const R = A.races.filter(r => r.dist === d.dist && parkOf(r.park) === parkOf(d.park)), f = R.filter(r => r.rank), ok = R.length === d.n;
+    return [`${parkOf(d.park)} ${m1(d.dist)}`, dash(d.n), `${d.w ?? '-'}·${d.p2 ?? '-'}·${ok ? R.filter(r => r.rank === 3).length : '-'}`, ok && f.length ? (f.reduce((a, r) => a + r.rank, 0) / f.length).toFixed(1) : '-', clock(d.avg), clock(d.best), clock(d.last), clock(d.s1f), clock(d.g3f), clock(d.tail)].map(dash);
+  });
+  return [H2('거리별 기록'), grid([['경마장·거리', '출전', '1·2·3착', '평균\n착순', '평균\n기록', '최고\n기록', '최근\n기록', '평균\nS1F', '평균\nG3F', `평균\n${tails.join('·') || 'G1F'}`], ...rows], { widths: [10, 4, 7, 5, 6, 6, 6, 5, 5, 6], size: 15 }),
+    cap(`프로필 탭의 값(기록은 분:초, 구간은 초).${tails.length > 1 ? ' 맨 끝 칸은 20초보다 짧으면 G1F, 길면 G2F.' : ''}${D.some(d => /부산/.test(d.park)) ? ' 부경에는 영천 경주도 들어 있음.' : ''}`)];
+}
+function homeBlocks(A) {
+  const Hm = A.prof && A.prof.home, K = [];
+  if (!Hm) return K;
+  const L = [...Hm.track.map(x => ['주로', x]), ...Hm.grade.map(x => ['등급', x])];
+  if (L.length) K.push(H2('주로상태·등급별'), grid([['구분', '항목', '출전', '1착', '2착', '3착', '승률', '복승률', '3위 안', '평균\n우승거리', '출전당 상금\n(만원)'], ...L.map(([t, x]) => [t, x.k, x.n, x.w, x.p2, x.p3, pc(x.winPct), pc(x.topPct), pc(x.showPct), m1(x.awd), man(x.per)].map(dash))], { widths: [5, 9, 5, 4, 4, 4, 5, 6, 6, 7, 8], size: 15 }), cap('프로필 탭의 값. 출전이 적은 칸은 경향으로 보지 않음.'));
+  if (Hm.stakes.length) K.push(H2(`대상경주 등 주요성적${Hm.stakes.length > 12 ? '(최근 12번)' : ''}`), grid([['경주일', '경주명', '거리', '등급', '착순', '기록', '상금\n(만원)', '부담', '마체중'], ...Hm.stakes.slice(0, 12).map(x => [ymd(x.date), x.name, m1(x.dist), x.grade, `${x.rank ?? '-'}/${x.runners ?? '-'}`, x.time, man(x.prize), x.wt, x.body].map(dash))], { widths: [7, 16, 6, 7, 5, 6, 7, 4, 5], left: [1], size: 15 }), gap());
+  return K;
+}
+function abroadBlocks(A) {
+  const B = A.prof && A.prof.abroad, K = [];
+  if (!B) return K;
+  if (B.rec) {
+    K.push(H2('외국 경주 성적'), kv([['전적', B.rec], ['상금', B.prize || '-'], ['블랙타입', B.black ? `${String(B.black).replace(/[()]/g, '')}(1·2·3위)` : '-'], ['평균우승거리', m1(B.awd)]]), gap());
+    const Y = B.age.filter(x => !/계/.test(x.year));
+    const cur = (String(B.prize).match(/[A-Z]{3}/) || [])[0], odd = [...new Set(Y.map(x => x.cur).filter(c => c && cur && c !== cur))];   // 사이트가 합계와 연도별 통화를 다르게 적은 경우
+    if (Y.length) K.push(grid([['연도', '연령', '출전', '1위', '2위', '3위', '평균우승거리', '상금'], ...Y.map(x => [x.year, x.age ? `${x.age}세` : '', x.n, x.w, x.p2, x.p3, m1(x.awd), x.prize ? `${x.prize} ${x.cur || ''}`.trim() : ''].map(dash))], { size: 16 }), odd.length ? cap(`상금 통화가 말혈통정보 안에서 다르게 적혀 있음(합계 ${cur}, 연도별 ${odd.join('·')}).`) : gap());
+  }
+  if (B.stakes.length) {
+    const s = stakesOf(B.stakes, 14);
+    K.push(H2(`수상·주요 경주${s.total > s.list.length ? `(${s.total}건 가운데 ${s.list.length}건)` : ''}`), grid([['연도', '나라', '순위', '경마장', '내용'], ...s.list.map(x => [x.year, x.cty, x.rank ? `${x.rank}위` : '', x.park, x.what].map(dash))], { widths: [6, 4, 4, 9, 24], left: [3, 4], size: 15 }), gap());
+  }
+  return K;
+}
+function foalBlocks(A) {
+  const F = A.prof && A.prof.foals, K = [];
+  if (!F) return K;
+  const L = [['국내', F.home], ['외국', F.abroad]].filter(x => x[1]);
+  if (L.length) K.push(grid([['구분', '생산', '출전', '우승', '전적', '승률', '복승률', '평균\n우승거리', '대상경주\n우승'], ...L.map(([t, f]) => [t, `${dash(f.born)}두`, `${dash(f.ran)}두`, `${dash(f.won)}두${f.wonPct != null ? `(${f.wonPct}%)` : ''}`, f.n != null ? `${ko(f.n)}전 ${dash(f.w)}승` : '-', pc(f.wPct), pc(f.topPct), m1(f.awd), dash(f.big)])], { widths: [5, 6, 6, 8, 11, 5, 6, 7, 8], size: 16 }), cap('우승 두수 옆 비율은 출전 두수 대비. 승률·복승률은 자마들의 출전 횟수 대비.'));
+  if (F.dist.length) K.push(H2('자마 거리별 성적(국내)'), grid([['거리', '출전 두수', '우승 두수', '출전', '1착', '승률', '복승률', '출전당 상금\n(만원)'], ...F.dist.map(d => [ko(parseInt(d.k, 10)) + 'm', d.ran, d.won, d.n == null ? '' : ko(d.n), d.w == null ? '' : ko(d.w), pc(d.wPct), pc(d.topPct), man(d.per)].map(dash))], { size: 16 }), gap());
+  const best = [...((F.list && F.list.list) || []).slice(0, 10).map(x => ['국내', x]), ...((F.listAbroad && F.listAbroad.list) || []).slice(0, 6).map(x => ['외국', x])];
+  if (best.length) {
+    const cut = (t, n) => (String(t || '').length > n ? String(t).slice(0, n - 1) + '…' : String(t || ''));
+    const col = best.some(x => x[1].best) ? 8 : 7;   // 주요 경력이 모두 비면 그 칸은 뺌
+    K.push(H2('주요 자마'), grid([['구분', '마명(MSTN)', '생년·성', (F.list || F.listAbroad).mate, '전적', '상금', '평균\n우승거리', '주요 경력'].slice(0, col), ...best.sort((a, b) => a[0].localeCompare(b[0], 'ko') || a[1].name.localeCompare(b[1].name, 'ko')).map(([t, x]) => [t, `${x.name}(${x.mstn || '미확인'})`, `${x.born} ${x.sex}`, x.mate, horse.recOf(x), t === '국내' && x.prize ? `${man(x.prize)}만원` : x.prize, m1(x.awd), cut(x.best, 60)].slice(0, col).map(dash))], { widths: [3, 11, 5, 8, 8, 9, 5, 21].slice(0, col), left: [7], size: 14 }));
+    const v = F.list || F.listAbroad, gapN = F.list && F.list.all && F.home && F.home.ran != null && F.list.ran !== F.home.ran;
+    K.push(cap(`${v.all ? '' : '말혈통정보 ‘주요자마’ 목록에서 '}상금이 많은 자마(국내 10두·외국 6두까지)를 마명 가나다순으로 실음.${gapN ? ` 자마 목록의 뛴 자마는 국내 ${F.list.ran}두로 위 합계(${F.home.ran}두)와 다름 — 말혈통정보의 두 표가 서로 다름.` : ''}`));
+  }
+  return K;
+}
+
 async function build(A, { summary = '', sections = [], title } = {}) {
   if (!A || !A.horse) throw new Error('평가 자료가 없습니다(먼저 horse_evaluate)');
   const h = A.horse, f = A.facts || {}, m = A.major || {}, k = A.k3, kn = A.kn, S = A.stats, K = [];
@@ -48,7 +113,7 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   K.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [run(title || `${nm} 종합평가`, { size: 34, bold: true })] }));
   K.push(P(`마번 ${h.hrNo} · ${f.sex} ${f.age != null ? f.age + '세' : ''} · ${f.country}산${m['최종용도'] ? ` · ${m['최종용도']}` : ''}${m['소재지'] ? ` · ${m['소재지']}` : ''}`, { size: 18, color: '374151' }));
   K.push(P(`작성 ${org ? `${org} · ` : ''}길잡이 비서 · 조회 ${fmtKst(new Date(A.at))}`, { size: 18, color: '374151' }));
-  const src = ['말혈통정보 개별말정보', k && 'K-NICKS III 교배프로그램(1:1)', kn && 'K-NICKS 결과 표', A.trn && A.trn.sessions && '공공데이터포털 소속조훈련정보', A.equi.length && '이퀴미터 측정 모음'].filter(Boolean);
+  const src = [`말혈통정보 개별말정보${A.prof ? '(프로필 포함)' : ''}`, k && 'K-NICKS III 교배프로그램(1:1)', kn && 'K-NICKS 결과 표', A.trn && A.trn.sessions && '공공데이터포털 소속조훈련정보', A.equi.length && '이퀴미터 측정 모음'].filter(Boolean);
   K.push(P(`자료: ${src.join(' · ')}`, { size: 18, color: '5B6675', after: 160 }));
 
   let n = 1;
@@ -68,9 +133,9 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     ['부마', par(f.sire, m['부마명/생산국'], m['부마명/생산년도'])], ['모마', par(f.dam, m['모마명/생산국'], m['모마명/생산년도'])],
     ['외조부', f.damSire], [A.racing === false ? '마지막 소속' : '소속', f.trainer ? `${f.trainer} · ${A.meet}` : ''],
     ['소재지', m['소재지'] || f.place], ['용도', m['최종용도']],
-    ['경주성적', [f.record, f.grade].filter(Boolean).join(' · ')], ['수득상금', f.prize],
+    ['경주성적', [f.record, f.grade, A.prof && A.prof.home && A.prof.home.awd ? `평균우승거리 ${m1(A.prof.home.awd)}` : ''].filter(Boolean).join(' · ')], ['수득상금', f.prize],
     ...(m['외국경주'] ? [['외국 경주', m['외국경주']], ['외국 상금', m['외국경주/수득상금']]] : []),
-    ['경주마 등록', m['경주마등록']], ['마명 부여일', m['마명부여일']],
+    ['경주마 등록', /\d/.test(m['경주마등록'] || '') ? m['경주마등록'] : '-'], ['마명 부여일', m['마명부여일']],
   ]), gap());
 
   // 혈통
@@ -85,6 +150,8 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   K.push(H2('도시지·근친'));
   K.push(kv([['도시지 프로필', horse.dpText(dp) || '-'], ['성향', horse.dosageLean(di, cd) || '-'], ['도시지 지수(DI)', di ?? '-'], ['분포 중심(CD)', cd ?? '-'], ['근교계수(5대)', coi != null ? `${coi}%` : '-'], ['근친교배', crossed || (coi != null ? '없음' : '-')]]));
   K.push(cap('DI는 4.0, CD는 1.0 이상이면 스피드, 미만이면 스태미나 쪽으로 기운 것으로 봄(말혈통정보 K-NICKS 설명서). 도시지는 유전자형·부모의 평균우승거리보다 정확도가 낮은 참고 지표임. 근교계수는 6% 이상이면 주의. *는 근교계수 계산에 쓴 공통선조.'));
+
+  K.push(...ancestorBlocks(A));
 
   // K-NICKS III
   K.push(H1(`${n++}. K-NICKS III 교배프로그램(부마×모마)`));
@@ -128,12 +195,17 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     K.push(grid([['경주일', '경마장', '거리', '등급', '착순', '차', '기록', 'S1F', 'G3F', 'G1F', '주로', '부담', '마체중'],
       ...A.races.slice(0, 12).map(r => [ymd(r.date), dash(r.park), m1(r.dist), dash(r.grade), `${r.rank || r.rankText || '-'}/${dash(r.runners)}`, dash(r.margin), dash(r.time), dash(r.s1f), dash(r.g3f), dash(r.g1f), dash(r.track), dash(r.wt), dash(r.body)])], { size: 15 }));
     if (A.races.length > 12) K.push(cap(`최근 12번만 실음(읽은 경주 ${A.races.length}번).`)); else K.push(gap());
-    if (S.dist.length) K.push(H2('거리별'), grid([['거리', '출전', '1착', '2착', '3착', '평균 착순', '최고 기록'], ...S.dist.map(d => [m1(d.dist), d.n, d.w, d.p2, d.p3, d.avg != null ? `${d.avg}/${d.field}두` : '-', d.best ? `${d.best}(${ymd(d.bestDate)})` : '-'])], { widths: [6, 5, 4, 4, 4, 8, 12], size: 16 }), gap());
-  } else K.push(P(m['외국경주'] ? `국내 경주 성적 없음 · 외국 ${m['외국경주']}` : '경주 성적 없음(미출주)'));
+    K.push(...distBlocks(A), ...homeBlocks(A));
+  } else K.push(P(!A.abroad ? '경주 성적 없음(미출주)' : A.prof && A.prof.abroad && A.prof.abroad.rec ? '국내 경주 성적 없음(외국 성적은 아래)' : `국내 경주 성적 없음 · 외국 ${A.abroad}`));
   if (A.ages.length) {
     K.push(H2('연령별 지수'), grid([['연령', '연도', '출전', '1위', '2위', '대상\n우승', '평균\n우승거리', 'RI', 'CPI', 'SPR', '속도지수\n평균', '속도지수\n최대'], ...A.ages.map(x => [x.age, x.year, x.n, x.w, x.p2, x.big, x.awd ? m1(+x.awd) : '-', x.ri, x.cpi, x.spr, x.si, x.siMax].map(dash))], { size: 16 }));
     K.push(cap('RI: 같은 연도·산지·경마장·연령의 출전당 상금 평균이 1. CPI: 한 해 상금 ÷ 경주마 평균 상금. SPR: CPI의 백분위(클수록 우수). 속도지수: 최근 3년 우승마 평균 기록이 100, 0.2초마다 1.'));
   }
+
+  K.push(...abroadBlocks(A));
+  // 자마(번식마)
+  const foals = foalBlocks(A);
+  if (foals.length) K.push(H1(`${n++}. 자마 성적`), ...foals);
 
   // 조교
   K.push(H1(`${n++}. 조교`));
@@ -178,13 +250,16 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   }
 
   K.push(H1('참고'));
-  for (const t of [
+  const lost = A.failed.filter(x => !/^프로필/.test(x));   // 프로필은 까닭을 따로 적음
+  const refs = [
     '스피드유전자형(MSTN): GG 단거리, AG 중거리, AA 장거리 성향. 소문자에 +가 붙은 추정형은 g+가 GG·AG 반반, ag+가 GG 25%·AG 50%·AA 25%, a+가 AA·AG 반반.',
     '근거의 무게: 실제 경주 > 본마를 직접 평가한 값(실측 MSTN·종합육종가) > 부모 조합 추정(K-NICKS III) > 도시지.',
-    `말혈통정보 원문은 집 PC의 horses 폴더(${path.basename(A.file || '')})에 저장됨. 로그인이 필요한 프로필 탭은 쓰지 않았음.`,
-    A.failed.length ? `읽지 못한 탭: ${A.failed.join(', ')}` : '',
+    `말혈통정보 원문은 집 PC의 horses 폴더(${path.basename(A.file || '')})에 저장됨.`,
+    A.prof ? '' : `프로필 탭(3대 조상 성적·거리별 기록·주로상태별·자마 성적)은 읽지 못해 빠졌음: ${A.why.prof || '-'}`,
+    lost.length ? `읽지 못한 탭: ${lost.join(', ')}` : '',
     '이 평가는 공개 자료와 통계로 본 참고 의견이며 수의학적 진단이나 마권·매매 권유가 아님.',
-  ].filter(Boolean)) K.push(small(t));
+  ].filter(Boolean);
+  K.push(...refs.map((t, i) => small(t, i < refs.length - 1)));   // 한 줄만 다음 쪽으로 넘어가지 않게 묶음
 
   const buf = await wordOf(K, `${h.name} 종합평가`);
   const safe = String(h.name || '말').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 30) || '말', d = A.day.replace(/-/g, '');

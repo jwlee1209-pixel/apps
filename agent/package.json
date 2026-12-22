@@ -5,7 +5,7 @@
   "description": "길잡이 비서 — 집 PC에서 도는 개인 AI 비서(텔레그램으로 시키기)",
   "main": "src/entry.js",
   "scripts": {
-    "test": "node --test --test-timeout=90000 test/*.test.js"
+    "test": "node --test --test-timeout=150000 test/*.test.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

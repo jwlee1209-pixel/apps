@@ -17,7 +17,9 @@ const horse = require('../src/tools/horse');
 const knicks3 = require('../src/tools/knicks3');
 const knicks = require('../src/tools/knicks');
 const studbook = require('../src/tools/studbook');
-const { setKey, clean, docxText, T0, Y, D, KEY, KN, K3_HEAD, SCALE, hits, looks, api } = X;
+const profile = require('../src/tools/profile');
+const { setKey, setLogin, ID, PW, posts, clean, docxText, T0, Y, D, KEY, KN, K3_HEAD, SCALE, hits, looks, api } = X;
+
 
 let tg, cl, site;
 test.before(async () => { site = await X.start(); ({ tg, cl } = site); });
@@ -102,6 +104,7 @@ test('마명으로 마번 찾기: 로그인 없는 말 검색 창(EUC-KR 주소)
 test('텔레그램: 마명만 보내면 종합평가 → 말혈통정보·K-NICKS III·결과 표·공공데이터 조교를 모아 Word 보고서', { skip: !CHROME }, async () => {
   assert.equal(knicks.load(Buffer.from(KN.join('\n')), 'k.csv').n, 43);
   await setKey(KEY);
+  await setLogin(ID, PW);   // 설정 ⑬에 저장해 둔 것처럼
   hits.length = 0;
   let ask = null, toolOut = '';
   cl.script.push(
@@ -123,27 +126,67 @@ test('텔레그램: 마명만 보내면 종합평가 → 말혈통정보·K-NICK
     /부마 육종가 131\(정확도 0\.91\)·스피드 AG·체고형 AG·평균우승거리 1,420m·Sample's Pride계 \/ 모마 육종가 118\(정확도 0\.72\)/, /\[이 말\] 가온마루\(AA\)/, /하늘결\(GG\)/, /나래솔\(미확인\)/,
     /종합육종가 158\.4/, new RegExp(`말혈통정보 육종가\\(본마, ${Y}\\.10 평가\\): 수득상금 단거리 120\\.1\\(정확도 0\\.60\\)·중장거리 131\\.5\\(0\\.61\\)·전체 128\\.0\\(0\\.62\\) / 주파기록 단거리 -1\\.2초`), /1:41\.2/, /1,600m 2전 1-1-0, 평균 1\.5착\/10\.5두, 최고 1:41\.2/, new RegExp(`3세\\(${Y}\\) 2전 1승 RI 2\\.31·CPI 2\\.90·SPR 91·속도지수 평균 101/최대 104`), /착\/10두\(차 0\.3\)/,
     /공공데이터 조교 28일: 12일·360분·구보 24회·습보 4회/, /부경 41두 가운데값: 습보/, /조교검사: .*주행심사 합격 1:03\.0\(주행미합\(신\)\)/, /진료\(최근 1년\): \S+ 우전지 근육통\n/, /\(재입사\)/, /출주 예정: \S+ 부경 5경주 1800m/,
+    /조상 성적\(프로필, 전적은 1·2·3위\): 부마 가짜부마 12전\(4\/2\/1\) 평균우승거리 1,550m \/ 모마 가짜모마 14전\(3\/2\/1\) 평균우승거리 1,200m \/ 조부 BLINE 1 20전\(6\/3\/3\)/, /외조부 BLINE 3 15전\(7\/2\/2\) 평균우승거리 1,800m \/ 외조모 누리빛 3전\(0\/0\/2\)/, /부계 1,520m\(5두\), 모계 1,507m\(5두\)/,
+    /평균우승거리\(본마\): 1,600m/, /거리별 기록\(프로필\): 부산 1,200m 1전 0-0 평균 1:14\.9.* \/ 부산 1,600m 2전 1-1 평균 1:41\.6·최고 1:41\.2·최근 1:41\.2·평균 S1F 14\.0·G3F 38\.5/, /주로상태별: 건조 3전 1-1-0\(승률 33%·복승률 67%·3위 안 67%\)/, /대상경주 등 주요성적: \S+ 가짜특별 1,600m 2착\/11두 1:42\.0/,
     /실측 MSTN AA\(장거리\) — 추정 ag\+에서 AA가 나올 확률 25%/, /부모 조합 추정은 D이지만 본마의 유전체 평가\(종합육종가 158\.4\)는 같은 해 태어난 말 가운데 상위/, /이 말 자신이 들어 있음/, /배합등급의 바탕이 3두뿐/, /출전이 3번뿐/, /\[평가 쓰는 법\]/];
   for (const re of want) assert.match(toolOut, re);
   clean(toolOut, '평가 자료');
   // Word 보고서
   const buf = fs.readFileSync(core.dataPath('reports', doc.document.name)), text = docxText(buf);
-  for (const s of ['가온마루(AA) 종합평가', '1. 종합 평가', '오르는 중인 말임', '한눈에 보기', '자료끼리 맞춰 본 것', '5대 혈통표', "SAMPLE'S PRIDE", 'ELINE 32', '{IC}', '도시지·근친', 'B3 I5 C12 S1 P1', '4. K-NICKS III 교배프로그램(부마×모마)', '유전자조합등급(GCV)', 'GG 25%·AG 50%·AA 25%',
-    '혈통이 비슷한 말들의 성적', '하늘결(GG)', '나래솔(미확인)', '5. 본마 유전 평가', 'K-NICKS 결과 표', '158.4(정확도 0.810)', '말혈통정보 육종가', '131.5(0.61)', '-2.5초(0.66)', '유전체육종가(BayesB)', '155.5', '6. 경주 성적', '1:41.2', '거리별', '연령별 지수', '2.31', '7. 조교', '부경 경주마와 비교(28일)', '조교 일지(공공데이터', '관리사', '조교검사', '우전지 근육통', '소재 변동', '재입사', '분석 의견', '거리 적성', '같은 방향임'])
+  for (const s of ['가온마루(AA) 종합평가', '1. 종합 평가', '오르는 중인 말임', '한눈에 보기', '자료끼리 맞춰 본 것', '5대 혈통표', "SAMPLE'S PRIDE", 'ELINE 32', '{IC}', '도시지·근친', 'B3 I5 C12 S1 P1', '3대 조상의 경주 성적', '외조모의 부', '98,700천원', '12전(4/2/1)', '부계 1,520m(5두) · 모계 1,507m(5두)', '말혈통정보 개별말정보(프로필 포함)', '4. K-NICKS III 교배프로그램(부마×모마)', '유전자조합등급(GCV)', 'GG 25%·AG 50%·AA 25%',
+    '혈통이 비슷한 말들의 성적', '하늘결(GG)', '나래솔(미확인)', '5. 본마 유전 평가', 'K-NICKS 결과 표', '158.4(정확도 0.810)', '말혈통정보 육종가', '131.5(0.61)', '-2.5초(0.66)', '유전체육종가(BayesB)', '155.5', '6. 경주 성적', '1:41.2', '거리별 기록', '부경 1,600m', '38.5', '25.7', '주로상태·등급별', '건조', '700', '대상경주 등 주요성적', '가짜특별', '연령별 지수', '2.31', '7. 조교', '부경 경주마와 비교(28일)', '조교 일지(공공데이터', '관리사', '조교검사', '우전지 근육통', '소재 변동', '재입사', '분석 의견', '거리 적성', '같은 방향임'])
     assert.ok(text.includes(s), `보고서에 ‘${s}’ 없음`);
   assert.ok(!text.includes('구내염'), '1년 넘은 진료는 뺌');
   clean(text, '보고서');
   // 표는 마명 가나다순
   const names = ['가온마루(AA)', '나래솔(미확인)', '하늘결(GG)'].map(n => text.lastIndexOf(n));
   assert.ok(names[0] < names[1] && names[1] < names[2]);
-  // 부경 말이라 부경(meet=3) 조교만 받음, 로그인이 필요한 화면은 열지 않음
+  // 부경 말이라 부경(meet=3) 조교만 받음
   assert.ok(api.length >= 28 && api.every(a => a.meet === '3' && a.key === KEY));
-  assert.ok(!hits.some(h => /s_hr_profile|stud_s_mapil|\/memb\//.test(h)), '로그인 화면을 열지 않음');
+  // 프로필은 통합 로그인 화면을 거쳐 저장된 아이디·비밀번호로 스스로 로그인해 읽음(한 번만), 마번을 이미 알므로 로그인 검색은 하지 않음
+  assert.deepEqual(posts, [{ ok: true }]);
+  assert.ok(hits.some(h => /s_hr_profile\.jsp\?mabun=0099001/.test(h)) && !hits.some(h => /s_hr_profile2|stud_s_mapil/.test(h)));
+  for (const t of [toolOut, text, JSON.stringify(ask)]) assert.ok(!t.includes(PW) && !t.includes(ID), '아이디·비밀번호가 새지 않음');
   assert.ok(hits.some(h => /s_sire_simul2\.jsp\?hr_type=1:1&hr_name=0088001&m_hr_name=0088002/.test(h)));
   assert.ok(hits.some(h => /s_sire_simul_nick\.jsp.*&linecount=100/.test(h)));
   assert.equal(horse.lastEvaluation('GAON MARU').horse.hrNo, '0099001');
   assert.equal(horse.lastEvaluation('0099001').horse.name, '가온마루');
   assert.equal(horse.lastEvaluation('다른말'), null);
+});
+
+test('프로필 표 읽기: 조상 전적 모양(국내 천원·미출전·상금이나 거리 없음), 3대 혈통표가 다른 모양이면 버림', () => {
+  const a = t => { const x = profile.ancestor(t, '조부'); return [x.name, x.born, x.n, x.w, x.p2, x.p3, x.prize, x.awd]; };
+  assert.deepEqual(a('가짜부마 (미) 2009 12전(4/2/1) 345,600 USD 1550m'), ['가짜부마', '2009', 12, 4, 2, 1, '345,600 USD', 1550]);
+  assert.deepEqual(a('누리빛 (한) 2010 14전(3/2/1) 98,700천원 1200m'), ['누리빛', '2010', 14, 3, 2, 1, '98,700천원', 1200]);
+  assert.deepEqual(a('SAMPLE (ARG) 1996 11전(3/2/1) 45,230 1458m'), ['SAMPLE', '1996', 11, 3, 2, 1, '45,230', 1458]);
+  assert.deepEqual(a('SAMPLE (USA) 1995 5전(1/0/0) 1200m'), ['SAMPLE', '1995', 5, 1, 0, 0, '', 1200]);
+  assert.deepEqual(a('SAMPLE () 1977 2전(0/0/0)'), ['SAMPLE', '1977', 2, 0, 0, 0, '', null]);
+  assert.deepEqual(a('SAMPLE (USA) 1990 미출전'), ['SAMPLE', '1990', 0, null, null, null, '', null]);
+  assert.equal(profile.ancestor('SAMPLE (USA) 1990 새 모양 5', '조부').rest, '새 모양 5');
+  assert.equal(horse.recOf(profile.ancestor('SAMPLE (USA) 1990 새 모양 5', '조부')), '새 모양 5');
+  assert.deepEqual([profile.secs('0:14.4'), profile.secs('1:17'), profile.secs('2:08.5'), profile.secs('')], [14.4, 77, 128.5, null]);
+  assert.deepEqual([profile.clock(77), profile.clock(128.5), profile.clock(14.4), profile.clock(null)], ['1:17.0', '2:08.5', '14.4', '']);
+  const help = { rowsOf: studbook.rowsOf, pairsOf: studbook.pairsOf, norm: s => String(s).replace(/^\u0001/, '').replace(/\s+/g, ''), val: s => String(s).replace(/^\u0001/, '').trim() };
+  const p = profile.parseProfile({ tables: [[['\u00011대', '\u00012대', '\u00013대'], ['가 (미) 2000', '나 (미) 1990']], [['\u0001모르는 표'], ['1']]] }, help);
+  assert.deepEqual([p.anc, p.home, p.abroad, p.foals], [null, null, null, null]);
+  // 씨수말: 연도별 표의 ‘계’ 줄, 주요자마는 사이트가 고른 일부라 전체로 말하지 않음
+  const T = (...rows) => rows.map((r, i) => (i ? r : r.map(x => '\u0001' + x)));
+  const s = profile.parseProfile({ tables: [
+    T(['연도', '생산두수', '출전두수', '우승두수', '출전', '1위', '2위', '우승거리', '대상우승', '수득상금'], ['2025', '9', '4', '1( 25%)', '20', '2( 10%)', '1( 15%)', '1200', '0', '1,000'], ['계', '30', '12', '6( 50%)', '110', '11( 10%)', '9( 18%)', '1350', '2', '9,000']),
+    T(['마명(생년,성별,모마)', '경주성적', '수득상금', '군', '우승거리', '주요경력'], ['가짜자마(20,암,가짜모마)', '12전(3/2/1)', '5,000,000', '3', '1400', "20Sample'S Cup 우승"], ['뛰지않음(24,수,가짜모마)', '', '', '6', '', ''])] }, help).foals;
+  assert.deepEqual([s.home.born, s.home.ran, s.home.won, s.home.wonPct, s.home.w, s.home.topPct, s.home.awd, s.home.big], [30, 12, 6, 50, 11, 18, 1350, '2']);
+  assert.deepEqual([s.list.all, s.list.mate, s.list.total, s.list.ran, s.list.list[0].name, s.list.list[0].mate, s.list.list[0].best], [false, '모마', 2, 1, '가짜자마', '가짜모마', "20Sample's Cup 우승"]);
+});
+
+test('수상·주요 경주 고르기: 해마다 되풀이되는 상은 한 줄로, 넘치면 우승과 상을 먼저 남기고 2·3위를 줄임', () => {
+  const x = (year, rank, park, what, cty = '한국') => ({ year, cty, rank, park, what });
+  const all = [x('2019', 1, 'Sample Park', 'Sample S. [G1]', '미국'), x('2019', null, '', '챔피언 2세 수말', '미국'), x('2020', 2, 'Sample Park', 'Other S. [G3]', '미국'), x('2022', null, '', '리딩 사이어 2위'), x('2023', null, '', '리딩 사이어'), x('2023', null, '', '리딩 사이어 40위', '미국'), x('2024', null, '', '리딩 사이어 4위')];
+  const s = profile.stakesOf(all);
+  assert.equal(s.total, 5);
+  assert.deepEqual(s.list.map(r => [r.year, r.cty, r.rank, r.what]), [['2019', '미국', 1, 'Sample S. [G1]'], ['2019', '미국', null, '챔피언 2세 수말'], ['2020', '미국', 2, 'Other S. [G3]'], ['2022~2024', '한국', null, '리딩 사이어: 2022 2위·2023·2024 4위'], ['2023', '미국', null, '리딩 사이어 40위']]);
+  assert.ok(!profile.stakesOf(all, 4).list.some(r => r.rank === 2));
+  assert.equal(all[3].what, '리딩 사이어 2위', '원래 자료는 그대로');
+  assert.deepEqual(profile.stakesOf(null), { list: [], total: 0 });
 });
 
 test('마명만 보냈는지 알아보기: 결과 표에 똑같은 이름이 있을 때만', () => {

@@ -15,6 +15,7 @@ const phone = require('./phone');
 const equimetre = require('./equimetre');
 const knicks = require('./knicks');
 const inbox = require('./inbox');
+const kra = require('./kra-login');
 
 const S =(props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -22,8 +23,14 @@ const num = d => ({ type: 'integer', description: d });
 const bool = d => ({ type: 'boolean', description: d });
 const arr = d => ({ type: 'array', items: { type: 'string' }, description: d });
 
+// 말혈통정보가 로그인을 요구하면 설정 ⑬에 저장된 정보로 프로그램이 로그인하고 그 주소를 다시 연다(kra-login.js)
+async function openPage(url) {
+  const out = await browser.open(url), r = await kra.forOpen(url).catch(() => null);
+  return !r ? out : r.ok ? browser.snapshot() : `${await browser.snapshot()}\n\n(말혈통정보 자동 로그인 못 함 — ${r.why})`;
+}
+
 const BROWSER = [
-  { name: 'browser_open', description: '비서 전용 크롬에서 주소를 엽니다. 페이지 제목·누를 수 있는 것 목록([번호])·글 앞부분을 돌려줍니다. 사이트 조작(예약·조회)에 씁니다.', input_schema: S({ url: str('https:// 주소') }, ['url']), run: i => browser.open(i.url) },
+  { name: 'browser_open', description: '비서 전용 크롬에서 주소를 엽니다. 페이지 제목·누를 수 있는 것 목록([번호])·글 앞부분을 돌려줍니다. 사이트 조작(예약·조회)에 씁니다.', input_schema: S({ url: str('https:// 주소') }, ['url']), run: i => openPage(i.url) },
   { name: 'browser_snapshot', description: '지금 페이지의 누를 수 있는 것 목록과 글을 다시 봅니다(번호가 새로 매겨짐).', input_schema: S({}), run: () => browser.snapshot() },
   { name: 'browser_click', description: '목록의 [번호] 요소를 누릅니다. 결제·예약 확정·신청·보내기 같은 버튼은 프로그램이 주인 승인을 받습니다.', input_schema: S({ id: num('목록의 번호') }, ['id']), run: i => browser.click(i.id) },
   { name: 'browser_type', description: '[번호] 입력칸에 글자를 넣습니다(기존 글은 바뀜). submit=true 면 Enter 까지. 비밀번호·카드·인증번호 칸에는 넣을 수 없습니다.', input_schema: S({ id: num('입력칸 번호'), text: str('넣을 글'), submit: bool('Enter 누르기') }, ['id', 'text']), run: i => browser.type(i.id, i.text, !!i.submit) },
@@ -92,8 +99,8 @@ const EQUI = [
   { name: 'equimetre_settings', description: '이퀴미터 분석 기준값(주인 설정, 집 PC에만 저장)을 보거나 바꿉니다. set 의 키: reg_a·reg_b(45→60km/h 보빈도 회귀식 기울기·절편), slope(속도 1km/h당 보빈도 증가), vmax(브리즈 최고속도 km/h 이상), best600(베스트 600m 초 이내), v200(km/h 이상), rec55(55% 회복, 분:초 예 1:45), sf60(60km/h 보빈도 미만), bv_s(종합육종가 이상), mstn(우선 유전자형, 예 AG), sprint·miler·stayer(매뉴얼 유형 경계), org(보고서 작성 기관). 값을 빈 글로 주면 지웁니다. set 없이 부르면 지금 값을 봅니다.', input_schema: S({ set: { type: 'object', description: '바꿀 기준(키 → 값)' } }), run: i => equimetre.settings(i).text },
   { name: 'knicks_load', description: '받은 K-NICKS 결과 표(엑셀 .xls·.xlsx 또는 CSV)를 저장합니다(집 PC에만). 텔레그램으로 받은 K-NICKS 표는 보통 저절로 저장되니, 저절로 안 됐을 때만 씁니다.', input_schema: S({ file: str('받은 파일 이름') }, ['file']), run: i => { const f = inbox.find(i.file); if (!f) throw new Error(`받은 파일함에서 찾지 못했습니다: ${i.file}`); return knicks.loadText(knicks.load(require('fs').readFileSync(f), inbox.original(require('path').basename(f)))); } },
   { name: 'horse_info', description: '말혈통정보(studbook.kra.co.kr)에서 말 한 두의 마적·혈통·경주성적·조교·진료·조교검사·소재·육종가·출주정보를 모아 요약하고(K-NICKS 값이 있으면 함께), 원문 TXT 를 주인에게 보냅니다.', input_schema: S({ name: str('마명'), hr_no: str('마번 7자리') }), run: null },
-  { name: 'horse_evaluate', description: '마명(또는 마번) 하나로 말 종합평가 자료를 모읍니다: 말혈통정보의 마적사항·5대 혈통표(도시지·근친)·경주성적·연령별 지수·조교내역·조교검사·진료·소재, 교배정보 K-NICKS III 교배프로그램의 부마×모마 1:1 조회(추정 스피드유전자형·종합등급·GCV·배합등급·자마 체고·체중)와 혈통이 비슷한 말들의 성적, K-NICKS 결과 표의 본마 평가(실측 MSTN·종합육종가), 공공데이터포털 일별 조교(구보·습보)와 같은 경마장 말들과의 비교. 1분 안팎 걸립니다. 그다음 돌려준 [평가 쓰는 법]대로 horse_report 를 부르세요. 같은 이름의 말이 여럿이면 후보를 돌려줍니다.', input_schema: S({ name: str('마명'), hr_no: str('마번 7자리(알거나, 같은 이름 가운데 고른 말)') }), run: null },
-  { name: 'horse_report', description: '방금 모은 말의 종합평가 Word 보고서를 만들어 주인에게 보냅니다. 한눈에 보기·말 정보·5대 혈통표·도시지·K-NICKS III·K-NICKS 유전 평가·경주·조교·건강 이력 표는 프로그램이 넣고, 평가 글(summary·sections)만 쓰면 됩니다.', input_schema: S({ horse: str('마명 또는 마번(horse_evaluate 로 모은 말)'), summary: str('종합 평가: 첫 줄은 한 문장 결론, 이어 근거 3~5줄(개조식, 줄마다 하나, ‘~임·~함’)'), sections: { type: 'array', description: "분석 의견: ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지)’, ‘조교 상태’, ‘건강·이력’, ‘전망·확인할 점’ 순서", items: S({ heading: str('소제목'), body: str('본문(개조식, 줄마다 ‘- ’)') }, ['body']) } }, ['horse', 'summary']), run: null },
+  { name: 'horse_evaluate', description: '마명(또는 마번) 하나로 말 종합평가 자료를 모읍니다: 말혈통정보의 마적사항·프로필(3대 조상 성적·거리별 기록·주로상태별·외국 성적·자마 성적 — 로그인은 프로그램이 저장된 정보로 스스로 함)·5대 혈통표(도시지·근친)·경주성적·연령별 지수·조교내역·조교검사·진료·소재, 교배정보 K-NICKS III 교배프로그램의 부마×모마 1:1 조회(추정 스피드유전자형·종합등급·GCV·배합등급·자마 체고·체중)와 혈통이 비슷한 말들의 성적, K-NICKS 결과 표의 본마 평가(실측 MSTN·종합육종가), 공공데이터포털 일별 조교(구보·습보)와 같은 경마장 말들과의 비교. 1분 안팎 걸립니다. 그다음 돌려준 [평가 쓰는 법]대로 horse_report 를 부르세요. 같은 이름의 말이 여럿이면 후보를 돌려줍니다.', input_schema: S({ name: str('마명'), hr_no: str('마번 7자리(알거나, 같은 이름 가운데 고른 말)') }), run: null },
+  { name: 'horse_report', description: '방금 모은 말의 종합평가 Word 보고서를 만들어 주인에게 보냅니다. 한눈에 보기·말 정보·5대 혈통표·도시지·조상 성적·K-NICKS III·K-NICKS 유전 평가·경주·자마 성적·조교·건강 이력 표는 프로그램이 넣고, 평가 글(summary·sections)만 쓰면 됩니다.', input_schema: S({ horse: str('마명 또는 마번(horse_evaluate 로 모은 말)'), summary: str('종합 평가: 첫 줄은 한 문장 결론, 이어 근거 3~5줄(개조식, 줄마다 하나, ‘~임·~함’)'), sections: { type: 'array', description: "분석 의견: ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지)’, ‘조교 상태’, ‘건강·이력’, ‘자마 성적’(번식마), ‘전망·확인할 점’ 순서", items: S({ heading: str('소제목'), body: str('본문(개조식, 줄마다 ‘- ’)') }, ['body']) } }, ['horse', 'summary']), run: null },
 ];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },

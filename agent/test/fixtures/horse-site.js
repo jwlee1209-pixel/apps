@@ -1,5 +1,6 @@
 'use strict';
-// 말 종합평가 시험이 함께 쓰는 가짜 자료·서버: 가짜 말혈통정보(EUC-KR 화면·말 검색 창·5대 혈통표·연령별성적) + 가짜 K-NICKS III 1:1 + 가짜 공공데이터 조교
+// 말 종합평가 시험이 함께 쓰는 가짜 자료·서버: 가짜 말혈통정보(EUC-KR 화면·말 검색 창·5대 혈통표·연령별성적·로그인해야 열리는 프로필) + 가짜 K-NICKS III 1:1
+//   + 가짜 공공데이터 조교 + 가짜 한국마사회 로그인(통합 로그인 화면을 거침)
 // 말·사람 이름, 마번, 등급, 지수, 성적은 모두 지어낸 것. tempHome() 과 GILNAVI_BROWSER 를 정한 뒤에 require 할 것
 const assert = require('node:assert');
 const zlib = require('zlib');
@@ -64,6 +65,16 @@ const RACE_HEAD = ['경주일', '경주', '경주명', '거리', '군', '번호'
 const race = (n, dist, rank, runners, gap, time, g3f, body, grade = '국4') => [yy(n), '3', '일반', String(dist), grade, '5', String(rank), gap, String(runners), '건조', time, '14.1', g3f, '13.1', '1,000', '54', String(body), JOCKEY, TRAINER, OWNER, '부경'];
 const TRAIN_HEAD = ['훈련일자', '훈련시작', '훈련종료', '시간', '기승자', '출전구분', '조교사', '수영훈련'];
 const PO_HEAD = ['소재지', '입사일', '퇴사일', '입사사유', '퇴사사유', '소재지 세부명', '소유자(입사일기준)'];
+// 프로필 탭(로그인 필요): 이름이 같은 표가 국내·외국에 되풀이됨. 마적사항 표와 대상경주 표에는 사람 이름이 들어 있음
+const kvRow = (cap, p) => `<h5>${cap}</h5><table><caption>${cap}</caption><tr>${p.map(([k, v]) => `<th>${k}</th><td>${v}</td>`).join('')}</tr></table>`;
+const capped = (cap, html) => html.replace('<table>', `<table><caption>${cap}</caption>`);
+const ancCell = (rs, name, rec) => `<td${rs > 1 ? ` rowspan="${rs}"` : ''} class="orange"><a href="/html/info/ind/s_majuck.jsp?mabun=6000000">${name}</a><br>&nbsp;&nbsp;${rec}</td>`;
+const ped3 = c => `<table><caption>혈통표</caption><tr><th>1대</th><th>2대</th><th>3대</th></tr>${[[4, 2, 1], [1], [2, 1], [1], [4, 2, 1], [1], [2, 1], [1]].map(rs => `<tr>${rs.map(r => ancCell(r, ...c.shift())).join('')}</tr>`).join('')}</table>`;
+const whoTable = nm => `<h5>프로필</h5><table><caption>${nm} 마적사항</caption><tr><td rowspan="4"></td><th>마명</th><td>${nm}</td></tr><tr><th>생산자</th><td>${BREEDER} (100001)</td></tr><tr><th>소유자</th><td>${OWNER} (100002)</td></tr><tr><th>최종용도</th><td>경주용</td></tr></table>`;
+const DOSE = '<table><caption>Dosage profile</caption><tr><th rowspan="2">Dosage profile</th><th>B</th><th>I</th><th>C</th><th>S</th><th>P</th><th>Dosage Index</th><th>Center of Distribution</th><th>근교계수</th></tr><tr><td></td><td>3</td><td>5</td><td>12</td><td>1</td><td>1</td><td>1.75</td><td>0.36</td><td>0.39%</td></tr></table>';
+const PED3 = () => [['가짜부마 (미) 2009', '12전(4/2/1) 345,600 USD 1550m'], ['BLINE 1 (USA) 1999', '20전(6/3/3) 900,000 USD 1700m'], ['CLINE 1 (USA) 1990', '9전(3/1/0) 210,000 USD 1650m'], ['CLINE 2 (USA) 1991', '미출전'], ['BLINE 2 (USA) 2000', '4전(0/0/0)'], ['CLINE 3 (USA) 1992', '8전(2/0/1) 55,000 USD 1400m'], ['CLINE 4 () 1988', '30전(5/4/2) 41,000 1300m'],
+  ['가짜모마 (한) 2012', '14전(3/2/1) 98,700천원 1200m'], ['BLINE 3 (미) 2003', '15전(7/2/2) 1,200,000 USD 1800m'], ['CLINE 5 (USA) 1994', '7전(2/2/1) 164,000 USD 1340m'], ['CLINE 6 (USA) 1995', '16전(2/5/4) 91,000 USD 1694m'], ['누리빛 (한) 2004', '3전(0/0/2) 12,300천원'], ['CLINE 7 (USA) 1996', '7전(2/2/1) 160,000 USD 1500m'], ['CLINE 8 (JPN) 1997', '5전(0/1/0) 3,000,000 JPY']];
+const HOME_LINE = ['출전', '1위', '2위', '3위', '우승거리', '수득상금', '출전당상금'];
 const S1 = ['0088001', '가짜부마'], M1 = ['0088002', '가짜모마'], S2 = ['0088003', '모름부마'], M2 = ['0088004', '모름모마'];
 const HORSES = {
   // 3세, 부경 소속, 3전 1승. K-NICKS 결과 표에도 있음
@@ -78,6 +89,13 @@ const HORSES = {
     s_po_change: table(PO_HEAD, [[`${TRAINER}(부산3조)`, D(300), '', '- 재입사', '', '', OWNER], ['가짜목장', `${Y - 3}-03-15`, D(301), '', '출사', '', OWNER]]),
     s_bv_list: table(['기준년월', '구분', '단거리', '정확도', '중장거리', '정확도', '전체', '정확도'], [[`${Y - 1}.12`, '수득상금', '118.0', '0.50', '126.0', '0.51', '123.0', '0.52'], [`${Y}.10`, '주파기록', '-1.2', '0.65', '-2.5', '0.66', '-2.0', '0.67'], [`${Y}.10`, '수득상금', '120.1', '0.60', '131.5', '0.61', '128.0', '0.62']]),
     s_blood_table: bloodTable('0099001', S1, M1), s_blood_simul2: ped5(),
+    s_hr_profile: whoTable('가온마루') + ped3(PED3()) + DOSE + capped('Dosage profile', "<table><tr><td>* SAMPLE'S PRIDE 4S X 5D</td><td></td></tr></table>")
+      + kvRow('국내경주성적', [['경주성적', '3전(1/1/0/0/0)'], ['수득상금', '21,000,000원'], ['군', '4'], ['우승거리', '1600']])
+      + capped('연령별', table(['연령', '연도', '출전횟수', '1위', '2위', '3위', '4위', '5위', '등외', '수득상금'], [['계', '-', '3', '1', '1', '0', '0', '0', '1', '21,000,000']]))
+      + capped('거리별', table(['공원', '거리', '출전횟수', '1위', '2위', '수득상금', '평균기록', '최고기록', '최저기록', '최근기록', '평균S1F', '평균G3F', '평균G2F'], [['부산', '1200', '1', '0', '0', '500,000', '1:14.9', '1:14.9', '1:14.9', '1:14.9', '0:14.1', '0:39.2', '0:26.4'], ['부산', '1600', '2', '1', '1', '20,500,000', '1:41.6', '1:41.2', '1:42.0', '1:41.2', '0:14', '0:38.5', '0:25.7']]))
+      + capped('군별', table(['군별', ...HOME_LINE], [['국4', '3', '1( 33%)', '1( 67%)', '0( 67%)', '1600', '21,000,000', '7,000,000']]))
+      + capped('주로상태별', table(['주로상태', ...HOME_LINE], [['건조', '3', '1( 33%)', '1( 67%)', '0( 67%)', '1600', '21,000,000', '7,000,000']]))
+      + capped('주요성적', table(['경주일자', '연령', '경주명', '구분', '거리', '군', '순위', '출전', '기록', '수득상금', '부담', '체중', '기수'], [[D(40), '3', '가짜특별', '특별', '1600', '국4', '2', '11', '1:42.0', '5,500,000', '54', '478', JOCKEY]])),
     s_rc_program_I: table(['경주일자', '요일', '경주번호', '출전번호', '경주명', '경주거리', '군', '출발시간', '경마공원', '결과'], [[D(-5), '토', '5', '3', '일반', '1800', '국4', '14:00', '부경', '']]),
   },
   // 2세 미출주, 결과 표에 없음, 부모 유전자형 자료 없음, 조교 없음
@@ -85,15 +103,30 @@ const HORSES = {
     s_majuck: majuck({ name: '노을별', en: 'NOEUL BYEOL', no: '0099002', born: `${Y - 2}-04-20`, sex: '암', sire: S2, dam: M2, place: '가짜목장' }),
     s_race_result: NONE, s_rc_age_idx: NONE, s_training_list: NONE, s_training_test: NONE, s_clinic_list: NONE, s_tame_list: NONE, s_bv_list: NONE, s_rc_program_I: NONE,
     s_po_change: table(PO_HEAD, [['가짜목장', `${Y - 2}-04-20`, '', '', '', '', OWNER]]), s_blood_table: bloodTable('0099002', S2, M2), s_blood_simul2: NONE,
+    s_hr_profile: whoTable('노을별') + ped3(PED3().map(([n], i) => [i === 0 ? '모름부마 (미) 2010' : i === 7 ? '모름모마 (한) 2013' : n, i % 7 ? '미출전' : '2전(0/0/0)'])) + DOSE,
   },
   // 같은 이름 둘(2년 차이), 옛 이름을 다시 쓴 말, 부모 마번이 없는 말
   '0099003': { s_majuck: majuck({ name: '쌍둥이별', en: 'TWIN A', no: '0099003', born: `${Y - 6}-02-01`, sex: '수', sire: S1, dam: M1, use: '승용', place: '가짜승마장' }) },
   '0099004': { s_majuck: majuck({ name: '쌍둥이별', en: 'TWIN B', no: '0099004', born: `${Y - 4}-02-01`, sex: '암', sire: S1, dam: M1 }) },
+  // 번식 암말: 외국에서만 뛰고 국내·외국 자마가 있음
+  '0099010': {
+    s_majuck: majuck({ name: '푸른메아리', en: 'PUREUN MEARI', no: '0099010', born: `${Y - 12}-02-11`, sex: '암', sire: S1, dam: M1, use: '번식용', country: '미국', place: '가짜목장' }),
+    s_hr_profile: whoTable('푸른메아리') + ped3(PED3()) + DOSE
+      + kvRow('외국경주성적', [['경주성적', '9전(2/1/1)'], ['수득상금', '88,000 USD'], ['블랙타입', '(1/0/0)'], ['평균우승거리', '1450']])
+      + capped('연령별', table(['연도', '연령', '출전횟수', '1위', '2위', '3위', '평균우승거리', '수득상금', '통화'], [[Y - 9, '3', '9', '2', '1', '1', '1450', '88,000', 'USD'], ['계', '-', '9', '2', '1', '1', '1450', '88,000', 'USD']]))
+      + capped('거리별성적', table(['거 리', '출전횟수', '1위', '2위', '3위', '승률', '복승률', '수득상금', '통화'], [['1400', '5', '1', '1', '0', '20%', '40%', '40,000', 'USD'], ['1600', '4', '1', '0', '1', '25%', '25%', '48,000', 'USD']]))
+      + capped('주로상태별', table(['주로', '주로상태', '출전횟수', '1위', '2위', '3위', '승률', '복승률', '수득상금', '통화'], [['모래', 'FAST', '9', '2', '1', '1', '22.2', '33.3', '88,000', 'USD']]))
+      + capped('주요성적', table(['연도', '국가', '순위', '경마장', '특이사항'], [[Y - 9, '미국', '1', 'Sample Downs', "Sample'S Pride S. [L] (100,000--100,000--60,000)"]]))
+      + kvRow('후대성적(국내)', [['생산두수', '5두'], ['출전두수', '3두'], ['우승두수', '2두'], ['우승성적', '31전 6승(19%) 2위 5회(35%)'], ['우승거리', '1367'], ['대상우승', '0두(0회)']])
+      + capped('자마내역', table(['마 명(생년,성별,부마)', '경주성적', '수득상금', '군', '우승거리', '주요경력'], [[`하늘결(${String(Y - 5).slice(2)},수,SAMPLE'S PRIDE)`, '20전(4/3/2)', '99,000,000', '3', '1450', '가짜특별 2위'], [`나래솔(${String(Y - 4).slice(2)},암,가짜부마)`, '9전(2/2/0)', '30,100,000', '5', '1200', ''], [`푸른메아리자마(${String(Y - 1).slice(2)},암,다른부마)`, '', '', '', '', '']]))
+      + kvRow('후대성적(외국)', [['생산두수', '1두'], ['출전두수', '1두'], ['우승두수', '1두'], ['경주성적', '11전 1승(9%) 2위 2회(27%)'], ['우승거리', '1540'], ['대상우승', '0두(0회)']])
+      + capped('자마내역', table(['마명(생년,성별,부마)', '경주성적', '우승거리', '주요성적'], [[`Echo Sample (${String(Y - 8).slice(2)},거,Sample'S Line)`, '11전(1/2/0) 24,300USD', '1540', '']])),
+  },
   '0099006': { s_majuck: majuck({ name: '바람결', en: 'BARAM GYEOL', no: '0099006', born: `${Y - 5}-02-01`, sex: '수' }) },
 };
 // 말 검색 창(이름 앞부분이 같은 말)
 const LOOK = [['0099001', '가온마루', '한국', Y - 3, '거', S1[1], M1[1]], ['0099002', '노을별', '한국', Y - 2, '암', S2[1], M2[1]], ['0099007', '노을별빛', '한국', Y - 9, '암', '다른부마', '다른모마'],
-  ['0099003', '쌍둥이별', '한국', Y - 6, '수', S1[1], M1[1]], ['0099004', '쌍둥이별', '한국', Y - 4, '암', S1[1], M1[1]], ['0099005', '옛이름', '한국', 1995, '수', '다른부마', '다른모마'], ['0099008', '옛이름', '한국', Y - 3, '암', S1[1], M1[1]], ['0099006', '바람결', '한국', Y - 5, '수', '', '']];
+  ['0099003', '쌍둥이별', '한국', Y - 6, '수', S1[1], M1[1]], ['0099004', '쌍둥이별', '한국', Y - 4, '암', S1[1], M1[1]], ['0099005', '옛이름', '한국', 1995, '수', '다른부마', '다른모마'], ['0099008', '옛이름', '한국', Y - 3, '암', S1[1], M1[1]], ['0099006', '바람결', '한국', Y - 5, '수', '', ''], ['0099010', '푸른메아리', '미국', Y - 12, '암', S1[1], M1[1]]];
 // K-NICKS III 1:1
 const K3_HEAD = ['씨말', '부계열', '체중', '체고', '체고<br>유전<br>자형', 'AWD', '육종가<br>(정확도)', '스피<br>드형', '배합<br>등급', '혈통<br>유사도', '배합<br>두수', 'B', 'I', 'C', 'S', 'P', 'DI', 'CD', '근교<br>계수<br>(%)', '근친<br>교배', '자마<br>체고', '자마<br>체중', 'GCV', '자마<br>스피<br>드형', '종합<br>등급'];
 const SCALE = '가(상위 5%), 나(20%), 다(30%), 라(45%) 순'.replace('가', 'A').replace('나', 'B').replace('다', 'C').replace('라', 'D');
@@ -126,15 +159,46 @@ for (let n = 0; n <= 32; n++) {
 
 const hits = [], looks = [], api = [];   // 가짜 서버들이 받은 요청
 // 서버들과 비서를 켠다
+const ID = 'tester02', PW = 'Pw!3#가7y';
+const posts = [];                       // 가짜 로그인 화면이 받은 로그인 요청
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const cookie = (req, k) => ((req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(k + '=')) || '').slice(k.length + 1);
+let epoch = '1';                         // 로그인 표시(쿠키 값). 말혈통정보 → 통합 로그인 → 로그인 화면 → 통합 로그인 확인 → 말혈통정보
+const logout = () => { epoch = String(+epoch + 1); };   // 몇 시간 지나 로그인이 풀린 것처럼
 async function start() {
-  let sb, pub;
+  let sb, pub, sso, kra;
+  sso = await serve((req, res) => {     // 통합 로그인 화면: 빈 화면이 조금 뒤 스스로 넘어감
+    const to = new URL(req.url.replace(/^\/+/, '/'), 'http://x').searchParams.get('returl') || '/';
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><title></title><script>setTimeout(function () { location.href = ${JSON.stringify(to)} + '&sso=${cookie(req, 'KRASSO') === epoch ? 'ok' : 'none'}'; }, 1500);</script>`);
+  });
+  kra = await serve(async (req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/memb/loginProc.do' && req.method === 'POST') {
+      let s = ''; for await (const c of req) s += c;
+      const f = new URLSearchParams(s), ok = f.get('loginId') === ID && f.get('loginPwd') === PW;
+      posts.push({ ok });
+      if (ok) { res.writeHead(302, { 'set-cookie': `KRASSO=${epoch}; Path=/`, location: f.get('returnURL') }); return res.end(); }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end("<!doctype html><meta charset=utf-8><script>alert('아이디 또는 비밀번호가 일치하지 않습니다.'); history.back();</script>");
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><meta charset=utf-8><title>한국마사회 회원 로그인</title><form id=frm method=post action="/memb/loginProc.do"><input type=hidden name=returnURL value="${esc(u.searchParams.get('returnurl') || '/')}"><input type=hidden name=loginId id=loginId><input type=hidden name=loginPwd id=loginPwd></form>
+      <div>아이디 <input type=text id=fe_loginId name=fe_loginId> 비밀번호 <input type=password id=fe_loginPwd name=fe_loginPwd> <button class=btn onclick="fnLogin();">로그인</button></div>
+      <script>function fnLogin() { document.getElementById('loginId').value = document.getElementById('fe_loginId').value; document.getElementById('loginPwd').value = document.getElementById('fe_loginPwd').value; document.getElementById('frm').submit(); }</script>`);
+  });
   const tg = await fakeTelegram(), cl = await fakeClaude();
   sb = await serve((req, res) => {
     const u = new URL(req.url, 'http://x'), jsp = (u.pathname.match(/\/(\w+)\.jsp$/) || [])[1] || '', no = u.searchParams.get('mabun') || '';
     hits.push(req.url);
     const send = body => { res.writeHead(200, { 'content-type': 'text/html; charset=euc-kr' }); res.end(page(body)); };
-    if (u.pathname.startsWith('/memb/')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end('<!doctype html><title>로그인</title><form>아이디 <input name=id></form>'); }
-    if (/^(s_hr_profile2?|stud_s_mapil_retrieve|s_select_horse)$/.test(jsp)) { res.writeHead(302, { location: '/memb/login.do?r=1' }); return res.end(); }
+    const back = `${sb.url}/login_proc.jsp?_returnUrl=${encodeURIComponent(u.searchParams.get('_returnUrl') || sb.url + req.url)}`;
+    if (u.pathname === '/login_proc.jsp') {   // 통합 로그인에서 돌아온 곳: 로그인돼 있으면 원래 화면으로, 아니면 로그인 화면으로
+      const ok = cookie(req, 'KRASSO') === epoch;
+      res.writeHead(302, ok ? { 'set-cookie': `SBSESS=${epoch}; Path=/`, location: u.searchParams.get('_returnUrl') } : { location: `${kra.url}/memb/login.do?returnurl=${encodeURIComponent(back)}` });
+      return res.end();
+    }
+    if (/^(s_hr_profile2?|stud_s_mapil_retrieve|s_select_horse)$/.test(jsp) && cookie(req, 'SBSESS') !== epoch) { res.writeHead(302, { location: `${sso.url}//pmi-sso2.jsp?returl=${encodeURIComponent(back)}` }); return res.end(); }
     if (jsp === 's_sire_simul1') return send('<h4>교배 조건</h4>');
     if (jsp === 's_sire_simul_mamyung') {
       // 주소의 한글은 EUC-KR 로 와야 함(UTF-8 이면 이름이 깨져 아무것도 안 나옴)
@@ -155,7 +219,7 @@ async function start() {
     res.writeHead(200, { 'content-type': 'application/json;charset=UTF-8' });
     res.end(JSON.stringify({ response: { header: { resultCode: '00', resultMsg: 'NORMAL SERVICE.' }, body: { items: +q.get('pageNo') === 1 && all.length ? { item: all } : '', totalCount: all.length } } }));
   });
-  config.update({ port: 0, endpoints: { anthropic: cl.url, telegram: tg.url, studbook: sb.url, studbookPaceMs: 2, kraTraining: `${pub.url}/api`, kraTrainingPaceMs: 0 } });
+  config.update({ port: 0, endpoints: { anthropic: cl.url, telegram: tg.url, studbook: sb.url, studbookPaceMs: 2, kraTraining: `${pub.url}/api`, kraTrainingPaceMs: 0, kraLogin: `${kra.url}/memb/login.do`, kraLoginGapMs: 0, kraLoginWaitMs: 12000 } });
   const secrets = require('../../src/secrets');
   await secrets.load();
   await secrets.set({ anthropicKey: 'sk-ant-test', telegramToken: 'TESTTOKEN' });
@@ -164,11 +228,13 @@ async function start() {
   return { tg, cl, async stop() {
     await require('../../src/tools/browser').shutdown(true);
     await app.stopAll();
-    for (const s of [tg, cl, sb, pub]) { s.srv.closeAllConnections(); s.srv.close(); }
+    for (const s of [tg, cl, sb, pub, sso, kra]) { s.srv.closeAllConnections(); s.srv.close(); }
   } };
 }
+// 설정 ⑬ ‘로그인 정보 저장’과 같은 일
+async function setLogin(id, pw) { config.update({ kra: { id: id || '' } }); await require('../../src/secrets').set({ kraPassword: pw || null }); require('../../src/tools/kra-login').reset(); }
 const setKey = v => require('../../src/secrets').set({ dataGoKey: v });
 const clean = (txt, where) => { for (const nm of PEOPLE) assert.ok(!txt.includes(nm), `${where}에 ${nm} 이 나옴`); };
 
 
-module.exports = { start, setKey, clean, docxText, T0, Y, D, TRAINER, KEY, KN, K3_HEAD, SCALE, hits, looks, api };
+module.exports = { start, logout, setKey, setLogin, ID, PW, posts, clean, docxText, T0, Y, D, TRAINER, KEY, KN, K3_HEAD, SCALE, hits, looks, api };
