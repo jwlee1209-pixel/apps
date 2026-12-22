@@ -14,6 +14,7 @@ const price = require('./tools/price');
 const phone = require('./tools/phone');
 const knicks = require('./tools/knicks');
 const horse = require('./tools/horse');
+const conformation = require('./tools/conformation');
 const inbox = require('./tools/inbox');
 const { readTable } = require('./tools/xlsx');
 const { Telegram } = require('./telegram');
@@ -37,6 +38,7 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) (이퀴미터 리포트 PDF를 보내며) 분석해 줘 → 말혈통정보·K-NICKS·조교 자료를 붙인 조교 분석 Word 보고서
 예) (예전 이퀴미터 리포트 여러 개) 비교 기준으로 넣어 줘 / (K-NICKS 결과 엑셀) → 저절로 저장
 예) 가온마루 → 마명만 보내면 종합평가: 마적·5대 혈통표·도시지·경주성적·조교·K-NICKS III(부마×모마)를 모은 Word 보고서
+예) (경주마 옆모습 사진·걸음걸이 영상·경매 카탈로그 PDF를 보내며) 평가해 줘 → 1세마 체형·보행 평가 Word 평가서(5~10분)
 
 명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
 
@@ -58,11 +60,15 @@ function tablePreview(buf, name) {
   } catch (e) { return `(표를 읽지 못함: ${e.message})`; }
 }
 const GROUP_MS = 1500;
+const TG_MAX = 20 * 1024 * 1024;   // 텔레그램이 봇에게 내주는 파일 크기 한도
+const isVideo = (name, mime) => /^video\//.test(mime || '') || /\.(mp4|mov|m4v|webm)$/i.test(name || '');
+const mb = n => (n / 1048576).toFixed(1) + 'MB';
 
 class Bot {
   constructor() {
     this.tg = null;
     this.groups = new Map();   // 여러 장 묶음(media_group_id) 모으는 중
+    this.getting = 0;          // 파일을 내려받는 중인 메시지 수
     this.running = false;
     this.pending = new Map(); // 승인 대기
     this.badTries = new Map();
@@ -75,11 +81,13 @@ class Bot {
     const to = () => this.owner();
     return {
       send: t => (this.tg && to() ? this.tg.sendText(to(), t).catch(e => log('보내기 실패', e.message)) : Promise.resolve()),
+      edit: (id, t) => (this.tg && to() ? this.tg.editText(to(), id, t) : Promise.resolve()),
       sendPhoto: (b, c) => (this.tg && to() ? this.tg.sendPhoto(to(), b, c).catch(e => log('사진 보내기 실패', e.message)) : Promise.resolve()),
       sendDocument: (b, n, c) => (this.tg && to() ? this.tg.sendDocument(to(), b, n, c) : Promise.reject(new Error('텔레그램 연결 없음'))),
       sendPhotos: items => (this.tg && to() ? this.tg.sendPhotoUrls(to(), items) : Promise.resolve()),
       typing: () => (this.tg && to() ? this.tg.typing(to()) : null),
       approve: q => this.approve(q),
+      receiving: () => this.getting > 0 || this.groups.size > 0,
     };
   }
 
@@ -171,6 +179,10 @@ class Bot {
 
   // 받은 메시지(들) → Claude 에게 줄 내용. 받은 파일은 받은 파일함(inbox)에 저장하고 이름을 알려 준다(도구가 그 이름으로 씀).
   async contentOf(msgs, text) {
+    this.getting++;
+    try { return await this.readMsgs(msgs, text); } finally { this.getting--; }
+  }
+  async readMsgs(msgs, text) {
     const blocks = [], got = [], notes = [];
     const eqHint = EQ_WORDS.test(text || '');
     let pdfShown = 0, hidden = 0;
@@ -182,11 +194,25 @@ class Bot {
           const { buf } = await this.tg.download(best.file_id, 10 * 1024 * 1024);
           got.push({ name: inbox.save(buf, `photo${got.length + 1}.jpg`), kind: '사진' });
           blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: buf.toString('base64') } });
+        } else if (m.video || m.animation || (m.document && isVideo(m.document.file_name, m.document.mime_type))) {
+          // 걸음걸이 영상(소리 없는 영상은 텔레그램이 animation 으로 보낸다). Claude 에게는 이름만 알리고 도구가 파일을 쓴다
+          const d = m.video || m.animation || m.document, ext = /quicktime/.test(d.mime_type || '') ? '.mov' : /webm/.test(d.mime_type || '') ? '.webm' : '.mp4';
+          const fname = isVideo(d.file_name) ? d.file_name : `video${got.length + 1}${ext}`, tooBig = async () => {
+            await say(`영상 ‘${fname}’${d.file_size ? `(${mb(d.file_size)})` : ''}은 텔레그램이 봇에게 내주는 크기(20MB)를 넘어 받지 못했습니다. 다음 가운데 편한 방법으로 다시 주세요.\n① 텔레그램에서 ‘파일’이 아니라 ‘동영상’으로 보내기(앱이 줄여서 보냄)\n② 집 PC의 폴더(${conformation.folder()})에 넣고 “PC 폴더에서 ${(fname.match(/hip[\s_#.-]*\d+/i) || ['이 말'])[0].replace(/_/g, ' ')} 평가해 줘”라고 보내기\n③ 영상 파일을 바로 받는 인터넷 주소 보내기`);
+            notes.push(`[영상 ${fname} 은 20MB 를 넘어 받지 못함 — 다시 보내는 방법을 주인에게 이미 안내했음. 주인이 영상 없이 하라고 하기 전에는 이 말의 평가를 시작하지 마세요.]`);
+          };
+          if (d.file_size > TG_MAX) { await tooBig(); continue; }
+          let buf; try { ({ buf } = await this.tg.download(d.file_id, TG_MAX)); } catch (e) { if (!/too big|너무 큽니다/i.test(e.message)) throw e; await tooBig(); continue; }
+          got.push({ name: inbox.save(buf, fname), kind: `영상${d.duration ? ` ${d.duration}초` : ''}, ${mb(buf.length)}` });
         } else if (m.document) {
           const d = m.document, fname = d.file_name || 'file', mime = d.mime_type || '';
           if (/\.html?$/i.test(fname)) {
-            // 주인이 보낸 HTML = 출마표 예상기 파일로 저장(경마 예상에 씀)
             const { buf } = await this.tg.download(d.file_id, 40 * 1024 * 1024);
+            if (conformation.inspect(buf)) {   // ‘체형·보행 평가’ 프로그램
+              try { const r = conformation.saveProgram(buf); await say(conformation.programText(r)); notes.push(`[체형·보행 평가 프로그램 ${conformation.verT(r)}을 저장함]`); } catch (e) { await say(e.message); }
+              continue;
+            }
+            // 그 밖의 HTML = 출마표 예상기 파일로 저장(경마 예상에 씀)
             const saved = race.saveModel(fname, buf);
             const now = race.models().map(x => x.name).join(', ');
             await say(`예상기 파일로 저장했습니다: ${saved}\n지금 쓰는 예상기: ${now}\n“이번 주 경마 예상”이라고 보내면 이 예상기로 계산합니다.`);
@@ -204,9 +230,9 @@ class Bot {
               blocks.push({ type: 'text', text: `[첨부 표 ${fname}]\n${tablePreview(buf, fname)}` });
             }
           } else if (/^image\/(jpeg|png|gif|webp)$/.test(mime)) {
-            const { buf } = await this.tg.download(d.file_id, 10 * 1024 * 1024);
-            got.push({ name: inbox.save(buf, fname), kind: '사진' });
-            blocks.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
+            const { buf } = await this.tg.download(d.file_id, TG_MAX), small = buf.length <= 5e6;   // 큰 원본 사진은 저장만 하고 도구가 읽는다
+            got.push({ name: inbox.save(buf, fname), kind: small ? '사진' : `사진 원본 ${mb(buf.length)}, 커서 내용은 붙이지 않음` });
+            if (small) blocks.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
           } else if (mime === 'application/pdf' || /\.pdf$/i.test(fname)) {
             const { buf } = await this.tg.download(d.file_id, 20 * 1024 * 1024);
             const saved = inbox.save(buf, fname);
@@ -216,11 +242,18 @@ class Bot {
             if (!eq && !attach) hidden++;
             got.push({ name: saved, kind: eq ? 'PDF, 이퀴미터 리포트로 보임' : attach ? 'PDF' : 'PDF, 내용은 붙이지 않음' });
             if (attach) { pdfShown++; blocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: fname }); }
+          } else if (/\.json$/i.test(fname) && d.file_size > 2 * 1024 * 1024 || /체형.*자료/.test(fname) && /\.json$/i.test(fname)) {
+            // 체형 평가 자료 묶음(대장·구매마 기록·경매 결과·지난 평가)
+            const { buf } = await this.tg.download(d.file_id, TG_MAX);
+            if (!conformation.isData(buf)) { await say(`이 JSON 파일(${fname})은 비서가 쓰는 자료가 아닙니다.`); continue; }
+            const r = conformation.importData(buf);
+            await say(`체형 평가 자료를 넣었습니다(${r.n}건${r.kept ? `, 이 PC 것이 더 새것이라 그대로 둔 것 ${r.kept}건` : ''}).\n${conformation.dataText()}`);
+            notes.push('[체형 평가 자료 파일을 저장함]');
           } else if (/^text\//.test(mime) || /\.(txt|md|json)$/i.test(fname)) {
             const { buf } = await this.tg.download(d.file_id, 2 * 1024 * 1024);
             blocks.push({ type: 'text', text: `[첨부 파일 ${fname}]\n${clip(buf.toString('utf8'), 60000)}` });
           } else {
-            await say(`이 파일 형식은 아직 못 읽습니다(${fname}). 사진·PDF·엑셀·글 파일을 보내 주세요.`);
+            await say(/\.hei[cf]$/i.test(fname) ? `아이폰 HEIC 사진(${fname})은 못 읽습니다. ‘파일’이 아니라 ‘사진’으로 보내면 텔레그램이 JPG 로 바꿔 보냅니다.` : `이 파일 형식은 아직 못 읽습니다(${fname}). 사진·영상(MP4·MOV)·PDF·엑셀·글 파일을 보내 주세요.`);
           }
         } else if (m.voice || m.audio || m.video_note) {
           await say('음성은 아직 못 알아듣습니다. 휴대폰 키보드의 마이크(받아쓰기)로 글을 보내 주세요.');
@@ -238,7 +271,7 @@ class Bot {
     if (notes.length) blocks.push({ type: 'text', text: notes.join('\n') });
     const hn = media ? null : horse.onlyName(text);   // 마명만 보냈으면(K-NICKS 결과 표에 있는 이름) 비서에게 알려 준다
     if (hn) blocks.push({ type: 'text', text: `(‘${hn.name}’은 K-NICKS 결과 표에 있는 말 이름${hn.hrNo ? `, 마번 ${hn.hrNo}` : ''}. 앞 대화에 대한 답이 아니면 horse_evaluate 로 종합평가하라는 뜻)` });
-    blocks.push({ type: 'text', text: text || '(첨부만 보냈습니다. 이퀴미터 리포트면 분석하고, 그 밖에 무엇을 할지 모르면 짧게 물어보세요.)' });
+    blocks.push({ type: 'text', text: text || '(첨부만 보냈습니다. 이퀴미터 리포트면 분석하고, 경주마 옆모습 사진·걸음걸이 영상·경매 카탈로그면 체형·보행 평가 안내대로 하고, 그 밖에 무엇을 할지 모르면 짧게 물어보세요.)' });
     return blocks;
   }
 

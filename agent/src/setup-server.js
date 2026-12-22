@@ -1,6 +1,7 @@
 'use strict';
 // 설정 화면: 이 PC 안(127.0.0.1)에서만 열리는 웹 페이지. 매번 새 토큰이 있어야 쓸 수 있다.
 const http = require('http');
+const fs = require('fs');
 const crypto = require('crypto');
 const config = require('./config');
 const secrets = require('./secrets');
@@ -17,6 +18,7 @@ const phone = require('./tools/phone');
 const equimetre = require('./tools/equimetre');
 const knicks = require('./tools/knicks');
 const kraLogin = require('./tools/kra-login');
+const conformation = require('./tools/conformation');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
@@ -85,6 +87,7 @@ function create({ bot, onQuit }) {
       models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
       trn: training.status(),
       equimetre: equimetre.status(),
+      conformation: conformation.status(),
       daangn: { regionUrl: (c.daangn || {}).regionUrl || '', intervalHours: (c.daangn || {}).intervalHours || 3, watches: daangn.loadW().map(w => ({ id: w.id, query: w.query, min_price: w.min_price, max_price: w.max_price, last: w.last })) },
       price: { intervalHours: (c.price || {}).intervalHours || 6, watches: price.load().map(w => ({ id: w.id, label: w.label, url: w.url, price: w.price, low: w.low, target: w.target, last: w.last })) },
       owned: shop.ownedAll().map(x => ({ id: x.id, name: x.name, brand: x.brand, category: x.category })),
@@ -96,7 +99,7 @@ function create({ bot, onQuit }) {
     const p = url.pathname;
     if (req.method === 'GET' && p === '/api/state') return json(res, 200, state());
     if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
-    const b = await body(req, p === '/api/models/add' || p === '/api/knicks/add' ? 60e6 : 1e6);
+    const b = await body(req, p === '/api/models/add' || p === '/api/knicks/add' || p === '/api/conformation/add' ? 60e6 : 1e6);
     switch (p) {
       case '/api/save': {
         const sec = {};
@@ -127,6 +130,12 @@ function create({ bot, onQuit }) {
         if (typeof b.naverCal === 'boolean') patch.naverCal = { enabled: b.naverCal };
         if (typeof b.googleClientId === 'string') patch.googleCal = { clientId: b.googleClientId.trim() };
         if (typeof b.browserPath === 'string') patch.browser = { path: b.browserPath.trim() };
+        if (typeof b.confFolder === 'string') {
+          const v = b.confFolder.trim().replace(/^"|"$/g, '');
+          if (v && !(fs.existsSync(v) && fs.statSync(v).isDirectory())) return json(res, 200, { ok: false, message: `그 폴더가 없습니다: ${v}`, state: state() });
+          patch.conformation = { ...(patch.conformation || {}), folder: v };
+        }
+        if (typeof b.confModel === 'string' && /^claude-[\w.-]+$/.test(b.confModel)) patch.conformation = { ...(patch.conformation || {}), complexModel: b.confModel };
         if (typeof b.kraId === 'string') patch.kra = { id: b.kraId.trim().slice(0, 50) };
         if (b.clear && b.clear.includes('googleRefreshToken')) patch.googleCal = { ...(patch.googleCal || {}), connected: false };
         if (typeof b.daangnRegionUrl === 'string') {
@@ -160,6 +169,7 @@ function create({ bot, onQuit }) {
         else if (b.what === 'googleCal') r = await calendar.test('google');
         else if (b.what === 'phone') r = await phone.test();
         else if (b.what === 'kra') r = await kraLogin.test();
+        else if (b.what === 'conformation') r = await conformation.test().catch(e => ({ ok: false, message: e.message }));
         else r = { ok: false, message: '?' };
         return json(res, 200, r);
       }
@@ -203,6 +213,19 @@ function create({ bot, onQuit }) {
           if (!buf.length) throw new Error('파일이 비어 있습니다');
           const t = knicks.load(buf, String(b.name || 'knicks.xlsx'));
           return json(res, 200, { ok: true, message: knicks.loadText(t), state: state() });
+        } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
+      }
+      case '/api/conformation/add': {
+        // 평가 프로그램(HTML) 또는 자료 묶음(JSON)
+        try {
+          const out = [];
+          for (const f of [].concat(b.files || [])) {
+            const buf = Buffer.from(String(f.data || ''), 'base64');
+            if (conformation.isData(buf)) { const r = conformation.importData(buf); out.push(`자료 ${r.n}건을 넣었습니다 — ${conformation.dataText()}`); }
+            else out.push(conformation.programText(conformation.saveProgram(buf)));
+          }
+          if (!out.length) throw new Error('파일을 고르세요');
+          return json(res, 200, { ok: true, message: out.join('\n'), state: state() });
         } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
       }
       case '/api/models/remove': race.removeModel(b.name); return json(res, 200, { ok: true, state: state() });

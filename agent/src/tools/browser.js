@@ -518,14 +518,18 @@ async function actTrusted(expression, until, max = 20000) {
 }
 
 // ── 따로 쓰는 탭: 비서가 쓰는 탭을 건드리지 않고(예: 당근 새 매물 확인) 뒤에서 열어 보고 닫는다
-async function withTab(fn) {
+//    awake: 뒤에 있거나 창이 작아져 있어도 페이지가 앞에 있는 것처럼 돌게 한다(몇 분 걸리는 계산을 페이지가 할 때)
+async function withTab(fn, { awake = false } = {}) {
   await ensure();
   const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank', background: true });
   const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true });
   const T = (m, p = {}, t) => conn.send(m, p, sessionId, t);
   const onDlg = ev => { if (ev.sessionId === sessionId && ev.method === 'Page.javascriptDialogOpening') T('Page.handleJavaScriptDialog', { accept: false }).catch(() => {}); };
+  const hs = [onDlg];
   conn.handlers.add(onDlg);
   const tab = {
+    send: T,
+    on(h) { const f = ev => { if (ev.sessionId === sessionId) h(ev); }; hs.push(f); conn.handlers.add(f); },
     async eval(expression, timeout = 15000) {
       const r = await T('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeout);
       if (r.exceptionDetails) throw new Error('페이지 스크립트 오류: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text || '').slice(0, 200));
@@ -544,9 +548,10 @@ async function withTab(fn) {
   };
   try {
     await T('Page.enable');
+    if (awake) await T('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
     return await fn(tab);
   } finally {
-    conn.handlers.delete(onDlg);
+    for (const h of hs) conn.handlers.delete(h);
     await conn.send('Target.closeTarget', { targetId }).catch(() => {});
   }
 }

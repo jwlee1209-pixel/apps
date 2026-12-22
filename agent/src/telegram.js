@@ -69,6 +69,10 @@ class Telegram {
   }
   typing(chatId) { return this.call('sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {}); }
   answer(id, text) { return this.call('answerCallbackQuery', { callback_query_id: id, text: text || '' }).catch(() => {}); }
+  // 보낸 글 고치기(진행 상황 한 줄씩 갱신). 같은 글이거나 못 고쳐도 일은 계속한다
+  editText(chatId, messageId, text) {
+    return this.call('editMessageText', { chat_id: chatId, message_id: messageId, text: String(text).slice(0, 4000), link_preview_options: { is_disabled: true } }).catch(() => {});
+  }
   editMarkup(chatId, messageId, markup) {
     return this.call('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: markup || { inline_keyboard: [] } }).catch(() => {});
   }

@@ -42,6 +42,8 @@ async function createMessage(key, body, { signal, beta } = {}) {
 
 // ── 비용(추정): 백만 토큰당 달러
 const PRICES = {
+  'claude-sonnet-5-6': { in: 2, out: 10 },
+  'claude-opus-5-6': { in: 4, out: 20 },
   'claude-sonnet-5-5': { in: 2, out: 10 },
   'claude-opus-5-5': { in: 4, out: 20 },
   'claude-haiku-5-5': { in: 1, out: 5 },

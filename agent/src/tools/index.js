@@ -16,6 +16,7 @@ const equimetre = require('./equimetre');
 const knicks = require('./knicks');
 const inbox = require('./inbox');
 const kra = require('./kra-login');
+const conformation = require('./conformation');
 
 const S =(props, required = []) => ({ type: 'object', properties: props, required });
 const str = d => ({ type: 'string', description: d });
@@ -102,6 +103,16 @@ const EQUI = [
   { name: 'horse_evaluate', description: '마명(또는 마번) 하나로 말 종합평가 자료를 모읍니다: 말혈통정보의 마적사항·프로필(3대 조상 성적·거리별 기록·주로상태별·외국 성적·자마 성적 — 로그인은 프로그램이 저장된 정보로 스스로 함)·5대 혈통표(도시지·근친)·경주성적·연령별 지수·조교내역·조교검사·진료·소재, 교배정보 K-NICKS III 교배프로그램의 부마×모마 1:1 조회(추정 스피드유전자형·종합등급·GCV·배합등급·자마 체고·체중)와 혈통이 비슷한 말들의 성적, K-NICKS 결과 표의 본마 평가(실측 MSTN·종합육종가), 공공데이터포털 일별 조교(구보·습보)와 같은 경마장 말들과의 비교. 1분 안팎 걸립니다. 그다음 돌려준 [평가 쓰는 법]대로 horse_report 를 부르세요. 같은 이름의 말이 여럿이면 후보를 돌려줍니다.', input_schema: S({ name: str('마명'), hr_no: str('마번 7자리(알거나, 같은 이름 가운데 고른 말)') }), run: null },
   { name: 'horse_report', description: '방금 모은 말의 종합평가 Word 보고서를 만들어 주인에게 보냅니다. 한눈에 보기·말 정보·5대 혈통표·도시지·조상 성적·K-NICKS III·K-NICKS 유전 평가·경주·자마 성적·조교·건강 이력 표는 프로그램이 넣고, 평가 글(summary·sections)만 쓰면 됩니다.', input_schema: S({ horse: str('마명 또는 마번(horse_evaluate 로 모은 말)'), summary: str('종합 평가: 첫 줄은 한 문장 결론, 이어 근거 3~5줄(개조식, 줄마다 하나, ‘~임·~함’)'), sections: { type: 'array', description: "분석 의견: ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지)’, ‘조교 상태’, ‘건강·이력’, ‘자마 성적’(번식마), ‘전망·확인할 점’ 순서", items: S({ heading: str('소제목'), body: str('본문(개조식, 줄마다 ‘- ’)') }, ['body']) } }, ['horse', 'summary']), run: null },
 ];
+const CONF = [
+  { name: 'conformation_evaluate', description: '1세마(경매마) 체형·보행 평가: 주인이 만든 평가 프로그램을 비서용 크롬에서 그대로 돌려 계측·18항목 채점·De Meric 등급·보행 분석을 하고, 그 프로그램이 만든 Word 평가서를 주인에게 보냅니다. 말 한 마리에 한 번. 5~10분 걸리고(영상 없으면 2~4분) AI 사용료가 약 1달러 듭니다. 측면 정립 사진이 있어야 채점하고, 영상이 있으면 보행까지 봅니다. 진행 상황은 프로그램이 주인에게 보여 줍니다. 마번이 다른 파일이 섞이면 프로그램이 주인에게 확인합니다.', input_schema: S({
+    photo: str('말 옆모습(측면 정립, 네 다리가 다 보이는) 사진 한 장 — [받은 파일] 이름 그대로, conformation_files 의 이름, 또는 파일을 바로 받는 https 주소'), video: str('걸음걸이(세일) 영상 하나 — 이름 또는 주소'), catalog: str('경매 카탈로그 한 쪽 PDF — 이름 또는 주소'),
+    catalog_text: str('카탈로그를 사진으로 받았거나 PDF 에 글자가 없을 때만: 그 쪽의 영문 글을 보이는 그대로, 줄도 그대로(Hip No.·Consigned by·모색 성별·Foaled·By 부마·1st dam·2nd dam …). 안 보이는 글을 지어내지 않음'),
+    hip: str('마번(Hip) 숫자'), sale: str("세일 이름 — ‘연도 경매장 달 종류 경매’ 꼴(예: '2027 킨랜드 9월 1세마 경매')"), name: str('마명(있으면)'), sex: { type: 'string', enum: ['수말', '암말', '거세마'] }, coat: str('모색(국문)'), dob: str('생년월일 YYYY-MM-DD'), sire: str('부마'), dam: str('모마'), damsire: str('모부마'), consignor: str('위탁'), price: str("경매 결과(예: '$125,000 낙찰')"),
+    mstn: { type: 'string', enum: ['AA', 'AG', 'GG'] }, source: { type: 'string', enum: ['공식', '사진만', '실견'], description: '자료 출처 — 주인이 현장에서 직접 찍은 것이라고 하면 실견' }, sale_date: str('경매일 YYYY-MM-DD'), field_date: str('현장 실견일 YYYY-MM-DD'), field_grade: str("현장 실견 등급(예: '5+')"), field_note: str('현장 실견 기록(특기·메모)'), vet: str('수의 소견'), note: str('참고'),
+  }), run: null },
+  { name: 'conformation_files', description: '집 PC 폴더(설정 ⑭, 기본 다운로드)에 있는 말 사진·걸음걸이 영상·카탈로그 PDF 를 찾습니다. 텔레그램으로 못 받은 큰 영상이거나 주인이 PC 에 있다고 할 때. query 는 마번이나 파일 이름 일부.', input_schema: S({ query: str("예: 'hip 123', 부마 이름 일부") }), run: i => conformation.pcFiles(i) },
+  { name: 'conformation_records', description: '지난 체형·보행 평가 목록(등급·점수·MSTN)을 보거나, 그 말의 Word 평가서(word)나 기록 파일(json — 원래 프로그램에서 열어 점·점수·문장을 고칠 수 있음)을 주인에게 다시 보냅니다.', input_schema: S({ query: str('마번·마명·부마 등(비우면 최근 것)'), send: { type: 'string', enum: ['word', 'json'] } }), run: null },
+];
 const OTHER = [
   { name: 'make_report', description: 'Word(.docx) 보고서를 만들어 주인 텔레그램으로 보냅니다. 본문(body)은 문단, ‘- ’ 목록, ‘1. ’ 번호, ‘| a | b |’ 표, **굵게**, [글](주소)를 씁니다.', input_schema: S({ title: str('제목'), summary: str('요약(맨 앞)'), sections: { type: 'array', items: S({ heading: str('소제목'), body: str('본문') }, ['body']) }, sources: { type: 'array', items: S({ title: str('출처 이름'), url: str('주소') }) } }, ['title', 'sections']), run: null },
   { name: 'schedule_add', description: "나중에·반복해서 할 일을 예약합니다. kind='remind' 는 그 시각에 text 를 알림으로 보내기만, kind='task' 는 그 시각에 비서가 text 대로 일하고 보고. 한 번: at=YYYY-MM-DDTHH:MM. 반복: repeat=daily|weekdays|weekly|monthly + time=HH:MM (+weekly 는 days=['월','목'], monthly 는 day=25).", input_schema: S({ kind: { type: 'string', enum: ['remind', 'task'] }, text: str('알림 글 또는 할 일'), at: str('한 번 실행 시각'), repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] }, time: str('HH:MM'), days: arr('요일들(월~일)'), day: num('매달 며칠') }, ['kind', 'text']), run: i => schedule.add(i) },
@@ -114,7 +125,7 @@ const OTHER = [
 function available() {
   const acc = mail.accounts();
   const cal = calendar.which();
-  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...(phone.ready() ? PHONE : []), ...EQUI, ...OTHER];
+  return [...WEB, ...BROWSER, ...(Object.keys(acc).length ? MAIL : []), ...(cal.naver || cal.google ? CAL : []), ...RACE, ...DAANGN, ...PRICE, ...SHOP, ...(phone.ready() ? PHONE : []), ...EQUI, ...CONF, ...OTHER];
 }
 
-module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP, PHONE, EQUI };
+module.exports = { available, BROWSER, MAIL, CAL, OTHER, WEB, RACE, DAANGN, PRICE, SHOP, PHONE, EQUI, CONF };
