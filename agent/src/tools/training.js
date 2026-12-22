@@ -503,6 +503,31 @@ function horseSummary(name, end = kstDate(), n = 28, meet = 1) {
     lastGallop: last(r => r.g > 0), lastTraining: last(() => true), riders };
 }
 
+// 한 말의 조교 일지(받아 둔 공공데이터): end(포함) 전 n일, 새 날부터 [{ date, c 구보, g 습보, min 분, pr 기승자 구분, st, sp }] — 종합평가에서 씀
+function horseLog(name, end = kstDate(), n = 28, meet = 1) {
+  const want = bareName(name), E = dnum(end);
+  if (!want) return [];
+  const idx = index(dstr(E - n + 1), end, meet);
+  return (idx.by.get(want) || []).slice().sort((a, b) => b.d - a.d || String(b.st).localeCompare(String(a.st)))
+    .map(r => ({ date: dstr(r.d), c: r.c, g: r.g, min: rint(r.sec / 60), pr: r.pr, st: r.st, sp: r.sp }));
+}
+// 같은 기간 같은 경마장에서 조교한 말들(조교 minDays 일 이상)의 가운데값과, 이 말이 많은 쪽에서 몇 %인지
+const median = v => { const a = v.slice().sort((x, y) => x - y), k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+function herd(name, end = kstDate(), n = 28, meet = 1, minDays = 10) {
+  const want = bareName(name), E = dnum(end);
+  const idx = index(dstr(E - n + 1), end, meet);
+  if (Object.keys(idx.counts).length < n * 0.7) return null;   // 받아 둔 날이 적으면 견주지 않음
+  const of = recs => ({ days: new Set(recs.map(r => r.d)).size, minutes: rint(sum(recs, r => r.sec) / 60), gallops: sum(recs, r => r.g), canters: sum(recs, r => r.c) });
+  const all = [...idx.by.entries()].map(([k, recs]) => ({ k, ...of(recs) })).filter(x => x.days >= minDays);
+  if (all.length < 30) return null;
+  const me = all.find(x => x.k === want) || null, out = { n: all.length, minDays, in: !!me, med: {}, top: {} };
+  for (const f of ['days', 'minutes', 'gallops', 'canters']) {
+    out.med[f] = median(all.map(x => x[f]));
+    if (me) out.top[f] = Math.max(1, Math.round((all.filter(x => x[f] > me[f]).length + 1) / all.length * 100));
+  }
+  return out;
+}
+
 function status() {
   let days = [];
   try { days = fs.readdirSync(dir('days')).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map(f => f.slice(0, 10)).sort(); } catch {}
@@ -510,4 +535,4 @@ function status() {
   return { key: hasKey(), last: days.length ? days[days.length - 1] : '', days: days.length, calls: callsToday(), check: c ? { at: c.at, pass: !!c.pass, short: c.short || '', model: c.model || '' } : null };
 }
 
-module.exports = { lookup, horseSummary, cachedDays, check, prepare, status, ensure, fetchDay, parse, base, usual, row, evaluate, trnOf, inject, seoulRunners, denom, apiKey, hasKey, index, FEATS, DEF, _dnum: dnum, _dstr: dstr };
+module.exports = { lookup, horseSummary, horseLog, herd, cachedDays, check, prepare, status, ensure, fetchDay, parse, base, usual, row, evaluate, trnOf, inject, seoulRunners, denom, apiKey, hasKey, index, FEATS, DEF, _dnum: dnum, _dstr: dstr };

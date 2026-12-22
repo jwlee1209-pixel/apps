@@ -22,19 +22,19 @@ const n2 = v => (v == null || v === '' || !isFinite(v) ? '-' : Number(v).toFixed
 const wlen = s => [...String(s || '')].reduce((a, ch) => a + (/[ᄀ-￿]/.test(ch) ? 2 : 1), 0);
 
 const run = (t, o = {}) => new TextRun({ text: String(t), font: FONT, size: o.size || 20, bold: !!o.bold, color: o.color });
-const P = (t, o = {}) => new Paragraph({ spacing: { after: o.after ?? 60 }, alignment: o.center ? AlignmentType.CENTER : undefined, children: [run(t, o)] });
+const P = (t, o = {}) => new Paragraph({ keepNext: !!o.keepNext, spacing: { after: o.after ?? 60 }, alignment: o.center ? AlignmentType.CENTER : undefined, children: [run(t, o)] });
 const H1 = t => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [run(t, { size: 26, bold: true })] });
 const H2 = t => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [run(t, { size: 22, bold: true })] });
 const cap = t => new Paragraph({ spacing: { before: 40, after: 140 }, children: [run(t, { size: 16, color: '5B6675' })] });
 const bullet = t => new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 40 }, children: [run(t)] });
 
 // 칸 안의 글: 줄바꿈(\n)은 줄로
-function cellKids(text, { size = 17, bold = false, center = true } = {}) {
+function cellKids(text, { size = 17, bold = false, center = true, keepNext = false } = {}) {
   const lines = String(text == null ? '' : text).split('\n');
-  return [new Paragraph({ alignment: center ? AlignmentType.CENTER : AlignmentType.LEFT, children: lines.map((l, i) => new TextRun({ text: l, font: FONT, size, bold, break: i ? 1 : 0 })) })];
+  return [new Paragraph({ keepNext, alignment: center ? AlignmentType.CENTER : AlignmentType.LEFT, children: lines.map((l, i) => new TextRun({ text: l, font: FONT, size, bold, break: i ? 1 : 0 })) })];
 }
-// 표: rows[0]이 머리. widths 를 안 주면 글자 길이로 나눈다. mark: 강조할 줄 번호들, left: 왼쪽 정렬 열들
-function grid(rows, { widths, mark = [], left = [], size = 17, head = true } = {}) {
+// 표: rows[0]이 머리. widths 를 안 주면 글자 길이로 나눈다. mark: 강조할 줄 번호들, left: 왼쪽 정렬 열들, keep: 한 쪽에 모아 둠(작은 표, 'all' 이면 바로 뒤 문단까지)
+function grid(rows, { widths, mark = [], left = [], size = 17, head = true, keep = false } = {}) {
   const n = Math.max(...rows.map(r => r.length));
   let ws = widths;
   if (!ws) {
@@ -50,21 +50,21 @@ function grid(rows, { widths, mark = [], left = [], size = 17, head = true } = {
       width: { size: w, type: WidthType.DXA }, borders: { top: B, bottom: B, left: B, right: B }, verticalAlign: VerticalAlign.CENTER,
       shading: head && i === 0 ? { type: ShadingType.CLEAR, fill: HEAD, color: 'auto' } : mark.includes(i) ? { type: ShadingType.CLEAR, fill: MINE, color: 'auto' } : undefined,
       margins: { top: 25, bottom: 25, left: 50, right: 50 },
-      children: cellKids(r[j] ?? '', { size, bold: (head && i === 0) || mark.includes(i), center: !left.includes(j) }),
+      children: cellKids(r[j] ?? '', { size, bold: (head && i === 0) || mark.includes(i), center: !left.includes(j), keepNext: keep === 'all' || (keep && i < rows.length - 1) }),
     })) })),
   });
 }
 // 항목·값 짝 표(한 줄에 두 짝)
-function kv(pairs, { size = 18 } = {}) {
+function kv(pairs, { size = 18, keep = false } = {}) {
   const rows = [];
   for (let i = 0; i < pairs.length; i += 2) rows.push([pairs[i], pairs[i + 1] || ['', '']]);
   const cw = [Math.round(W * 0.17), Math.round(W * 0.33), Math.round(W * 0.17)];
   cw.push(W - cw[0] - cw[1] - cw[2]);
-  const cell = (t, j) => new TableCell({ width: { size: cw[j], type: WidthType.DXA }, borders: { top: B, bottom: B, left: B, right: B }, verticalAlign: VerticalAlign.CENTER,
+  const cell = (t, j, i) => new TableCell({ width: { size: cw[j], type: WidthType.DXA }, borders: { top: B, bottom: B, left: B, right: B }, verticalAlign: VerticalAlign.CENTER,
     shading: j % 2 === 0 ? { type: ShadingType.CLEAR, fill: LAB, color: 'auto' } : undefined, margins: { top: 30, bottom: 30, left: 80, right: 80 },
-    children: cellKids(t, { size, bold: j % 2 === 0, center: false }) });
+    children: cellKids(t, { size, bold: j % 2 === 0, center: false, keepNext: keep === 'all' || (keep && i < rows.length - 1) }) });
   return new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw,
-    rows: rows.map(([a, b]) => new TableRow({ cantSplit: true, children: [cell(a[0], 0), cell(dash(a[1]), 1), cell(b[0], 2), cell(b[0] ? dash(b[1]) : '', 3)] })) });
+    rows: rows.map(([a, b], i) => new TableRow({ cantSplit: true, children: [cell(a[0], 0, i), cell(dash(a[1]), 1, i), cell(b[0], 2, i), cell(b[0] ? dash(b[1]) : '', 3, i)] })) });
 }
 const gap = () => new Paragraph({ spacing: { after: 60 }, children: [] });
 
@@ -90,6 +90,42 @@ function sectRows(me) {
   sect.forEach((x, i) => { if (!x.after && x.dist >= 150 && x.speed != null && (fast < 0 || x.speed > sect[fast].speed)) fast = i; });
   const row = (lab, f) => [lab, ...sect.map(f)];
   return { fast, rows: [['구간', ...heads], row('시간(초)', x => n1(x.time)), row('속도(km/h)', x => n1(x.speed)), row('심박(bpm)', x => dash(x.hr)), row('보폭(m)', x => n2(x.sl)), row('보빈도(회/초)', x => n2(x.sf))] };
+}
+
+// K-NICKS 결과 표(본마 평가) 표와 순위 글
+function knBlocks(kn, rank, q90, { pct = p => `상위 약 ${p}%`, keep = false } = {}) {
+  const out = [], mstn = kn.mstn || '';
+  const v = k => (typeof kn[k] === 'number' ? String(r1(kn[k])) : '없음');
+  out.push(kv([
+    ['종합육종가', `${v('bv_s')}(정확도 ${typeof kn.cd_s === 'number' ? kn.cd_s.toFixed(3) : '-'})`], ['MSTN', mstn || '미확인'],
+    ['단거리', v('bv_sp')], ['중장거리(1,400m+)', v('bv_l')],
+    ['투턴(1,500m+)', v('bv_l2')], ['주파기록', v('bv_time')],
+    ['초반 200m(S1F)', v('s1f')], ['종반 600m(G3F)', v('g3f')],
+    ['조숙성', v('precocity')], ['내구성', v('durability')],
+    ['유전체육종가(BayesB)', v('bv_bb')], ['브리즈(BayesB)', v('breeze_bb')],
+    ['예측 체중(BayesB)', typeof kn.wg_bb === 'number' ? `${r1(kn.wg_bb)}kg` : '없음'], ['평가 방식', kn.gebv === '유전체' ? '유전체 분석' : kn.gebv === '혈통' ? '혈통 기반(유전체 분석 전)' : '-'],
+  ], { size: 17, keep }));
+  const where = rank ? `순위: ${rank.cohort ? `${rank.cohort.age}세(${rank.cohort.by}년생) ${rank.cohort.genomic ? '유전체 분석마' : '말'} ${rank.cohort.n.toLocaleString('ko-KR')}두 가운데 ${rank.cohort.rank}위(${pct(rank.pctCohort)}), ` : ''}결과 표 ${rank.all.n.toLocaleString('ko-KR')}두 가운데 ${rank.all.rank}위(${pct(rank.pctAll)})${rank.park ? `, ${rank.meet} ${rank.park.n.toLocaleString('ko-KR')}두 가운데 ${rank.park.rank}위(${pct(rank.pctPark)})` : ''}. ` : '';
+  const st = knicks.status();
+  out.push(cap(`${where}종합육종가는 평균 110·표준편차 20 척도. 기준일 ${kn.date || (st && st.asOf) || '-'}.${q90 ? ` ${q90.by}년생 ${q90.genomic ? '유전체 분석마' : '말'} ${q90.n}두의 상위 10% 경계는 ${q90.q90}.` : ''}`));
+  return out;
+}
+
+// 본문 조각들 → Word 파일(A4 세로)
+function wordOf(children, title) {
+  return Packer.toBuffer(new Document({
+    creator: '길잡이 비서', title,
+    styles: {
+      default: { document: { run: { font: FONT, size: 20 }, paragraph: { spacing: { line: 276 } } } },
+      paragraphStyles: [
+        { id: 'Title', name: 'Title', basedOn: 'Normal', run: { font: FONT, size: 34, bold: true }, paragraph: { spacing: { before: 0, after: 100 }, keepNext: true } },
+        { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 26, bold: true, color: '0E7C74' }, paragraph: { spacing: { before: 260, after: 100 }, keepNext: true, outlineLevel: 0 } },
+        { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 22, bold: true }, paragraph: { spacing: { before: 160, after: 60 }, keepNext: true, outlineLevel: 1 } },
+      ],
+    },
+    numbering: { config: [{ reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 360, hanging: 260 } } } }] }] },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: M, bottom: M, left: M, right: M } } }, children }],
+  }));
 }
 
 async function build(A, { summary = '', sections = [], title } = {}) {
@@ -199,23 +235,7 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   }
 
   // 7. K-NICKS
-  if (kn) {
-    K.push(H1(`${sec++}. K-NICKS 유전 평가`));
-    const v = k => (typeof kn[k] === 'number' ? String(r1(kn[k])) : '없음');
-    const rank = A.rank;
-    K.push(kv([
-      ['종합육종가', `${v('bv_s')}(정확도 ${typeof kn.cd_s === 'number' ? kn.cd_s.toFixed(3) : '-'})`], ['MSTN', mstn || '미확인'],
-      ['단거리', v('bv_sp')], ['중장거리(1,400m+)', v('bv_l')],
-      ['투턴(1,500m+)', v('bv_l2')], ['주파기록', v('bv_time')],
-      ['초반 200m(S1F)', v('s1f')], ['종반 600m(G3F)', v('g3f')],
-      ['조숙성', v('precocity')], ['내구성', v('durability')],
-      ['유전체육종가(BayesB)', v('bv_bb')], ['브리즈(BayesB)', v('breeze_bb')],
-      ['예측 체중(BayesB)', typeof kn.wg_bb === 'number' ? `${r1(kn.wg_bb)}kg` : '없음'], ['평가 방식', kn.gebv === '유전체' ? '유전체 분석' : kn.gebv === '혈통' ? '혈통 기반(유전체 분석 전)' : '-'],
-    ], { size: 17 }));
-    const where = rank ? `순위: ${rank.cohort ? `${rank.cohort.age}세(${rank.cohort.by}년생) ${rank.cohort.genomic ? '유전체 분석마' : '말'} ${rank.cohort.n.toLocaleString('ko-KR')}두 가운데 ${rank.cohort.rank}위(상위 약 ${rank.pctCohort}%), ` : ''}결과 표 ${rank.all.n.toLocaleString('ko-KR')}두 가운데 ${rank.all.rank}위(상위 약 ${rank.pctAll}%)${rank.park ? `, ${rank.meet} ${rank.park.n.toLocaleString('ko-KR')}두 가운데 ${rank.park.rank}위(상위 약 ${rank.pctPark}%)` : ''}. ` : '';
-    const st = knicks.status();
-    K.push(cap(`${where}종합육종가는 평균 110·표준편차 20 척도. 기준일 ${kn.date || (st && st.asOf) || '-'}.${A.q90 ? ` ${A.q90.by}년생 ${A.q90.genomic ? '유전체 분석마' : '말'} ${A.q90.n}두의 상위 10% 경계는 ${A.q90.q90}.` : ''}`));
-  }
+  if (kn) K.push(H1(`${sec++}. K-NICKS 유전 평가`), ...knBlocks(kn, A.rank, A.q90));
 
   // 8. 경주·조교·진료 이력
   if (A.sb) {
@@ -267,20 +287,7 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     A.sb ? `말혈통정보 원문은 집 PC의 horses 폴더(${path.basename(A.sb.file || '')})에 저장됨.` : '',
   ].filter(Boolean)) K.push(bullet(t));
 
-  const doc = new Document({
-    creator: '길잡이 비서', title: `${h.name} 이퀴미터 조교 분석`,
-    styles: {
-      default: { document: { run: { font: FONT, size: 20 }, paragraph: { spacing: { line: 276 } } } },
-      paragraphStyles: [
-        { id: 'Title', name: 'Title', basedOn: 'Normal', run: { font: FONT, size: 34, bold: true }, paragraph: { spacing: { before: 0, after: 100 }, keepNext: true } },
-        { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 26, bold: true, color: '0E7C74' }, paragraph: { spacing: { before: 260, after: 100 }, keepNext: true, outlineLevel: 0 } },
-        { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 22, bold: true }, paragraph: { spacing: { before: 160, after: 60 }, keepNext: true, outlineLevel: 1 } },
-      ],
-    },
-    numbering: { config: [{ reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 360, hanging: 260 } } } }] }] },
-    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: M, bottom: M, left: M, right: M } } }, children: K }],
-  });
-  const buf = await Packer.toBuffer(doc);
+  const buf = await wordOf(K, `${h.name} 이퀴미터 조교 분석`);
   const safe = String(h.name || '말').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 30) || '말';
   fs.mkdirSync(dataPath('reports'), { recursive: true });
   let name = `이퀴미터분석_${safe}_${day.replace(/-/g, '')}.docx`;
@@ -290,4 +297,4 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   return { name, buf };
 }
 
-module.exports = { build, grid, kv, sectRows };
+module.exports = { build, grid, kv, sectRows, knBlocks, wordOf, prose, run, P, H1, H2, cap, bullet, gap, dash, W, FONT };

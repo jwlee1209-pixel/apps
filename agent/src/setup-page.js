@@ -225,10 +225,11 @@ function html(token) {
  <div class="help" id="noAiHead" hidden>AI 전화를 원하지 않은 곳(비서가 다시 걸지 않음)</div><ul class="log" id="noAi"></ul></li>
 <li class="stop" id="s13"><span class="dot">13</span><h2>이퀴미터 조교 분석</h2><div class="state"></div>
  <ul class="help"><li>텔레그램으로 <b>이퀴미터(Equimetre) 리포트</b> PDF·사진을 보내면, 말혈통정보(studbook.kra.co.kr)에서 그 말의 마적·혈통·경주성적·조교·진료·소재를 모으고 K-NICKS 결과와 공공데이터 조교(8번 인증키)를 붙여 <b>조교 분석 Word 보고서</b>를 보내 줍니다. 보고서에 사람 이름은 조교사만 씁니다.</li>
+ <li><b>말 종합평가(마명만 보내기)</b>: 리포트 없이 텔레그램으로 마명만 보내도 말혈통정보(마적·5대 혈통표·도시지·경주성적·조교·진료)와 교배정보 K-NICKS III(부마×모마로 추정한 스피드유전자형·등급), K-NICKS 결과 표, 공공데이터 조교(8번 인증키)를 모아 <b>종합평가 Word 보고서</b>를 보내 줍니다. 로그인은 필요 없습니다.</li>
  <li><b>K-NICKS 결과 표</b>(DB에서 받은 엑셀 .xls·.xlsx 또는 CSV — 첫 줄에 HR_NO·BV_S·MSTN 등)를 텔레그램으로 보내거나 아래에서 넣으면, 마번·마명으로 MSTN·종합육종가·BayesB 지수를 찾아 씁니다.</li>
  <li><b>비교 기준</b>: 예전 리포트들을 텔레그램으로 보내며 “비교 기준으로 넣어 줘”라고 하면 측정 모음에 쌓아 새 측정과 견줍니다(리포트 하나에 Claude 사용료 약 5~10센트). 새로 분석한 리포트도 저절로 쌓입니다.</li>
  <li><b>기준값</b>은 이 PC에만 저장됩니다(프로그램·저장소에는 들어 있지 않음). 비워 둔 기준은 판정하지 않습니다. 텔레그램으로 “이퀴미터 기준: V200 ○○, 55% 회복 ○:○○ …”처럼 보내도 됩니다.</li>
- <li><b>말혈통정보 자동 로그인</b>: 마명 검색·프로필 탭은 로그인이 필요하고, 로그인은 몇 시간 지나면 풀립니다. 아래에 한국마사회(KRA) 회원 아이디·비밀번호를 저장해 두면, 로그인이 풀려 있을 때 비서가 비서용 크롬의 한국마사회 로그인 화면(www.kra.co.kr)에 넣어 로그인합니다. 비밀번호는 이 PC에만 암호화해 두고 Claude(AI)에게는 보내지 않습니다. 로그인이 되지 않으면 같은 비밀번호로는 다시 시도하지 않습니다(계정 잠김 방지) — 고쳐서 다시 저장하면 한 번 더 합니다. 저장하지 않으면 6번의 비서용 크롬에서 직접 로그인해 두면 됩니다.</li></ul>
+ <li><b>말혈통정보 자동 로그인</b>: 프로필 탭은 로그인이 필요하고(마명 찾기는 대개 로그인 없이 됨), 로그인은 몇 시간 지나면 풀립니다. 아래에 한국마사회(KRA) 회원 아이디·비밀번호를 저장해 두면, 로그인이 풀려 있을 때 비서가 비서용 크롬의 한국마사회 로그인 화면(www.kra.co.kr)에 넣어 로그인합니다. 비밀번호는 이 PC에만 암호화해 두고 Claude(AI)에게는 보내지 않습니다. 로그인이 되지 않으면 같은 비밀번호로는 다시 시도하지 않습니다(계정 잠김 방지) — 고쳐서 다시 저장하면 한 번 더 합니다. 저장하지 않으면 6번의 비서용 크롬에서 직접 로그인해 두면 됩니다.</li></ul>
  <div class="row"><label class="f">한국마사회 회원 아이디<input type="text" id="kraId" autocomplete="off"></label><label class="f">비밀번호<input type="password" id="kraPassword" autocomplete="off"></label></div>
  <div class="row"><button data-save="13k">로그인 정보 저장</button><button class="plain" data-test="kra">로그인 시험</button><span class="msg" id="m13k"></span></div>
  <div class="row"><input type="file" id="knFile" accept=".xls,.xlsx,.csv"><button class="plain" id="addKn">K-NICKS 표 넣기</button></div>

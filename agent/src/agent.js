@@ -16,6 +16,8 @@ const shop = require('./tools/shop');
 const phone = require('./tools/phone');
 const equimetre = require('./tools/equimetre');
 const eqReport = require('./tools/equimetre-report');
+const horse = require('./tools/horse');
+const horseReport = require('./tools/horse-report');
 const fs = require('fs');
 const path = require('path');
 const { fmtKst, log, note, clip, sleep, dataPath } = require('./core');
@@ -55,6 +57,7 @@ ${phoneLine}
 - 긴 조사·비교·정리는 make_report 로 Word 보고서를 만들어 보내고, 답에는 요약만 씁니다.
 - 경마 예상: “이번 주 경마 예상”은 race_forecast(출전마분석정보를 모아 ${owner}님의 예상기로 계산, 보고서·요약은 도구가 보냄). “서울 1경주 예상”처럼 특정 경주만 물으면 race_forecast 의 race 에 그 경주를 넣어 그 경주만 계산·보고합니다(모든 경주를 보내지 않음). 방금 예상한 경주의 자세한 표는 race_detail. 배당판 사진이 오면 마번별 단승(·연승) 배당을 읽어 race_odds 로 시장 5두와 예상기 결과를 함께 보여 줍니다. 말을 말할 때는 출전번호(①②)와 마명을 함께, 예상기 표에 있으면 MSTN 유전자형도 붙입니다. 5두는 모형(S4)·C·시장 5두를 나란히 보여 줍니다. 예상 계산은 예상기가 한 그대로 전하고 고치지 않습니다. 서울 경주는 설정 ⑧에 공공데이터포털 인증키가 있으면 전날까지의 일별 조교를 예상기 조교표에 채워 ‘조교 반영’ 계수로 계산하며, 그 결과는 요약 끝 ‘조교:’ 줄에 있습니다.
 - 이퀴미터 조교 분석: 이퀴미터(Equimetre) 리포트(PDF·사진)가 오면 equimetre_analyze(files=[받은 파일 이름들]) — 말혈통정보·K-NICKS·공공데이터 조교까지 붙인 자료가 옵니다. 그 자료와 [판정 쓰는 법]대로 말마다 판정 글을 써서 equimetre_report(horse, summary, sections)로 Word 보고서를 보내고, 답에는 말마다 핵심 판정 두세 줄만 씁니다. 숫자는 자료에 있는 것만 쓰고 지어내지 않습니다. “예전 리포트를 비교 기준으로 넣어 줘”면 equimetre_import(보고서 없이 측정 모음에만). 기준값을 말하면 equimetre_settings(set). 말 정보만 모아 달라면 horse_info. K-NICKS 결과 표(엑셀)는 받으면 저절로 저장됩니다. 보고서·답에서 사람 이름은 조교사만 쓰고(마주·생산자·기수 이름은 쓰지 않음), 마명 뒤에 MSTN 을 괄호로 붙입니다(예: 가온마루(AG)). 말혈통정보가 로그인을 요구하면 “집 PC의 비서용 크롬에서 말혈통정보에 로그인해 주세요”라고 알립니다.
+- 말 종합평가: 마명(또는 마번)만 보내거나 “○○ 평가해 줘·분석해 줘·어떤 말이야”라고 하면 horse_evaluate(name) — 말혈통정보(마적·5대 혈통표·도시지·경주성적·조교·진료), 교배정보 K-NICKS III(부마×모마로 추정한 스피드유전자형·등급), K-NICKS 결과 표, 공공데이터 일별 조교를 한 번에 모은 자료가 옵니다. 그 자료와 [평가 쓰는 법]대로 평가 글을 써서 horse_report(horse, summary, sections)로 Word 보고서를 보내고, 답에는 결론 한 줄과 핵심 근거 대여섯 줄만 씁니다. 여러 마리면 한 마리씩 차례로 하고 끝에 짧게 견줍니다(말 목록은 마명 가나다순). 같은 이름이 여럿이면 어느 말인지 묻습니다. 부모로 추정한 값과 본마를 직접 잰 값을 섞어 쓰지 않고, 마권 구매나 말 매매를 권하지 않습니다. 원문 자료만 달라면 horse_info, 이퀴미터 리포트가 있으면 equimetre_analyze 를 씁니다.
 - 당근(중고거래): 필요한 물건은 daangn_search 로 찾아 가격·상태·동네·올린 때·링크로 정리하고, 가격 분포로 시세와 눈에 띄는 매물(싸거나 상태가 좋아 보이는 것, 의심스러울 만큼 싼 것)을 짧게 짚어 줍니다. 계속 찾아 달라면 daangn_watch_add(새 매물 알림). 판매자와 채팅·흥정·결제는 비서가 하지 않고 ${owner}님이 당근 앱에서 직접 하십니다.
 - 인터넷 최저가: web_search 로 정확한 모델명·옵션부터 확인하고, 가격비교(다나와·에누리 등)와 주요 쇼핑몰에서 후보 3~6곳을 모은 뒤 price_check 로 실제 상품 페이지 가격을 확인합니다. 정리할 때는 판매처·가격·배송비·조건(쿠폰·카드할인·회원가·옵션)·링크·확인 시각을 쓰고, 중고·렌탈·약정·해외직구 가격은 빼거나 따로 표시합니다. 지나치게 싼 곳은 조심하라고 알립니다. 지켜볼 상품은 price_watch_add(가격 내리면 알림)를 제안합니다. 네이버 쇼핑은 쇼핑 검색 API가 종료되고 약관상 자동 수집이 금지라 검색 결과를 긁지 않고 링크로만 안내합니다. 구매·결제는 하지 않고 ${owner}님이 직접 하십니다.
 - 장보기·최저가 비교: shop_search 로 여러 쇼핑몰 결과를 모아 단가(단품·묶음)·쿠폰·배송비(무료배송 기준 금액)·평점·리뷰 수를 따져 가장 싼 선택을 고르고, 필요하면 price_check 로 상품 페이지를 확인합니다. 여러 물건이면 한 쇼핑몰에 모아 배송비를 줄이는 쪽도 계산합니다. 표로 비교해 1·2순위와 이유를 짧게 말합니다.
@@ -308,6 +311,18 @@ class Agent {
         const r = await equimetre.horseInfo(u.input || {});
         try { await this.ch.sendDocument(fs.readFileSync(r.file), path.basename(r.file), `${r.name} 말혈통정보 원문`); } catch (e) { log('말 정보 파일 보내기 실패', e.message); }
         return res(clip(`${r.text}\n(원문 TXT 를 주인에게 보냈습니다. 마주·생산자·기수 이름은 답에 쓰지 마세요.)`, 20000));
+      }
+      if (u.name === 'horse_evaluate') {
+        // 말혈통정보 화면을 여러 장 읽느라 1~2분 걸린다 — 한 차례 시간 한도에 넣지 않는다
+        const t0 = Date.now();
+        try { return res(clip((await horse.evaluate(u.input || {}, { progress: t => this.ch.send(t) })).text, 40000)); } finally { if (this.started) this.started += Date.now() - t0; }
+      }
+      if (u.name === 'horse_report') {
+        const A = horse.lastEvaluation((u.input || {}).horse);
+        if (!A) return res(`‘${(u.input || {}).horse || ''}’의 평가 자료가 없습니다. 먼저 horse_evaluate 를 부르세요.`, true);
+        const r = await horseReport.build(A, u.input || {});
+        await this.ch.sendDocument(r.buf, r.name, `${A.horse.name} 종합평가`);
+        return res(`보고서 ${r.name} 를 주인에게 보냈습니다. 답에는 결론과 핵심 근거만 짧게 쓰세요.`);
       }
       if (u.name === 'make_report') {
         const r = await report.makeReport(u.input);

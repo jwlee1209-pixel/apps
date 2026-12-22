@@ -65,7 +65,7 @@ test('설정 저장·연결하기: 잘못된 값 거부, 한국어 목소리·�
   assert.equal(r.ok, false);
   assert.match((await api('/api/phone/connect', {})).message, /ElevenLabs API 키/);
   r = await api('/api/save', { elevenlabsKey: 'el-key', phoneProvider: 'twilio', twilioSid: 'AC1234567890abcdef', twilioToken: 'tw-token', phoneNumber: '+1 202 555 0123',
-    bookingName: '이진우', phoneCallback: '01012345678', phoneHourFrom: '0', phoneHourTo: '24', phoneMaxMinutes: '5', phoneDailyMax: '10' });
+    bookingName: '홍길동', phoneCallback: '01012345678', phoneHourFrom: '0', phoneHourTo: '24', phoneMaxMinutes: '5', phoneDailyMax: '10' });
   assert.ok(r.ok, r.message);
   assert.equal(r.state.phone.number, '+12025550123');
   assert.equal(r.state.phone.callback, '010-1234-5678');
@@ -110,8 +110,8 @@ test('설정 저장·연결하기: 잘못된 값 거부, 한국어 목소리·�
 
 test('텔레그램으로 시키면: 승인 → 전화 → 결과·통화기록(Word) → Claude 가 이어서', async () => {
   el.st.script.push([{ status: 'initiated' }, { status: 'in-progress' }, { status: 'processing' }, el.done({
-    outcome: '완료', confirmed: '12/13(토) 19:00 4명, 이진우', summary: '토요일 저녁 7시 4명 예약을 확정함',
-    lines: [['agent', '안녕하세요, 이진우 님의 AI 비서입니다.', 1], ['user', '네 가온식당입니다. 몇 분이세요?', 5], ['agent', '토요일 저녁 7시에 4명 예약 가능할까요?', 8], ['user', '네 됩니다.', 12]],
+    outcome: '완료', confirmed: '12/13(토) 19:00 4명, 홍길동', summary: '토요일 저녁 7시 4명 예약을 확정함',
+    lines: [['agent', '안녕하세요, 홍길동 님의 AI 비서입니다.', 1], ['user', '네 가온식당입니다. 몇 분이세요?', 5], ['agent', '토요일 저녁 7시에 4명 예약 가능할까요?', 8], ['user', '네 됩니다.', 12]],
   })]);
   cl.script.push(cl.tool('phone_call', { to: '02-123-4567', name: '가온식당', topic: '저녁 예약', goal: '12월 13일(토) 저녁 7시 4명 예약',
     details: '창가 자리 가능하면 부탁', limits: '18:30~20:00 사이면 확정, 4명 고정, 예약금이 있으면 확정하지 말 것', share_callback: true }, '가온식당에 전화해 볼게요.'));
@@ -120,8 +120,8 @@ test('텔레그램으로 시키면: 승인 → 전화 → 결과·통화기록(W
   tg.msg(OWNER, '가온식당에 전화해서 토요일 7시 4명 예약해줘');
   const ap = await until(() => tg.sent.find(x => x.method === 'sendMessage' && /전화를 걸까요/.test(x.text || '') && x.reply_markup), 8000, '승인 요청');
   assert.match(ap.text, /받는 곳: 가온식당 · 02-123-4567/);
-  assert.match(ap.text, /밝힐 정보: 이름 이진우 · 회신 번호 010-1234-5678/);
-  assert.match(ap.text, /첫마디: “안녕하세요, 이진우 님의 AI 비서입니다\. 저녁 예약 때문에 대신 전화드렸어요\. 통화 내용은 기록됩니다/);
+  assert.match(ap.text, /밝힐 정보: 이름 홍길동 · 회신 번호 010-1234-5678/);
+  assert.match(ap.text, /첫마디: “안녕하세요, 홍길동 님의 AI 비서입니다\. 저녁 예약 때문에 대신 전화드렸어요\. 통화 내용은 기록됩니다/);
   assert.match(ap.text, /해외 번호\(\+12025550123\)/);
   assert.equal(el.st.calls.length, 0, '승인 전에는 걸지 않음');
   tg.press(OWNER, ap.reply_markup.inline_keyboard[0][0].callback_data, ap.message_id);
@@ -136,11 +136,11 @@ test('텔레그램으로 시키면: 승인 → 전화 → 결과·통화기록(W
   const ov = call.conversation_initiation_client_data.conversation_config_override;
   assert.equal(ov.agent.language, 'ko');
   assert.match(ov.agent.first_message, /AI 비서입니다.*기록됩니다/);
-  for (const piece of ['가온식당', '12월 13일(토) 저녁 7시 4명 예약', '예약금이 있으면 확정하지 말 것', '010-1234-5678', '이진우', '사람인 척하지 않습니다', 'end_call']) assert.ok(ov.agent.prompt.prompt.includes(piece), piece);
+  for (const piece of ['가온식당', '12월 13일(토) 저녁 7시 4명 예약', '예약금이 있으면 확정하지 말 것', '010-1234-5678', '홍길동', '사람인 척하지 않습니다', 'end_call']) assert.ok(ov.agent.prompt.prompt.includes(piece), piece);
   assert.equal(ov.conversation.max_duration_seconds, 300);
   assert.ok(texts().some(t => /📞 가온식당\(02-123-4567\)에 전화를 겁니다/.test(t)));
   const card = texts().find(t => /통화 끝 — 가온식당/.test(t));
-  assert.match(card, /통화 끝 — 가온식당 · 1분 35초\n결과: 완료\n확정: 12\/13\(토\) 19:00 4명, 이진우/);
+  assert.match(card, /통화 끝 — 가온식당 · 1분 35초\n결과: 완료\n확정: 12\/13\(토\) 19:00 4명, 홍길동/);
   const doc = tg.sent.find(x => x.method === 'sendDocument');
   assert.match(doc.document.name, /^통화기록 가온식당_\d{8}\.docx$/);
   assert.match(toolResult, /\[전화 결과\] 가온식당 02-123-4567/);
@@ -163,7 +163,7 @@ test('주인이 승인하지 않으면 걸지 않음', async () => {
 
 test('상대가 AI 통화를 원하지 않으면 끊고, 그 번호에는 다시 걸지 않음', async () => {
   el.st.script.push([el.done({ outcome: 'AI 통화 거절', refused: true, duration: 14, summary: '상대가 AI와 통화하지 않겠다고 함',
-    lines: [['agent', '안녕하세요, 이진우 님의 AI 비서입니다.', 1], ['user', 'AI랑은 통화 안 합니다.', 6], ['agent', '불편을 드려 죄송합니다.', 9]] })]);
+    lines: [['agent', '안녕하세요, 홍길동 님의 AI 비서입니다.', 1], ['user', 'AI랑은 통화 안 합니다.', 6], ['agent', '불편을 드려 죄송합니다.', 9]] })]);
   const sent = [];
   const r = await phone.call({ to: '031-777-8888', name: '다온한의원', topic: '진료 문의', goal: '토요일 진료 여부 묻기' }, { approve: async () => true, send: async t => sent.push(t) });
   assert.match(r.text, /거절 목록에 넣었음/);

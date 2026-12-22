@@ -1,6 +1,7 @@
 'use strict';
 // 말혈통정보(studbook.kra.co.kr) 개별말정보 — 마번 하나로 열리는 탭들을 비서용 크롬으로 읽어 표로 정리한다.
-// 마번 찾기: 주인이 준 마번 → K-NICKS 결과 표 → 받아 둔 공공데이터 조교 자료(서울 마필의 마명·마번) → 말혈통정보 마명 검색.
+// 마번 찾기: 주인이 준 마번 → K-NICKS 결과 표 → 받아 둔 공공데이터 조교 자료(마명·마번) → K-NICKS III 말 검색 창(로그인 없이)
+//   → 말혈통정보 마명 검색(로그인 필요).
 // 프로필 탭과 마명 검색은 마사회 로그인이 필요할 수 있다 — 로그인 화면으로 넘겨지면 설정에 저장한 아이디·비밀번호로
 // 자동 로그인하고(kra-login.js) 한 번 다시 연다. 저장하지 않았으면 비서용 크롬에서 직접 로그인해 두면 된다.
 const fs = require('fs');
@@ -21,6 +22,8 @@ const TABS = [
   ['place', '소재변동', 's_po_change'], ['bv', '육종가', 's_bv_list'], ['blood', '혈통표', 's_blood_table'],
   ['entry', '출주정보', 's_rc_program_I'], ['profile', '프로필', 's_hr_profile'],
 ];
+// 종합평가(horse.js)에서만 더 읽는 탭 — collect 의 keys 에 넣을 때만
+const MORE = [['age', '연령별성적', 's_rc_age_idx']];
 const DIR = () => { const d = dataPath('horses'); fs.mkdirSync(d, { recursive: true }); return d; };
 const H = '\u0001';   // 표 머리 칸 표시
 const urlOf = (jsp, hrNo) => `${base()}${IND}${jsp}.jsp?mabun=${hrNo}`;
@@ -33,7 +36,8 @@ const READ = `(() => {
   const clean = s => String(s || '').replace(/\\s+/g, ' ').trim();
   const tables = [...root.querySelectorAll('table')].map(t => [...t.rows].map(r => [...r.cells].map(c => (c.tagName === 'TH' ? '${H}' : '') + clean(c.innerText || c.textContent))));
   const pages = [...root.querySelectorAll('[class*=pag] a[href]')].map(a => a.getAttribute('href')).filter(h => h && !/^(#|javascript:)/i.test(h));
-  return JSON.stringify({ url: location.href, title: document.title, text: String(root.innerText || '').slice(0, 80000), tables, pages });
+  const links = [...root.querySelectorAll('a[href*="mabun="]')].slice(0, 200).map(a => { const td = a.closest('td'), p = td && td.previousElementSibling; return { t: clean(a.innerText), h: a.href, l: p && p.tagName === 'TH' ? clean(p.innerText) : '' }; });
+  return JSON.stringify({ url: location.href, title: document.title, text: String(root.innerText || '').slice(0, 80000), tables, pages, links });
 })()`;
 
 // why: 자동 로그인을 못 한 까닭, none: 아이디·비밀번호를 저장하지 않음
@@ -42,7 +46,7 @@ const isLogin = u => kra.needsLogin(u);
 // 로그인이 필요한 탭을 못 읽었을 때 덧붙일 말
 const loginNote = r => (!r ? '' : r.none ? '설정 ⑬에 한국마사회 회원 아이디·비밀번호를 저장하면 자동 로그인' : `자동 로그인 못 함: ${r.why}`);
 
-async function readPage(url) {
+async function readPage(url, script = READ) {
   let at = await browser.gotoTrusted(url);
   if (isLogin(at)) {
     const r = await kra.login(url, at);
@@ -52,7 +56,7 @@ async function readPage(url) {
   if (isLogin(at) || !String(at).startsWith(base())) return { login: true, url: at };
   let r = null;
   for (let i = 0; i < 20; i++) {   // 표가 늦게 그려지는 경우를 기다림
-    r = JSON.parse(String(await browser.evalTrusted(READ)));
+    r = JSON.parse(String(await browser.evalTrusted(script)));
     if (r.tables.length || /해당 내용이 없습니다|검색결과가 없습니다/.test(r.text)) break;
     await sleep(300);
   }
@@ -123,12 +127,88 @@ function parse(key, pg) {
       const sib = (pg.text.split('형제마')[1] || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12);
       return { sire: (lines[0] || [])[0] || '', sireSire: (lines[0] || [])[1] || '', dam: (lines[1] || [])[0] || '', damSire: (lines[1] || [])[1] || '', siblings: sib };
     }
+    case 'age': return rowsOf(T, ['연령', 'RI', 'SPR']).map(r => ({ age: r['연령'], year: r['연도'], n: r['출전'], w: r['1위'], p2: r['2위'], big: r['대상우승'], prize: r['수득상금'], awd: r['우승거리'],
+      ri: r['RI'], cpi: r['CPI'], spr: r['SPR'], si: r['평균속도지수'], siMax: r['최대속도지수'] }));
     case 'profile': return { text: pg.text.slice(0, 6000) };
     default: return null;
   }
 }
 
+// 부마·모마 마번(마적사항의 링크, 없으면 5대 혈통표 주소)과 5대 혈통표 주소
+const noIn = (h, k = 'mabun') => { const m = String(h || '').match(new RegExp(`[?&]${k}=(\\d{4,8})(?!\\d)`)); return m ? padNo(m[1]) : ''; };
+function idsOf(pages) {
+  const L = k => ((pages[k] || {}).links || []);
+  const by = label => { const x = L('majuck').find(a => norm(a.l) === label); return x ? noIn(x.h) : ''; };
+  const p5 = (L('blood').find(a => /\/s_blood_simul2\.jsp/i.test(a.h)) || {}).h || '';
+  return { sire: by('부마명') || noIn(p5, 'fhr_mabun'), dam: by('모마명') || noIn(p5, 'mhr_mabun'), ped5: p5 };
+}
+
+// ── 5대 혈통표(근친 및 도시지 조회): 조상 62두와 셰프드라스 표시({B}{I}{C}{S}{P}·{Q}·{R}), 도시지, 근교계수, 근친 내역
+const PED = `(() => {
+  const root = document.querySelector('#contents') || document.querySelector('.contents') || document.querySelector('#content') || document.body;
+  const clean = s => String(s || '').replace(/\\s+/g, ' ').trim();
+  const ts = [...root.querySelectorAll('table')];
+  const pt = ts.find(t => t.rows.length > 16 && /5\\s*대/.test(t.rows[0].innerText || ''));
+  const rows = pt ? [...pt.rows].slice(1).map(r => [...r.cells].map(c => { const a = c.querySelector('a[href*="s_majuck"]'), f = c.querySelector('font'); return { t: clean(a ? a.innerText : c.innerText), m: a && f ? clean(f.innerText) : '', rs: c.rowSpan || 1, x: !!(a && a.classList.contains('em2')) }; })) : [];
+  const tables = ts.filter(t => t !== pt).map(t => [...t.rows].map(r => [...r.cells].map(c => (c.tagName === 'TH' ? '${H}' : '') + clean(c.innerText || c.textContent))));
+  return JSON.stringify({ url: location.href, text: String(root.innerText || '').slice(0, 20000), rows, tables });
+})()`;
+const numIn = (t, re) => { const m = String(t || '').match(re); return m ? +m[1] : null; };
+function parsePedigree(pg) {
+  const G = [null, [], [], [], [], []], span = { 16: 1, 8: 2, 4: 3, 2: 4 };
+  for (const r of pg.rows || []) {
+    let last = false;
+    for (const c of r) {
+      if (span[c.rs]) { G[span[c.rs]].push(c); continue; }
+      if (!last) { G[5].push(c); last = true; }       // 줄 끝의 family 번호·상세 단추 칸은 뺀다
+    }
+  }
+  const ok = [2, 4, 8, 16, 32].every((n, i) => G[i + 1].length === n);
+  const one = c => ({ name: c.t, mark: c.m.replace(/[{}\s]/g, ''), inbred: c.x });
+  const dp = (pg.tables || []).find(t => t.length > 1 && t[0].map(norm).join(',').endsWith('B,I,C,S,P'));
+  const v = dp ? dp[1].map(val).slice(-5) : [];
+  const cross = [];
+  for (const t of pg.tables || []) for (const r of t) for (const c of r) { const x = val(c); if (/\d\s*[sd]\s*(x|×)\s*\d/i.test(x)) cross.push({ text: x.replace(/^\*\s*/, ''), used: x.startsWith('*') }); }
+  return { ok, gens: ok ? G.slice(1).map(g => g.map(one)) : null, dp: v.length === 5 && v.every(x => /^\d/.test(x)) ? v.map(Number) : null,
+    di: numIn(pg.text, /Dosage Index\s*:\s*(\d+(?:\.\d+)?)/i), cd: numIn(pg.text, /Center of Distribution\s*:\s*(-?\d*\.?\d+)/i), coi: numIn(pg.text, /근교계수\s*:\s*(\d+(?:\.\d+)?)\s*%/), cross };
+}
+async function pedigree5(url) {
+  const pg = await readPage(url, PED);
+  if (pg.login) throw new LoginNeeded(pg.why, pg.none);
+  return parsePedigree(pg);
+}
+
 // ── 마번 찾기
+// 로그인 없이: 교배정보 > K-NICKS III 교배프로그램의 말 검색 창(마번·마명·생산국·생년·성별·부마·모마). 이름 앞부분이 같은 말이 나온다.
+// 한글은 사이트 글자 방식(EUC-KR)으로 보내야 해서 사이트 화면 안에서 주소를 만든다(브라우저가 맞춰 줌). 성별 값은 사이트가 스스로 보내는 두 가지 그대로.
+const NICKS = '/html/cross/blood_predict/';
+async function searchOpen(name) {
+  const q = String(name || '').split(/['′’]/)[0].replace(/[^\p{L}\p{N} .-]/gu, '').trim();
+  if (q.length < 2) return { list: [] };
+  const at = await browser.gotoTrusted(`${base()}${NICKS}s_sire_simul1.jsp`);
+  if (!String(at).startsWith(base())) return { list: [] };
+  const urls = JSON.parse(String(await browser.evalTrusted(`JSON.stringify(["('1')", "('2','3')"].map(sex => { const a = document.createElement('a'); a.href = '${NICKS}s_sire_simul_mamyung.jsp?mabun=' + ${JSON.stringify(q)} + '&sex=' + sex + '&one=1'; return a.href; }))`)));
+  const list = [];
+  let ok = true;   // 두 화면이 모두 검색 결과 표를 보였는지(없는 이름이면 머리 줄만 있음)
+  for (const u of urls) {
+    await sleep(PACE());
+    const to = await browser.gotoTrusted(u);
+    if (!String(to).startsWith(base())) { ok = false; continue; }
+    const pg = JSON.parse(String(await browser.evalTrusted(READ)));
+    if (!pg.tables.some(t => t.length && ['마번', '마명', '생년'].every(h => t[0].map(norm).includes(h)))) ok = false;
+    for (const r of rowsOf(pg.tables, ['마번', '마명', '생년'])) if (/\d/.test(r['마번'])) list.push({ hrNo: padNo(r['마번']), name: r['마명'], born: r['생년'], sex: r['성별'], country: r['생산국'], sire: r['부마'], dam: r['모마'], use: '' });
+  }
+  return { list, ok };
+}
+const sameName = (a, b) => { const f = s => String(s || '').replace(/\(.*$/, '').replace(/[\s'′’.]/g, '').toUpperCase(); return f(a) === f(b); };
+// 같은 이름이 여럿이면: 가장 어린 말이 다음 말보다 8년 넘게 어리면 그 말(옛 이름을 다시 쓴 경우), 아니면 고르게 한다
+function pickSame(list, nm) {
+  const same = list.filter(x => sameName(x.name, nm)).sort((a, b) => (+b.born || 0) - (+a.born || 0));
+  if (!same.length) return { none: true };
+  if (same.length === 1) return { pick: same[0], note: '' };
+  if (+same[0].born - +same[1].born >= 8) return { pick: same[0], note: ` — 같은 이름 ${same.length}두 가운데 ${same[0].born}년생` };
+  return { candidates: same };
+}
 async function search(name, again = true) {
   // 말혈통정보 마명 검색(동일마명) — 검색 단추를 눌러 사이트 자체 검사(valid_mabun)를 거쳐 보낸다
   const target = `${base()}${IND}stud_s_mapil_retrieve.jsp`;
@@ -174,15 +254,25 @@ async function resolve({ name, hr_no } = {}, knicks = null) {
   if (knicks) { const k = knicks.findByName(nm); if (k && k.hrNo) return { hrNo: k.hrNo, name: k.name || nm, how: 'K-NICKS 결과 표' }; }
   const t = training.lookup(nm) || training.lookup(nm, 120, 3) || training.lookup(nm, 120, 2);   // 서울 → 부경 → 제주 받아 둔 조교 자료
   if (t) return { hrNo: t.hrNo, name: t.name, how: `공공데이터 조교 자료(${t.date})` };
+  let near = [], looked = false;
+  try {   // 로그인 없이 되는 말 검색 창 먼저
+    const o = await searchOpen(nm), p = pickSame(o.list, nm);
+    if (p.pick) return { hrNo: p.pick.hrNo, name: String(p.pick.name).replace(/\(.*$/, '').trim() || nm, how: `말혈통정보 말 검색${p.note}` };
+    if (p.candidates) return { candidates: p.candidates };
+    near = [...new Set(o.list.map(x => x.name))].slice(0, 8);
+    looked = !!o.ok;
+  } catch (e) { log('말 검색 창 실패 — 마명 검색으로', e.message); }
+  const maybe = near.length ? ` 비슷한 이름: ${near.join(', ')}.` : '';
   try {
     const r = await search(nm);
     const exact = r.list.filter(x => String(x.name).replace(/\s+/g, '').replace(/\(.*$/, '') === nm);
     const pick = exact.length === 1 ? exact[0] : exact.filter(x => /경주/.test(x.use || '')).length === 1 ? exact.find(x => /경주/.test(x.use || '')) : null;
     if (pick) return { hrNo: pick.hrNo, name: nm, how: '말혈통정보 검색' };
     if (exact.length > 1) return { candidates: exact };
-    return { error: `마명 ‘${nm}’의 마번을 찾지 못했습니다${r.why ? ` — ${r.why}` : ''}. 마번(7자리)을 알려 주세요.` };
+    return { error: `마명 ‘${nm}’의 마번을 찾지 못했습니다${r.why ? ` — ${r.why}` : ''}.${maybe} 마번(7자리)을 알려 주세요.` };
   } catch (e) {
     if (e instanceof LoginNeeded) {
+      if (looked || near.length) return { error: `말혈통정보 말 검색에 이 마명이 없습니다: ${nm}.${maybe} 이름을 확인하거나 마번(7자리)을 알려 주세요.` };
       return { error: e.none ? `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요합니다. 마번(7자리)을 알려 주거나, ${kra.SETUP_HINT}(또는 비서용 크롬에서 직접 로그인).`
         : `마명 ‘${nm}’ 검색에 말혈통정보 로그인이 필요한데 ${e.why || '로그인하지 못했습니다'}. 마번(7자리)을 알려 주세요.` };
     }
@@ -194,7 +284,8 @@ async function resolve({ name, hr_no } = {}, knicks = null) {
 async function collect(hrNo, keys = TABS.map(t => t[0])) {
   hrNo = padNo(hrNo);
   const out = { hrNo, at: Date.now(), pages: {}, data: {}, login: [], loginWhy: '', failed: [] };
-  for (const [k, label, jsp] of TABS) {
+  const tabs = [...TABS, ...MORE];
+  for (const [k, label, jsp] of tabs) {
     if (!keys.includes(k)) continue;
     let pg;
     try {
@@ -220,13 +311,14 @@ async function collect(hrNo, keys = TABS.map(t => t[0])) {
   const m = out.data.majuck || {};
   out.name = String(m['마명'] || '').replace(/\(.*$/, '').trim();
   out.nameEn = (String(m['마명'] || '').match(/\(([^)]+)\)/) || [])[1] || '';
+  out.ids = idsOf(out.pages);
   if (!out.name && out.login.length === keys.length) {
     const p = Object.values(out.pages).find(x => x && x.login && x.why) || {};
     throw new Error(`말혈통정보가 로그인을 요구합니다. ${!p.why || p.none ? `${kra.SETUP_HINT}(또는 집 PC의 비서용 크롬에서 studbook.kra.co.kr 에 직접 로그인해 두면 다시 모을 수 있습니다).` : p.why}`);
   }
   // 원문 저장(주인 참고용 — 사람 이름 포함)
   const txt = [`말혈통정보 개별말정보 — ${out.name || ''} (${hrNo}) · 모은 때 ${fmtKst(new Date(out.at))}`, ''];
-  for (const [k, label, jsp] of TABS) {
+  for (const [k, label, jsp] of tabs) {
     const pg = out.pages[k];
     if (!pg) continue;
     txt.push(`==================== ${label} (${urlOf(jsp, hrNo)})`);
@@ -289,4 +381,4 @@ function brief(h, { at = kstDate(), trn = null } = {}) {
   return L.join('\n');
 }
 
-module.exports = { TABS, resolve, search, collect, parse, rowsOf, pairsOf, facts, brief, readPage, urlOf, padNo, LoginNeeded, DIR };
+module.exports = { TABS, MORE, resolve, search, searchOpen, pickSame, collect, parse, rowsOf, pairsOf, facts, brief, readPage, pedigree5, parsePedigree, idsOf, urlOf, padNo, LoginNeeded, DIR, base, PACE };

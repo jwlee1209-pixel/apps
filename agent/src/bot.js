@@ -13,6 +13,7 @@ const daangn = require('./tools/daangn');
 const price = require('./tools/price');
 const phone = require('./tools/phone');
 const knicks = require('./tools/knicks');
+const horse = require('./tools/horse');
 const inbox = require('./tools/inbox');
 const { readTable } = require('./tools/xlsx');
 const { Telegram } = require('./telegram');
@@ -35,6 +36,7 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) 가온식당에 전화해서 토요일 저녁 7시 4명 예약해 줘 — 걸기 전에 승인을 받고, AI 비서라고 밝히고 겁니다(설정 화면 ⑫에서 연결)
 예) (이퀴미터 리포트 PDF를 보내며) 분석해 줘 → 말혈통정보·K-NICKS·조교 자료를 붙인 조교 분석 Word 보고서
 예) (예전 이퀴미터 리포트 여러 개) 비교 기준으로 넣어 줘 / (K-NICKS 결과 엑셀) → 저절로 저장
+예) 가온마루 → 마명만 보내면 종합평가: 마적·5대 혈통표·도시지·경주성적·조교·K-NICKS III(부마×모마)를 모은 Word 보고서
 
 명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기`;
 
@@ -234,6 +236,8 @@ class Bot {
     if (got.length) blocks.push({ type: 'text', text: `[받은 파일 — 도구에는 이 이름을 그대로 쓰세요] ${got.map((g, i) => `${i + 1}) ${g.name} (${g.kind})`).join(' · ')}` +
       (hidden ? `\n(PDF 가 여러 개라 처음 ${pdfShown}개만 내용을 붙였습니다. 나머지도 같은 종류로 보이면 이름으로 도구를 부르세요.)` : '') });
     if (notes.length) blocks.push({ type: 'text', text: notes.join('\n') });
+    const hn = media ? null : horse.onlyName(text);   // 마명만 보냈으면(K-NICKS 결과 표에 있는 이름) 비서에게 알려 준다
+    if (hn) blocks.push({ type: 'text', text: `(‘${hn.name}’은 K-NICKS 결과 표에 있는 말 이름${hn.hrNo ? `, 마번 ${hn.hrNo}` : ''}. 앞 대화에 대한 답이 아니면 horse_evaluate 로 종합평가하라는 뜻)` });
     blocks.push({ type: 'text', text: text || '(첨부만 보냈습니다. 이퀴미터 리포트면 분석하고, 그 밖에 무엇을 할지 모르면 짧게 물어보세요.)' });
     return blocks;
   }
