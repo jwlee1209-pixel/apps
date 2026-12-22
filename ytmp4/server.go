@@ -21,10 +21,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /favicon.ico", a.guard(false, a.handleStatic("web/icon.svg", "image/svg+xml")))
 	mux.HandleFunc("GET /api/ping", a.guard(true, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) }))
 	mux.HandleFunc("GET /api/state", a.guard(true, a.handleState))
-	mux.HandleFunc("POST /api/setup", a.guard(true, func(w http.ResponseWriter, r *http.Request) {
-		a.tools.startSetup()
-		writeJSON(w, map[string]any{"ok": true})
-	}))
+	mux.HandleFunc("POST /api/setup", a.guard(true, a.handleSetup))
 	mux.HandleFunc("POST /api/update", a.guard(true, func(w http.ResponseWriter, r *http.Request) {
 		go a.tools.update(true)
 		writeJSON(w, map[string]any{"ok": true})
@@ -143,6 +140,23 @@ func (a *App) handleState(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, out)
 }
 
+// 도구 받기. tool 이 있으면(실패한 카드의 ‘도구 다시 받기’) 그 도구를 지우고 새로 받는다
+func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Tool string `json:"tool"`
+	}
+	json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&req)
+	renew := ""
+	for _, s := range a.toolSpecs() {
+		if s.Key == req.Tool {
+			renew = s.Key
+		}
+	}
+	wait := renew != "" && a.anyRunning()
+	started := a.tools.startSetup(renew)
+	writeJSON(w, map[string]any{"ok": true, "wait": started && wait})
+}
+
 type addReq struct {
 	URLs     []string `json:"urls"`
 	Format   string   `json:"format"`
@@ -178,8 +192,8 @@ func (a *App) handleAddJobs(w http.ResponseWriter, r *http.Request) {
 			}
 			continue
 		}
-		if seen[u] || a.hasPendingLocked(u, f) {
-			continue // 같은 주소·같은 형식을 두 번 넣지 않는다(MP4 와 MP3 는 따로)
+		if seen[u] || a.hasPendingLocked(u, f, q) {
+			continue // 같은 주소·형식·화질을 두 번 넣지 않는다(MP4 와 MP3, 다른 화질은 따로)
 		}
 		seen[u] = true
 		a.nextID++
@@ -205,9 +219,9 @@ func (a *App) rememberLocked(f, q string) {
 	}
 }
 
-func (a *App) hasPendingLocked(u, f string) bool {
+func (a *App) hasPendingLocked(u, f, q string) bool {
 	for _, j := range a.jobs {
-		if j.URL == u && j.Format == f && (j.State == "wait" || j.State == "run") {
+		if j.URL == u && j.Format == f && j.Quality == q && (j.State == "wait" || j.State == "run") {
 			return true
 		}
 	}

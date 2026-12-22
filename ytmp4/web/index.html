@@ -251,8 +251,20 @@ function render() {
   const s = ST.state;
   if (!s) return;
   const main = $('#main');
-  if (!s.ready) { renderSetup(main, s); renderFoot(s); return; }
+  const ff = (s.tools || []).find(t => t.key === 'ffmpeg') || {}, ffBad = !ff.ok || !!ff.bad;
+  if (ST.ffBad && !ffBad) ST.reread = true;
+  ST.ffBad = ffBad;
+  if (!s.ready) {
+    const ta = main.querySelector('#urls');
+    if (ta) ST.typed = { urls: ta.value, pl: $('#plCheck').checked };   // 도구를 다시 받는 동안 적어 둔 주소를 지킨다
+    renderSetup(main, s); renderFoot(s); return;
+  }
   if (!main.querySelector('#urls')) buildForm(main);
+  if (ST.reread) {   // FFmpeg 를 새로 받았으면 못 읽었던 파일을 다시 읽는다
+    ST.reread = false;
+    const again = SH.files.filter(f => f.path && f.status === 'err');
+    if (again.length) probeItems(again);
+  }
   syncForm(s);
   if (ST.folderSeen !== (s.settings || {}).folder) { ST.folderSeen = (s.settings || {}).folder; syncShrink(); }
   renderJobs(s.jobs || []);
@@ -301,6 +313,7 @@ function buildForm(main) {
   ST.aquality = st.aquality || '192';
   SH.opt = { mode: st.shrinkMode || 'kakao', mb: st.shrinkMB || 100, q: st.shrinkQ || 'mid' };
   setTab(st.tab === 'shrink' ? 'shrink' : 'dl', true);
+  if (ST.typed) { ta.value = ST.typed.urls; $('#plCheck').checked = ST.typed.pl; ST.typed = null; onUrlsInput(); }
 }
 
 // 탭 바꾸기(고른 탭은 다음에도)
@@ -771,7 +784,10 @@ function statusText(j) {
     case 'cancel': return ['취소했습니다', ''];
     case 'error': return [j.err || '받지 못했습니다', 'err'];
     case 'done': {
-      if (j.playlist) return [`${(j.files || []).length}개 저장했습니다` + (j.failed ? ` · ${j.failed}개는 받지 못했습니다` : ''), 'ok'];
+      if (j.playlist) {
+        const had = j.had || 0, n = (j.files || []).length - had;
+        return [(n > 0 || !had ? `${n}개 저장했습니다` : '새로 저장한 영상은 없습니다') + (had ? ` · ${had}개는 이미 있어 건너뛰었습니다` : '') + (j.failed ? ` · ${j.failed}개는 받지 못했습니다` : ''), 'ok'];
+      }
       return [j.existed ? '이미 받아 둔 파일이 있습니다' : '저장했습니다', 'ok'];
     }
   }
@@ -797,7 +813,7 @@ function jobCard(j) {
 
 function fillCard(li, j) {
   if (j.kind === 'shrink') return fillShrinkCard(li, j);
-  const key = JSON.stringify([j.state, j.stage, j.title, j.thumb, j.err, j.detail, (j.files || []).length, j.existed, j.index, j.count, j.plTitle, j.failed, j.hint, j.state === 'done' ? shrinkLabel() : '']);
+  const key = JSON.stringify([j.state, j.stage, j.title, j.thumb, j.err, j.detail, (j.files || []).length, j.existed, j.index, j.count, j.plTitle, j.failed, j.hint, j.note, j.state === 'done' ? shrinkLabel() : '']);
   // 썸네일
   if (li._thumbSrc !== (j.thumb || '')) {
     li._thumbSrc = j.thumb || '';
@@ -843,6 +859,7 @@ function fillCard(li, j) {
       showStrip ? h('div', { class: 'strip', role: 'progressbar', 'aria-label': '진행률', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i')) : null,
       h('div', { class: 'jstat num' + (kind === 'ok' ? ' jstat--ok' : kind === 'err' ? ' jstat--err' : ''), text: txt }),
       j.state === 'done' && !j.playlist && j.files && j.files.length ? h('div', { class: 'jmeta', text: baseName(j.files[j.files.length - 1]) }) : null,
+      j.state === 'done' && j.note ? h('div', { class: 'hint jnote', text: j.note }) : null,
       j.state === 'error' && j.detail ? h('details', null, h('summary', { class: 'hint', text: '자세히' }), h('div', { class: 'detail', text: j.detail })) : null,
       acts.length ? h('div', { class: 'jacts' }, acts) : null);
   } else {
@@ -886,8 +903,8 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'update') return startUpdate();
   if (act === 'folder') return pickFolder();
-  if (act === 'setup') return post('/api/setup');
   if (!li) return;
+  if (act === 'setup') return renewTool(((ST.state.jobs || []).find(x => String(x.id) === li.dataset.id) || {}).tool || 'ffmpeg');
   b.disabled = true;
   try {
     const r = await api(`/api/jobs/${li.dataset.id}/${act}`, {});
@@ -897,6 +914,12 @@ document.addEventListener('click', async e => {
   b.disabled = false;   // 카드를 다시 그리지 않는 동작(재생·폴더에서 보기)도 다시 누를 수 있게
   refresh();
 });
+
+// 실패한 카드의 ‘도구 다시 받기’: 망가진 도구를 지우고 새로 받는다(받는 동안은 준비 화면)
+async function renewTool(tool) {
+  const r = await post('/api/setup', { tool });
+  if (r && r.wait) toast('지금 하는 일이 끝나면 도구를 새로 받습니다');
+}
 
 // ── 첫 준비 ──
 function renderSetup(main, s) {
@@ -928,9 +951,10 @@ function renderSetup(main, s) {
         h('li', null, h('a', { class: 'link', href: urlOf('ffmpeg'), target: '_blank', rel: 'noopener', text: 'FFmpeg(zip)' }), ' 를 받아 bin 폴더 안의 파일(ffmpeg.exe·ffprobe.exe·dll)을 모두 도구 폴더에 넣습니다.'),
         h('li', null, '아래 ‘도구 폴더 열기’로 폴더를 열고, 넣은 뒤 ‘다시 확인’을 누릅니다.')));
   }
-  main.replaceChildren(h('section', { class: 'card setup', 'aria-label': '처음 준비' },
-    h('h2', { text: '처음 한 번 준비가 필요합니다' }),
-    h('p', { text: '유튜브 영상을 받는 데 공개 도구 세 가지를 씁니다. 각 프로젝트가 GitHub 에 올린 공식 배포본을 이 컴퓨터에 한 번만 받아 둡니다.' }),
+  main.replaceChildren(h('section', { class: 'card setup', 'aria-label': st.again ? '도구 다시 받기' : '처음 준비' },
+    h('h2', { text: st.again ? '도구를 새로 받습니다' : '처음 한 번 준비가 필요합니다' }),
+    h('p', { text: st.again ? '각 프로젝트가 GitHub 에 올린 공식 배포본으로 새로 받습니다. 다 받으면 목록으로 돌아갑니다.'
+      : '유튜브 영상을 받는 데 공개 도구 세 가지를 씁니다. 각 프로젝트가 GitHub 에 올린 공식 배포본을 이 컴퓨터에 한 번만 받아 둡니다.' }),
     h('ul', { class: 'tools' }, items),
     prog, err,
     h('div', { class: 'go' },
@@ -943,7 +967,8 @@ function renderSetup(main, s) {
 // ── 아래쪽 ──
 function renderFoot(s) {
   const tools = (s.tools || []).filter(t => t.ok);
-  const vers = tools.map(t => t.name + (t.version ? ' ' + t.version : '')).join(', ');
+  const vers = tools.map(t => t.name + (t.bad ? '(실행되지 않음)' : t.version ? ' ' + t.version : '')).join(', ');
+  const bad = tools.find(t => t.bad);   // 망가진 도구: 어느 탭에서든 여기서 다시 받는다
   const foot = $('#foot');
   const key = JSON.stringify([vers, s.updating, s.ready]);
   if (foot._key === key) return;
@@ -952,6 +977,7 @@ function renderFoot(s) {
     h('div', { text: '본인이 올린 영상이나 저작권자가 허락한 영상만 받으세요. 유튜브 약관은 허락 없는 내려받기를 금지합니다.' }),
     s.ready ? h('div', { class: 'row' },
       h('span', { class: 'num', text: '도구: ' + (vers || '확인 중') }),
+      bad ? h('button', { class: 'btn btn--sm btn--primary', type: 'button', id: 'btnRenew', onclick: () => renewTool(bad.key), text: '도구 다시 받기' }) : null,
       h('button', { class: 'btn btn--sm', type: 'button', id: 'btnUpdate', disabled: !!s.updating, onclick: startUpdate, text: s.updating ? 'yt-dlp 업데이트 중…' : 'yt-dlp 업데이트' })) : null);
 }
 

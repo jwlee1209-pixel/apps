@@ -42,6 +42,8 @@ type Job struct {
 	Err      string   `json:"err"`
 	Detail   string   `json:"detail"`
 	Hint     string   `json:"hint"` // update | setup | folder
+	Tool     string   `json:"tool"` // hint 가 setup 일 때 다시 받을 도구(비면 ffmpeg)
+	Had      int      `json:"had"`  // 재생목록: 이미 있어 건너뛴 영상 수
 	// 동영상 줄이기(Kind == "shrink")
 	Kind    string    `json:"kind"`    // "" 유튜브 받기 | shrink 줄이기
 	Src     string    `json:"src"`     // 줄일 파일
@@ -50,7 +52,7 @@ type Job struct {
 	Plan    *Plan     `json:"plan"`
 	Info    *Probe    `json:"info"`
 	OutSize int64     `json:"outSize"`
-	Note    string    `json:"note"`   // 줄이지 않은 까닭 등
+	Note    string    `json:"note"`   // 줄이지 않은 까닭, 이름을 바꿔 저장한 까닭 등
 	Upload  bool      `json:"upload"` // 끌어다 놓아 프로그램 폴더로 가져온 원본(다 줄이면 지움)
 	XSpeed  float64   `json:"xspeed"` // 줄이는 빠르기(배속)
 
@@ -58,6 +60,18 @@ type Job struct {
 	encStart time.Time
 	cmd      *exec.Cmd
 	canceled bool
+	// 제자리에 두기(place.go)
+	direct bool   // 저장 폴더에서 바로 받는다(재생목록·채널)
+	stage  string // 받는 동안 쓰는 임시 폴더
+	dir    string // 그 안에서 지금 영상을 받는 폴더
+	name   string // yt-dlp 가 정한 파일 이름
+	vid    string // 영상 번호(유튜브가 아니면 영상 주소)
+	width  int
+	multi  bool   // 재생목록 주소가 아닌데 영상이 여럿
+	have   string // 같은 영상·같은 화질이 이미 있으면 그 파일
+	placed bool   // 다 받은 파일을 제자리에 두었다
+	keep   bool   // 옮기지 못한 파일이 있어 임시 폴더를 지우지 않는다
+	sweep  bool   // 바로 받을 때: 합치지 못한 조각을 지울 것
 	// 영상 하나의 진행 상황
 	vfmt, afmt          string
 	vTot, aTot          float64
@@ -78,13 +92,19 @@ var sortFor = map[string]string{
 }
 
 const progressTpl = "download:[dl]%(info.id)s|%(info.format_id)s|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s"
-const infoTpl = "before_dl:[info]%(.{id,title,uploader,channel,duration,thumbnail,width,height,vcodec,acodec,format_id,playlist_index,playlist_count,n_entries,playlist_title})j"
+const nameTpl = "before_dl:[name]%(filename)j"
+const infoTpl = "before_dl:[info]%(.{id,extractor_key,webpage_url,title,uploader,channel,duration,thumbnail,width,height,vcodec,acodec,format_id,playlist_index,playlist_count,n_entries,playlist_title})j"
 
 func buildArgs(j *Job, binDir string, haveDeno bool) []string {
+	dir, name := j.Folder, "%(title).150B.%(ext)s"
+	if j.stage != "" {
+		dir, name = j.stage, "%(autonumber)d/"+name // 주소 하나에 영상이 여럿이어도 저마다 빈 폴더에
+	}
 	args := []string{
 		"--ignore-config", "--newline", "--no-colors", "--encoding", "utf-8",
 		"--no-mtime", "--progress", "--progress-delta", "0.5",
 		"--progress-template", progressTpl,
+		"--print", nameTpl, // info 보다 먼저: 이름을 알고 나서 이미 있는지 본다
 		"--print", infoTpl,
 		"--print", "after_move:[done]%(filepath)j",
 		"--ffmpeg-location", binDir,
@@ -99,7 +119,13 @@ func buildArgs(j *Job, binDir string, haveDeno bool) []string {
 		if !aqualities[q] {
 			q = "192"
 		}
-		args = append(args, "-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", q+"K",
+		f := "ba/b"
+		if j.stage == "" {
+			// 소리만 따로 없으면 영상(b)을 받아 바꾸는데, 저장 폴더에서 바로 받으면(재생목록·채널)
+			// 전에 받아 둔 같은 이름의 MP4 를 제 것으로 알고 바꾼 뒤 지울 수 있다 → 소리만
+			f = "ba"
+		}
+		args = append(args, "-f", f, "-x", "--audio-format", "mp3", "--audio-quality", q+"K",
 			"--embed-metadata", "--embed-thumbnail")
 	} else {
 		sort := sortFor[j.Quality]
@@ -108,12 +134,12 @@ func buildArgs(j *Job, binDir string, haveDeno bool) []string {
 		}
 		args = append(args, "--merge-output-format", "mp4", "--remux-video", "mp4", "-S", sort, "-f", "bv*+ba/b")
 	}
-	args = append(args, "-P", j.Folder, "--windows-filenames")
+	args = append(args, "-P", dir, "--windows-filenames")
 	if j.Playlist {
 		args = append(args, "--yes-playlist", "--ignore-errors",
 			"-o", "%(playlist_title,playlist_id|재생목록).80B/%(playlist_index&{:03d} |)s%(title).120B.%(ext)s")
 	} else {
-		args = append(args, "--no-playlist", "-o", "%(title).150B.%(ext)s")
+		args = append(args, "--no-playlist", "-o", name)
 	}
 	return append(args, "--", j.URL)
 }
@@ -174,9 +200,19 @@ func (a *App) activeJobLocked() bool {
 }
 
 func (a *App) runJob(j *Job) {
+	code, msg, detail, hint := a.download(j)
+	a.dropStage(j)
+	a.finish(j, code, msg, detail, hint)
+}
+
+func (a *App) download(j *Job) (code int, msg, detail, hint string) {
 	if err := os.MkdirAll(j.Folder, 0o755); err != nil {
-		a.finish(j, -1, "저장 폴더를 만들 수 없습니다: "+j.Folder, err.Error(), "folder")
-		return
+		return -1, "저장 폴더를 만들 수 없습니다: " + j.Folder, err.Error(), "folder"
+	}
+	if j.direct = j.Playlist || !oneVideo(j.URL); !j.direct {
+		if err := a.makeStage(j); err != nil {
+			return -1, "저장 폴더에 쓸 수 없습니다. 다른 폴더를 고르세요.", err.Error(), "folder"
+		}
 	}
 	haveDeno := fileExists(filepath.Join(a.binDir, "deno"+exeExt))
 	cmd := exec.Command(filepath.Join(a.binDir, "yt-dlp"+exeExt), buildArgs(j, a.binDir, haveDeno)...)
@@ -187,8 +223,10 @@ func (a *App) runJob(j *Job) {
 	stderr, _ := cmd.StderrPipe()
 	log.Printf("받기 %d: %s (%s)", j.ID, j.URL, j.Quality)
 	if err := cmd.Start(); err != nil {
-		a.finish(j, -1, "yt-dlp 를 실행하지 못했습니다. 도구를 다시 설치하세요.", err.Error(), "setup")
-		return
+		a.mu.Lock()
+		j.Tool = "ytdlp"
+		a.mu.Unlock()
+		return -1, "yt-dlp 를 실행하지 못했습니다. ‘도구 다시 받기’를 누르세요.", err.Error(), "setup"
 	}
 	a.mu.Lock()
 	j.cmd = cmd
@@ -203,17 +241,19 @@ func (a *App) runJob(j *Job) {
 	go func() { defer wg.Done(); a.readLines(j, stderr, true) }()
 	wg.Wait()
 	err := cmd.Wait()
-	code := 0
+	a.mu.Lock()
+	j.cmd = nil // 끝난 프로그램을 뒤늦게 멈추려 하지 않게
+	a.mu.Unlock()
 	if err != nil {
 		code = 1
 		if ee, ok := err.(*exec.ExitError); ok {
 			code = ee.ExitCode()
 		}
 	}
-	a.finish(j, code, "", "", "")
+	return a.settle(j, code)
 }
 
-func (a *App) readLines(j *Job, r io.Reader, isErr bool) {
+func (a *App) readLines(j *Job, r io.ReadCloser, isErr bool) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 4<<20)
 	for sc.Scan() {
@@ -225,12 +265,40 @@ func (a *App) readLines(j *Job, r io.Reader, isErr bool) {
 			j.onLine(line)
 		}
 		a.mu.Unlock()
+		if !isErr && strings.HasPrefix(line, "[done]") {
+			a.placeDone(j)
+		}
+		if !isErr && strings.HasPrefix(line, "[info]") && a.alreadyHave(j) {
+			// 같은 것이 이미 있으니 받지 않는다. 출력 통로를 닫으면 yt-dlp 가 스스로 끝난다(안 끝나면 6초 뒤 강제로)
+			r.Close()
+			a.killLater(j, 6*time.Second)
+			return
+		}
 	}
+}
+
+func (a *App) killLater(j *Job, d time.Duration) {
+	a.mu.Lock()
+	cmd := j.cmd
+	a.mu.Unlock()
+	time.AfterFunc(d, func() {
+		a.mu.Lock()
+		alive := cmd != nil && j.cmd == cmd
+		a.mu.Unlock()
+		if alive {
+			killTree(cmd)
+		}
+	})
 }
 
 // 출력 한 줄 반영(잠금 안에서)
 func (j *Job) onLine(line string) {
 	switch {
+	case strings.HasPrefix(line, "[name]"):
+		var p string
+		if json.Unmarshal([]byte(line[6:]), &p) == nil {
+			j.dir, j.name = filepath.Split(p)
+		}
 	case strings.HasPrefix(line, "[info]"):
 		var m map[string]any
 		if json.Unmarshal([]byte(line[6:]), &m) != nil {
@@ -242,13 +310,18 @@ func (j *Job) onLine(line string) {
 		}
 		j.Thumb = str(m["thumbnail"])
 		j.Duration = num(m["duration"])
-		j.Height = int(num(m["height"]))
+		j.vid = str(m["id"])
+		if k, u := str(m["extractor_key"]), str(m["webpage_url"]); u != "" && !strings.EqualFold(k, "Youtube") {
+			j.vid = u // 다른 사이트는 다른 영상이 같은 번호를 쓰기도 해 영상 주소로
+		}
+		j.width, j.Height = int(num(m["width"])), int(num(m["height"]))
 		j.VCodec = str(m["vcodec"])
 		if pt := str(m["playlist_title"]); pt != "" {
 			j.PlTitle = pt
 		}
 		if i := int(num(m["playlist_index"])); i > 0 {
 			j.Index = i
+			j.multi = !j.Playlist && num(m["n_entries"]) != 1
 		}
 		for _, k := range []string{"playlist_count", "n_entries"} {
 			if c := int(num(m[k])); c > j.Count {
@@ -318,6 +391,7 @@ func (j *Job) onLine(line string) {
 		j.Files = append(j.Files, p)
 		if !j.sawDL {
 			j.Existed = true
+			j.Had++
 		}
 		j.itemPct, j.Stage, j.Speed, j.ETA = 100, "done", 0, 0
 		j.updatePct()
@@ -381,6 +455,12 @@ func (a *App) finish(j *Job, code int, msg, detail, hint string) {
 	default:
 		j.State = "error"
 		j.Err, j.Hint = explainError(j.errLines, j.warnLines)
+		if j.Format == "mp3" && strings.HasPrefix(j.Err, "고른 화질로") {
+			j.Err = "소리만 따로 받을 수 없는 영상입니다."
+			if j.Playlist {
+				j.Err += " 재생목록 대신 그 영상 주소를 하나씩 넣어 받아 보세요."
+			}
+		}
 		d := lastN(j.errLines, 2)
 		if len(d) == 0 {
 			d = lastN(j.warnLines, 2)
@@ -390,10 +470,10 @@ func (a *App) finish(j *Job, code int, msg, detail, hint string) {
 			j.Detail = "yt-dlp 종료 코드 " + strconv.Itoa(code)
 		}
 	}
-	state, folder, started, canceled := j.State, j.Folder, j.started, j.canceled
+	state, folder, started, canceled, sweep := j.State, j.Folder, j.started, j.canceled, j.sweep
 	a.mu.Unlock()
 	log.Printf("받기 %d 끝: %s %s", j.ID, state, j.Detail)
-	if canceled || state == "error" {
+	if j.direct && (canceled || state == "error" || sweep) { // 임시 폴더에서 받은 것은 폴더째 지웠다
 		cleanupTemp(folder, started)
 	}
 }

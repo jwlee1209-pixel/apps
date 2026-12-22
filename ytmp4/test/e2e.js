@@ -1,10 +1,11 @@
 // 화면 시험: node test/e2e.js
 // 리눅스용으로 빌드한 프로그램을 띄우고, 시험 서버(도구 배포본·영상 파일)와 시험용 yt-dlp(진짜 yt-dlp 를 감싼 것)로
-// 첫 준비 → 받기(진짜 yt-dlp + ffmpeg 합치기) → 이미 받은 파일 → 오류 → 업데이트 → 취소 → 재생목록 → 동영상 줄이기(진짜 ffmpeg) → 끝내기를 확인한다.
+// 첫 준비 → 받기(진짜 yt-dlp + ffmpeg 합치기) → 이미 받은 파일 → 오류 → 업데이트 → 취소 → 재생목록 → 동영상 줄이기(진짜 ffmpeg)
+// → 제목이 같은 영상 → 망가진 도구 다시 받기 → 끝내기·갑자기 꺼짐을 확인한다.
 // 필요: go, ffmpeg, ffprobe, zip 대신 python3, yt-dlp(파이썬 패키지, YTFAKE_REAL 로 경로를 줌)
 const { chromium } = require('playwright');
 const http = require('http');
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -26,6 +27,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ff('-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '4', '-c:a', 'aac', '-b:a', '128k', path.join(FX, 'media', 'a.m4a'));
   ff('-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-t', '20', '-c:v', 'libx264', '-b:v', '2M', '-pix_fmt', 'yuv420p', '-an', path.join(FX, 'media', 'big.mp4'));
   ff('-f', 'lavfi', '-i', 'testsrc2=size=480x270', '-frames:v', '1', path.join(FX, 'media', 'thumb.jpg'));
+  // v1.3 시험용: 길이·화질까지 같은 다른 영상, 정말 1080p 인 영상, 소리가 한 파일에 든 영상, 깨진 표지 그림
+  const M = n => path.join(FX, 'media', n);
+  ff('-f', 'lavfi', '-i', 'smptebars=size=1280x720:rate=30', '-t', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an', M('v2.mp4'));
+  ff('-f', 'lavfi', '-i', 'sine=frequency=880:sample_rate=44100', '-t', '4', '-c:a', 'aac', '-b:a', '128k', M('a2.m4a'));
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30', '-t', '4', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-an', M('v1080.mp4'));
+  ff('-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=660', '-t', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', M('p.mp4'));
+  fs.writeFileSync(M('broken.jpg'), '그림이 아닌 파일');
   fs.writeFileSync(path.join(FX, 'version.txt'), '2026.11.23');
   const tools = path.join(T, 'tools');
   fs.mkdirSync(tools);
@@ -46,9 +54,11 @@ z.close()`, zipPath, JSON.stringify(files)]);
   });
 
   // ── 시험 서버: 도구 배포본(첫 ffmpeg 요청은 실패), 영상 파일(느린 것 포함) ──
-  let failFfmpeg = 1;
-  const srv = http.createServer((req, res) => {
+  let failFfmpeg = 1, slowTools = 0;
+  const toolHits = [];   // 어떤 도구를 받아 갔는가
+  const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x');
+    if (u.pathname.startsWith('/tools/')) { toolHits.push(path.basename(u.pathname)); if (slowTools) await sleep(slowTools); }
     if (u.pathname === '/tools/ffmpeg.zip' && failFfmpeg-- > 0) { res.writeHead(502); return res.end('bad gateway'); }
     let file = null, slow = false;
     if (u.pathname.startsWith('/tools/')) file = path.join(tools, path.basename(u.pathname));
@@ -92,6 +102,24 @@ z.close()`, zipPath, JSON.stringify(files)]);
   wj('merge2.json', info('korean02', '두 번째 영상 — 한글 제목'));
   wj('merge3.json', info('best03', '세 번째 — 최고 화질'));
   wj('slow.json', info('slow01', '느린 영상', {}, `${media}/slow/v.mp4`, `${media}/media/a.m4a`));
+  // v1.3: 영상 번호와 같은 이름의 정보 파일
+  const V2 = `${media}/media/v2.mp4`, A1 = `${media}/media/a.m4a`, A2 = `${media}/media/a2.m4a`, SLOW = `${media}/slow/v.mp4`;
+  wj('same01.json', info('same01', '오늘의 경기'));
+  wj('same02.json', info('same02', '오늘의 경기', { uploader: '다른 채널' }, V2, A2));
+  wj('same03.json', info('same03', '오늘의 경기', { uploader: '셋째 채널', formats: fmts(`${media}/media/p.mp4`, '').filter(f => f.format_id === '18') }));   // 소리만 따로 없는 영상
+  wj('old01.json', info('old01', '예전에 받은 영상', { formats: fmts(`${media}/media/v.mp4`, A1).map(f => f.format_id === '137' ? { ...f, url: `${media}/media/v1080.mp4` } : f) }));
+  wj('old02.json', info('old02', '예전에 받은 영상', { duration: 20 }, `${media}/media/big.mp4`, A1));
+  wj('song1.json', info('song1', '예전 노래'));
+  wj('song2.json', info('song2', '예전 노래', { uploader: '다른 가수' }, V2, A2));
+  wj('slow02.json', info('slow02', '이미 있는 느린 영상', {}, SLOW, A1));
+  wj('slow03.json', info('slow03', '느린 영상 셋', {}, SLOW, A1));
+  wj('cover1.json', info('cover1', '표지가 깨진 노래', { thumbnail: `${media}/media/broken.jpg` }));
+  // 주소 하나에 영상이 여럿: 다른 사이트의 글(제목이 같은 것·실패하는 것 섞임), 유튜브 채널
+  const many = (id, url, list) => ({ _type: 'playlist', id, title: id, extractor: 'x', extractor_key: 'X', webpage_url: url, entries: list });
+  const site = (i, title, v = V2, a = A2) => info('m' + i, title, { extractor: 'x', extractor_key: 'X', webpage_url: 'https://site.example/post/1#' + i }, v, a);
+  wj('post.json', many('글', 'https://site.example/post/1', [site(1, '글 영상 하나'), site(2, '글 영상'), site(3, '글 영상', `${media}/media/v.mp4`, A1), site(4, '글 영상 넷')]));
+  wj('chan.json', many('채널', 'https://www.youtube.com/@chan/videos', [info('c1', '채널 하나'), info('c2', '채널 둘'), info('c3', '오늘의 경기', {}, V2, A2)]));
+  for (const i of [1, 2, 3, 4]) wj(`dmg0${i}.json`, info(`dmg0${i}`, `도구 시험 ${i}`));
   wj('pl.json', { _type: 'playlist', id: 'PL1', title: '말 영상 모음', uploader: '시험 채널', extractor: 'youtube:tab', extractor_key: 'YoutubeTab',
     webpage_url: 'https://www.youtube.com/playlist?list=PL1',
     entries: [info('p1', '첫 번째 영상'), info('p2', '두 번째 영상', {}, `${media}/media/none.mp4`, `${media}/media/none.m4a`), info('p3', '세 번째 영상')] });
@@ -134,6 +162,19 @@ z.close()`, zipPath, JSON.stringify(files)]);
     while (Date.now() - t0 < ms) { const j = (await jobs()).find(pred); if (j && j.state !== 'wait' && j.state !== 'run') return j; await sleep(300); }
     return (await jobs()).find(pred);
   };
+  const W = id => 'https://www.youtube.com/watch?v=' + id;
+  // 하나 넣고 끝날 때까지
+  const get = async (url, format = 'mp4', quality = '', ms = 40000) => {
+    const last = Math.max(0, ...(await jobs()).map(j => j.id));
+    await api('/api/jobs', { urls: [url], format, quality });
+    return waitJob(x => x.id > last && x.url === url, ms);
+  };
+  const inVid = () => fs.readdirSync(VID).sort();
+  const noStage = () => !inVid().some(f => f.startsWith('.ytmp4-'));
+  const sha = f => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+  const vmd5 = f => execFileSync('ffmpeg', ['-loglevel', 'error', '-i', f, '-map', '0:v:0', '-c', 'copy', '-f', 'md5', '-']).toString().trim();   // 영상 내용
+  const tags = f => { const t = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format_tags', '-of', 'json', f]).toString()).format.tags || {}; return t; };
+  const probeDur = f => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
   const calls = () => fs.readFileSync(path.join(FX, 'calls.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 
   console.log('① 보안: 다른 주소·표 없는 요청 막기');
@@ -296,13 +337,15 @@ z.close()`, zipPath, JSON.stringify(files)]);
     const st = await page.textContent('.job .jstat');
     ok(/영상 받는 중 \d+% · [\d.]+(KB|MB)\/s/.test(st), '진행률·속도: ' + st);
     await page.screenshot({ path: path.join(OUT, 'yt-5-progress.png') });
-    const parts = fs.readdirSync(VID).filter(f => /\.part$/.test(f));
-    ok(parts.length > 0, '받는 중 임시 파일: ' + parts.join(', '));
+    const stage = inVid().filter(f => /^\.ytmp4-[0-9a-f]{6}$/.test(f));
+    const parts = stage.length ? fs.readdirSync(path.join(VID, stage[0]), { recursive: true }).filter(f => /\.part$/.test(f)) : [];
+    ok(stage.length === 1 && parts.length > 0 && !inVid().some(f => /\.part$/.test(f)), '받는 중에는 임시 폴더 안에만: ' + stage.join() + '/' + parts.join(', '));
+    ok(fs.readFileSync(path.join(DATA, 'work.txt'), 'utf8') === path.join(VID, stage[0]), '임시 폴더 자리를 적어 둠');
     await page.click('.job [data-act="cancel"]');
     const c = await waitJob(x => x.url.includes('slow01'), 10000);
     ok(c.state === 'cancel', '취소했습니다');
     await sleep(500);
-    ok(!fs.readdirSync(VID).some(f => /\.part$|\.ytdl$|\.f\d+\./.test(f)), '임시 파일 정리: ' + fs.readdirSync(VID).join(', '));
+    ok(noStage() && !fs.existsSync(path.join(DATA, 'work.txt')) && !inVid().some(f => /\.part$|\.ytdl$|\.f\d+\./.test(f)), '임시 파일 정리: ' + inVid().join(', '));
   }
 
   console.log('⑧ 재생목록(3개 중 1개 실패)');
@@ -503,7 +546,185 @@ z.close()`, zipPath, JSON.stringify(files)]);
     await page.click('#tabDl');
   }
 
-  console.log('⑪ 어두운 화면·좁은 창');
+  console.log('⑪ 제목이 같은 영상(v1.3): 번호·화질을 붙여 따로 받고, 받아 둔 파일은 그대로');
+  {
+    const F = n => path.join(VID, n);
+    const a1 = await get(W('same01'));
+    ok(a1.state === 'done' && a1.files[0] === F('오늘의 경기.mp4') && !a1.note && !a1.existed, '첫 영상: ' + (a1.err || path.basename(a1.files[0] || '')));
+    const h1 = sha(F('오늘의 경기.mp4'));
+    await page.fill('#urls', W('same02'));
+    await page.click('#btnGo');
+    const a2 = await waitJob(x => x.url === W('same02'));
+    ok(a2.state === 'done' && !a2.existed && a2.files[0] === F('오늘의 경기 (2).mp4'), '제목·길이·화질이 같은 다른 영상: ' + (a2.err || path.basename(a2.files[0] || '')));
+    ok(vmd5(a2.files[0]) === vmd5(M('v2.mp4')) && vmd5(a1.files[0]) === vmd5(M('v.mp4')) && sha(a1.files[0]) === h1, '두 파일의 내용이 제 영상이고 먼저 받은 파일은 그대로');
+    await page.waitForSelector(`.job[data-id="${a2.id}"] .jnote`);
+    ok(/제목이 같은 다른 영상이 있어 이름 뒤에 번호/.test(await page.textContent(`.job[data-id="${a2.id}"]`)), '카드에 까닭: ' + await page.textContent(`.job[data-id="${a2.id}"] .jnote`));
+    await page.screenshot({ path: path.join(OUT, 'yt-15-same-title.png') });
+    const a3 = await get(W('same02')), a4 = await get(W('same01'));
+    ok(a3.existed && a3.files[0] === F('오늘의 경기 (2).mp4') && a4.existed && a4.files[0] === F('오늘의 경기.mp4'), '다시 넣으면 저마다 제 파일을 ‘이미 받아 둔 파일’로');
+    const a5 = await get(W('same01'), 'mp4', '720'), a6 = await get(W('same01'), 'mp4', '720');
+    ok(a5.state === 'done' && !a5.existed && a5.files[0] === F('오늘의 경기 (720p).mp4') && /다른 화질/.test(a5.note) && a6.existed && a6.files[0] === a5.files[0], '같은 영상의 다른 화질: ' + path.basename(a5.files[0] || '') + ' → 다시 넣으면 이미 있음');
+    const hist = JSON.parse(fs.readFileSync(path.join(DATA, 'downloads.json'), 'utf8'));
+    ok(hist[F('오늘의 경기 (2).mp4')].id === 'same02' && hist[F('오늘의 경기 (720p).mp4')].p === 720, '받은 기록: ' + JSON.stringify(hist[F('오늘의 경기 (2).mp4')]));
+
+    // MP3: 예전에는 있던 MP3 의 채널·표지가 바뀌고, 소리만 없는 영상이면 있던 MP4 가 지워졌다
+    const m1 = await get(W('same01'), 'mp3'), hm = sha(F('오늘의 경기.mp3'));
+    const m2 = await get(W('same02'), 'mp3');
+    ok(m1.state === 'done' && m2.state === 'done' && m2.files[0] === F('오늘의 경기 (2).mp3') && sha(F('오늘의 경기.mp3')) === hm, 'MP3 도 따로: ' + (m2.err || path.basename(m2.files[0] || '')));
+    ok(tags(m1.files[0]).artist === '시험 채널' && tags(m2.files[0]).artist === '다른 채널', '태그도 저마다: ' + tags(m1.files[0]).artist + ' / ' + tags(m2.files[0]).artist);
+    const before = inVid().filter(f => /\.mp4$/.test(f)).map(f => f + sha(F(f))).join();
+    const m3 = await get(W('same03'), 'mp3');
+    ok(m3.state === 'done' && m3.files[0] === F('오늘의 경기 (3).mp3') && inVid().filter(f => /\.mp4$/.test(f)).map(f => f + sha(F(f))).join() === before, '소리만 따로 없는 영상을 MP3 로: 있던 MP4 는 모두 그대로 → ' + (m3.err || path.basename(m3.files[0] || '')));
+    const m4 = await get(W('same01'), 'mp3', '320'), m5 = await get(W('same02'), 'mp3');
+    ok(m4.files[0] === F('오늘의 경기 (320kbps).mp3') && /다른 음질/.test(m4.note) && m5.existed && m5.files[0] === m2.files[0], '다른 음질: ' + path.basename(m4.files[0] || '') + ' · 같은 음질은 이미 있음');
+
+    // v1.2 까지 받아 기록이 없는 파일: 파일을 읽어 견준다
+    ff('-i', M('v1080.mp4'), '-i', M('a.m4a'), '-c', 'copy', F('예전에 받은 영상.mp4'));
+    ff('-i', M('a.m4a'), '-c:a', 'libmp3lame', '-b:a', '192k', '-metadata', 'purl=' + W('song1'), '-metadata', 'comment=' + W('song1'), F('예전 노래.mp3'));
+    const ho = sha(F('예전에 받은 영상.mp4')) + sha(F('예전 노래.mp3'));
+    const o1 = await get(W('old01')), o2 = await get(W('old01'), 'mp4', '720'), o3 = await get(W('old02'));
+    ok(o1.existed && o1.files[0] === F('예전에 받은 영상.mp4') && o2.files[0] === F('예전에 받은 영상 (720p).mp4') && o3.files[0] === F('예전에 받은 영상 (2).mp4'), '기록 없는 MP4: 길이·화질로 → ' + [o1, o2, o3].map(o => path.basename((o.files || [])[0] || o.err)).join(', '));
+    const s1 = await get(W('song1'), 'mp3'), s2 = await get(W('song2'), 'mp3');
+    ok(s1.existed && s1.files[0] === F('예전 노래.mp3') && !s2.existed && s2.files[0] === F('예전 노래 (2).mp3'), '기록 없는 MP3: 넣어 둔 주소로 → ' + [s1, s2].map(o => path.basename((o.files || [])[0] || o.err)).join(', '));
+    ok(sha(F('예전에 받은 영상.mp4')) + sha(F('예전 노래.mp3')) === ho, '예전 파일은 그대로');
+
+    // 이미 있으면 받지 않고 바로 끝난다(다 받으면 50초 걸리는 영상)
+    fs.copyFileSync(F('예전에 받은 영상.mp4'), F('이미 있는 느린 영상.mp4'));
+    const t0 = Date.now(), sl = await get(W('slow02'));
+    ok(sl.existed && Date.now() - t0 < 10000, `이미 있으면 받지 않고 끝남: ${((Date.now() - t0) / 1000).toFixed(1)}초`);
+
+    // 소리는 다 받았는데 표지 그림만 깨진 경우
+    const cv = await get(W('cover1'), 'mp3');
+    ok(cv.state === 'done' && cv.files[0] === F('표지가 깨진 노래.mp3') && /표지 그림이나 제목 태그를 넣지 못했습니다/.test(cv.note) && +probeDur(cv.files[0]) > 3.5, '표지 그림이 깨져도 MP3 는 저장: ' + (cv.note || cv.err) + ' ' + (cv.detail || ''));
+
+    // 재생목록: 다시 받으면 건너뛰고, MP3 로 받아도 있던 MP4 는 그대로
+    const PL = 'https://www.youtube.com/playlist?list=PL1', PD = F('말 영상 모음');
+    const pBefore = fs.readdirSync(PD).sort().map(f => f + sha(path.join(PD, f))).join();
+    const p1 = await get(PL);
+    ok(p1.state === 'done' && p1.had === 2 && p1.failed === 1, `재생목록 다시: 있던 것 ${p1.had}개, 못 받은 것 ${p1.failed}개`);
+    await page.waitForFunction(id => { const e = document.querySelector(`.job[data-id="${id}"]`); return e && /새로 저장한 영상은 없습니다 · 2개는 이미 있어 건너뛰었습니다 · 1개는 받지 못했습니다/.test(e.textContent); }, p1.id, { timeout: 5000 })
+      .then(() => ok(true, '카드: 새로 저장한 영상은 없습니다 · 2개는 이미 있어…'), () => ok(false, '재생목록 카드의 글'));
+    const p2 = await get(PL, 'mp3');
+    const mp4s = fs.readdirSync(PD).filter(f => /\.mp4$/.test(f)).sort().map(f => f + sha(path.join(PD, f))).join();
+    ok(p2.state === 'done' && p2.files.length === 2 && p2.files.every(f => /\.mp3$/.test(f) && fs.existsSync(f)) && mp4s === pBefore, '재생목록을 MP3 로: MP3 2개, 있던 MP4 는 그대로 → ' + fs.readdirSync(PD).sort().join(', '));
+    // 주소 하나에 영상이 여럿이면 모두 남는다
+    const names = j => (j.files || []).map(f => path.basename(f)).join(', ') || j.err + ' ' + j.detail;
+    const w1 = await get('https://site.example/post/1');
+    ok(w1.state === 'done' && names(w1) === '글 영상 하나.mp4, 글 영상.mp4, 글 영상 (2).mp4, 글 영상 넷.mp4' && w1.files.every(f => fs.existsSync(f)) && vmd5(w1.files[2]) === vmd5(M('v.mp4')), '다른 사이트의 글 하나에 영상 넷: ' + names(w1));
+    const w2 = await get('https://site.example/post/1');
+    ok(w2.state === 'done' && names(w2) === names(w1) && !fs.existsSync(F('글 영상 하나 (2).mp4')) && !fs.existsSync(F('글 영상 (3).mp4')), '다시 넣어도 겹쳐 쌓이지 않음');
+    const w3 = await get('https://www.youtube.com/@chan/videos'), w4 = await get('https://www.youtube.com/@chan/videos');
+    ok(w3.state === 'done' && w3.files.length === 3 && fs.existsSync(F('채널 하나.mp4')) && fs.existsSync(F('채널 둘.mp4')) && w4.state === 'done' && w4.had === 3, '채널 주소는 전처럼(있는 것은 건너뜀): ' + names(w3) + ' / 다시: 건너뜀 ' + w4.had);
+    ok(sha(F('오늘의 경기.mp4')) === h1, '채널에 제목이 같은 영상이 있어도 받아 둔 파일은 그대로');
+    ok(noStage() && !inVid().some(f => /\.part$|\.f\d+\.|\.temp\./.test(f)), '임시 파일이 남지 않음');
+  }
+
+  console.log('⑫ 도구 다시 받기(v1.3): 망가진 도구를 알아보고 정말 새로 받기');
+  {
+    const F = n => path.join(VID, n), B = n => path.join(DATA, 'bin', n), J = id => `.job[data-id="${id}"]`;
+    const orig = Object.fromEntries(['yt-dlp', 'ffmpeg', 'ffprobe', 'deno'].map(n => [n, fs.readFileSync(B(n))]));
+    const spoil = (...ns) => { for (const n of ns) { fs.writeFileSync(B(n), Buffer.alloc(3000, 7)); fs.chmodSync(B(n), 0o755); } toolHits.length = 0; };
+    const healed = () => Object.entries(orig).every(([n, b]) => fs.readFileSync(B(n)).equals(b)) && !fs.readdirSync(path.dirname(B('x'))).some(f => /\.old$|\.new$|\.download$/.test(f));
+    const press = async id => { await page.waitForSelector(`${J(id)} [data-act="setup"]`); await page.click(`${J(id)} [data-act="setup"]`); };
+    const backToList = async id => page.waitForFunction(s => { const e = document.querySelector(s); return e && /도구를 새로 받았습니다\. 다시 해 보세요/.test(e.textContent); }, J(id), { timeout: 20000 });
+    const again = async id => { await page.click(`${J(id)} [data-act="retry"]`); await sleep(500); return waitJob(x => x.id === id); };
+
+    // FFmpeg 가 망가지면 yt-dlp 는 합치지 못한 채 ‘성공’으로 끝난다
+    spoil('ffmpeg');
+    const m = await get(W('dmg01'));
+    ok(m.state === 'error' && m.hint === 'setup' && /합치지 못했습니다/.test(m.err) && !inVid().some(f => /도구 시험 1/.test(f)) && noStage(), '합치지 못했으면 ‘저장했습니다’라고 하지 않음: ' + m.state + ' ' + m.err);
+    await page.waitForSelector(`${J(m.id)} [data-act="setup"]`);
+    await page.screenshot({ path: path.join(OUT, 'yt-16-broken-tool.png') });
+    slowTools = 1500;
+    await page.fill('#urls', W('same01') + '&list=PL1');
+    await page.check('#plCheck');
+    await press(m.id);
+    await page.waitForSelector('.setup');
+    ok(/도구를 새로 받습니다/.test(await page.textContent('.setup h2')), '받는 동안 화면: ' + await page.textContent('.setup h2'));
+    await page.screenshot({ path: path.join(OUT, 'yt-17-renew.png') });
+    await backToList(m.id);
+    slowTools = 0;
+    ok(toolHits.join() === 'ffmpeg.zip' && healed(), '망가진 FFmpeg 만 새로 받음: ' + toolHits.join());
+    ok(/FFmpeg 도구를 새로 받았습니다/.test(await page.textContent('#toast')), '알림: ' + await page.textContent('#toast'));
+    ok((await page.inputValue('#urls')) === W('same01') + '&list=PL1' && await page.isChecked('#plCheck'), '적어 둔 주소는 그대로');
+    await page.fill('#urls', '');
+    const m2 = await again(m.id);
+    ok(m2.state === 'done' && m2.files[0] === F('도구 시험 1.mp4') && fs.existsSync(m2.files[0]), '다시 받으면 됨: ' + (m2.err || path.basename(m2.files[0] || '')));
+
+    // MP3
+    spoil('ffmpeg', 'ffprobe');
+    const a = await get(W('dmg02'), 'mp3');
+    ok(a.state === 'error' && a.hint === 'setup' && /FFmpeg/.test(a.err) && noStage() && !inVid().some(f => /도구 시험 2/.test(f)), 'MP3 도 알아봄: ' + a.err);
+    await press(a.id);
+    await backToList(a.id);
+    const a2 = await again(a.id);
+    ok(toolHits.join() === 'ffmpeg.zip' && healed() && a2.state === 'done' && /도구 시험 2\.mp3$/.test(a2.files[0]), 'MP3 다시 받기: ' + (a2.err || path.basename(a2.files[0] || '')));
+
+    // yt-dlp
+    spoil('yt-dlp');
+    const y = await get(W('dmg03'));
+    ok(y.state === 'error' && y.hint === 'setup' && y.tool === 'ytdlp' && /yt-dlp/.test(y.err), 'yt-dlp 가 망가짐: ' + y.err);
+    await press(y.id);
+    await backToList(y.id);
+    const y2 = await again(y.id);
+    ok(toolHits.join() === 'yt-dlp' && healed() && y2.state === 'done', 'yt-dlp 만 새로 받아 다시 됨: ' + toolHits.join() + ' ' + (y2.err || path.basename(y2.files[0] || '')));
+
+    // 다른 것을 받는 중에 누르면 끝난 뒤에
+    spoil('ffmpeg');
+    const w = await get(W('dmg04'));
+    await api('/api/jobs', { urls: [W('slow03')], format: 'mp4' });
+    await page.waitForFunction(() => /영상 받는 중 \d+%/.test(document.querySelector('#jobs').textContent), null, { timeout: 20000 });
+    await press(w.id);
+    await page.waitForFunction(() => /지금 하는 일이 끝나면 도구를 새로 받습니다/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 });
+    await sleep(800);
+    ok(!toolHits.length && fs.existsSync(B('ffmpeg')) && !(await page.$('.setup')), '받는 중에는 도구를 지우지 않고 기다림');
+    const sl = (await jobs()).find(x => x.url === W('slow03'));
+    await page.click(`${J(sl.id)} [data-act="cancel"]`);
+    await backToList(w.id);
+    ok(toolHits.join() === 'ffmpeg.zip' && healed() && noStage(), '끝난 뒤 새로 받음');
+    ok((await again(w.id)).state === 'done', '다시 받으면 됨');
+
+    // 줄이기: 하다가 실패한 까닭이 도구면 같은 단추로
+    const S = n => path.join(T, '줄일 영상', n);
+    spoil('ffmpeg', 'ffprobe');
+    await page.click('#tabShrink');
+    fs.writeFileSync(pickFiles, S('IMG_0001.MOV'));   // 앞에서 읽은 파일이라 정보는 기억하고 있다
+    await page.click('#btnPickFiles');
+    await page.waitForFunction(() => { const e = document.querySelector('.fitem .fplan'); return e && /300MB 이하로/.test(e.textContent); }, null, { timeout: 15000 });
+    const lastId = Math.max(...(await jobs()).map(j => j.id));
+    await page.click('#btnShrink');
+    const k = await waitJob(x => x.kind === 'shrink' && x.id > lastId);
+    ok(k.state === 'error' && k.hint === 'setup' && /망가져 실행되지 않습니다/.test(k.err), '줄이다 실패: ' + k.err);
+    await press(k.id);
+    await backToList(k.id);
+    const k2 = await again(k.id);
+    ok(healed() && k2.state === 'done' && fs.existsSync(k2.files[0]), '새로 받아 다시 줄임: ' + (k2.err || path.basename(k2.files[0] || '')));
+
+    // 줄이기 탭: 파일을 못 읽는 까닭이 도구면 그렇게 알리고, 새로 받은 뒤 저절로 다시 읽는다
+    spoil('ffmpeg', 'ffprobe');
+    fs.copyFileSync(S('IMG_0001.MOV'), S('IMG_0002.MOV'));
+    fs.writeFileSync(pickFiles, S('IMG_0002.MOV'));
+    await page.click('#btnPickFiles');
+    await page.waitForFunction(() => /도구\(FFmpeg\)가 망가져 실행되지 않습니다/.test(document.querySelector('#files').textContent), null, { timeout: 15000 });
+    ok(true, '줄이기 탭: ' + await page.textContent('.fitem .fplan'));
+    await page.waitForSelector('#btnRenew');
+    ok(/FFmpeg\(실행되지 않음\)/.test(await page.textContent('#foot')), '맨 아래: ' + (await page.textContent('#foot .num')));
+    await page.screenshot({ path: path.join(OUT, 'yt-18-shrink-broken-tool.png'), fullPage: true });
+    await page.click('#btnRenew');
+    await page.waitForFunction(() => { const e = document.querySelector('.fitem .fplan'); return e && /300MB 이하로/.test(e.textContent); }, null, { timeout: 20000 });
+    ok(healed() && await page.isVisible('#paneShrink') && !(await page.$('#btnRenew')), '새로 받고 그 파일을 다시 읽음: ' + await page.textContent('.fitem .fplan'));
+    await page.click('.fitem .fx');
+    await page.click('#tabDl');
+
+    // 멀쩡한 도구를 다시 받다가 실패하면 쓰던 것을 그대로
+    toolHits.length = 0; failFfmpeg = 1;
+    await api('/api/setup', { tool: 'ffmpeg' });
+    await page.waitForFunction(() => /쓰던 것을 그대로 둡니다/.test(document.querySelector('#toast').textContent), null, { timeout: 10000 });
+    ok(toolHits.join() === 'ffmpeg.zip' && healed() && await page.isVisible('#urls'), '받지 못하면 쓰던 도구 그대로: ' + await page.textContent('#toast'));
+    ok((await get(W('dmg04'))).existed, '그대로 쓸 수 있음');
+  }
+
+  console.log('⑬ 어두운 화면·좁은 창');
   {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: path.join(OUT, 'yt-6-dark.png') });
@@ -515,24 +736,51 @@ z.close()`, zipPath, JSON.stringify(files)]);
     await page.setViewportSize({ width: 900, height: 1000 });
   }
 
-  console.log('⑫ 한 번에 하나만 켜기, 끝내기, 탭을 닫으면 저절로 끝남');
+  console.log('⑭ 한 번에 하나만 켜기, 끝내기, 갑자기 꺼짐, 탭을 닫으면 저절로 끝남');
   {
     const second = spawn(BIN, ['-data', DATA], { env: { ...env, PATH: '/nonexistent' } });   // 브라우저 열기는 실패해도 됨
     const code = await new Promise(r => { const t = setTimeout(() => { second.kill(); r('timeout'); }, 5000); second.on('exit', c => { clearTimeout(t); r(c); }); });
     ok(code === 0, '이미 켜져 있으면 두 번째 실행은 바로 끝남: ' + code);
     ok((await fetch(`${base}/api/ping`, { headers: { 'X-Token': app.token } })).status === 200, '첫 번째는 그대로');
+    // 받는 중에 끝내기(확인 창에서 ‘확인’)
+    await api('/api/jobs', { urls: [W('slow03')], format: 'mp4' });
+    await page.waitForFunction(() => /영상 받는 중 \d+%/.test(document.querySelector('#jobs').textContent), null, { timeout: 20000 });
+    ok(!noStage(), '받는 중(임시 폴더 있음)');
+    page.once('dialog', d => d.accept());
     const exited = new Promise(r => app.proc.on('exit', r));
     await page.click('#btnQuit');
     await page.waitForSelector('.bye');
     await Promise.race([exited, sleep(5000)]);
     ok(app.proc.exitCode !== null, '끝내기 → 프로그램 종료');
     ok(!fs.existsSync(path.join(DATA, 'instance.json')), '실행 표시 파일 정리');
+    ok(noStage() && !fs.existsSync(path.join(DATA, 'work.txt')), '받는 중에 끝내도 임시 폴더가 남지 않음');
+
+    // 받는 중에 갑자기 꺼짐(정전·작업 관리자) → 다음에 켤 때 임시 폴더를 지운다
+    app = await startApp();
+    const call = (p, body) => fetch(`http://127.0.0.1:${app.port}${p}`, { method: body ? 'POST' : 'GET', headers: { 'X-Token': app.token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(r => r.json());
+    await call('/api/jobs', { urls: [W('slow03')], format: 'mp4' });
+    for (let i = 0; i < 60 && !(await call('/api/state')).jobs.some(j => j.stage === 'video'); i++) await sleep(250);
+    const kids = pid => { try { return execFileSync('pgrep', ['-P', String(pid)]).toString().trim().split('\n').flatMap(k => [k, ...kids(k)]); } catch (e) { return []; } };
+    const gone = new Promise(r => app.proc.on('exit', r)), tree = kids(app.proc.pid);
+    app.proc.kill('SIGKILL');
+    for (const k of tree) { try { process.kill(+k, 'SIGKILL'); } catch (e) { /* 이미 끝남 */ } }
+    await gone;
+    ok(!noStage(), '갑자기 꺼지면 임시 폴더가 남음: ' + inVid().filter(f => f.startsWith('.')).join());
+    // 그새 도구도 망가졌으면 켤 때 알아본다
+    fs.writeFileSync(path.join(DATA, 'bin', 'ffmpeg'), Buffer.alloc(3000, 7));
 
     app = await startApp();
     const b2 = `http://127.0.0.1:${app.port}`;
     const p2 = await ctx.newPage();
     await p2.goto(`${b2}/#t=${app.token}`);
     await p2.waitForSelector('#urls');
+    ok(noStage() && !fs.existsSync(path.join(DATA, 'work.txt')), '다시 켜면 지난번 임시 폴더를 지움');
+    await p2.waitForSelector('#btnRenew', { timeout: 10000 });
+    ok(true, '켤 때 망가진 도구를 알아봄: ' + await p2.textContent('#foot .num'));
+    await p2.click('#btnRenew');
+    await p2.waitForFunction(() => document.querySelector('#urls') && !document.querySelector('#btnRenew') && !/실행되지 않음/.test(document.querySelector('#foot').textContent), null, { timeout: 20000 });
+    const e2 = (await call('/api/state')).tools.find(t => t.key === 'ffmpeg');
+    ok(e2.ok && !e2.bad && !!e2.version, '맨 아래 단추로 새로 받음: FFmpeg ' + e2.version);
     ok((await p2.textContent('#folderText')) === VID, '다시 켜도 저장 위치 유지');
     const ex2 = new Promise(r => app.proc.on('exit', r));
     await p2.close({ runBeforeUnload: true });

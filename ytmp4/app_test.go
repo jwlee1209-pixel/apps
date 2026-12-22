@@ -41,9 +41,9 @@ var realLines = []string{
 }
 
 func TestBuildArgsMP3(t *testing.T) {
-	j := &Job{URL: "https://youtu.be/abc", Format: "mp3", Quality: "320", Folder: "/m"}
+	j := &Job{URL: "https://youtu.be/abc", Format: "mp3", Quality: "320", Folder: "/m", stage: "/m/.ytmp4-000000"}
 	a := strings.Join(buildArgs(j, "/bin", true), " ")
-	for _, want := range []string{"-f ba/b -x --audio-format mp3 --audio-quality 320K --embed-metadata --embed-thumbnail", "--no-playlist -o %(title).150B.%(ext)s", "-- https://youtu.be/abc"} {
+	for _, want := range []string{"-f ba/b -x --audio-format mp3 --audio-quality 320K --embed-metadata --embed-thumbnail", "-P /m/.ytmp4-000000 ", "--no-playlist -o %(autonumber)d/%(title).150B.%(ext)s", "-- https://youtu.be/abc"} {
 		if !strings.Contains(a, want) {
 			t.Errorf("MP3 인자에 %q 없음:\n%s", want, a)
 		}
@@ -74,9 +74,9 @@ func TestMP3Progress(t *testing.T) {
 }
 
 func TestPendingByFormat(t *testing.T) {
-	a := &App{jobs: []*Job{{URL: "u", Format: "mp4", State: "run"}}}
-	if !a.hasPendingLocked("u", "mp4") || a.hasPendingLocked("u", "mp3") {
-		t.Error("같은 주소라도 MP4 와 MP3 는 따로")
+	a := &App{jobs: []*Job{{URL: "u", Format: "mp4", Quality: "1080", State: "run"}}}
+	if !a.hasPendingLocked("u", "mp4", "1080") || a.hasPendingLocked("u", "mp3", "192") || a.hasPendingLocked("u", "mp4", "720") {
+		t.Error("같은 주소라도 MP4 와 MP3, 다른 화질은 따로")
 	}
 }
 
@@ -201,9 +201,9 @@ func TestCleanURL(t *testing.T) {
 func TestProxyServer(t *testing.T) {
 	cases := map[string]string{
 		"10.0.0.1:8080": "http://10.0.0.1:8080",
-		"http=proxy.kra:3128;https=proxy.kra:3129": "http://proxy.kra:3129",
-		"http=proxy.kra:3128;ftp=f:21":             "http://proxy.kra:3128",
-		"":                                         "",
+		"http=proxy.example:3128;https=proxy.example:3129": "http://proxy.example:3129",
+		"http=proxy.example:3128;ftp=f:21":                 "http://proxy.example:3128",
+		"":                                                 "",
 	}
 	for in, want := range cases {
 		u := parseProxyServer(in)

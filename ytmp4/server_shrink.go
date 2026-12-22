@@ -117,6 +117,7 @@ func (a *App) handleProbe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := []probeItem{}
+	checked, broken := false, false
 	for _, raw := range req.Paths {
 		p := cleanPath(raw)
 		if p == "" {
@@ -127,6 +128,12 @@ func (a *App) handleProbe(w http.ResponseWriter, r *http.Request) {
 		it := probeItem{Probe: pr, Upload: a.isUpload(p)}
 		if err != nil {
 			it.Err = err.Error()
+			if !checked && fileExists(p) { // 파일이 아니라 도구가 망가졌을 수도 있다
+				checked, broken = true, !a.tools.runs("ffmpeg")
+			}
+			if broken && fileExists(p) {
+				it.Err = ffBroken + " 화면 맨 아래 ‘도구 다시 받기’를 누르세요"
+			}
 		} else if pl, perr := planShrink(pr, req.Opt); perr != nil {
 			it.PlanErr = perr.Error()
 		} else {

@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-var appVersion = "1.2" // 빌드할 때 -ldflags "-X main.appVersion=…"
+var appVersion = "1.3" // 빌드할 때 -ldflags "-X main.appVersion=…"
 
 //go:embed web
 var webFS embed.FS
@@ -55,6 +55,8 @@ type App struct {
 	quitOnce  sync.Once
 	idle      time.Duration
 	toolsBase string
+	histMu    sync.Mutex
+	hist      map[string]Media // 받은 기록(place.go)
 }
 
 func main() {
@@ -108,6 +110,8 @@ func main() {
 	a.settings = loadSettings(dataDir)
 	a.tools = newTools(a)
 	a.tidyShrinkFiles()
+	a.loadHistory()
+	a.tidyStage()
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *portFlag))
 	if err != nil {
@@ -135,6 +139,9 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	srv.Shutdown(ctx)
 	cancel()
+	for i := 0; i < 30 && a.anyRunning(); i++ { // 멈춘 작업이 임시 폴더를 지울 때까지(길어도 3초)
+		time.Sleep(100 * time.Millisecond)
+	}
 	time.Sleep(300 * time.Millisecond) // 멈춘 ffmpeg 가 파일을 놓을 때까지
 	os.RemoveAll(a.uploadsDir())       // 끌어다 놓아 가져온 파일
 	removeInstance(dataDir, a.port)
@@ -183,6 +190,12 @@ func (a *App) busyLocked() bool {
 		}
 	}
 	return false
+}
+
+func (a *App) anyRunning() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.activeJobLocked()
 }
 
 func (a *App) setNotice(kind, text string) {

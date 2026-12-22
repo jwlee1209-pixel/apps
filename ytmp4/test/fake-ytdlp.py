@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 시험용 yt-dlp: 유튜브에 접속할 수 없는 시험 환경에서, 주소마다 정해 둔 상황을 만든다.
 # 받기·합치기는 진짜 yt-dlp 에 맡긴다(--load-info-json 으로 시험 서버의 영상·소리 파일을 받음).
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 
 D = os.environ['YTFAKE_DIR']
 REAL = os.environ['YTFAKE_REAL']
@@ -33,8 +33,11 @@ def err(msg, warn=None):
     sys.exit(1)
 
 
-def real(info):
-    return subprocess.call([REAL] + base + ['--load-info-json', os.path.join(D, info)])
+def real(info, *more):
+    # 시험 서버(127.0.0.1) 말고는 아무 데도 접속하지 못하게
+    env = {**os.environ, **{k: 'http://127.0.0.1:9' for k in ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY')}, 'no_proxy': '127.0.0.1', 'NO_PROXY': '127.0.0.1'}
+    # 진짜 yt-dlp.exe 도 부모(압축 풀기)와 자식(받기) 두 프로그램으로 돈다
+    sys.exit(subprocess.call([REAL] + base + [*more, '--load-info-json', os.path.join(D, info)], env=env))
 
 
 if 'v=bot01' in url:
@@ -46,8 +49,14 @@ if 'v=sig01' in url:
         '[youtube] sig01: n challenge solving failed: Some formats may be missing. Ensure you have a supported JavaScript runtime and challenge solver script distribution installed.')
 if 'list=PL1' in url and '--yes-playlist' in base:
     # 진짜 재생목록 처리(세 영상 중 두 번째는 파일이 없어 실패)
-    sys.exit(subprocess.call([REAL] + base + ['--no-clean-info-json', '--load-info-json', os.path.join(D, 'pl.json')]))
+    real('pl.json', '--no-clean-info-json')
+for key, info in [('site.example/post/1', 'post.json'), ('youtube.com/@chan', 'chan.json')]:  # 재생목록 주소가 아닌데 영상이 여럿
+    if key in url:
+        real(info, '--no-clean-info-json')
 for key, info in [('v=slow01', 'slow.json'), ('v=merge01', 'merge.json'), ('korean02', 'merge2.json'), ('v=best03', 'merge3.json')]:
     if key in url:
-        sys.exit(real(info))
+        real(info)
+m = re.search(r'[?&]v=([\w-]+)', url)
+if m and os.path.exists(os.path.join(D, m[1] + '.json')):  # 영상 번호와 같은 이름의 정보 파일
+    real(m[1] + '.json')
 err('[generic] Unsupported URL: ' + url)

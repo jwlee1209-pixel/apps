@@ -491,6 +491,16 @@ func explainFFAt(stderr string, inSrc bool) (string, string) {
 	return "원래 동영상이 있는 폴더에 저장할 수 없습니다. 동영상을 다른 폴더로 옮기거나 화면에 끌어다 놓아 보세요.", ""
 }
 
+// 까닭을 모르는 실패면 FFmpeg 가 망가지지 않았는지 보고, 그렇다면 그렇게 알린다
+func (a *App) blameFF(msg, hint string) (string, string) {
+	if hint == "" && !a.tools.runs("ffmpeg") {
+		return ffBroken + " ‘도구 다시 받기’를 누른 뒤 다시 해 보세요.", "setup"
+	}
+	return msg, hint
+}
+
+const ffBroken = "도구(FFmpeg)가 망가져 실행되지 않습니다."
+
 // ── 줄이기 작업 ──
 func (a *App) runShrink(j *Job) {
 	ff, fp := filepath.Join(a.binDir, "ffmpeg"+exeExt), filepath.Join(a.binDir, "ffprobe"+exeExt)
@@ -500,7 +510,8 @@ func (a *App) runShrink(j *Job) {
 	}
 	p, err := a.probe(j.Src)
 	if err != nil {
-		a.finishShrink(j, err.Error(), "", "")
+		msg, hint := a.blameFF(err.Error(), "")
+		a.finishShrink(j, msg, "", hint)
 		return
 	}
 	a.mu.Lock()
@@ -546,7 +557,7 @@ func (a *App) runShrink(j *Job) {
 		return
 	}
 	if err != nil {
-		msg, hint := explainFFAt(stderr, inSrc)
+		msg, hint := a.blameFF(explainFFAt(stderr, inSrc))
 		a.finishShrink(j, msg, lastLines(stderr, 3), hint)
 		return
 	}
@@ -570,7 +581,7 @@ func (a *App) runShrink(j *Job) {
 			return
 		}
 		if err != nil {
-			msg, hint := explainFFAt(stderr, inSrc)
+			msg, hint := a.blameFF(explainFFAt(stderr, inSrc))
 			a.finishShrink(j, msg, lastLines(stderr, 3), hint)
 			return
 		}
