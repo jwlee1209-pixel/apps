@@ -1,5 +1,5 @@
 // 빌드: node build.js [버전] [--pages 폴더] [--id 경로]
-//  · dist/artifact/index.html, thumb.png : claude.ai 아티팩트로 올리는 판(문서 뼈대 없이, Claude 목소리·음성 입력·지문 만들기·Claude 저장소)
+//  · dist/artifact/index.html, thumb.png : claude.ai 아티팩트로 올리는 판(v1.11부터 온전한 문서, Claude 목소리·음성 입력·지문 만들기·Claude 저장소)
 //  · dist/영어귀트기_v버전.html          : 파일 하나로 여는 판(기기 목소리, 기록은 그 브라우저, 기록 파일 저장·불러오기)
 //  · dist/web/ear/                        : 웹 주소에 올리는 판(설치형 앱: manifest·서비스 워커·아이콘)
 //  · --pages 폴더                         : dist/web/ear/ 를 그 폴더로 복사(GitHub Pages: apps 저장소 docs/ear)
@@ -28,16 +28,8 @@ if (!page.includes(THUMB)) throw new Error('자리 없음 ' + THUMB);
 const dist = path.join(root, 'dist');
 fs.mkdirSync(dist, { recursive: true });
 
-// 1) 아티팩트 판: claude.ai 가 게시할 때 문서 뼈대로 감싼다. 갤러리 카드 그림(src/thumb.png, tools/thumb.js)을 붙인다
-const art = path.join(dist, 'artifact');
-fs.rmSync(art, { recursive: true, force: true });
-fs.mkdirSync(art, { recursive: true });
-fs.writeFileSync(path.join(art, 'index.html'), page.replace(THUMB, '<link rel="artifact-thumbnail" href="thumb.png">'));
-const thumb = path.join(root, 'src', 'thumb.png');
-if (fs.existsSync(thumb)) fs.copyFileSync(thumb, path.join(art, 'thumb.png'));
-
-// 2) 온전한 HTML 문서: 앞부분(제목·글꼴·스타일)은 head 로, 화면·스크립트는 body 로.
-//    아티팩트 뼈대가 하던 안전 영역(노치) 여백을 :root 에 똑같이 준다(.deck·.bar 의 음수 여백과 짝)
+// 온전한 HTML 문서: 앞부분(제목·글꼴·스타일)은 head 로, 화면·스크립트는 body 로.
+// 안전 영역(노치) 여백은 :root 에 준다(.deck·.bar 의 음수 여백과 짝)
 const frag = page.replace(THUMB + '\n', '').replace(THUMB, '');
 const cut = frag.indexOf('<div id="app">');
 if (cut < 0) throw new Error('자리 없음 <div id="app">');
@@ -50,6 +42,25 @@ const doc = extra => ['<!doctype html>', '<html lang="ko">', '<head>', '<meta ch
   `<meta name="description" content="${DESC}">`, `<link rel="icon" href="${favicon}">`, ...extra, headPart, SAFE, '</head>', '<body>', bodyPart, '</body>', '</html>', ''].join('\n');
 const name = `영어귀트기_v${ver}.html`;
 const single = doc([]);
+
+// 1) 아티팩트 판: 같은 문서에 갤러리 카드 그림(src/thumb.png, tools/thumb.js)과 검색용 설명(claude:search)을 제목 바로 뒤에 넣는다.
+//    v1.10까지는 claude.ai 가 문서 뼈대를 씌웠지만, 파일로 올리는 도구(publish_files)는 온전한 문서를 받는다
+const SEARCH = '영어 듣기 훈련 앱. 하루 15분 동안 헷갈리는 소리(r/l, f/p, ee/i 등)를 가려 듣고, 이어지며 바뀌는 소리(연음 8가지)를 익히고, 들리는 대로 받아쓰고, 따라 말한 뒤, 조금 더 빠르게 통으로 듣는다. 받아쓰기는 낱말마다 채점하고, 잘 들리면 듣는 빠르기가 0.75배에서 1.5배까지 저절로 오른다. 영화·드라마 영어 자막 파일로 한 문장씩 받아쓰며 우리말 해석을 볼 수 있고, 놓친 문장은 1·3·7·14일 뒤에 다시 나온다. 파란 판에 지금 빠르기와 지난 4주 달력이 보인다. 영어 리스닝·딕테이션·쉐도잉 연습.';
+if (/["<>&]/.test(SEARCH) || SEARCH.length > 600) throw new Error('검색용 설명: 따옴표·꺾쇠가 있거나 600자를 넘음');
+const thumb = path.join(root, 'src', 'thumb.png'), hasThumb = fs.existsSync(thumb);
+const art = path.join(dist, 'artifact');
+fs.rmSync(art, { recursive: true, force: true });
+fs.mkdirSync(art, { recursive: true });
+const artDoc = single.replace('</title>', `</title>${hasThumb ? '\n<link rel="artifact-thumbnail" href="thumb.png">' : ''}\n<meta name="claude:search" content="${SEARCH}">\n<meta name="claude:viewport-fit-sides" content="cover">`);
+if (!artDoc.includes('claude:search')) throw new Error('자리 없음 </title>');
+if (hasThumb) {
+  const at = Buffer.byteLength(artDoc.slice(0, artDoc.indexOf('rel="artifact-thumbnail"')));
+  if (at > 7000) throw new Error(`카드 그림 알림이 문서 앞 8KB 를 넘음(${at}바이트)`);
+  fs.copyFileSync(thumb, path.join(art, 'thumb.png'));
+}
+fs.writeFileSync(path.join(art, 'index.html'), artDoc);
+
+// 2) 파일 판
 fs.writeFileSync(path.join(dist, name), single);
 
 // 3) 웹 판: 설치형 앱(PWA). 같은 사이트의 /apps/chego/, /apps/ppt/ 와 나란히 두고 서로의 범위 안에 두지 않는다
