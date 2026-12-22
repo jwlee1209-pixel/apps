@@ -8,7 +8,7 @@ const horse = require('./horse');
 const knicks3 = require('./knicks3');
 const equimetre = require('./equimetre');
 const R = require('./equimetre-report');
-const { knBlocks, wordOf, prose, P, run, H1, H2, cap, bullet, gap, dash, W, FONT } = R;
+const { knBlocks, wordOf, prose, P, run, H1, H2, cap, bullet, dash, W, FONT } = R;
 const { dataPath, fmtKst, note } = require('../core');
 
 const { Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle, AlignmentType, VerticalAlign, VerticalMergeType, LineRuleType } = docx;
@@ -19,6 +19,8 @@ const m1 = v => (v ? `${ko(v)}m` : '-');
 // 작은 표는 쪽 사이에서 갈라지지 않게, 바로 뒤의 풀이 글(또는 빈 줄)과도 붙여 둔다
 const grid = (rows, o = {}) => R.grid(rows, { keep: rows.length <= 16 ? 'all' : false, ...o });
 const kv = (pairs, o = {}) => R.kv(pairs, { keep: 'all', ...o });
+const gap = () => new Paragraph({ spacing: { before: 0, after: 0, line: 160, lineRule: LineRuleType.EXACT }, children: [] });   // 표 뒤의 좁은 빈 줄
+const small = t => new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 20 }, children: [run(t, { size: 17, color: '5B6675' })] });
 
 // 5대 혈통표: 위쪽 절반이 부계, 아래쪽이 모계. 셰프드라스 표시는 이름 뒤 { }, 근친 공통선조는 굵게
 const LINE = { style: BorderStyle.SINGLE, size: 4, color: 'B8C2CC' };
@@ -182,7 +184,7 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     `말혈통정보 원문은 집 PC의 horses 폴더(${path.basename(A.file || '')})에 저장됨. 로그인이 필요한 프로필 탭은 쓰지 않았음.`,
     A.failed.length ? `읽지 못한 탭: ${A.failed.join(', ')}` : '',
     '이 평가는 공개 자료와 통계로 본 참고 의견이며 수의학적 진단이나 마권·매매 권유가 아님.',
-  ].filter(Boolean)) K.push(bullet(t));
+  ].filter(Boolean)) K.push(small(t));
 
   const buf = await wordOf(K, `${h.name} 종합평가`);
   const safe = String(h.name || '말').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 30) || '말', d = A.day.replace(/-/g, '');
