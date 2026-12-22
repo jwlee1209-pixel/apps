@@ -119,7 +119,7 @@ const all = [];
     const c = await open({ url: ART, ua: UA.chrome, pre: IN_CLAUDE });
     ok(!(await card(c.page)), 'Claude 아티팩트 판(휴대폰)');
     await settings(c.page);
-    ok((await field(c.page)).includes('기기 목소리로 들려 드리고, 기록도 따로') && !(await c.page.$('#a2hsSet button')), 'Claude 판 설정: 웹 주소 판은 기기 목소리·기록 따로');
+    ok((await field(c.page)).includes('기기 목소리나 구글 클라우드 목소리로 들려 드리고, 기록도 따로') && !(await c.page.$('#a2hsSet button')), 'Claude 판 설정: 웹 주소 판은 기기 목소리·기록 따로');
     await c.ctx.close();
   }
 
