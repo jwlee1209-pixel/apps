@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- Claude 아티팩트 갤러리 카드 그림(1200×630): 위는 상대 말과 번역(자막판), 아래는 고르는 답. 앱 화면과 같은 말·색을 쓴다(지어낸 보기 문장).
+     글꼴은 이 컴퓨터에 있는 것(Noto Sans CJK KR·Inter, 없으면 기본 글꼴) -->
+<style>
+html,body{margin:0}
+body{width:1200px;height:630px;position:relative;overflow:hidden;background:#F3F7F6;color:#112221;font-family:Inter,"Noto Sans CJK KR","Noto Sans KR",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+.board{position:absolute;inset:0 0 auto 0;height:384px;background:#0A4A4E;color:#fff;padding:52px 68px 0;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:20px}
+.brand svg{width:86px;height:86px;border-radius:20px;border:3px solid rgba(255,255,255,.28);box-sizing:border-box}
+h1{margin:0;font-size:62px;line-height:1;font-weight:900;letter-spacing:-.03em}
+.en{margin:44px 0 0;font-size:39px;line-height:1.2;font-weight:500;color:#CDE3E1;white-space:nowrap}
+.ko{margin:14px 0 0;font-size:76px;line-height:1.2;font-weight:900;letter-spacing:-.035em;white-space:nowrap}
+.opts{position:absolute;left:68px;right:68px;bottom:54px;display:grid;grid-template-columns:1.02fr 1fr 1.26fr;gap:20px}
+.opt{background:#fff;border:3px solid #D3DFDD;border-radius:26px;padding:24px 26px 26px}
+.opt b{display:block;font-size:35px;line-height:1.25;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.opt span{display:block;margin-top:8px;font-size:27px;line-height:1.3;color:#38504E;font-weight:500;white-space:nowrap}
+.opt.on{background:#B53C14;border-color:#B53C14;color:#fff;position:relative}
+.opt.on span{color:#FFE3D8}
+.opt.on svg{position:absolute;right:22px;top:24px;width:44px;height:44px}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="brand"><!--ICON--><h1>영어 통역</h1></div>
+  <p class="en">How long are you planning to stay?</p>
+  <p class="ko">얼마나 머무르실 예정인가요?</p>
+</div>
+<div class="opts">
+  <div class="opt on"><b>사흘 동안이요.</b><span>For three days.</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></div>
+  <div class="opt"><b>일주일쯤이요.</b><span>For about a week.</span></div>
+  <div class="opt"><b>아직 정하지 않았어요.</b><span>I haven't decided yet.</span></div>
+</div>
+</body>
+</html>

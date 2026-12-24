@@ -1,0 +1,318 @@
+// 웹·파일 판 화면 시험(Playwright): node test/e2e.js [고를 글자]
+//  · 키 넣기 → 상대 말 듣기 → 영어·우리말·답 보기 → 고르면 영어로 말하기 → 저절로 다시 듣기
+//  · 오류(끊김·키·크레딧·몰림·거절), 이어 말하기, 꼼꼼하게, 키 없이 쓰기, 내 말로 답하기, 고치기, 상황, 지난 대화, 설정, 크게 보기, 크기·어두운 화면, 보안(CSP)·글자로만 넣기
+// 음성 인식·목소리·Claude 답은 모두 흉내다(test/mocks.js). 진짜 휴대폰·진짜 답은 따로 확인해야 한다
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs'), assert = require('assert');
+const { SPEECH_MOCK, SR_MOCK, NO_SR, API_MOCK } = require('./mocks');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const VER = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).appVersion;
+const FILE = 'file://' + path.join(ROOT, 'dist', `영어통역_v${VER}.html`), WEB = path.join(ROOT, 'dist', 'web', 'talk'), BASE = 'https://jwlee1209-pixel.github.io/apps/talk/';
+const only = process.argv[2] || '';
+let fails = 0, count = 0;
+const t = async (name, fn) => { if (only && !name.includes(only)) return; count++; try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', (e && e.message || String(e)).split('\n').filter(Boolean).slice(0, 5).join(' | ')); if (process.env.TRACE) console.log(e.stack); } };
+const KEY = 'sk-ant-test-0000000000000000000000';
+const UA = {
+  android: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+  samsung: 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+  kakao: 'Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 KAKAOTALK/25.9.2 (INAPP)',
+};
+let browser;
+async function open({ w = 390, h = 844, dark = false, key = true, url = FILE, ua, sr = true, api = true, pre, ls = {}, auto = false, route } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light', locale: 'ko-KR', userAgent: ua, isMobile: !!ua, hasTouch: !!ua });
+  await ctx.addInitScript(SPEECH_MOCK);
+  await ctx.addInitScript(sr ? SR_MOCK : NO_SR);
+  if (api) await ctx.addInitScript(API_MOCK);
+  // 저장해 둔 것은 처음 열 때 한 번만 넣는다(다시 열기 시험에서 덮어쓰지 않게)
+  await ctx.addInitScript(o => { if (location.protocol === 'about:' || localStorage.getItem('test.seeded')) return; localStorage.setItem('test.seeded', '1'); for (const k in o) localStorage.setItem(k, JSON.stringify(o[k])); }, Object.assign({ 'talk.v1': { settings: { auto } } }, key ? { 'talk.key': { key: KEY, err: '' } } : {}, ls));
+  if (pre) await ctx.addInitScript(pre);
+  if (url.startsWith('https:')) await ctx.route(BASE + '**', r => {
+    const f = new URL(r.request().url()).pathname.replace('/apps/talk/', '') || 'index.html', fp = path.join(WEB, f);
+    if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: 'nf' });
+    r.fulfill({ status: 200, headers: { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png' }[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) });
+  });
+  if (route) await route(ctx);
+  const page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(6000);
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::|Failed to launch/.test(m.text())) errors.push('console: ' + m.text()); });
+  await page.goto(url);
+  await page.waitForSelector('#talk');
+  return { ctx, page, errors };
+}
+const T = (page, f, a) => page.evaluate(f, a);
+const waitTurn = (page, raw) => page.waitForFunction(x => { const T = window.__talk.T; return T.item && (!x || T.item.raw === x) && !T.busy && !T.wait && !T.more && T.opts.length > 0; }, raw);
+const hear = async (page, say, more = {}) => { await T(page, o => window.__sr.push(o), Object.assign({ say }, more)); await page.click('#btnHear'); };
+const heard = async (page, say, more) => { await hear(page, say, more); await waitTurn(page, say[say.length - 1]); };
+const STAY = ['how', 'how long are', 'how long are you planning to stay'];
+const rows = page => page.$$eval('#opts .opt[data-i]', els => els.map(e => ({ tag: e.querySelector('.tag') ? e.querySelector('.tag').textContent : '', ko: e.querySelector('.ko').textContent, en: e.querySelector('.en').textContent })));
+const text = (page, q) => page.$eval(q, e => e.textContent);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const store = page => page.evaluate(() => JSON.parse(localStorage.getItem('talk.v1') || 'null'));
+const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close(); };
+const hushed = page => page.waitForFunction(() => window.__talk.T.st === '' && window.__speech.length > 0);
+// 소리 없는 0.05초 WAV(구글 목소리 흉내)
+const WAV = (() => { const n = 400, b = Buffer.alloc(44 + n, 128); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); return b.toString('base64'); })();
+const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+(async () => {
+  browser = await chromium.launch();
+
+  await t('첫 화면(키 없음): 안내·키 넣기·먼저 말 걸기 6개·한마디 단추, 넘침 없음', async () => {
+    const o = await open({ key: false }), p = o.page;
+    assert.match(await text(p, '#board .ko'), /여기에 우리말로 나와요/); assert.strictEqual(await p.locator('#starters .opt').count(), 6); assert.strictEqual(await p.locator('#chips .chip').count(), 11);
+    assert.match(await text(p, '#setup'), /Claude 키를 넣으면 통역을 시작할 수 있어요/); assert.strictEqual(await text(p, '#btnHear b'), '상대 말 듣기'); assert(await overflow(p) <= 0);
+    await p.click('#btnKey'); await p.waitForSelector('#aiKey'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'aiKey');
+    await clean(o);
+  });
+
+  await t('키 넣기: 잘못된 키는 까닭을 알리고, 맞으면 이 브라우저에만 저장하고 바로 쓴다', async () => {
+    const o = await open({ key: false }), p = o.page;
+    await p.click('#btnKey');
+    const tryKey = async (k, re) => { await p.fill('#aiKey', k); await p.click('#aiCheck'); await p.waitForFunction(r => new RegExp(r).test(document.querySelector('#aiStat').textContent), re); };
+    await tryKey('AIzaSyFAKEFAKEFAKEFAKE', '구글 키예요'); await tryKey('sk-ant-admin01-xxxxxxxxxxxxxxxxxxxxxxxx', '관리자용'); await tryKey('hello', 'sk-ant-로 시작');
+    assert.strictEqual(await T(p, () => window.__api.log.length), 0, '모양이 틀린 키는 보내지 않는다');
+    await T(p, () => { window.__api.fail = { status: 401, type: 'authentication_error', message: 'invalid x-api-key' }; }); await tryKey(KEY, '올바르지 않아요');
+    await T(p, () => { window.__api.fail = { status: 400, type: 'invalid_request_error', message: 'Your credit balance is too low to access the Claude API.' }; }); await tryKey(KEY, '크레딧이 없어요');
+    await T(p, () => { window.__api.fail = { status: 400, type: 'invalid_request_error', message: 'This key requires a workspace: set anthropic-workspace-id' }; }); await tryKey(KEY, '워크스페이스 하나');
+    assert.strictEqual(await T(p, () => localStorage.getItem('talk.key')), null);
+    await T(p, () => { window.__api.fail = null; }); await p.fill('#aiKey', '  ' + KEY + ' '); await p.click('#aiCheck'); await p.waitForFunction(() => /연결됨/.test(document.querySelector('#aiStat').textContent));
+    const r = await T(p, () => ({ k: JSON.parse(localStorage.getItem('talk.key')), main: localStorage.getItem('talk.v1'), last: window.__api.log[window.__api.log.length - 1] }));
+    assert.strictEqual(r.k.key, KEY); assert(!r.main.includes(KEY), '설정·대화 저장에는 키가 없다');
+    assert.strictEqual(r.last.headers['x-api-key'], KEY); assert.strictEqual(r.last.headers['anthropic-version'], '2023-06-01'); assert.strictEqual(r.last.headers['anthropic-dangerous-direct-browser-access'], 'true');
+    assert.strictEqual(r.last.body.model, 'claude-haiku-5-5'); assert.deepStrictEqual(r.last.body.thinking, { type: 'disabled' }); assert(!('temperature' in r.last.body)); assert.strictEqual(r.last.body.stream, true); assert(r.last.body.max_tokens <= 16);
+    await p.click('#btnBack'); await p.waitForSelector('#talk'); assert.strictEqual(await p.locator('#setup').count(), 0);
+    await p.click('#btnSet'); await p.click('#aiForget'); assert.strictEqual(await T(p, () => localStorage.getItem('talk.key')), null);
+    await clean(o);
+  });
+
+  await t('듣기 → 영어와 우리말 → 답 보기 네 개: 말이 멈추면 저절로 번역하고 대화에 남긴다', async () => {
+    const o = await open(), p = o.page;
+    await hear(p, STAY); await p.waitForSelector('#bLive'); assert.match(await text(p, '#btnHear b'), /듣는 중/); assert(await p.locator('#btnHear.on').count());
+    await p.waitForFunction(() => document.querySelector('#bLive') && document.querySelector('#bLive').textContent === 'how long are you planning to stay');
+    await waitTurn(p, STAY[2]);
+    assert.strictEqual(await text(p, '#bEn'), 'How long are you planning to stay?'); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?');
+    assert.deepStrictEqual(await rows(p), [{ tag: '사흘', ko: '사흘 동안이요.', en: 'For three days.' }, { tag: '일주일', ko: '일주일쯤이요.', en: 'For about a week.' }, { tag: '미정', ko: '아직 정하지 않았어요.', en: "I haven't decided yet." }, { tag: '되묻기', ko: '정확한 날짜를 말씀드려야 하나요?', en: 'Do I need to tell you the exact dates?' }]);
+    assert.strictEqual(await p.locator('.ghost').count(), 0); assert.strictEqual(await p.locator('#board .raw').count(), 0, '부호만 다르면 들린 글을 따로 보이지 않는다');
+    const s = await store(p); assert.strictEqual(s.cur.items.length, 1); assert.strictEqual(s.cur.items[0].ko, '얼마나 머무르실 예정인가요?'); assert.strictEqual(s.use[Object.keys(s.use)[0]].n, 1);
+    const g = await T(p, () => ({ sr: window.__srLog, api: window.__api.log.map(x => ({ m: x.body.model, sys: x.body.system, u: x.body.messages[0].content, n: x.body.messages.length })) }));
+    assert.strictEqual(g.sr.length, 1); assert.strictEqual(g.sr[0].lang, 'en-US'); assert.strictEqual(g.sr[0].cont, true); assert.strictEqual(g.api.length, 1); assert.strictEqual(g.api[0].m, 'claude-haiku-5-5'); assert(g.api[0].u.includes("PARTNER'S LATEST WORDS: how long are you planning to stay"));
+    await clean(o);
+  });
+
+  await t('답이 흘러오는 동안: 번역이 먼저 보이고, 답 보기는 하나씩 붙으며, 먼저 나온 줄은 그대로다', async () => {
+    const o = await open(), p = o.page;
+    await T(p, () => { window.__api.gap = 45; window.__api.size = 18; });
+    await hear(p, STAY); await p.waitForFunction(() => { const k = document.querySelector('#bKo'); return k && /^얼마나/.test(k.textContent) && document.querySelectorAll('#opts .opt[data-i]').length === 0; });
+    assert.strictEqual(await p.locator('#opts .ghost').count(), 4); assert.strictEqual(await p.locator('#btnBasic').count(), 1);
+    await p.waitForSelector('#opts .opt[data-i="0"]'); assert.strictEqual(await p.locator('#opts .ghost').count(), 3); assert.strictEqual(await p.locator('#btnBasic').count(), 0);
+    await T(p, () => { window.__row0 = document.querySelector('#opts .opt[data-i="0"] .say'); });
+    // 오는 도중에 첫 줄을 누르고 있다가 떼어도 눌린다
+    const bx = await p.locator('#opts .opt[data-i="0"] .say').boundingBox(); await p.mouse.move(bx.x + 40, bx.y + 20); await p.mouse.down(); await p.waitForSelector('#opts .opt[data-i="1"]'); await p.mouse.up();
+    await p.waitForFunction(() => window.__speech.length === 1); assert.strictEqual(await T(p, () => window.__speech[0].text), 'For three days.');
+    await waitTurn(p); assert(await T(p, () => window.__row0 === document.querySelector('#opts .opt[data-i="0"] .say')), '첫 줄이 새로 만들어지지 않았다'); assert.strictEqual((await rows(p)).length, 4);
+    await clean(o);
+  });
+
+  await t('답을 누르면: 그 영어를 소리 내고, 내가 한 말로 보이고 남으며, 답 보기는 그대로 둔다', async () => {
+    const o = await open(), p = o.page;
+    await T(p, () => { window.__speechMs = 500; });
+    await heard(p, STAY); await p.click('#opts .opt[data-i="1"] .say');
+    const s = await T(p, () => window.__speech[0]); assert.strictEqual(s.text, 'For about a week.'); assert.strictEqual(s.voice, 'Samantha'); assert.strictEqual(s.rate, 1); assert.strictEqual(s.gesture, true);
+    assert(await p.locator('.mine.on').count()); assert.match(await text(p, '#btnHear b'), /영어로 말하는 중/); assert.strictEqual(await text(p, '.mine .en'), 'For about a week.'); assert.strictEqual((await rows(p)).length, 4);
+    await T(p, () => document.querySelector('#opts .opt[data-i="2"] .say').click()); assert.strictEqual(await T(p, () => window.__speech.length), 1, '바로 두 번 눌러도 한 번만');
+    await p.waitForFunction(() => !document.querySelector('.mine.on')); assert.strictEqual(await text(p, '#btnHear b'), '상대 말 듣기');
+    const it = (await store(p)).cur.items; assert.deepStrictEqual(it.map(x => [x.who, x.en]), [['you', 'How long are you planning to stay?'], ['me', 'For about a week.']]);
+    await p.click('.mine .again'); await p.waitForFunction(() => window.__speech.length === 2); assert.match(await text(p, '.mine .again'), /멈추기/); await p.click('.mine .again'); await p.waitForFunction(() => !document.querySelector('.mine.on')); assert.match(await text(p, '.mine .again'), /다시 말하기/);
+    assert.strictEqual((await store(p)).cur.items.length, 2, '다시 말하기는 대화를 늘리지 않는다');
+    await clean(o);
+  });
+
+  await t('말한 뒤 저절로 다시 듣기: 켰을 때만, 마이크를 한 번 허락한 뒤에만', async () => {
+    const a = await open({ auto: true }), p = a.page;
+    await p.click('#starters .opt[data-i="0"] .say'); await wait(700); assert.strictEqual(await T(p, () => window.__srLog.length), 0, '아직 허락하기 전에는 저절로 켜지 않는다');
+    await heard(p, STAY); await T(p, () => window.__sr.push({ say: ['what do you think', 'what do you think about the price'] })); await p.click('#opts .opt[data-i="0"] .say');
+    await waitTurn(p, 'what do you think about the price'); assert.strictEqual(await T(p, () => window.__srLog.length), 2);
+    const gap = await T(p, () => window.__srLog[1].at - window.__speech[1].at); assert(gap >= 350, `말이 끝난 뒤에 듣기 시작(${gap}ms)`);
+    assert.match(await text(p, '.hist'), /얼마나 머무르실 예정인가요/);
+    await clean(a);
+    const b = await open({ auto: false }); await heard(b.page, STAY); await b.page.click('#opts .opt[data-i="0"] .say'); await wait(700); assert.strictEqual(await T(b.page, () => window.__srLog.length), 1); await clean(b);
+  });
+
+  await t('다른 답 보기: 아래에 새 답을 더하고 겹치는 답은 빼며, 앞의 줄은 움직이지 않는다', async () => {
+    const o = await open(), p = o.page; await heard(p, STAY); const before = await rows(p);
+    await p.click('#btnMore'); await p.waitForFunction(() => !window.__talk.T.more && window.__talk.T.opts.length > 4);
+    const after = await rows(p); assert.deepStrictEqual(after.slice(0, 4), before); assert.strictEqual(after.length, 8); assert.strictEqual(new Set(after.map(x => x.en)).size, 8);
+    assert(await T(p, () => /ALREADY SHOWN:\n- For three days\./.test(window.__api.log[1].body.messages[0].content)));
+    await clean(o);
+  });
+
+  await t('알아들은 글을 Claude가 바로잡으면 들린 글도 함께 보인다. 직접 고쳐 다시 번역할 수 있다', async () => {
+    const o = await open(), p = o.page; await heard(p, ['do you want to meat at the farm']);
+    assert.strictEqual(await text(p, '#bEn'), 'Do you want to meet at the farm?'); assert.match(await text(p, '#board .raw'), /들린 글 do you want to meat at the farm/);
+    await p.click('#bFix'); assert.strictEqual(await p.inputValue('#mkText'), 'Do you want to meet at the farm?'); await p.fill('#mkText', 'how long are you planning to stay'); await p.press('#mkText', 'Enter');
+    await waitTurn(p, STAY[2]); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?'); assert.strictEqual((await store(p)).cur.items.length, 1); assert.strictEqual((await rows(p))[0].tag, '사흘');
+    await clean(o);
+  });
+
+  await t('내 말로 답하기: 우리말을 쓰면 세 가지 영어, 고르면 말한다. 영어로 쓰면 그대로 말한다', async () => {
+    const o = await open(), p = o.page; await heard(p, STAY); await p.click('#btnType'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'mkText'); assert(await p.locator('#mkGo').isDisabled());
+    await p.fill('#mkText', '내일은 시간이 안 돼요'); assert.strictEqual(await text(p, '#mkGo'), '영어로 바꾸기'); await p.click('#mkGo'); await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length === 3 && !window.__talk.T.make.busy);
+    assert(await T(p, () => { const x = window.__api.log[1].body; return x.system.includes('exactly 3 lines') && x.messages[0].content.includes('WHAT ME WANTS TO SAY: 내일은 시간이 안 돼요') && x.messages[0].content.includes('PARTNER: How long are you planning to stay?'); }));
+    await p.click('#mkOpts .opt[data-i="1"] .say'); await p.waitForFunction(() => window.__speech.length === 1); assert.match(await T(p, () => window.__speech[0].text), /won't be able to make it tomorrow/);
+    assert.strictEqual(await p.locator('#mkText').count(), 0); assert.strictEqual((await rows(p)).length, 4, '답 보기로 돌아온다'); await wait(500);
+    await p.click('#btnType'); await p.fill('#mkText', 'i will call you later'); assert.strictEqual(await text(p, '#mkGo'), '이대로 말하기'); await p.press('#mkText', 'Enter'); await p.waitForFunction(() => window.__speech.length === 2); assert.strictEqual(await T(p, () => window.__speech[1].text), 'I will call you later.'); assert.strictEqual(await T(p, () => window.__api.log.length), 2);
+    await clean(o);
+  });
+  await t('내 말로 답하기: 우리말로 말하기(마이크)', async () => {
+    const o = await open(), p = o.page; await T(p, () => window.__sr.push({ say: ['내일은', '내일은 시간이 안 돼요'] })); await p.click('#btnKo'); await p.waitForSelector('#myLive'); assert.match(await text(p, '#btnKo'), /다 했어요/);
+    await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length === 3); assert.strictEqual(await T(p, () => window.__srLog[0].lang), 'ko-KR'); assert.strictEqual(await p.inputValue('#mkText'), '내일은 시간이 안 돼요');
+    await p.click('#btnMkClose'); assert.strictEqual(await p.locator('#starters').count(), 1); await clean(o);
+  });
+  await t('답 보기 고쳐 말하기: 우리말로 고치거나 영어를 바로 고친다', async () => {
+    const o = await open(), p = o.page; await heard(p, STAY); await p.click('#opts .opt[data-i="0"] .edit'); assert.strictEqual(await p.inputValue('#mkText'), '사흘 동안이요.');
+    await p.click('#mkSwap'); assert.strictEqual(await p.inputValue('#mkText'), 'For three days.'); await p.fill('#mkText', 'For five days.'); await p.click('#mkGo'); await p.waitForFunction(() => window.__speech.length === 1); assert.strictEqual(await T(p, () => window.__speech[0].text), 'For five days.');
+    const last = (await store(p)).cur.items.pop(); assert.strictEqual(last.en, 'For five days.'); assert.strictEqual(last.ko, '', '고친 영어에 옛 우리말을 붙이지 않는다'); await clean(o);
+  });
+
+  await t('인터넷이 끊기면: 까닭과 기본 답 보기, 다시 하기로 이어진다', async () => {
+    const o = await open(), p = o.page; await T(p, () => { window.__api.dead = true; }); await hear(p, ['do you have a reservation']); await p.waitForSelector('.notice'); assert.match(await text(p, '.notice'), /인터넷이 끊겼거나/); assert.match(await text(p, '#sHead'), /기본 답 보기/); assert.strictEqual((await rows(p))[0].en, 'Yes, I have a reservation.'); assert.match(await text(p, '#bKo'), /예약하셨나요|번역하지 못했어요/);
+    assert.strictEqual(await T(p, () => window.__api.log.length), 2, '한 번만 다시 묻는다'); await T(p, () => { window.__api.dead = false; }); await p.click('.notice [data-act=retry]'); await p.waitForFunction(() => !window.__talk.T.busy && !window.__talk.T.err); assert.strictEqual(await p.locator('.notice').count(), 0); assert.match(await text(p, '#sHead'), /이렇게 답하세요/); await clean(o);
+  });
+  await t('서버가 잠깐 바쁘면 스스로 한 번 더 묻는다. 몰림·거절은 알리고, 키·크레딧 문제는 설정으로', async () => {
+    let o = await open(), p = o.page; await T(p, () => { window.__api.fail = [{ status: 529, type: 'overloaded_error' }]; }); await heard(p, STAY); assert.strictEqual(await T(p, () => window.__api.log.length), 2); assert.strictEqual(await p.locator('.notice').count(), 0);
+    await T(p, () => { window.__api.fail = [{ status: 429, type: 'rate_limit_error', headers: { 'retry-after': '12' } }]; }); await heard(p, ['are you okay']); assert.match(await text(p, '.notice'), /12초 뒤/); assert.strictEqual((await rows(p))[0].en, "I'm okay, thank you.");
+    await T(p, () => { window.__api.fail = null; window.__api.refusal = true; window.__api.reply = () => 'x'; }); await heard(p, ['are you okay sir']); assert.match(await text(p, '.notice'), /다루지 않겠다고/);
+    await T(p, () => { window.__api.refusal = false; window.__api.reply = null; window.__api.fail = [{ status: 400, type: 'invalid_request_error', message: 'Your credit balance is too low' }]; }); await heard(p, ['are you okay mister']); assert.match(await text(p, '.notice'), /크레딧이 없어요/); const n = await T(p, () => window.__api.log.length);
+    await heard(p, ['do you have a reservation']); assert.strictEqual(await T(p, () => window.__api.log.length), n, '고칠 때까지 묻지 않는다'); assert.match(await text(p, '.notice'), /크레딧이 없어요/); await p.click('.notice .btn'); await p.waitForSelector('#aiKey'); assert.match(await text(p, '#aiStat'), /크레딧이 없어요/); await p.click('#aiCheck'); await p.waitForFunction(() => /연결됨/.test(document.querySelector('#aiStat').textContent));
+    await clean(o);
+  });
+  await t('엉뚱한 답(빈 답·글자뿐)이 와도 화면이 멈추지 않는다', async () => {
+    const o = await open(), p = o.page; await T(p, () => { window.__api.reply = () => 'I cannot do that.'; }); await heard(p, STAY); assert.match(await text(p, '.notice'), /답 보기를 만들지 못했어요/); assert((await rows(p)).length >= 3);
+    await T(p, () => { window.__api.reply = () => '   '; }); await heard(p, ['are you okay']); assert.match(await text(p, '.notice'), /빈 답/); await clean(o);
+  });
+
+  await t('번역이 끝나기 전에 상대가 이어 말하면: 앞말의 번역도 마저 나오고, 답 보기는 새 말에 맞춘다', async () => {
+    const o = await open(), p = o.page; await T(p, () => { window.__api.gap = 90; window.__api.size = 12; });
+    await hear(p, STAY); await p.waitForFunction(() => window.__talk.T.busy); await T(p, () => { window.__talk.partnerSaid('do you want to meat at the farm'); window.__api.gap = 5; });
+    await waitTurn(p, 'do you want to meat at the farm'); await p.waitForFunction(() => /얼마나 머무르실 예정인가요/.test((document.querySelector('.hist') || {}).textContent || '')); assert.strictEqual((await rows(p))[0].en, 'Yes, that works for me.'); await wait(300);
+    const s = (await store(p)).cur.items; assert.deepStrictEqual(s.map(x => x.ko), ['얼마나 머무르실 예정인가요?', '농장에서 만날까요?']); await clean(o);
+  });
+
+  await t('꼼꼼하게: 빠른 번역을 먼저 보여 주고 Sonnet의 번역·답 보기로 바꾼다', async () => {
+    const o = await open({ ls: { 'talk.v1': { settings: { auto: false, mode: 'best' } } } }), p = o.page; await T(p, () => { window.__api.slow = 700; }); await hear(p, STAY); await p.waitForFunction(() => /^\(빠른\) 얼마나/.test((document.querySelector('#bKo') || {}).textContent || '')); assert.strictEqual(await p.locator('#opts .ghost').count(), 4);
+    await waitTurn(p); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?'); const g = await T(p, () => window.__api.log.map(x => x.body)); assert.deepStrictEqual(g.map(x => x.model), ['claude-haiku-5-5', 'claude-sonnet-5-6']); assert.deepStrictEqual(g[1].output_config, { effort: 'low' }); assert(!('thinking' in g[1])); assert(g[1].max_tokens >= 3000); assert(/minimal thinking/.test(g[1].system));
+    const u = Object.values((await store(p)).use)[0]; assert(u.qi === 900 && u.di === 900 && u.n === 2); await clean(o);
+  });
+  await t('기다리지 않고 기본 답 보기: 바로 답하고, 번역은 뒤에 들어온다', async () => {
+    const o = await open({ ls: { 'talk.v1': { settings: { auto: false } } } }), p = o.page; await T(p, () => { window.__api.first = 900; }); await hear(p, ['do you have a reservation']); await p.click('#btnBasic'); assert.strictEqual((await rows(p))[0].en, 'Yes, I have a reservation.'); assert.match(await text(p, '#bKo'), /번역하는 중/);
+    await p.waitForFunction(() => /\(번역\)/.test(document.querySelector('#bKo').textContent)); await wait(300); assert.strictEqual((await rows(p))[0].en, 'Yes, I have a reservation.', '고르던 답이 바뀌지 않는다'); await clean(o);
+  });
+
+  const mm = seen => ctx => ctx.route('https://api.mymemory.translated.net/**', r => { const u = new URL(r.request().url()), q = u.searchParams.get('q'); seen.push([u.searchParams.get('langpair'), q]); const f = seen.fail; r.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify(f ? { responseStatus: 429, responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY' } } : { responseStatus: 200, responseData: { translatedText: u.searchParams.get('langpair') === 'en|ko' ? '간이: ' + q.length + '자' : 'i am busy tomorrow' } }) }); });
+  await t('키 없이 쓰기: 무엇이 어디로 가는지 알리고, 켰을 때만 간이 번역으로 보낸다', async () => {
+    const seen = [], o = await open({ key: false, route: mm(seen) }), p = o.page;
+    await heard(p, ['where are you staying']); assert.strictEqual(seen.length, 0); assert.match(await text(p, '#bKo'), /Claude 키를 넣으면/); assert.strictEqual((await rows(p))[0].en, 'At a hotel downtown.');
+    await p.click('#btnMt'); assert.match(await text(p, '#dialog'), /MyMemory라는 무료 번역 서버로 가요/); await p.click('#mtNo'); await heard(p, ['where are you from']); assert.strictEqual(seen.length, 0);
+    await p.click('#btnMt'); await p.click('#mtYes'); await wait(250); await heard(p, ['where are you from my friend']); assert.deepStrictEqual(seen, [['en|ko', 'Where are you from my friend?']]); assert.match(await text(p, '#bKo'), /^간이:/); assert.strictEqual((await rows(p))[0].en, "I'm from Korea.");
+    await p.click('#btnType'); await p.fill('#mkText', '내일은 바빠요'); await p.click('#mkGo'); await p.waitForSelector('#mkOpts .opt[data-i="0"]'); assert.deepStrictEqual(seen.slice(1), [['ko|en', '내일은 바빠요'], ['en|ko', 'I am busy tomorrow.']]); assert.match(await text(p, '#mkOpts'), /I am busy tomorrow\./);
+    seen.fail = true; await p.click('#btnMkClose'); await heard(p, ['good morning everyone']); assert.match(await text(p, '.notice'), /하루 무료 양을 다 썼어요/); assert.strictEqual(await T(p, () => window.__api.log.length), 0); await clean(o);
+  });
+  await t('혼자 해 보기: 키가 없어도 우리말과 답 보기가 나온다', async () => { const o = await open({ key: false }), p = o.page; await p.click('#btnDemo'); await waitTurn(p); assert.strictEqual(await text(p, '#bKo'), '안녕하세요, 어서 오세요! 예약하셨나요?'); assert.strictEqual((await rows(p))[0].tag, '예약함'); assert.strictEqual(await T(p, () => window.__speech[0].text), 'Hi, welcome! Do you have a reservation?'); await clean(o); });
+
+  await t('상황과 메모: 먼저 거는 말이 바뀌고, 다음 물음에 함께 간다', async () => {
+    const o = await open(), p = o.page; await p.click('#btnSit'); await p.click('[data-sit=horse]'); assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.sit), 'horse'); await p.fill('#sitNote', '두 살 말 두 마리를 봐요'); await p.click('#sitOk'); assert.strictEqual(await text(p, '#sitName'), '말·경주마'); assert.match(await text(p, '#starters'), /혈통을 설명해 주시겠어요/); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'btnSit');
+    await heard(p, STAY); const u = await T(p, () => window.__api.log[0].body.messages[0].content); assert(u.includes('horse auction') && u.includes('yearling=1세마') && u.includes('NOTES FOR TODAY: 두 살 말 두 마리를 봐요')); const s = await store(p); assert.strictEqual(s.sit, 'horse'); assert.strictEqual(s.cur.sit, 'horse'); await clean(o);
+  });
+  await t('바로 말하기 단추: 답 보기를 건드리지 않고 말한다. 통역 앱 안내는 한 번 쓰면 뒤로 간다', async () => {
+    const o = await open(), p = o.page; assert.strictEqual(await text(p, '#chips .chip:first-child'), '통역 앱 안내'); await p.click('#chips .intro'); await p.waitForFunction(() => /interpreter app/.test((window.__speech[0] || {}).text || '')); assert.strictEqual(await text(p, '#chips .chip:first-child'), '다시 한번'); assert.strictEqual(await text(p, '#chips .chip:last-child'), '통역 앱 안내');
+    await hushed(p); await heard(p, STAY); await p.click('#chips .chip:nth-child(3)'); await p.waitForFunction(() => window.__speech.length === 2); assert.strictEqual(await T(p, () => window.__speech[1].text), 'Just a moment, please.'); assert.strictEqual((await rows(p)).length, 4); await clean(o);
+  });
+
+  await t('새 대화·지난 대화: 보기·복사·이어서 하기·지우기', async () => {
+    const o = await open({ pre: "Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__clip=t;return Promise.resolve();}},configurable:true});" }), p = o.page; await heard(p, STAY); await p.click('#opts .opt[data-i="0"] .say'); await wait(200); await p.click('#btnNew'); assert.match(await text(p, '#toast'), /새 대화를 시작했어요/); assert.strictEqual(await p.locator('.board.empty').count(), 1);
+    await p.click('#btnNew'); assert.match(await text(p, '#toast'), /이미 새 대화/); await p.click('#btnLog'); assert.strictEqual(await p.locator('.talkrow').count(), 1); assert.match(await text(p, '.talkrow'), /일상 2마디.*얼마나 머무르실 예정인가요/); await p.click('.talkrow');
+    await p.click('#logCopy'); await p.waitForFunction(() => window.__clip); assert.match(await T(p, () => window.__clip), /상대: How long are you planning to stay\?\n {4}얼마나 머무르실 예정인가요\?\n나: For three days\.\n {4}사흘 동안이요\./);
+    await p.click('#logGo'); await p.waitForSelector('#talk'); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?'); assert.match(await text(p, '#btnMore'), /답 보기 만들기/); await p.click('#btnMore'); await waitTurn(p); assert((await rows(p)).length >= 3);
+    await p.click('#btnLog'); await p.click('.talkrow'); await p.click('#logDel'); assert.match(await text(p, '#logDel'), /한 번 더/); await p.click('#logDel'); await p.waitForFunction(() => !document.querySelector('.talkrow')); assert.strictEqual((await store(p)).past.length, 0); await clean(o);
+  });
+  await t('다시 열기: 대화가 남아 있고, 여섯 시간이 지난 대화는 지난 대화로. 기록 남기기를 끄면 남기지 않는다', async () => {
+    const o = await open({ url: BASE }), p = o.page; await heard(p, STAY); await p.reload();   // 파일 주소는 시험 브라우저가 저장한 것을 가끔 잃어 웹 주소로 본다
+    await p.waitForSelector('#board'); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?');
+    await T(p, () => { const s = JSON.parse(localStorage.getItem('talk.v1')); s.cur.items[0].at = s.cur.at = Date.now() - 7 * 3600e3; localStorage.setItem('talk.v1', JSON.stringify(s)); }); await p.reload(); await p.waitForSelector('.board.empty'); assert.strictEqual(await T(p, () => window.__talk.store.past.length), 1);
+    await p.click('#btnSet'); await p.uncheck('#optKeep'); await p.click('#btnBack'); await heard(p, STAY); const s = await store(p); assert.strictEqual(s.cur, null); assert.deepStrictEqual(s.past, []); await clean(o);
+  });
+  await t('이상한 저장 값이 있어도 열린다', async () => { for (const v of ['{"settings":5,"cur":{"items":[{"who":"x"}]},"past":"no","use":[]}', 'not json', '[]', '{"settings":{"size":"zz","nopt":99,"rate":"x","me":3},"sit":7}']) { const o = await open({ pre: `if(location.protocol!=='about:'&&!localStorage.getItem('test.x')){localStorage.setItem('test.x','1');localStorage.setItem('talk.v1',${JSON.stringify(v)});}` }); assert.strictEqual(await o.page.locator('#starters .opt').count(), 6, v); await heard(o.page, STAY); await clean(o); } });
+
+  await t('설정: 답 보기 수·글자 크기·밝기·영국 영어·빠르기·단추로 끝내기', async () => {
+    const o = await open(), p = o.page; await p.click('#btnSet'); await p.click('[aria-label="답 보기 수"] [data-v="3"]'); await p.click('[aria-label="글자 크기"] [data-v=xl]'); await p.click('[aria-label=밝기] [data-v=dark]'); await p.click('[aria-label="상대 영어"] [data-v=gb]'); await p.click('[aria-label="말 끝 판단"] [data-v=hold]');
+    await p.locator('#rate').evaluate(e => { e.value = 0.8; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }); assert.deepStrictEqual(await p.evaluate(() => [document.documentElement.dataset.size, document.documentElement.dataset.theme]), ['xl', 'dark']); assert.strictEqual(await T(p, () => window.__speech[0].voice), 'Daniel'); assert.strictEqual(await T(p, () => window.__speech[0].rate), 0.8);
+    await p.click('#btnBack'); await hear(p, STAY); await wait(2200); assert.strictEqual(await p.locator('#btnHear.on').count(), 1, '단추를 누를 때까지 듣는다'); await p.click('#btnHear'); await waitTurn(p); assert.strictEqual((await rows(p)).length, 3); assert.strictEqual(await T(p, () => window.__srLog[0].lang), 'en-GB'); assert(await overflow(p) <= 0); await clean(o);
+  });
+  await t('구글 목소리: 다른 앱에 넣은 키를 그대로 쓰고, 미리 받아 두며, 안 되면 기기 목소리로', async () => {
+    const seen = []; let bad = false;
+    const o = await open({ ls: { 'speak.gc': { key: 'AIzaFAKEKEY000000000000000000000000000' } }, pre: "window.__plays=0;const op=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__plays++;return op.call(this);};", route: ctx => ctx.route('https://texttospeech.googleapis.com/**', r => { const u = r.request().url(); if (/voices\?/.test(u)) return r.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ voices: [{ name: 'en-US-Chirp3-HD-Aoede', ssmlGender: 'FEMALE' }, { name: 'en-GB-Chirp3-HD-Puck', ssmlGender: 'MALE' }, { name: 'ko-KR-Wavenet-A' }] }) }); seen.push(JSON.parse(r.request().postData()).input.text); if (bad) return r.fulfill({ status: 403, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: { status: 'PERMISSION_DENIED', message: 'Requests from referer blocked. API_KEY_HTTP_REFERRER_BLOCKED' } }) }); r.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ audioContent: WAV }) }); }) }), p = o.page;
+    await p.click('#btnSet'); await p.click('#gcReuse'); await p.waitForSelector('#gcVoice', { state: 'attached' }); assert.strictEqual((await store(p)).settings.vSrc, 'gc'); await p.click('#btnBack'); await heard(p, STAY); await p.waitForFunction(() => true); await wait(200); assert.strictEqual(seen.length, 4, '답 보기 소리를 미리 받는다'); await p.click('#opts .opt[data-i="1"] .say'); await wait(250); assert.strictEqual(seen.length, 4); assert.strictEqual(await T(p, () => window.__speech.length), 0); assert(await T(p, () => window.__plays) >= 1);
+    bad = true; await p.click('#btnType'); await p.fill('#mkText', 'see you then'); await p.press('#mkText', 'Enter'); await p.waitForFunction(() => window.__speech.length === 1); assert.match(await text(p, '#toast'), /웹사이트 제한/); assert.strictEqual(await T(p, () => window.__talk.engine()), 'dev'); await clean(o);
+  });
+
+  await t('크게 보기: 내 말은 영어를 가득, 뒤집기, Esc로 닫기. 상대 말은 우리말을', async () => {
+    const o = await open(), p = o.page; await heard(p, STAY); await p.click('#opts .opt[data-i="3"] .say'); await p.click('.mine .show'); assert.strictEqual(await text(p, '.bigtx'), 'Do I need to tell you the exact dates?'); const f = await p.$eval('.bigtx', e => ({ px: parseFloat(getComputedStyle(e).fontSize), w: e.scrollWidth <= e.clientWidth + 1, h: e.parentElement.scrollHeight <= e.parentElement.clientHeight + 1 })); assert(f.px > 40 && f.w && f.h, JSON.stringify(f));
+    await p.click('#bigFlip'); assert.strictEqual(await p.getAttribute('#bigFlip', 'aria-pressed'), 'true'); await p.keyboard.press('Escape'); assert.strictEqual(await p.locator('#big').count(), 0); await p.click('#bBig'); assert.strictEqual(await text(p, '.bigtx'), '얼마나 머무르실 예정인가요?'); await p.click('#bigClose'); assert.strictEqual(await p.locator('#big').count(), 0); await clean(o);
+  });
+  await t('키보드: 빈칸 듣기, 숫자로 답 고르기, K 우리말, Esc 멈추기', async () => {
+    const o = await open({ w: 1280, h: 800 }), p = o.page; await T(p, s => window.__sr.push({ say: s }), STAY); await p.keyboard.press('Space'); await waitTurn(p); await p.keyboard.press('2'); await p.waitForFunction(() => window.__speech.length === 1); assert.strictEqual(await T(p, () => window.__speech[0].text), 'For about a week.'); await wait(200);
+    await p.keyboard.press('k'); await p.waitForSelector('#myLive'); await p.keyboard.press('Escape'); assert.strictEqual(await p.locator('#myLive').count(), 0); assert.strictEqual(await T(p, () => window.__srLive), 0); await p.keyboard.press('Space'); await p.waitForSelector('#btnHear.on'); await p.keyboard.press('Escape'); assert.strictEqual(await p.locator('#btnHear.on').count(), 0); await clean(o);
+  });
+
+  await t('휴대폰 음성 인식: 겹쳐 오는 글을 한 번만, 한 번씩 끊어 듣기', async () => { const o = await open({ ua: UA.android, w: 360, h: 660 }), p = o.page; await heard(p, STAY, { dup: true }); assert.strictEqual(await text(p, '#bEn'), 'How long are you planning to stay?'); assert.strictEqual(await T(p, () => window.__srLog[0].cont), false); await clean(o); });
+  await t('끝났다는 신호가 없는 음성 인식(아이폰)도 말이 멈추면 끝낸다', async () => { const o = await open({ ua: UA.iphone, w: 390, h: 664 }), p = o.page; await heard(p, STAY, { noEnd: true, noFinal: true }); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?'); await clean(o); });
+  await t('마이크 거절·조용함: 까닭을 알리고 원래 화면으로', async () => {
+    const o = await open(), p = o.page; await hear(p, [], { error: 'not-allowed' }); await p.waitForFunction(() => /마이크가 꺼져 있어요/.test((document.querySelector('#toast') || {}).textContent || '')); assert.strictEqual(await text(p, '#btnHear b'), '상대 말 듣기'); await clean(o);
+    const q = await open({ ua: UA.android }); await T(q.page, () => { window.__srQuiet = 60; }); await q.page.click('#btnHear'); await q.page.waitForFunction(() => /말소리가 들리지 않았어요/.test((document.querySelector('#toast') || {}).textContent || '')); assert(await T(q.page, () => window.__srLog.length) <= 4); await clean(q);
+  });
+  await t('음성 인식이 없는 브라우저: 상대 말을 써 넣어 쓴다', async () => { const o = await open({ sr: false }), p = o.page; assert.strictEqual(await text(p, '#btnHear b'), '상대 말 써 넣기'); assert(!await p.locator('#btnKo').isVisible()); await p.click('#btnHear'); await p.fill('#mkText', 'How long are you planning to stay?'); await p.click('#mkGo'); await waitTurn(p); assert.strictEqual(await text(p, '#bKo'), '얼마나 머무르실 예정인가요?'); await clean(o); });
+  await t('듣는 중에 다른 화면으로 가면 듣기를 끝낸다', async () => { const o = await open(), p = o.page; await hear(p, ['how long'], { gap: 100 }); await p.waitForSelector('#bLive'); await p.click('#btnSet'); assert.strictEqual(await T(p, () => window.__srLive), 0); await p.click('#btnBack'); await p.waitForSelector('#talk'); assert.strictEqual(await text(p, '#btnHear b'), '상대 말 듣기'); await clean(o); });
+
+  await t('들린 말·번역·답에 태그가 있어도 글자로만 보인다', async () => {
+    const o = await open(), p = o.page; await T(p, () => { window.__hacked = 0; window.__api.reply = () => [{ ko: '<img src=x onerror=window.__hacked=1>안녕' }, { en: '<b>Hi</b> there' }, { tag: '<i>네</i>', en: 'Yes <script>window.__hacked=1</' + 'script>', ko: '<svg onload=window.__hacked=1>네' }].map(x => JSON.stringify(x)).join('\n'); }); await heard(p, ['<img src=x onerror=window.__hacked=1> hello']); await wait(100);
+    assert.strictEqual(await T(p, () => window.__hacked), 0); assert.strictEqual(await p.locator('#feed img, #side img, #side svg[onload], #feed b').count(), 0); assert.match(await text(p, '#bKo'), /^<img src=x/); await clean(o);
+  });
+  await t('보안: 정해 둔 서버 말고는 나갈 수 없고, Claude로 가는 진짜 요청은 막히지 않는다', async () => {
+    let leaked = 0; const got = [], sse = ['message_start', 'content_block_delta', 'message_delta'].map((x, i) => 'data: ' + JSON.stringify([{ type: x, message: { usage: { input_tokens: 5 } } }, { type: x, delta: { type: 'text_delta', text: JSON.stringify({ ko: '진짜 길' }) + '\n' + JSON.stringify({ en: 'Real way.' }) + '\n' + JSON.stringify({ tag: '네', en: 'Yes.', ko: '네.' }) } }, { type: x, delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 7 } }][i])).join('\n\n') + '\n\n';
+    const o = await open({ api: false, url: BASE, route: async ctx => { await ctx.route('https://elsewhere.test/**', r => { leaked++; r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'ok' }); }); await ctx.route('https://api.anthropic.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } }); got.push(r.request().headers()); r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'access-control-allow-origin': '*' }, body: sse }); }); } }), p = o.page;
+    await heard(p, ['this is the real way']); assert.strictEqual(await text(p, '#bKo'), '진짜 길'); assert.strictEqual(got[0]['x-api-key'], KEY); assert(!got[0].referer, '주소를 알리지 않는다');
+    assert.strictEqual(await p.evaluate(() => fetch('https://elsewhere.test/').then(() => 'open', () => 'blocked')), 'blocked'); assert.strictEqual(leaked, 0); assert.strictEqual(await p.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.__inj=1'; document.body.append(s); return window.__inj || 0; }), 0); o.errors.length = 0; await clean(o);
+  });
+
+  await t('크기: 320·360·390·768·1280, 아주 큰 글자, 어두운 화면에서 가로로 넘치지 않고 마이크 단추가 늘 보인다', async () => {
+    for (const [w, h, size, dark] of [[320, 568, 'm', false], [360, 640, 'm', true], [360, 640, 'xl', false], [390, 844, 'l', true], [844, 390, 'm', false], [768, 1024, 'm', false], [1280, 800, 'xl', true]]) {
+      const o = await open({ w, h, dark, ls: { 'talk.v1': { settings: { auto: false, size } } } }), p = o.page; await heard(p, ['the reserve is $45,000 but we could take 2 payments by 3:30 p.m.']); await p.click('#opts .opt[data-i="1"] .say'); await wait(400);
+      const g = await p.evaluate(() => { const b = document.querySelector('#btnHear').getBoundingClientRect(), wide = [...document.querySelectorAll('#talk *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('#chips') && getComputedStyle(e).position !== 'absolute'; }).map(e => e.className || e.id); return { over: document.documentElement.scrollWidth - innerWidth, vert: document.documentElement.scrollHeight - innerHeight, bottom: b.bottom <= innerHeight, wide: wide.slice(0, 3) }; });
+      assert(g.over <= 0 && g.vert <= 0 && g.bottom && !g.wide.length, `${w}x${h} ${size} ${JSON.stringify(g)}`); await p.screenshot({ path: path.join(OUT, `${w}x${h}${size}${dark ? 'd' : ''}.png`) });
+      for (const v of ['#btnSet', '#btnLog']) { await p.click(v); await wait(60); assert(await overflow(p) <= 0, `${w} ${v}`); if (v === '#btnSet') await p.screenshot({ path: path.join(OUT, `set${w}${size}${dark ? 'd' : ''}.png`), fullPage: true }); await p.click('#btnBack'); await p.waitForSelector('#talk'); }
+      await clean(o);
+    }
+  });
+
+  await t('웹 판: 홈 화면 앱 파일·인터넷이 끊겨도 열림', async () => {
+    const http = require('http'), srv = http.createServer((q, r) => { const f = q.url.replace(/^\/apps\/talk\//, '').split('?')[0] || 'index.html', fp = path.join(WEB, f); if (!fs.existsSync(fp)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png' }[f.split('.').pop()] }); r.end(fs.readFileSync(fp)); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${srv.address().port}/apps/talk/`, ctx = await browser.newContext(), p = await ctx.newPage(); await p.goto(url); const m = await p.evaluate(() => fetch('manifest.json').then(r => r.json())); assert.strictEqual(m.id, '/apps/talk/'); assert.strictEqual(m.name, '영어 통역'); assert.strictEqual(m.icons.length, 3); for (const i of m.icons) assert.strictEqual(await p.evaluate(s => fetch(s).then(r => r.status), i.src), 200);
+    await p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)); await p.waitForFunction(() => caches.keys().then(k => k.some(x => x.startsWith('talk-v')))); srv.closeAllConnections(); await new Promise(r => srv.close(r)); await p.reload(); await p.waitForSelector('#talk'); assert.strictEqual(await text(p, '.brand'), '영어 통역'); await ctx.close();
+  });
+  await t('홈 화면에 추가: 휴대폰 웹 주소에서만 카드, 브라우저마다 다른 안내, 닫으면 숨김, 카카오톡에서 나가기', async () => {
+    let o = await open({ url: BASE, ua: UA.android }), p = o.page; assert.strictEqual(await p.locator('#a2hsCard').count(), 1); await p.click('#btnA2hs'); assert.match(await text(p, '.a2g'), /앱 설치/); await p.keyboard.press('Escape'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'btnA2hs');
+    await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted = 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); }); await p.click('#btnA2hs'); await p.waitForFunction(() => window.__prompted && !document.querySelector('#a2hsCard')); await clean(o);
+    o = await open({ url: BASE, ua: UA.iphone }); await o.page.click('#btnA2hs'); assert.match(await text(o.page, '.a2g'), /홈 화면에 추가.*Safari/s); await o.page.click('#a2gClose'); await o.page.click('#btnA2hsX'); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0); await o.page.reload(); await o.page.waitForSelector('#talk'); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0); await o.page.click('#btnSet'); assert.strictEqual(await o.page.locator('#setA2hs').count(), 1); await clean(o);
+    o = await open({ url: BASE, ua: UA.samsung }); await o.page.click('#btnA2hs'); assert.match(await text(o.page, '.a2g'), /현재 페이지 추가/); await clean(o);
+    o = await open({ url: BASE, ua: UA.kakao, sr: false }); await o.page.click('#btnA2hs'); assert.match(await T(o.page, () => window.__lastExternal), /^kakaotalk:\/\/web\/openExternal/); o.errors.length = 0; await o.ctx.close();
+    o = await open({ url: BASE + '?add=home', ua: UA.android }); await o.page.waitForSelector('.a2g'); assert(!o.page.url().includes('add=home')); await clean(o);
+    o = await open({ url: BASE }); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0, '컴퓨터에는 카드가 없다'); await clean(o); o = await open(); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0); await clean(o);
+  });
+
+  await browser.close();
+  console.log(fails ? `\n${fails}개 실패 / ${count}개` : `\n모두 통과(${count}개)`);
+  process.exit(fails ? 1 : 0);
+})();

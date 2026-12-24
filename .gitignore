@@ -18,3 +18,6 @@ mal/test/__pycache__/
 speak/dist/
 speak/test/out/
 speak/private/
+talk/dist/
+talk/test/out/
+talk/private/
