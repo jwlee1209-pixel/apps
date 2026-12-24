@@ -73,7 +73,9 @@ function emptyBoard() {
   const mic = !!micKind('en') || (IN_CLAUDE && !CL.dictReady);
   return h('article', { class: 'board empty', id: 'board' },
     h('p', { class: 'ko' }, '상대가 영어로 말하면 여기에 우리말로 나와요'),
-    h('p', { class: 'en' }, mic ? '‘상대 말 듣기’를 누르고 상대에게 말해 달라고 하세요. 말이 멈추면 번역과 답 보기가 나와요.' + (IN_CLAUDE ? ' 처음에는 Claude가 허락을 물으니 미리 혼자 해 보세요.' : '') : '이 화면에서는 마이크를 쓸 수 없어요. 상대 말을 글로 써 넣으면 번역과 답 보기가 나와요.'),
+    h('p', { class: 'en' }, mic ? '‘상대 말 듣기’를 누르고 상대에게 말해 달라고 하세요. 말이 멈추면 번역과 답 보기가 나와요.' + (IN_CLAUDE ? ' 처음에는 Claude가 허락을 물으니 미리 혼자 해 보세요.' : '')
+      : IN_CLAUDE ? ['이 화면에서는 마이크를 쓸 수 없어 상대 말을 글로 써 넣어야 해요. 휴대폰에서는 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '을 크롬에서 열면 마이크로 쓸 수 있어요.']
+        : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열면 마이크로 쓸 수 있어요. 지금은 상대 말을 글로 써 넣으세요.'),
     h('div', { class: 'acts' }, h('button', { id: 'btnDemo', class: 'act', type: 'button', onclick: demo }, icEl('sound', 18), h('span', null, '혼자 해 보기'))));
 }
 function renderFeed() {
