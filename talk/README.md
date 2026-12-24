@@ -57,7 +57,7 @@ node build.js 1.0 --pages ../docs/talk            # dist/영어통역_v1.0.html,
 node test/unit.js            # 핵심 코드 24
 node test/lint.js
 node test/e2e.js             # 웹·파일 판 38(약 2분)
-node test/e2e-artifact.js    # 아티팩트 판 13
+node test/e2e-artifact.js    # 아티팩트 판 14
 ```
 
 음성 인식·목소리·Claude 답은 흉내(`test/mocks.js`)로 시험한다. 진짜 휴대폰의 마이크와 진짜 Claude 답은 따로 확인해야 한다.

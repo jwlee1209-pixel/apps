@@ -149,7 +149,8 @@ const CLAUDE_MOCK = `(() => { ${BRAIN}
   };
   const permissions = { manage: () => { log.manage++; return Promise.resolve(); }, state: () => Promise.resolve('granted') };
   const caps = { sample, tts, dictation: dict, permissions };
-  window.claude = Object.freeze({ use: n => new Promise(r => setTimeout(() => r(log.off.includes(n) ? null : caps[n] || null), 30)) });
+  const hot = { snapshot(f) { window.__snap = f; }, ready(f) { setTimeout(() => f(window.__hotData || {}), 5); } };
+  window.claude = Object.freeze({ hot, use: n => new Promise(r => setTimeout(() => r(log.off.includes(n) ? null : caps[n] || null), 30)) });
   try { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; } catch (e) {}
 })();`;
 module.exports = { SPEECH_MOCK, SR_MOCK, NO_SR, API_MOCK, CLAUDE_MOCK };

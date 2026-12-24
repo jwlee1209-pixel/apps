@@ -76,6 +76,12 @@ if (IN_CLAUDE) {
   use('tts').then(x => { CL.tts = x || null; refreshView(); });
   use('permissions').then(x => { CL.perm = x && typeof x.manage === 'function' ? x : null; refreshView(); });
 }
+// 아티팩트를 새 판으로 바꿔 화면이 다시 열릴 때: 쓰던 글을 되돌린다(대화와 설정은 이미 저장돼 있다)
+if (IN_CLAUDE) try {
+  const hot = window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => (T.make && T.make.kind !== 'ko' && T.make.text ? { make: { kind: T.make.kind, text: T.make.text } } : {}));
+  if (hot && hot.ready) hot.ready(d => { const m = d && d.make; if (m && m.text && MAKE_HEAD[m.kind] && !T.make && VIEW === 'talk') openMake(m.kind, String(m.text)); });
+} catch (e) { /* 없는 화면 */ }
 // 시험·디버깅용
 window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, PLAY, VOX, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-218wyryJ69a3bXKfm51J3BcPaDjl+I+b4ptKbosLn2w='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wKSsJ29WcpJPU4Btpo6t3k2i0cMvQzGFHzo2aKRk+SM='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱">
@@ -2593,6 +2593,12 @@ if (IN_CLAUDE) {
   use('tts').then(x => { CL.tts = x || null; refreshView(); });
   use('permissions').then(x => { CL.perm = x && typeof x.manage === 'function' ? x : null; refreshView(); });
 }
+// 아티팩트를 새 판으로 바꿔 화면이 다시 열릴 때: 쓰던 글을 되돌린다(대화와 설정은 이미 저장돼 있다)
+if (IN_CLAUDE) try {
+  const hot = window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => (T.make && T.make.kind !== 'ko' && T.make.text ? { make: { kind: T.make.kind, text: T.make.text } } : {}));
+  if (hot && hot.ready) hot.ready(d => { const m = d && d.make; if (m && m.text && MAKE_HEAD[m.kind] && !T.make && VIEW === 'talk') openMake(m.kind, String(m.text)); });
+} catch (e) { /* 없는 화면 */ }
 // 시험·디버깅용
 window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, PLAY, VOX, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
