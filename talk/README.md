@@ -2,7 +2,7 @@
 
 상대가 영어로 말하면 **영어 문장과 우리말 번역**을 화면에 보여 주고, 내가 답할 차례에는 **답 보기 여러 개**를 보여 준다. 하나를 누르면 **영어로 말한다**.
 
-- 웹 판: https://jwlee1209-pixel.github.io/apps/talk/ (설치형 웹앱. 번역과 답 보기는 내 Claude API 키로, 키는 그 브라우저에만)
+- 웹 판: https://jwlee1209-pixel.github.io/apps/talk/ (설치형 웹앱. 번역과 답 보기는 내 Claude API 키로, 키는 그 브라우저에만). 휴대폰에 설치하는 화면: https://jwlee1209-pixel.github.io/apps/talk/?add=home
 - Claude 아티팩트 판(같은 소스, `dist/artifact/index.html`): claude.ai 안에서 키 없이 **Claude에게 묻기**(sample)·**Claude 음성 입력**(dictation)·**Claude 목소리**(tts)를 쓴다. 음성 입력은 컴퓨터의 크롬·엣지와 Claude 데스크톱 앱에서만 된다(휴대폰에서는 웹 판)
 
 ## 화면
@@ -36,28 +36,44 @@
 
 기기 목소리(기본) · 구글 클라우드 목소리(웹 판, 내 키 — 영어 입 트기에 넣어 둔 키를 그대로 쓸 수 있음, 답 보기가 나오면 미리 받아 둠, 한 달 90만 자에서 스스로 멈춤) · Claude 목소리(아티팩트 판). 고른 목소리가 안 되면 그 자리에서 기기 목소리로 말한다(Claude 목소리를 꺼 두었으면 대신 읽지 않는다).
 
+## 휴대폰에 앱으로 설치
+
+어디서 열었는지 보고(`src/core/98-install.js`) 가장 쉬운 방법을 보여 준다. 들어가는 곳은 처음 화면 카드(×로 닫으면 60일 숨김), 컴퓨터의 머리 아이콘, 설정, 그리고 `?add=home` 주소.
+
+| 연 곳 | 방법 |
+|---|---|
+| 컴퓨터(웹·파일·아티팩트) | 휴대폰 카메라로 비출 QR(`?add=home` 주소), 주소 복사. 웹 판은 ‘이 기기에도 설치’도 |
+| 안드로이드 크롬 | ‘설치하기’ 단추 하나로 크롬의 설치 창. 설치 창은 화면을 한 번 누르고 30초쯤 지나야 쓸 수 있어(크롬 규칙), 그동안 남은 시간과 메뉴 순서(⋮ → 홈 화면에 추가 → 설치)를 함께 보여 준다. 취소했거나 이미 설치돼 있어도 알려 준다 |
+| 삼성 인터넷·엣지·파이어폭스·웨일, 네이버 앱 등 | 크롬으로 옮겨(`intent:` 주소) 거기서 설치. 안 열리면 주소 복사 |
+| 카카오톡·라인 안 화면 | 휴대폰 브라우저로 옮긴 뒤 거기서 |
+| 아이폰 | Safari 공유 → 홈 화면에 추가 순서 |
+| Claude 휴대폰 앱·파일 판 | 웹 주소를 여는 고리 |
+
+크롬 설치 창에는 앱 화면 사진(`src/web/shot-*.jpg`)이 함께 나온다. 화면이 크게 바뀌면 `tools/shots.js`로 다시 찍는다.
+
 ## 저장과 보안
 
-- 이 브라우저의 localStorage 에만: `talk.v1`(설정·지금 대화·지난 대화 40개·쓴 양), `talk.key`(Claude 키), `talk.gc`(구글 키), `talk.a2hs.v1`(홈 화면 카드 숨김). **이름을 바꾸지 말 것**. 여섯 시간 넘게 쉰 대화는 지난 대화로 옮긴다.
+- 이 브라우저의 localStorage 에만: `talk.v1`(설정·지금 대화·지난 대화 40개·쓴 양), `talk.key`(Claude 키), `talk.gc`(구글 키), `talk.a2hs.v1`(설치 카드 숨김). **이름을 바꾸지 말 것**. 여섯 시간 넘게 쉰 대화는 지난 대화로 옮긴다.
 - 웹·파일 판에는 CSP가 있다: 이 파일의 스크립트만 돌고(해시), 나갈 수 있는 곳은 api.anthropic.com · texttospeech.googleapis.com · api.mymemory.translated.net 뿐이다. **새 서버를 쓰게 되면 `build.js`의 CSP도 고친다.**
 - 들린 말·번역·답은 모두 글자로만 넣는다(innerHTML 은 앱 안의 고정 그림에만).
 - `private/personal.json`(`intro` 내 소개, `terms` 용어)은 저장소에 올리지 않고 아티팩트 판에만 들어간다.
 
 ## 파일
 
-- `src/core/` 화면 없는 코드: 00 글 다듬기·숫자, 10 답 읽기, 20 묻는 글, 30 문장 은행·상황·한마디, 40 대화, 50 들린 글 잇기, 60 요금, 98 홈 화면 추가 방법
-- `src/js/` 화면: 00 도우미·저장, 10 목소리, 20 듣기, 30 Claude에게 묻기, 35 간이 번역, 40 통역 화면, 50 지난 대화, 55 홈 화면 추가, 60 설정, 90 시작
-- `src/page.html` 꾸밈, `src/web/` 아이콘·서비스 워커, `src/thumb.png` 아티팩트 카드 그림(`tools/`에서 만듦)
+- `src/core/` 화면 없는 코드: 00 글 다듬기·숫자, 10 답 읽기, 20 묻는 글, 30 문장 은행·상황·한마디, 40 대화, 50 들린 글 잇기, 60 요금, 98 설치 방법 고르기
+- `src/js/` 화면: 00 도우미·저장, 10 목소리, 20 듣기, 30 Claude에게 묻기, 35 간이 번역, 40 통역 화면, 50 지난 대화, 55 설치 화면·QR, 60 설정, 90 시작
+- `src/page.html` 꾸밈, `src/web/` 아이콘·서비스 워커·QR·설치 창 사진, `src/thumb.png` 아티팩트 카드 그림
+- `tools/` 그림 만들기: `icons.js` 아이콘, `thumb.js` 카드 그림, `qr.js` QR(npm qrcode 필요, 주소가 바뀔 때만), `shots.js` 설치 창 사진(빌드한 뒤 찍고 다시 빌드)
 
 ## 빌드와 시험
 
 ```
 export NODE_PATH=/opt/npm-tools/node_modules      # playwright·acorn 이 있는 곳
-node build.js 1.0 --pages ../docs/talk            # dist/영어통역_v1.0.html, dist/web/talk, dist/artifact
-node test/unit.js            # 핵심 코드 24
+node build.js 1.1 --pages ../docs/talk            # dist/영어통역_v1.1.html, dist/web/talk, dist/artifact
+node test/unit.js            # 핵심 코드 27
 node test/lint.js
-node test/e2e.js             # 웹·파일 판 38(약 2분)
-node test/e2e-artifact.js    # 아티팩트 판 14
+node test/e2e.js             # 웹·파일 판 46(약 2분)
+node test/e2e-artifact.js    # 아티팩트 판 16
 ```
 
 음성 인식·목소리·Claude 답은 흉내(`test/mocks.js`)로 시험한다. 진짜 휴대폰의 마이크와 진짜 Claude 답은 따로 확인해야 한다.

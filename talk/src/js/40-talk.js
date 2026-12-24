@@ -22,6 +22,7 @@ function viewTalk() {
       h('button', { id: 'btnSit', class: 'sit', type: 'button', 'aria-haspopup': 'dialog', onclick: openSit }, h('span', { id: 'sitName' }, sitOf(cur().sit).ko), icEl('down', 15)),
       h('span', { class: 'grow' }),
       h('span', { id: 'soundSlot', class: 'soundslot', hidden: true }),
+      !A2ENV.mobile && a2hsOffer() ? iconBtn('btnPhone', '휴대폰에 앱으로 설치', 'phone', () => openInstall(true)) : null,
       iconBtn('btnNew', '새 대화', 'fresh', newTalk), iconBtn('btnLog', '지난 대화', 'clock', () => go('log')), iconBtn('btnSet', '설정', 'gear', () => go('settings'))),
     h('main', { id: 'scroll', class: 'scroll' },
       h('section', { id: 'feed', class: 'feed', 'aria-label': '대화' }),

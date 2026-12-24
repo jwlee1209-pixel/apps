@@ -16,10 +16,11 @@ const appId = opt('--id') || '/apps/talk/';
 const ver = args.find((a, i) => !used.has(i) && !a.startsWith('--')) || pkg.appVersion;
 const DESC = '상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱';
 const THEME = '#0A4A4E';
+const SHOTS = JSON.parse(fs.readFileSync(path.join(root, 'src', 'web', 'shots.json'), 'utf8'));
 
 const read = dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => `// ── ${dir}/${f}\n` + fs.readFileSync(path.join(root, dir, f), 'utf8'));
 const esc = s => s.replace(/<\/(script)/gi, '<\\/$1');
-const svg = fs.readFileSync(path.join(root, 'src', 'web', 'icon.svg'), 'utf8').trim();
+const svg = fs.readFileSync(path.join(root, 'src', 'web', 'icon.svg'), 'utf8').trim(), qr = fs.readFileSync(path.join(root, 'src', 'web', 'qr.svg'), 'utf8').trim();
 // 개인 설정 private/personal.json(공개 저장소에 올리지 않음, .gitignore): 있으면 아티팩트 판에만 넣는다 — 내 소개(intro)·용어(terms)
 const privFile = path.join(root, 'private', 'personal.json');
 const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf8')) : null;
@@ -27,8 +28,8 @@ const js = s => JSON.stringify(s).replace(/</g, '\\u003c');
 const privJs = priv ? `// ── 개인 설정(아티팩트 판에만)\nMY_ME = ${js(String(priv.intro || ''))};\nMY_TERMS = ${js(String(priv.terms || ''))};` : '';
 const mkCode = extra => {
   const c = `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...read('src/core'), ...(extra ? [extra] : []), ...read('src/js')].join('\n;\n'))}\n})();`;
-  if (!c.includes("'/*@ICON@*/'")) throw new Error('자리 없음 /*@ICON@*/');
-  return c.replace("'/*@ICON@*/'", () => js(svg.replace('<svg ', '<svg aria-hidden="true" ')));
+  for (const k of ['ICON', 'QR']) if (!c.includes(`'/*@${k}@*/'`)) throw new Error(`자리 없음 /*@${k}@*/`);
+  return c.replace("'/*@ICON@*/'", () => js(svg.replace('<svg ', '<svg aria-hidden="true" '))).replace("'/*@QR@*/'", () => js(qr.replace('<svg ', '<svg aria-hidden="true" ')));
 };
 const code = mkCode(''), artCode = mkCode(privJs);
 for (const c of [code, artCode]) try { new Function(c); } catch (e) { console.error('문법 오류:', e.message); process.exit(1); }
@@ -60,12 +61,15 @@ fs.writeFileSync(path.join(web, 'manifest.json'), JSON.stringify({
   id: appId, name: '영어 통역', short_name: '영어 통역', description: DESC, lang: 'ko', dir: 'ltr', start_url: './', scope: './', display: 'standalone', orientation: 'any',
   background_color: '#F3F7F6', theme_color: THEME, categories: ['productivity', 'travel'],
   icons: [icon('icon-192.png', 192, 'any'), icon('icon-512.png', 512, 'any'), icon('icon-maskable-512.png', 512, 'maskable')],
+  // 크롬 설치 창에 나오는 화면 사진(tools/shots.js 로 찍음), 이미 설치돼 있는지 알아보기(getInstalledRelatedApps)
+  screenshots: SHOTS.map(s => ({ src: s.file, sizes: s.size, type: 'image/jpeg', form_factor: s.wide ? 'wide' : 'narrow', label: s.label })),
+  related_applications: [{ platform: 'webapp', url: `https://jwlee1209-pixel.github.io${appId}manifest.json` }],
 }, null, 2) + '\n');
 fs.writeFileSync(path.join(web, 'sw.js'), fs.readFileSync(path.join(root, 'src', 'web', 'sw.js.tpl'), 'utf8').replace('__VER__', ver));
-for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
+for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', ...SHOTS.map(s => s.file)]) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
 
 // 아티팩트 판: 검색용 설명(claude:search)은 제목 바로 뒤에, 카드 그림은 문서 앞 8KB 안에 알린다
-const SEARCH = '영어 통역 앱. 상대가 영어로 말하면 음성 입력으로 받아 영어 문장과 우리말 번역을 크게 보여 주고, Claude가 상황에 맞는 답 보기 서너 개를 영어와 우리말로 만든다. 하나를 누르면 영어로 소리 내어 말한다. 하고 싶은 말을 우리말로 말하거나 쓰면 짧게·공손하게·자세히 세 가지 영어로 바꿔 준다. 식당·호텔·공항·택시·쇼핑·병원·회의·말 경매 같은 상황을 고르고, 자주 쓰는 한마디 단추, 상대에게 크게 보여 주기, 지난 대화 보기가 있다. 실시간 통역, 대화 번역, 영어 회화 도우미.';
+const SEARCH = '영어 통역 앱. 상대가 영어로 말하면 음성 입력으로 받아 영어 문장과 우리말 번역을 크게 보여 주고, Claude가 상황에 맞는 답 보기 서너 개를 영어와 우리말로 만든다. 하나를 누르면 영어로 소리 내어 말한다. 하고 싶은 말을 우리말로 말하거나 쓰면 짧게·공손하게·자세히 세 가지 영어로 바꿔 준다. 식당·호텔·공항·택시·쇼핑·병원·회의·말 경매 같은 상황을 고르고, 자주 쓰는 한마디 단추, 상대에게 크게 보여 주기, 지난 대화 보기, 휴대폰에 앱으로 설치하는 QR이 있다. 실시간 통역, 대화 번역, 영어 회화 도우미.';
 if ([...SEARCH].length > 600) throw new Error('검색용 설명이 600자를 넘음');
 const art = path.join(dist, 'artifact');
 fs.rmSync(art, { recursive: true, force: true });

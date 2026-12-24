@@ -1,6 +1,7 @@
 // 웹·파일 판 화면 시험(Playwright): node test/e2e.js [고를 글자]
 //  · 키 넣기 → 상대 말 듣기 → 영어·우리말·답 보기 → 고르면 영어로 말하기 → 저절로 다시 듣기
 //  · 오류(끊김·키·크레딧·몰림·거절), 이어 말하기, 꼼꼼하게, 키 없이 쓰기, 내 말로 답하기, 고치기, 상황, 지난 대화, 설정, 크게 보기, 크기·어두운 화면, 보안(CSP)·글자로만 넣기
+//  · 앱으로 설치: 크롬(준비됨·기다림·안 옴·취소·이미 설치), 크롬으로 옮기기, 카카오톡, 아이폰, 컴퓨터의 QR(화면 사진에서 읽어 봄)
 // 음성 인식·목소리·Claude 답은 모두 흉내다(test/mocks.js). 진짜 휴대폰·진짜 답은 따로 확인해야 한다
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
@@ -19,19 +20,25 @@ const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
   kakao: 'Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 KAKAOTALK/25.9.2 (INAPP)',
 };
+// 크롬이 주는 설치 창 흉내: 띄우면 window.__prompted 가 늘고, 고른 답(accepted·dismissed)을 돌려준다
+const offer = (page, outcome = 'accepted') => page.evaluate(x => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; window.__promptGesture = navigator.userActivation.isActive; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: x }); window.dispatchEvent(e); }, outcome);
+const COPY = () => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied.push(t); return Promise.resolve(); } }, configurable: true }); };
+// 화면 사진 속 QR 읽기(OpenCV). 파이썬 cv2 가 없으면 null
+const readQR = file => { const r = require('child_process').spawnSync('python3', ['-c', 'import sys,cv2;print(cv2.QRCodeDetector().detectAndDecode(cv2.imread(sys.argv[1]))[0])', file], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
 let browser;
-async function open({ w = 390, h = 844, dark = false, key = true, url = FILE, ua, sr = true, api = true, pre, ls = {}, auto = false, route } = {}) {
+async function open({ w = 390, h = 844, dark = false, key = true, url = FILE, ua, sr = true, api = true, pre, ls = {}, auto = false, route, inst = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light', locale: 'ko-KR', userAgent: ua, isMobile: !!ua, hasTouch: !!ua });
   await ctx.addInitScript(SPEECH_MOCK);
   await ctx.addInitScript(sr ? SR_MOCK : NO_SR);
   if (api) await ctx.addInitScript(API_MOCK);
+  if (!inst) await ctx.addInitScript(() => { try { delete Navigator.prototype.install; } catch (e) { /* 없음 */ } });   // 휴대폰 크롬에는 아직 없다(컴퓨터 158부터)
   // 저장해 둔 것은 처음 열 때 한 번만 넣는다(다시 열기 시험에서 덮어쓰지 않게)
   await ctx.addInitScript(o => { if (location.protocol === 'about:' || localStorage.getItem('test.seeded')) return; localStorage.setItem('test.seeded', '1'); for (const k in o) localStorage.setItem(k, JSON.stringify(o[k])); }, Object.assign({ 'talk.v1': { settings: { auto } } }, key ? { 'talk.key': { key: KEY, err: '' } } : {}, ls));
   if (pre) await ctx.addInitScript(pre);
   if (url.startsWith('https:')) await ctx.route(BASE + '**', r => {
     const f = new URL(r.request().url()).pathname.replace('/apps/talk/', '') || 'index.html', fp = path.join(WEB, f);
     if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: 'nf' });
-    r.fulfill({ status: 200, headers: { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png' }[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) });
+    r.fulfill({ status: 200, headers: { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png', jpg: 'image/jpeg' }[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) });
   });
   if (route) await route(ctx);
   const page = await ctx.newPage(), errors = [];
@@ -298,18 +305,61 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
   });
 
   await t('웹 판: 홈 화면 앱 파일·인터넷이 끊겨도 열림', async () => {
-    const http = require('http'), srv = http.createServer((q, r) => { const f = q.url.replace(/^\/apps\/talk\//, '').split('?')[0] || 'index.html', fp = path.join(WEB, f); if (!fs.existsSync(fp)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png' }[f.split('.').pop()] }); r.end(fs.readFileSync(fp)); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const http = require('http'), srv = http.createServer((q, r) => { const f = q.url.replace(/^\/apps\/talk\//, '').split('?')[0] || 'index.html', fp = path.join(WEB, f); if (!fs.existsSync(fp)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png', jpg: 'image/jpeg' }[f.split('.').pop()] }); r.end(fs.readFileSync(fp)); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${srv.address().port}/apps/talk/`, ctx = await browser.newContext(), p = await ctx.newPage(); await p.goto(url); const m = await p.evaluate(() => fetch('manifest.json').then(r => r.json())); assert.strictEqual(m.id, '/apps/talk/'); assert.strictEqual(m.name, '영어 통역'); assert.strictEqual(m.icons.length, 3); for (const i of m.icons) assert.strictEqual(await p.evaluate(s => fetch(s).then(r => r.status), i.src), 200);
     await p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)); await p.waitForFunction(() => caches.keys().then(k => k.some(x => x.startsWith('talk-v')))); srv.closeAllConnections(); await new Promise(r => srv.close(r)); await p.reload(); await p.waitForSelector('#talk'); assert.strictEqual(await text(p, '.brand'), '영어 통역'); await ctx.close();
   });
-  await t('홈 화면에 추가: 휴대폰 웹 주소에서만 카드, 브라우저마다 다른 안내, 닫으면 숨김, 카카오톡에서 나가기', async () => {
-    let o = await open({ url: BASE, ua: UA.android }), p = o.page; assert.strictEqual(await p.locator('#a2hsCard').count(), 1); await p.click('#btnA2hs'); assert.match(await text(p, '.a2g'), /앱 설치/); await p.keyboard.press('Escape'); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'btnA2hs');
-    await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted = 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); }); await p.click('#btnA2hs'); await p.waitForFunction(() => window.__prompted && !document.querySelector('#a2hsCard')); await clean(o);
-    o = await open({ url: BASE, ua: UA.iphone }); await o.page.click('#btnA2hs'); assert.match(await text(o.page, '.a2g'), /홈 화면에 추가.*Safari/s); await o.page.click('#a2gClose'); await o.page.click('#btnA2hsX'); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0); await o.page.reload(); await o.page.waitForSelector('#talk'); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0); await o.page.click('#btnSet'); assert.strictEqual(await o.page.locator('#setA2hs').count(), 1); await clean(o);
-    o = await open({ url: BASE, ua: UA.samsung }); await o.page.click('#btnA2hs'); assert.match(await text(o.page, '.a2g'), /현재 페이지 추가/); await clean(o);
-    o = await open({ url: BASE, ua: UA.kakao, sr: false }); await o.page.click('#btnA2hs'); assert.match(await T(o.page, () => window.__lastExternal), /^kakaotalk:\/\/web\/openExternal/); o.errors.length = 0; await o.ctx.close();
-    o = await open({ url: BASE + '?add=home', ua: UA.android }); await o.page.waitForSelector('.a2g'); assert(!o.page.url().includes('add=home')); await clean(o);
-    o = await open({ url: BASE }); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0, '컴퓨터에는 카드가 없다'); await clean(o); o = await open(); assert.strictEqual(await o.page.locator('#a2hsCard').count(), 0); await clean(o);
+  await t('앱 설치(크롬): 설치 창이 준비돼 있으면 카드에서 한 번에, 설치되면 카드가 사라진다', async () => {
+    const o = await open({ url: BASE, ua: UA.android }), p = o.page; assert.strictEqual(await p.locator('#a2hsCard').count(), 1); assert.strictEqual(await p.locator('#btnPhone').count(), 0, '휴대폰에는 머리 아이콘이 없다'); await offer(p); await p.click('#btnA2hs');
+    await p.waitForFunction(() => window.__prompted === 1 && /설치하는 중/.test(document.querySelector('#instGo').textContent)); assert.strictEqual(await T(p, () => window.__promptGesture), true); assert(await p.locator('#instGo').isDisabled()); assert.strictEqual(await p.locator('#a2hsCard').count(), 0);
+    await T(p, () => window.dispatchEvent(new Event('appinstalled'))); assert.match(await text(p, '#instMsg'), /^설치했어요/); assert(!await p.locator('#instGo').isVisible() && !await p.locator('#instSteps').isVisible()); await p.click('#a2gClose'); assert(!await p.locator('#dialog').isVisible());
+    await p.click('#btnSet'); assert.match(await text(p, '#a2hsSet'), /설치했어요/); await p.reload(); await p.waitForSelector('#talk'); assert.strictEqual(await p.locator('#a2hsCard').count(), 0); await clean(o);
+  });
+  await t('앱 설치(크롬): ‘설치됨’ 알림이 먼저 와도 설치한 것으로 남는다', async () => {
+    const o = await open({ url: BASE, ua: UA.android }), p = o.page; await T(p, () => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => Promise.resolve(); e.userChoice = new Promise(r => { window.__choose = r; }); window.dispatchEvent(e); }); await p.click('#btnA2hs'); await wait(60);
+    await T(p, () => { window.dispatchEvent(new Event('appinstalled')); window.__choose({ outcome: 'accepted' }); }); await wait(80); assert.match(await text(p, '#instMsg'), /^설치했어요/); await clean(o);
+  });
+  await t('앱 설치(크롬): QR로 온 주소에서 누르면 준비되는 대로 단추가 켜지고, 끝내 안 오면 메뉴 순서로', async () => {
+    let o = await open({ url: BASE + '?add=home', ua: UA.android }), p = o.page; await p.waitForSelector('.inst[data-kind=chrome]'); assert(!p.url().includes('add=home')); assert.strictEqual(await text(p, '#instGo .lb'), '설치하기'); assert.match(await text(p, '#instSteps'), /메뉴로 바로 설치하기.*홈 화면에 추가.*설치/); assert.strictEqual(await T(p, () => window.__prompted), undefined, '저절로 띄우지 않는다');
+    await p.click('#instGo'); assert.strictEqual(await text(p, '#instGo .lb'), '설치 준비 중'); assert(await p.locator('#instGo').isDisabled()); assert.match(await text(p, '#instMsg'), /(30|25)초쯤/); assert(await p.locator('#instSteps').isVisible()); const same = await p.$('#instGo'); await offer(p);
+    assert.strictEqual(await text(p, '#instGo .lb'), '설치하기'); assert(await same.evaluate(e => e.isConnected && !e.disabled)); assert.match(await text(p, '#instMsg'), /준비됐어요/); assert(!await p.locator('#instSteps').isVisible()); await p.click('#instGo'); await p.waitForFunction(() => window.__prompted === 1 && /설치하는 중/.test(document.querySelector('#instGo').textContent)); await clean(o);
+    o = await open({ url: BASE + '?add=home', ua: UA.android }); p = o.page; await p.click('#instGo'); await T(p, () => { window.__talk.INST.at -= 60e3; }); await p.waitForFunction(() => /설치 단추를 쓸 수 없어요/.test(document.querySelector('#instMsg').textContent)); assert(!await p.locator('#instGo').isVisible()); assert(await p.locator('#instSteps').isVisible());
+    await offer(p); assert(await p.locator('#instGo').isVisible(), '늦게라도 오면 다시 켠다'); await p.click('#a2gClose'); assert.strictEqual(await T(p, () => window.__talk.INST.kind), ''); await clean(o);
+    // 기다리다 닫으면 세던 것도 멈추고, 다시 열면 처음부터
+    o = await open({ url: BASE, ua: UA.android }); p = o.page; await p.click('#btnA2hs'); await p.click('#instGo'); await p.keyboard.press('Escape'); assert.strictEqual(await T(p, () => window.__talk.INST.step), ''); assert.strictEqual(await T(p, () => document.activeElement.id), 'btnA2hs'); await p.click('#btnA2hs'); assert.strictEqual(await text(p, '#instGo .lb'), '설치하기'); await clean(o);
+  });
+  await t('앱 설치: 설치한 앱으로 열면 권하지 않는다', async () => {
+    const o = await open({ url: BASE, ua: UA.android, pre: () => { const m = window.matchMedia.bind(window); window.matchMedia = q => (/display-mode: standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : m(q)); } }), p = o.page; assert.strictEqual(await p.locator('#a2hsCard, #btnPhone').count(), 0); await p.click('#btnSet'); assert.match(await text(p, '#a2hsSet'), /설치한 앱으로 열려 있어요/); assert.strictEqual(await p.locator('#setA2hs').count(), 0); await p.goto(BASE + '?add=home'); await p.waitForSelector('#talk'); await wait(400); assert.strictEqual(await p.locator('.inst').count(), 0); await clean(o);
+  });
+  await t('앱 설치(크롬): 취소하면 메뉴 순서를 보여 주고 다시 할 수 있다. 이미 설치돼 있으면 알려 준다', async () => {
+    let o = await open({ url: BASE, ua: UA.android }), p = o.page; await offer(p, 'dismissed'); await p.click('#btnA2hs'); await p.waitForFunction(() => /설치하지 않았어요/.test(document.querySelector('#instMsg').textContent)); assert(await p.locator('#instSteps').isVisible() && await p.locator('#instGo').isEnabled()); await offer(p); await p.click('#instGo'); await p.waitForFunction(() => window.__prompted === 2); await clean(o);
+    o = await open({ url: BASE + '?add=home', ua: UA.android, pre: () => { navigator.getInstalledRelatedApps = () => Promise.resolve([{ platform: 'webapp', url: 'x' }]); } }); p = o.page; await p.waitForFunction(() => /이미 설치돼 있어요/.test((document.querySelector('#instMsg') || {}).textContent || '')); assert(!await p.locator('#instGo').isVisible()); await clean(o);
+  });
+  await t('앱 설치(삼성 인터넷): 누르면 크롬으로 옮기고, 안 열리면 주소를 준다', async () => {
+    let o = await open({ url: BASE, ua: UA.samsung, pre: COPY }), p = o.page; await p.click('#btnA2hs'); await p.waitForSelector('.inst[data-kind=tochrome]'); assert.match(await T(p, () => window.__lastExternal), /^intent:\/\/jwlee1209-pixel\.github\.io\/apps\/talk\/\?add=home#Intent;scheme=https;package=com\.android\.chrome;/); assert(!await p.locator('#instSteps').isVisible());
+    await p.waitForSelector('#instSteps:not([hidden])'); assert.match(await text(p, '#instSteps'), /저절로 안 열리면.*크롬 주소창/); await p.click('#instCopy'); assert.deepStrictEqual(await T(p, () => window.__copied), [BASE + '?add=home']); o.errors.length = 0; await o.ctx.close();
+    o = await open({ url: BASE + '?add=home', ua: UA.samsung }); p = o.page; await p.waitForSelector('.inst[data-kind=tochrome]'); await wait(200); assert.strictEqual(await T(p, () => window.__lastExternal), undefined, '저절로 옮기지 않는다(누른 자리에서만 열림)'); await p.click('#instGo'); assert.match(await T(p, () => window.__lastExternal), /^intent:/); o.errors.length = 0; await o.ctx.close();
+  });
+  await t('앱 설치(카카오톡·아이폰): 휴대폰 브라우저로 옮기기, 홈 화면에 추가 순서, 카드 숨기기', async () => {
+    let o = await open({ url: BASE, ua: UA.kakao, sr: false }), p = o.page; await p.click('#btnA2hs'); assert.strictEqual(await T(p, () => window.__lastExternal), 'kakaotalk://web/openExternal?url=' + encodeURIComponent(BASE + '?add=home')); assert.match(await text(p, '#instLead'), /카카오톡 안에서는/); await p.waitForSelector('#instSteps:not([hidden])'); assert.match(await text(p, '#instSteps'), /다른 브라우저로 열기/); o.errors.length = 0; await o.ctx.close();
+    o = await open({ url: BASE, ua: UA.iphone }); p = o.page; await p.click('#btnA2hs'); assert.match(await text(p, '.inst[data-kind=ios]'), /공유.*홈 화면에 추가.*추가.*Safari/s); assert.strictEqual(await p.locator('#instGo').count(), 0); await p.click('#a2gClose'); await p.click('#btnA2hsX'); assert.strictEqual(await p.locator('#a2hsCard').count(), 0); await p.reload(); await p.waitForSelector('#talk'); assert.strictEqual(await p.locator('#a2hsCard').count(), 0); await p.click('#btnSet'); await p.click('#setA2hs'); await p.waitForSelector('.inst[data-kind=ios]'); await clean(o);
+  });
+  await t('앱 설치(컴퓨터): 휴대폰으로 비출 QR, 읽으면 설치 화면 주소. 이 기기에도 설치', async () => {
+    for (const dark of [false, true]) {
+      const o = await open({ url: BASE, w: 1280, h: 800, dark, pre: COPY }), p = o.page; assert.match(await text(p, '#a2hsCard'), /QR 보기/); await p.click('#btnPhone'); await p.waitForSelector('.inst[data-kind=qr] .qr svg'); assert(!await p.locator('#instHere').isVisible()); await wait(60); const f = path.join(OUT, `qr${dark ? 'd' : ''}.png`); await p.screenshot({ path: f }); const q = readQR(f); if (q === null) console.log('       (cv2 없음: QR 읽기는 건너뜀)'); else assert.strictEqual(q, BASE + '?add=home');
+      await p.click('#instCopy'); assert.deepStrictEqual(await T(p, () => window.__copied), [BASE + '?add=home']); await p.keyboard.press('Escape'); assert.strictEqual(await T(p, () => document.activeElement.id), 'btnPhone'); await p.click('#btnA2hsX'); assert.strictEqual(await p.locator('#a2hsCard').count(), 0); assert.strictEqual(await p.locator('#btnPhone').count(), 1, '아이콘은 남는다'); await clean(o);
+    }
+    let o = await open({ url: BASE + '?add=home', w: 1280, h: 800, inst: true, pre: () => { Navigator.prototype.install = function () { window.__inst = (window.__inst || 0) + 1; return window.__instFail ? Promise.reject(new DOMException('x', 'AbortError')) : Promise.resolve({}); }; } }), p = o.page; await p.waitForSelector('.inst[data-kind=qr]'); await p.click('#instHere'); await p.waitForFunction(() => window.__inst === 1 && /이 기기에 설치했어요/.test((document.querySelector('#toast') || {}).textContent || ''));
+    await T(p, () => { window.__instFail = 1; }); await p.click('#instHere'); await p.waitForFunction(() => /설치하지 않았어요/.test(document.querySelector('#toast').textContent)); await p.click('#a2gClose'); await p.click('#btnSet'); assert.match(await text(p, '#a2hsSet'), /QR 보기/); await clean(o);
+    o = await open(); p = o.page; await p.click('#btnA2hs'); await p.waitForSelector('.inst[data-kind=qr]'); await clean(o);   // 파일 판(컴퓨터)
+    o = await open({ ua: UA.android }); p = o.page; assert.strictEqual(await p.getAttribute('a#btnA2hs', 'href'), BASE + '?add=home'); await clean(o);   // 파일 판(휴대폰): 웹 주소로
+  });
+  await t('앱 설치 화면: 작은 화면·아주 큰 글자·어두운 화면에서 넘치지 않고 끝까지 볼 수 있다', async () => {
+    for (const [w, h, ua, size, dark] of [[320, 568, 'android', 'm', false], [360, 560, 'android', 'xl', true], [360, 640, 'samsung', 'l', false], [320, 568, 'iphone', 'xl', false], [844, 390, 'android', 'm', true], [360, 640, 'kakao', 'xl', true]]) {
+      const o = await open({ url: BASE + '?add=home', w, h, ua: UA[ua], dark, sr: ua !== 'kakao', ls: { 'talk.v1': { settings: { auto: false, size } } } }), p = o.page; await p.waitForSelector('.inst'); await wait(60); if (ua === 'android') await p.click('#instGo'); if (ua === 'kakao') { await p.click('#instGo'); await p.waitForSelector('#instSteps:not([hidden])'); }
+      const g = await T(p, () => { const d = document.querySelector('#dialog'), b = d.querySelector('.dlgbox').getBoundingClientRect(); d.scrollTop = 1e5; const c = document.querySelector('#a2gClose').getBoundingClientRect(); const r = { x: d.scrollWidth - d.clientWidth, l: b.left >= 0 && b.right <= innerWidth, close: c.top >= 0 && c.bottom <= innerHeight }; d.scrollTop = 0; r.top = d.querySelector('.dlgbox').getBoundingClientRect().top >= 0; return r; });
+      assert.deepStrictEqual(g, { x: 0, l: true, close: true, top: true }, `${w}x${h} ${ua} ${size} ${JSON.stringify(g)}`); await p.screenshot({ path: path.join(OUT, `inst-${ua}-${w}${size}.png`) }); o.errors.length = 0; await o.ctx.close();
+    }
   });
 
   await browser.close();

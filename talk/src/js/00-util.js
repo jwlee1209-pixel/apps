@@ -36,6 +36,7 @@ const IC = {
   kbd: '<rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M6.3 10h.01M9.2 10h.01M12 10h.01M14.8 10h.01M17.7 10h.01M6.3 12.8h.01M17.7 12.8h.01M9 15.4h6"/>',
   big: '<path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5"/>',
   flip: '<path d="M4 9h14M14.5 5.5 18 9l-3.5 3.5M20 15.5H6M9.5 12 6 15.5 9.5 19"/>',
+  phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M12 6.8v6.4M9.4 10.7 12 13.3l2.6-2.6M10.6 17.9h2.8"/>',
   fresh: '<path d="M20 12.5V17a2.5 2.5 0 0 1-2.5 2.5H8.5L4 22V7a2.5 2.5 0 0 1 2.5-2.5H12"/><path d="M17.8 2.8v7M14.3 6.3h7"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;

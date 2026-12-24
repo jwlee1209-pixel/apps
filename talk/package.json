@@ -1,6 +1,6 @@
 {
   "name": "talk",
   "private": true,
-  "appVersion": "1.0",
+  "appVersion": "1.1",
   "description": "영어 통역: 상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 답 보기 가운데 하나를 누르면 영어로 말해 주는 앱"
 }

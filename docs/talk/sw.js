@@ -2,7 +2,7 @@
 // copy when offline); icons and manifest are cache-first. Only files directly in this folder are
 // handled, so sibling apps on the same site (/apps/chego/, /apps/ppt/ ...) are never touched.
 // Conversations and keys live in the page's localStorage, never in this cache.
-const CACHE = 'talk-v1.0';
+const CACHE = 'talk-v1.1';
 const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

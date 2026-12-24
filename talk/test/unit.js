@@ -1,4 +1,4 @@
-// 핵심 코드 시험: node test/unit.js — 글 다듬기·답 읽기·들린 글 잇기·문장 은행·묻는 글·대화·요금·홈 화면 추가
+// 핵심 코드 시험: node test/unit.js — 글 다듬기·답 읽기·들린 글 잇기·문장 은행·묻는 글·대화·요금·앱 설치
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const C = require('./load')({});
 let fails = 0, n = 0;
@@ -109,16 +109,52 @@ t('요금 셈: 모델마다 다른 값, 열두 달만 남김', () => {
   assert.strictEqual(C.costOf(undefined), 0); assert.strictEqual(C.costLabel(0.001), '0.01달러 미만'); assert.strictEqual(C.costLabel(0.234), '약 0.23달러'); assert.strictEqual(C.costLabel(12.34), '약 12.3달러');
 });
 
-// 홈 화면에 추가
-t('홈 화면 추가: 브라우저 가려내기', () => {
-  const k = (ua, tp) => C.a2hsKindOf(C.a2hsEnvOf(ua, tp));
-  assert.strictEqual(k('Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36', 5), 'android');
-  assert.strictEqual(k('Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918N) SamsungBrowser/27.0 Chrome/125 Mobile Safari/537.36', 5), 'samsung');
-  assert.strictEqual(k('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Version/18.5 Mobile/15E148 Safari/604.1', 5), 'ios');
-  assert.strictEqual(k('Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) Chrome/131 Mobile Safari/537.36 KAKAOTALK/25.9.2', 5), 'inapp');
-  assert.strictEqual(C.a2hsEnvOf('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143', 0).mobile, false);
-  const env = C.a2hsEnvOf('Android KAKAOTALK', 5); assert(C.a2hsExternalOf(env, 'https://x.test/').startsWith('kakaotalk://web/openExternal?url=')); assert(C.a2hsNoteOf('inapp', env, {}).includes('카카오톡'));
-  assert.strictEqual(C.a2hsNoteOf('android', {}, { hear: true }), ''); for (const kind of ['ios', 'samsung', 'inapp', 'android']) assert.strictEqual(C.a2hsStepsOf(kind, env).length, 3);
+// 휴대폰에 앱으로 설치
+const PHONE = {
+  chrome: 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+  samsung: 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
+  edge: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 EdgA/143.0.0.0',
+  firefox: 'Mozilla/5.0 (Android 14; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0',
+  whale: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Whale/3.4.6.1 Mobile Safari/537.36',
+  naver: 'Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.9.1)',
+  kakao: 'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 KAKAOTALK/25.9.2 (INAPP)',
+  line: 'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 Line/15.1.0/IAB',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+  iphoneKakao: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK/25.9.2 (INAPP)',
+};
+const URL0 = 'https://jwlee1209-pixel.github.io/apps/talk/';
+t('앱 설치: 어디서 열었는지 가려내고 가장 쉬운 방법을 고른다', () => {
+  const k = (ua, tp = 5) => C.a2hsKindOf(C.a2hsEnvOf(ua, tp));
+  eq(Object.fromEntries(Object.entries(PHONE).map(([n, ua]) => [n, k(ua)])), { chrome: 'chrome', samsung: 'tochrome', edge: 'tochrome', firefox: 'tochrome', whale: 'tochrome', naver: 'tochrome', kakao: 'leave', line: 'leave', iphone: 'ios', iphoneKakao: 'leave' });
+  assert.strictEqual(k('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36', 0), 'qr'); assert.strictEqual(k('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0.0.0 Safari/537.36', 10), 'qr', '터치되는 노트북도 컴퓨터');
+  assert.strictEqual(k('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.5 Safari/605.1.15', 0), 'qr'); assert.strictEqual(k('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.5 Safari/605.1.15', 5), 'ios', '아이패드'); assert.strictEqual(k('', 0), 'qr');
+});
+t('앱 설치: 옮겨 갈 주소는 설치 화면으로 이어지고, 크롬이 없으면 스토어로 간다', () => {
+  const x = n => C.a2hsExternalOf(C.a2hsEnvOf(PHONE[n], 5), URL0), ask = URL0 + '?add=home';
+  assert.strictEqual(C.A2HS_ASK, '?add=home');
+  for (const n of ['samsung', 'edge', 'firefox', 'whale', 'naver']) {
+    const m = /^intent:\/\/([^#]+)#Intent;(.+);end$/.exec(x(n)); assert(m, n); assert.strictEqual('https://' + m[1], ask);
+    const o = Object.fromEntries(m[2].split(';').map(s => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)])); eq(o, { scheme: 'https', package: 'com.android.chrome', 'S.browser_fallback_url': encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome') });
+  }
+  for (const n of ['kakao', 'iphoneKakao']) assert.strictEqual(x(n), 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ask));
+  assert.strictEqual(x('line'), ask + '&openExternalBrowser=1'); assert.strictEqual(x('chrome'), null); assert.strictEqual(x('iphone'), null);
+});
+t('앱 설치: 메뉴 순서 글', () => {
+  const s = (kind, n) => C.a2hsStepsOf(kind, C.a2hsEnvOf(PHONE[n], 5)).map(l => l.map(x => (typeof x === 'string' ? x : x.b || x.k)).join(''));
+  eq(s('chrome', 'chrome'), ['오른쪽 위 ⋮ 단추를 눌러요.', '홈 화면에 추가를 눌러요.', '설치를 눌러요. ‘바로가기 만들기’는 고르지 마세요.']);
+  assert.match(s('ios', 'iphone').join(' '), /공유.*홈 화면에 추가.*추가/); assert.match(s('leave', 'kakao').join(' '), /다른 브라우저로 열기/); assert.match(s('leave', 'iphoneKakao').join(' '), /Safari/); assert.match(s('leave', 'naver').join(' '), /Chrome으로 열기/);
+  assert.match(C.a2hsNoteOf('ios'), /Safari.*키도 한 번 더/); assert.match(C.a2hsNoteOf('chrome'), /Chrome에서 열기/); assert.strictEqual(C.a2hsNoteOf('qr'), '');
+});
+t('앱 설명서: 크롬이 설치를 권하는 데 드는 것과 설치 창 사진이 빠짐없다', () => {
+  const web = path.join(__dirname, '..', 'dist', 'web', 'talk'); if (!fs.existsSync(web)) return;
+  const m = JSON.parse(fs.readFileSync(path.join(web, 'manifest.json'), 'utf8'));
+  assert.strictEqual(m.id, '/apps/talk/'); assert(m.name && m.short_name && m.start_url === './' && m.scope === './' && m.display === 'standalone'); assert(!m.prefer_related_applications);
+  for (const z of ['192x192', '512x512']) assert(m.icons.some(i => i.sizes === z && i.purpose === 'any'), z); assert(m.icons.some(i => i.purpose === 'maskable'));
+  eq(m.related_applications, [{ platform: 'webapp', url: URL0 + 'manifest.json' }]);
+  // 사진: 크롬은 짧은 변이 320 이상, 긴 변이 3840 이하이고 긴 변이 짧은 변의 2.3배를 넘지 않는 것만 보여 준다. 같은 쪽 사진끼리는 비율이 같아야 한다
+  const jpeg = b => { let i = 2; while (i < b.length) { const c = b[i + 1], n = b.readUInt16BE(i + 2); if (c >= 0xc0 && c <= 0xc3) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; i += 2 + n; } };
+  const form = {}; for (const s of m.screenshots) { const [w, h] = s.sizes.split('x').map(Number); assert(Math.min(w, h) >= 320 && Math.max(w, h) <= 3840 && Math.max(w, h) / Math.min(w, h) <= 2.3, s.src); assert(s.label); assert.strictEqual(jpeg(fs.readFileSync(path.join(web, s.src))), s.sizes, s.src); assert.strictEqual(s.form_factor, w > h ? 'wide' : 'narrow'); (form[s.form_factor] = form[s.form_factor] || new Set()).add(w / h); }
+  assert(form.narrow.size === 1 && form.wide.size === 1);
 });
 
 // 빌드한 파일: 공개 판에 개인 설정이 없는지, 아티팩트 판에만 있는지
@@ -127,7 +163,7 @@ t('공개 판에 개인 설정이 들어가지 않는다', () => {
   if (!fs.existsSync(dist)) return;
   const ver = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).appVersion;
   const pub = [`영어통역_v${ver}.html`, 'web/talk/index.html'].map(f => fs.readFileSync(path.join(dist, f), 'utf8')), art = fs.readFileSync(path.join(dist, 'artifact', 'index.html'), 'utf8');
-  for (const p of pub) { assert(/Content-Security-Policy/.test(p)); assert(!/^MY_ME = /m.test(p)); assert(!/@CODE@|@ICON@|__VER__/.test(p)); }
+  for (const p of pub) { assert(/Content-Security-Policy/.test(p)); assert(!/^MY_ME = /m.test(p)); assert(!/@CODE@|@ICON@|@QR@|__VER__/.test(p)); }
   assert(!/Content-Security-Policy/.test(art)); assert(art.indexOf('claude:search') < 4000);
   if (!fs.existsSync(priv)) return;
   const words = Object.values(JSON.parse(fs.readFileSync(priv, 'utf8'))).join(' ').split(/[\s,.()·]+/).filter(w => w.length >= 4);

@@ -11,8 +11,8 @@ const FILE = 'file://' + path.join(ROOT, 'dist', 'artifact', 'index.html');
 const only = process.argv[2] || '';
 let fails = 0, count = 0, browser;
 const t = async (name, fn) => { if (only && !name.includes(only)) return; count++; try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', (e && e.message || String(e)).split('\n').filter(Boolean).slice(0, 5).join(' | ')); if (process.env.TRACE) console.log(e.stack); } };
-async function open({ w = 900, h = 760, off = [], dark = false, set, noSynth = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light', locale: 'ko-KR' });
+async function open({ w = 900, h = 760, off = [], dark = false, set, noSynth = false, ua } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light', locale: 'ko-KR', userAgent: ua, isMobile: !!ua, hasTouch: !!ua });
   await ctx.addInitScript(SPEECH_MOCK);
   if (noSynth) await ctx.addInitScript(() => { delete window.SpeechSynthesisUtterance; });
   await ctx.addInitScript(x => { window.__capsOff = x; }, off);
@@ -59,6 +59,15 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); assert.deepStrictEqua
   await t('설정에서 빠르게로 바꾸면 한 번만 묻는다. 목소리를 고를 수 있다', async () => { const o = await open(), p = o.page; await p.click('#btnSet'); await p.click('[aria-label="번역 방식"] [data-v=fast]'); await p.selectOption('#clVoice', 'airy'); await p.waitForFunction(() => window.__claude.tts.length === 1); await p.click('#btnBack'); await heard(p, STAY); assert.deepStrictEqual(await T(p, () => window.__claude.sample.map(x => x.tier)), ['quick']); await p.click('#opts .opt[data-i="0"] .say'); await p.waitForFunction(() => window.__claude.tts.length === 2); assert.strictEqual(await T(p, () => window.__claude.tts[1].voice), 'airy'); await clean(o); });
   await t('새 판으로 바뀌어 다시 열릴 때 쓰던 글을 되돌린다', async () => { const o = await open(), p = o.page; assert.deepStrictEqual(await T(p, () => window.__snap()), {}); await p.click('#btnType'); await p.fill('#mkText', '내일은 시간이'); const s = await T(p, () => window.__snap()); assert.deepStrictEqual(s, { make: { kind: 'type', text: '내일은 시간이' } }); await p.addInitScript(x => { window.__hotData = x; }, s); await p.reload(); await p.waitForSelector('#mkText'); assert.strictEqual(await p.inputValue('#mkText'), '내일은 시간이'); await clean(o); });
   await t('크기: 좁은 칸·넓은 칸·어두운 화면에서 넘치지 않는다', async () => { for (const [w, h, dark] of [[340, 600, false], [700, 700, true], [1200, 800, false]]) { const o = await open({ w, h, dark }), p = o.page; await heard(p, STAY); const g = await p.evaluate(() => ({ x: document.documentElement.scrollWidth - innerWidth, y: document.documentElement.scrollHeight - innerHeight })); assert(g.x <= 0 && g.y <= 0, `${w} ${JSON.stringify(g)}`); await p.screenshot({ path: path.join(OUT, `art${w}${dark ? 'd' : ''}.png`) }); await clean(o); } });
+  const WEB = 'https://jwlee1209-pixel.github.io/apps/talk/', PHONE = 'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36';
+  await t('휴대폰에 앱으로 설치(컴퓨터): 카드와 머리 아이콘에서 QR, 읽으면 설치 화면 주소. 숨겨도 설정에 남는다', async () => {
+    const o = await open(), p = o.page; assert.match(await text(p, '#a2hsCard'), /휴대폰에 앱으로 설치.*QR 보기/); await p.click('#btnA2hs'); await p.waitForSelector('.inst[data-kind=qr] .qr svg'); assert(!await p.locator('#instHere').isVisible(), '틀 안에서는 이 기기에 설치할 수 없다'); await wait(60); const f = path.join(OUT, 'art-qr.png'); await p.screenshot({ path: f });
+    const r = require('child_process').spawnSync('python3', ['-c', 'import sys,cv2;print(cv2.QRCodeDetector().detectAndDecode(cv2.imread(sys.argv[1]))[0])', f], { encoding: 'utf8' }); if (r.status === 0) assert.strictEqual(r.stdout.trim(), WEB + '?add=home'); else console.log('       (cv2 없음: QR 읽기는 건너뜀)');
+    await p.click('#a2gClose'); await p.click('#btnA2hsX'); assert.strictEqual(await p.locator('#a2hsCard').count(), 0); await p.click('#btnPhone'); await p.waitForSelector('.inst[data-kind=qr]'); await p.keyboard.press('Escape'); await p.click('#btnSet'); assert.match(await text(p, '#a2hsSet'), /Claude 키를 따로/); await p.click('#setA2hs'); await p.waitForSelector('.inst[data-kind=qr]'); await clean(o);
+  });
+  await t('휴대폰에 앱으로 설치(Claude 휴대폰 앱): 웹 주소를 여는 고리(다른 앱 여는 주소는 틀이 막으므로 쓰지 않는다)', async () => {
+    const o = await open({ w: 390, h: 760, off: ['dictation', 'tts'], ua: PHONE }), p = o.page; const a = p.locator('a#btnA2hs'); assert.deepStrictEqual([await a.getAttribute('href'), await a.getAttribute('target'), await a.getAttribute('rel')], [WEB + '?add=home', '_blank', 'noopener']); assert.strictEqual(await p.locator('#btnPhone').count(), 0); await p.click('#btnSet'); assert.strictEqual(await p.getAttribute('a#setA2hs', 'href'), WEB + '?add=home'); assert.strictEqual(await T(p, () => window.__lastExternal), undefined); await clean(o);
+  });
   await browser.close();
   console.log(fails ? `\n${fails}개 실패 / ${count}개` : `\n모두 통과(${count}개)`);
   process.exit(fails ? 1 : 0);
