@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CfozKHnIg2pWtPQy8ZBWGBvdkllxQm8XkmWizYI/c6Y='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-218wyryJ69a3bXKfm51J3BcPaDjl+I+b4ptKbosLn2w='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱">
@@ -619,6 +619,11 @@ const BANK = [
     ['열쇠', "Yes, here's my key.", '네, 키 여기 있어요.'],
     ['짐 맡기기', 'Could you hold my bags for a while?', '짐을 잠시 맡아 주시겠어요?'],
     ['영수증', 'Could I get a receipt, please?', '영수증 부탁드려요.']] },
+  { id: 'whattime', re: /what time (would|do|will|should|shall|can) (you|we|i)\b|when (would|do) you (like|want)/, r: [
+    ['일곱 시', 'At seven, please.', '일곱 시요.'],
+    ['여덟 시', 'At eight, please.', '여덟 시요.'],
+    ['아무 때나', 'Any time is fine with me.', '저는 아무 때나 괜찮아요.'],
+    ['되묻기', 'What time do you recommend?', '몇 시가 좋을까요?']] },
   { id: 'breakfast', re: /breakfast|wake ?up call/, r: [
     ['몇 시', 'What time does it start?', '몇 시에 시작해요?'],
     ['네', 'Yes, please.', '네, 부탁드려요.'],
@@ -1827,7 +1832,7 @@ function setupCard(small) {
   if (small && mtOn()) return null;
   return h('div', { class: 'setup' + (small ? ' small' : ''), id: 'setup' },
     h('p', null, h('b', null, mtOn() ? '지금은 간이 번역이에요' : 'Claude 키를 넣으면 통역을 시작할 수 있어요')),
-    small ? null : h('p', null, '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
+    small ? null : h('p', null, mtOn() ? 'Claude 키를 넣으면 번역이 더 정확하고 상황에 맞는 답 보기가 나와요.' : '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
     h('div', { class: 'row' },
       h('button', { id: 'btnKey', class: 'btn primary small', type: 'button', onclick: () => go('settings', true, 'key') }, '키 넣기'),
       mtOn() ? null : h('button', { id: 'btnMt', class: 'btn small', type: 'button', onclick: openMt }, '키 없이 쓰기')));

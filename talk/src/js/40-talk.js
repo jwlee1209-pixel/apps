@@ -191,7 +191,7 @@ function setupCard(small) {
   if (small && mtOn()) return null;
   return h('div', { class: 'setup' + (small ? ' small' : ''), id: 'setup' },
     h('p', null, h('b', null, mtOn() ? '지금은 간이 번역이에요' : 'Claude 키를 넣으면 통역을 시작할 수 있어요')),
-    small ? null : h('p', null, '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
+    small ? null : h('p', null, mtOn() ? 'Claude 키를 넣으면 번역이 더 정확하고 상황에 맞는 답 보기가 나와요.' : '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
     h('div', { class: 'row' },
       h('button', { id: 'btnKey', class: 'btn primary small', type: 'button', onclick: () => go('settings', true, 'key') }, '키 넣기'),
       mtOn() ? null : h('button', { id: 'btnMt', class: 'btn small', type: 'button', onclick: openMt }, '키 없이 쓰기')));

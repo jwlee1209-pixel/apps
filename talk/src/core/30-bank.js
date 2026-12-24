@@ -140,6 +140,11 @@ const BANK = [
     ['열쇠', "Yes, here's my key.", '네, 키 여기 있어요.'],
     ['짐 맡기기', 'Could you hold my bags for a while?', '짐을 잠시 맡아 주시겠어요?'],
     ['영수증', 'Could I get a receipt, please?', '영수증 부탁드려요.']] },
+  { id: 'whattime', re: /what time (would|do|will|should|shall|can) (you|we|i)\b|when (would|do) you (like|want)/, r: [
+    ['일곱 시', 'At seven, please.', '일곱 시요.'],
+    ['여덟 시', 'At eight, please.', '여덟 시요.'],
+    ['아무 때나', 'Any time is fine with me.', '저는 아무 때나 괜찮아요.'],
+    ['되묻기', 'What time do you recommend?', '몇 시가 좋을까요?']] },
   { id: 'breakfast', re: /breakfast|wake ?up call/, r: [
     ['몇 시', 'What time does it start?', '몇 시에 시작해요?'],
     ['네', 'Yes, please.', '네, 부탁드려요.'],
