@@ -238,6 +238,24 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     }
     const o = await open(), p = o.page; await p.click('#btnSit'); await p.click('[data-sit=entry]'); await p.keyboard.press('Escape'); assert.match(await text(p, '#sitNoteLine'), /심사대 앞에서는 휴대폰을 못 쓸 수 있어요/); assert.match(await text(p, '#starters'), /한국어 통역을 부탁할 수 있을까요/); await p.click('#starters .opt[data-i="0"] .say'); await p.waitForFunction(() => window.__speech.length === 1); assert.strictEqual(await T(p, () => window.__speech[0].text), "Here's my passport."); await clean(o);
   });
+  await t('먼저 말 걸기를 잇달아 누르면: 대화의 맨 아래(방금 한 말)가 보이고, 고르던 목록은 화면에서 밀리지 않는다', async () => {
+    const look = p => T(p, () => { const sc = document.querySelector('#scroll'), wide = getComputedStyle(sc).display === 'grid', box = wide ? document.querySelector('#feed') : sc, B = box.getBoundingClientRect(), m = [...document.querySelectorAll('#feed .mine')].pop(), L = m.getBoundingClientRect(); return { wide, en: m.querySelector('.en').textContent, seen: L.top >= B.top - 1 && L.bottom <= B.bottom + 1, end: Math.abs(box.scrollHeight - box.clientHeight - box.scrollTop) <= 1, list: Math.round(document.querySelector('#starters').getBoundingClientRect().top - B.top), H: B.height, say: window.__talk.T.st }; });
+    const still = p => p.waitForFunction(() => { const s = [...document.querySelectorAll('#scroll, #feed')].map(e => e.scrollTop).join(), same = s === window.__y; window.__y = s; return same && window.__talk.T.st !== 'say'; }, null, { polling: 120 });
+    for (const [w, h, ua, size] of [[1200, 760, null, 'm'], [860, 720, null, 'm'], [390, 844, UA.android, 'm'], [360, 640, UA.android, 'xl'], [844, 390, UA.android, 'm']]) {
+      const o = await open({ w, h, ua: ua || undefined, auto: true, ls: { 'talk.v1': { settings: { auto: true, size } } } }), p = o.page, name = `${w}x${h}`; await p.click('#btnSit'); await p.click('[data-sit=train]'); await p.click('#sitOk'); await T(p, () => { window.__talk.MIC.granted = true; }); let before = null;
+      for (let i = 0; i < 9; i++) {
+        await T(p, k => { window.__talk.T.pickAt = 0; document.querySelector(`#starters .opt[data-i="${k}"] .say`).click(); }, i); await wait(30); await still(p); const g = await look(p); assert(g.seen, `${name} ${i + 1}번째: 방금 한 말이 안 보임 ${JSON.stringify(g)}`); assert.strictEqual(g.en, (await p.$$eval('#starters .en', els => els.map(e => e.textContent)))[i]);
+        if (g.wide) assert(g.end, `${name} ${i + 1}: 맨 아래가 아님`); else { assert(g.list < g.H - 40, `${name} ${i + 1}: 문장 목록이 화면 밖`); if (i > 5) assert(Math.abs(g.list - before) <= 4, `${name} ${i + 1}: 목록이 밀림 ${before} → ${g.list}`); } before = g.list;
+      }
+      await wait(500); assert((await look(p)).seen, name + ' 다시 듣기 시작한 뒤'); await p.screenshot({ path: path.join(OUT, `say${w}.png`) }); await clean(o);
+    }
+  });
+  await t('답 보기를 누르면: 상대 말을 위에 두고, 여러 번 말해 화면을 넘치면 방금 한 말로', async () => {
+    for (const [w, h, ua] of [[1200, 760, null], [390, 844, UA.android]]) {
+      const o = await open({ w, h, ua: ua || undefined }), p = o.page; await heard(p, STAY); const see = () => T(p, () => { const sc = document.querySelector('#scroll'), box = getComputedStyle(sc).display === 'grid' ? document.querySelector('#feed') : sc, B = box.getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(), L = [...document.querySelectorAll('#feed .mine')].pop().getBoundingClientRect(); return { board: Math.round(b.top - B.top), seen: L.top >= B.top - 1 && L.bottom <= B.bottom + 1 }; });
+      const pick = async i => { await T(p, k => { window.__talk.T.pickAt = 0; document.querySelector(`#opts .opt[data-i="${k}"] .say`).click(); }, i); await wait(700); }; await pick(0); assert.deepStrictEqual(await see(), { board: 0, seen: true }, `${w} 처음 답`); for (let i = 1; i <= 7; i++) { await pick(i % 4); assert((await see()).seen, `${w} ${i + 1}번째 답`); } await clean(o);
+    }
+  });
   await t('혼자 해 보기: 그 상황의 문장을 차례로 이어 가고, 마이크를 켜지 않는다', async () => {
     const o = await open({ key: false, auto: true }), p = o.page; await p.click('#btnSit'); await p.click('[data-sit=entry]'); await p.click('#sitOk'); await T(p, () => { window.__talk.MIC.granted = true; }); await p.click('#btnDemo'); await waitTurn(p);
     assert.strictEqual(await text(p, '#bKo'), '안녕하세요. 방문 목적이 무엇인가요?'); assert.match(await text(p, '#sDrill'), /연습 1\/8다음 연습 문장/); await p.click('#opts .opt[data-i="0"] .say'); await hushed(p); await wait(700); assert.strictEqual(await T(p, () => window.__srLog.length), 0, '연습 중에는 저절로 듣지 않는다');

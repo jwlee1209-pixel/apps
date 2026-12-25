@@ -108,12 +108,16 @@ function paintBoard() {
   b.className = 'board' + longOf(it.ko || it.en);
   ko.replaceChildren(...[koLine(it)].flat());
 }
-// 지금 차례(상대 말)가 위에 오도록
+// 지금 볼 곳으로: 상대 말이 있으면 그것을 위에. 내가 먼저 건 말뿐이거나 방금 한 말이 화면을 넘치면 대화의 맨 아래(방금 한 말)로.
+// 한 줄 화면에서는 방금 한 말을 가운데까지만 내려, 그 아래의 문장 목록에서 이어 고를 수 있게 한다
 function focusNow(smooth = true) {
-  const sc = $('#scroll'), el = $('#board') || $('#feed .mine');
-  if (!sc || !el) return;
-  const wide = getComputedStyle(sc).display === 'grid', box = wide ? $('#feed') : sc;
-  const top = Math.max(0, el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (el.previousElementSibling ? 10 : 0));
+  const sc = $('#scroll'), board = $('#board'), last = $$('#feed .mine').pop();
+  if (!sc || !(board || last)) return;
+  const wide = getComputedStyle(sc).display === 'grid', box = wide ? $('#feed') : sc, H = box.clientHeight;
+  const at = (e, edge) => e.getBoundingClientRect()[edge] - box.getBoundingClientRect().top + box.scrollTop, gap = e => (e.previousElementSibling ? 10 : 0);
+  let top = board ? at(board, 'top') - gap(board) : 0;
+  if (last && (!board || at(last, 'bottom') - top > H)) top = Math.min(at(last, 'bottom') - (wide ? H : H / 2), at(last, 'top') - gap(last));   // 긴 말은 첫머리부터
+  top = Math.max(0, top);
   try { box.scrollTo({ top, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' }); } catch (e) { box.scrollTop = top; }
 }
 
@@ -484,10 +488,12 @@ async function moreOpts() {
 function tap(o) { const now = Date.now(); if (now - T.pickAt < 450) return; T.pickAt = now; say(o); }
 function say(o) {
   quitMic();
+  const sc = $('#scroll'), side = $('#side'), y = side && !T.item ? side.getBoundingClientRect().top : null;
   const it = addItem({ id: uid(), who: 'me', en: o.en, ko: o.ko || '', raw: '', at: Date.now() });
   dropMake();
   speakItem(it, true);
   renderSide();
+  if (y !== null) sc.scrollTop += side.getBoundingClientRect().top - y;   // 먼저 말 걸기: 위에 말이 늘어도 고르던 목록이 화면에서 밀리지 않게
   focusNow();
 }
 async function speakItem(it, auto) {
