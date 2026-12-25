@@ -287,6 +287,17 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     await begin(Q); await say(Q, NEWS[0]); await settled(Q);
     await t('켜면 이 컴퓨터 안에서 알아듣는다', async () => { assert(await Q.evaluate(() => window.__srLog.every(x => x.local))); assert.strictEqual((await rows(Q))[0].ja, NEWS[0] + '。'); });
     await p1.ctx.close();
+    const HANG = PACKED(true).replace("await new Promise(r => setTimeout(r, 150)); window.__pack.st = 'available'; return true;", 'await new Promise(() => {});'); assert(HANG !== PACKED(true));
+    const p5 = await open(browser, { init: HANG }), H = p5.page, here = () => H.evaluate(() => { const i = document.querySelector('#lvLocal input'); return [i.checked, document.activeElement === i, document.querySelector('#lvLocal').textContent]; }); await goLive(H); await H.waitForSelector('#lvLocal input');
+    await t('꾸러미 내려받기가 멎어도 빠져나온다: 켜 둔 동안은 듣지 않고 알리고, 끄면 글이 바뀌고 서버로 듣는다', async () => {
+      await H.focus('#lvLocal input'); await H.keyboard.press('Space'); await H.waitForFunction(() => window.__nihongo.PACK.st === 'load');
+      let [on, at, text] = await here(); assert(on && at, '켜짐·자리'); assert(/다 받으면 켜집니다/.test(text), text);
+      await H.click('#btnLive'); await H.waitForFunction(() => /받는 중입니다/.test((document.querySelector('.toast') || {}).textContent || '')); assert.strictEqual(await H.evaluate(() => window.__srLog.length), 0);
+      await H.focus('#lvLocal input'); await H.keyboard.press('Space');
+      [on, at, text] = await here(); assert(!on && at, '꺼짐·자리'); assert(/지금은 꺼 두어서 서버로/.test(text) && !/켜집니다/.test(text), text);
+      await begin(H); assert.strictEqual(await H.evaluate(() => window.__srLog[0].local), false); assert.deepStrictEqual(p5.errors, []);
+    });
+    await p5.ctx.close();
     const p2 = await open(browser, { init: PACKED(false) }); await goLive(p2.page); await p2.page.click('#lvLocal input'); await p2.page.waitForFunction(() => window.__nihongo.PACK.st === 'ok'); await p2.page.click('#btnLive'); await p2.page.waitForSelector('#lvNote');
     await t('이 컴퓨터 안에서 안 되면 서버로 몰래 보내지 않고 알린다', async () => { assert(/이 컴퓨터 안에서는 알아듣지 못했습니다/.test(await p2.page.textContent('#lvNote'))); assert(await p2.page.evaluate(() => window.__srLog.every(x => x.local))); });
     await p2.ctx.close();

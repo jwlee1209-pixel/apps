@@ -88,8 +88,10 @@ function paintLocal() {
   const el = $('#lvLocal'), S = store.settings;
   if (!el) return;
   if ((!PACK.st || PACK.st === 'no') && !S.lvLocal) { el.replaceChildren(); return; }
-  el.replaceChildren(switchRow('이 컴퓨터 안에서 알아듣기', PACK.st === 'no' ? '이 브라우저에서는 쓸 수 없습니다. 끄면 서버로 알아듣습니다.' : PACK.st === 'load' ? '일본어 꾸러미를 받는 중입니다. 다 받으면 켜집니다.' : PACK.st === 'need' ? '켜면 크롬의 일본어 꾸러미를 한 번 받습니다. 소리를 서버로 보내지 않습니다. 알아듣는 정도는 다를 수 있습니다.' : '소리를 서버로 보내지 않습니다. 알아듣는 정도는 다를 수 있습니다.',
-    S.lvLocal, v => { S.lvLocal = v; save(); if (v) packGet(); }));
+  const at = el.contains(document.activeElement);   // 자판으로 바꾸던 자리를 잃지 않게
+  el.replaceChildren(switchRow('이 컴퓨터 안에서 알아듣기', PACK.st === 'no' ? '이 브라우저에서는 쓸 수 없습니다. 끄면 서버로 알아듣습니다.' : PACK.st === 'load' ? '일본어 꾸러미를 받는 중입니다. ' + (S.lvLocal ? '다 받으면 켜집니다.' : '지금은 꺼 두어서 서버로 알아듣습니다.') : PACK.st === 'need' ? '켜면 크롬의 일본어 꾸러미를 한 번 받습니다. 소리를 서버로 보내지 않습니다. 알아듣는 정도는 다를 수 있습니다.' : '소리를 서버로 보내지 않습니다. 알아듣는 정도는 다를 수 있습니다.',
+    S.lvLocal, v => { S.lvLocal = v; save(); if (v) packGet(); paintLocal(); }));
+  if (at) $('#lvLocal input').focus({ preventScroll: true });
 }
 // 시작 단추 아래 한 줄: 지금 무엇으로 옮기는지
 function paintEng() {
