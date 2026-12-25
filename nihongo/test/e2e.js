@@ -216,6 +216,11 @@ async function runToEnd(page, { shots = {}, prefix = '', limit = 200 } = {}) {
   // 6. 활용 연습
   await a.page.click('#tConj');
   await a.page.waitForSelector('#conj');
+  await t('활용 규칙: 동사 세 그룹과 형용사 두 가지, 예로 든 꼴이 활용표와 같다', async () => {
+    const x = await a.page.evaluate(() => { const N = window.__nihongo, f = (id, k) => N.furiText(N.jaFormOf(N.WORD[id], k)); return { heads: [...document.querySelectorAll('#conj .h2')].map(e => e.textContent), v: document.querySelectorAll('#ruleV .prow').length, rows: [...document.querySelectorAll('#ruleA .prow')].map(e => e.textContent), i: ['desu', 'neg', 'past', 'te'].map(k => f('高い', k)).concat(['neg', 'past'].map(k => f('いい', k))), na: ['neg', 'past', 'te', 'mod'].map(k => f('静か', k)) }; });
+    assert.deepStrictEqual(x.heads, ['동사 세 그룹', '형용사 두 가지', '활용표', '연습']); assert.strictEqual(x.v, 3); assert.strictEqual(x.rows.length, 2);
+    for (const w of x.i) assert(x.rows[0].includes(w), w); for (const w of x.na) assert(x.rows[1].includes(w), w); assert(!/undefined|null/.test(x.rows.join('')));
+  });
   await a.page.selectOption('#conj select', '来る');
   const kuru = await a.page.$$eval('#conj .crow', x => x.map(r => r.dataset.f + ':' + r.querySelector('.cj').textContent));
   await t('활용표: 来る 읽기 바뀜(きます·こない)', () => { assert(kuru.some(x => x.startsWith('masu:') && x.includes('き')), kuru.join(',')); assert(kuru.some(x => x.startsWith('nai:') && x.includes('こ')), kuru.join(',')); });

@@ -2,6 +2,7 @@
 //  · 예시 자막(사전 없이 후리가나 표기) → 읽기 사전 내려받기(jsDelivr 주소를 node_modules/kuromoji 로 대신) → 덩이·한글 소리·배운 낱말 뜻
 //  · Shift_JIS 자막 + 기계 번역(MyMemory 흉내) → EUC-KR 우리말 자막 더하기 → 영상(ffmpeg 로 만든 WebM) 장면 듣기·자막 시간·영상 가리기
 //  · 일본어 가리기, 한 줄씩 공부(들린 조사 고르기·들은 대사 고르기) → 구간 기록, ☆ 모으기 → 문장 화면, 그만두고 이어서 공부하기
+//  · 자막을 바꿔 열면 앞 회차의 영상이 떨어짐(그대로 쓰기·먼저 고른 다음 회차 영상·같은 회차의 다른 자막은 이어짐)
 //  · 첫 화면의 ① 자막 ② 영상 차례, 영상을 먼저 골라도 이어짐, 구간 화면에서 영상 열기, 못 여는 영상
 //  · 320px 넘침 없음, 웹 판: 사전을 서비스 워커가 보관 → 인터넷 끊고 다시 열어도 사전이 열림
 const { chromium } = require('playwright');
@@ -211,6 +212,34 @@ async function answerSub(page, right = true) {
   await t('그 영상으로 장면 듣기', async () => assert(await M.evaluate(() => document.querySelector('video').currentTime > 0.9)));
   await t('영상 먼저: 오류 없음', () => assert.deepStrictEqual(m.errors, []));
   await m.ctx.close();
+  // 자막을 바꿔 열기: 앞 회차의 영상이 남아 엉뚱한 장면이 나오지 않게
+  const r = await open(browser, { width: 360, height: 740 }), R = r.page;
+  const SRT = fs.readFileSync(FX('ja.srt')), WEBM = fs.readFileSync(VIDEO), sub = n => ({ name: n, mimeType: 'text/plain', buffer: SRT }), vid = n => ({ name: n, mimeType: 'video/webm', buffer: WEBM });
+  const openSub = async n => { await pickFile(R, '#btnSubOther', sub(n)); await R.waitForFunction(x => window.__nihongo.SUB.name === x, n.replace(/\.srt$/, '')); };
+  const now = () => R.evaluate(() => { const S = window.__nihongo.SUB, o = document.querySelector('#mediaOld'); return { media: S.media ? S.mediaName : '', btn: document.querySelector('#btnMedia').textContent, old: o ? o.firstChild.textContent : '', hint: !!document.querySelector('#mediaHint') }; });
+  const playFirst = async () => { await R.click('.seg-row'); await R.waitForSelector('#subseg video'); await R.evaluate(() => { document.querySelector('video').currentTime = 0; }); await R.click('.srow >> nth=1 >> .say'); await R.waitForFunction(() => document.querySelector('video').currentTime > 4, null, { timeout: 10000 }); await R.click('.top .iconbtn'); await R.waitForSelector('.seg-row'); };
+  await R.click('#tSubs'); await R.waitForSelector('#subs');
+  await pickFile(R, '#btnSubOpen', sub('Sora no Uta 02.srt')); await R.waitForSelector('.seg-row');
+  await pickFile(R, '#btnMedia', vid('[Raws] Sora no Uta - 02 (1080p) [A1B2C3D4].webm')); await R.waitForFunction(() => !!window.__nihongo.SUB.media);
+  await playFirst(); await openSub('Sora no Uta 03.srt');
+  await t('다음 회차 자막을 열면 앞 회차의 영상이 떨어지고, 이 자막의 영상을 열라고 알린다', async () => {
+    const x = await now(); assert.strictEqual(x.media, ''); assert.strictEqual(x.btn, '영상·소리 열기'); assert(/^앞 자막과 쓰던 파일\(\[Raws\] Sora no Uta - 02 .*\)은 떼었습니다/.test(x.old), x.old); assert.strictEqual(x.hint, false); assert(await noOverflow(R));
+    await R.screenshot({ path: path.join(OUT, 's13-other-sub.png') });
+    await R.click('.seg-row'); await R.waitForSelector('#subseg'); assert.strictEqual((await R.$$('#subseg video')).length, 0); assert.strictEqual((await R.$$('#btnSegMedia')).length, 1); await R.click('.top .iconbtn'); await R.waitForSelector('.seg-row');
+  });
+  await R.click('#btnOldMedia');
+  await t('‘그대로 쓰기’를 누르면 그 영상이 다시 붙어 틀어진다', async () => { const x = await now(); assert(/- 02 /.test(x.media), x.media); assert.strictEqual(x.old, ''); await playFirst(); });
+  await openSub('Sora no Uta 04.srt'); await openSub('Sora no Uta 02.srt');
+  await t('떼었던 영상의 자막으로 돌아오면 그 영상이 다시 붙는다', async () => { const x = await now(); assert(/- 02 /.test(x.media), x.media); assert.strictEqual(x.btn, '영상 바꾸기'); });
+  await pickFile(R, '#btnMedia', vid('Sora no Uta - 03.webm')); await R.waitForFunction(() => /- 03/.test(window.__nihongo.SUB.mediaName)); await openSub('Sora no Uta 03.srt');
+  await t('다음 회차 영상을 먼저 고르고 자막을 열면 그대로 이어진다', async () => { const x = await now(); assert.strictEqual(x.media, 'Sora no Uta - 03.webm'); assert.strictEqual(x.old, ''); });
+  await playFirst(); await openSub('Sora no Uta 03 (수정).srt');
+  await t('같은 회차의 다른 자막을 열면 틀어 본 영상도 그대로', async () => assert.strictEqual((await now()).media, 'Sora no Uta - 03.webm'));
+  await pickFile(R, '#btnMedia', vid('1000012345.webm')); await R.waitForFunction(() => /^1000/.test(window.__nihongo.SUB.mediaName)); await openSub('aaa.srt'); const un1 = await now(); await playFirst(); await openSub('bbb.srt'); const un2 = await now();
+  await t('이름으로 모르면: 아직 안 튼 영상은 이어지고, 틀어 본 영상은 떨어진다', () => { assert.strictEqual(un1.media, '1000012345.webm'); assert.strictEqual(un2.media, ''); assert(/1000012345/.test(un2.old), un2.old); });
+  await R.evaluate(() => window.__nihongo.openSample());
+  await t('예시 자막에는 영상도 되돌리기도 남지 않는다. 오류 없음', async () => { assert.deepStrictEqual(await R.evaluate(() => { const S = window.__nihongo.SUB; return [!!S.media, !!S.old, document.querySelectorAll('#mediaOld').length]; }), [false, false, 0]); assert.deepStrictEqual(r.errors, []); });
+  await r.ctx.close();
   // 구간 화면에서 영상 열기(자막만 연 뒤), 못 여는 파일
   const g = await open(browser);
   const G = g.page;

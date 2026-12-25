@@ -489,7 +489,7 @@ function saveText(name, text) {
 async function studyTalk(T) {
   loadStoredSub();
   if (SUB.cues.length && !SUB.sample && !SUB.live && !(await ask(`지금 열려 있는 자막 ‘${SUB.name}’ 대신 이 말을 열까요? 그 자막은 파일로 다시 열 수 있고 공부한 기록도 남습니다.`, { ok: '열기' }))) return;
-  if (SUB.media) { stopMedia(); SUB.media = null; }
+  dropMedia();
   setSub(T.name, talkCues(T), false, true);
   go('subs');
 }

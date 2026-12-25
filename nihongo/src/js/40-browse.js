@@ -85,7 +85,13 @@ function showConj() {
     ['2그룹', 'る를 떼고 붙입니다. 食べる → 食べます·食べない·食べて', 'る 바로 앞이 い단·え단(見る·起きる·食べる·寝る).'],
     ['3그룹', 'する와 来る 둘뿐. します·しない·して / 来(き)ます·来(こ)ない·来(き)て', '勉強する처럼 する가 붙은 말도 3그룹.'],
   ];
-  body.append(h('div', { class: 'list' }, rules.map(([a, b, c]) => h('div', { class: 'prow', style: 'grid-template-columns:64px 1fr;cursor:default' }, h('span', { class: 'pg', style: 'font-family:var(--sans);font-size:16px;font-weight:900;color:var(--ai)', text: a }), h('span', null, mixEl(b, 'b'), mixEl(c, 'small'))))));
+  const ruleList = (id, rows) => h('div', { class: 'list', id }, rows.map(([a, b, c]) => h('div', { class: 'prow', style: 'grid-template-columns:64px 1fr;cursor:default' }, mixEl(a, 'span', { class: 'pg', style: 'font-family:var(--sans);font-size:16px;font-weight:900;color:var(--ai)' }), h('span', null, mixEl(b, 'b'), mixEl(c, 'small')))));
+  body.append(ruleList('ruleV', rules));
+  body.append(h('h2', { class: 'h2', style: 'margin-top:22px', text: '형용사 두 가지' }));
+  body.append(ruleList('ruleA', [
+    ['い형', '끝의 い를 바꿉니다. 高い → 高くないです·高かったです·高くて', 'です와 명사 앞은 그대로(高いです·高い時計). いい만 よ로 바뀝니다(よくないです·よかったです).'],
+    ['な형', '낱말은 그대로 두고 뒤를 바꿉니다. 静か → 静かじゃないです·静かでした·静かで', '명사 앞에는 な(静かな町). きれい·嫌い는 い로 끝나도 な형용사.'],
+  ]));
   body.append(h('h2', { class: 'h2', style: 'margin-top:22px', text: '활용표' }));
   const cands = WORDS.filter(w => w.kind !== 'n');
   const sel = h('select', { class: 'search', 'aria-label': '낱말 고르기', onchange: e => { CV.id = e.target.value; drawTable(); } },

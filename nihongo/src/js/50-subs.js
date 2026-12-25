@@ -6,7 +6,7 @@
 //  · 읽기 사전(kuromoji·IPADIC, 약 18MB)은 처음 한 번 내려받는다(웹 판은 그 뒤 인터넷 없이도)
 // 자막 글은 이 브라우저에만 두고, 영상은 열 때마다 고른다. 파일은 어디에도 올리지 않는다.
 const SUBTXT_KEY = 'nihongo.sub';
-const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, live: false, media: null, url: '', mediaName: '', isVideo: false, err: '', seg: 0, tok: new Map() };
+const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, live: false, media: null, url: '', mediaName: '', isVideo: false, played: false, old: null, err: '', seg: 0, tok: new Map() };   // played 지금 자막으로 영상을 틀어 봤는지, old 자막을 바꾸며 뗀 영상(‘그대로 쓰기’)
 let segTok = 0;
 const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); const mm = Math.floor(t / 60), ss = t % 60; return `${mm}:${String(ss).padStart(2, '0')}`; };
 function storeSub() {
@@ -176,9 +176,17 @@ function koLineEl(c, cls = 'sko') {
 }
 
 // ── 영상·소리 ──
-function setMedia(file) {
+// 붙은 영상을 뗀다. keep 이면 ‘그대로 쓰기’로 되돌릴 수 있게 들고 있는다(브라우저는 한 번 놓은 파일을 다시 열지 못한다)
+function dropMedia(keep = false) {
   stopMedia();
-  if (SUB.url) URL.revokeObjectURL(SUB.url);
+  if (SUB.old) URL.revokeObjectURL(SUB.old.url);
+  SUB.old = keep && SUB.media ? { media: SUB.media, url: SUB.url, mediaName: SUB.mediaName, isVideo: SUB.isVideo } : null;
+  if (SUB.url && !SUB.old) URL.revokeObjectURL(SUB.url);
+  Object.assign(SUB, { media: null, url: '', mediaName: '', isVideo: false, played: false });
+}
+const takeOldMedia = () => Object.assign(SUB, SUB.old, { old: null, played: false });
+function setMedia(file) {
+  dropMedia();
   SUB.err = '';
   SUB.isVideo = /^video\//.test(file.type) || /\.(mp4|m4v|mov|mkv|webm|ogv|avi)$/i.test(file.name);
   const el = document.createElement(SUB.isVideo ? 'video' : 'audio');
@@ -201,6 +209,7 @@ const LEAD = 0.25, TAIL = 0.45;
 // start~end 초 재생(멈추거나 다른 것을 틀면 끝). onTime(지금 시각)은 화면을 그릴 때마다
 function playRange(start, end, rate = 1, onTime) {
   const v = SUB.media;
+  SUB.played = true;
   TTS.stop();
   const tok = ++segTok;
   return new Promise(res => {
@@ -300,8 +309,14 @@ async function openSubFile(f) {
   const txt = await readFileText(f, 'ja');
   const { cues, koOnly } = parseSubText(txt, f.name);
   if (!cues.length) { toast(koOnly ? '우리말 자막입니다. 일본어 자막을 먼저 열고 ‘우리말 자막 더하기’로 붙여 주세요.' : '일본어 대사를 찾지 못했습니다. .srt·.ass·.smi·.vtt 자막인지 확인해 주세요.', 6000); return; }
-  setSub(f.name.replace(/\.[^.]+$/, ''), cues);
-  toast(`일본어 ${cues.length}줄을 열었습니다.` + (cues.some(c => c.ko) ? ' 우리말 자막도 함께 있습니다.' : ''));
+  const name = f.name.replace(/\.[^.]+$/, '');
+  // 앞 자막의 영상이 그대로 붙어 엉뚱한 장면이 나오지 않게(처음 여는 자막이면 먼저 고른 영상이 이어진다)
+  const cut = SUB.media && SUB.cues.length && subKeyOf(name, cues) !== SUB.key && !keepsVideo(SUB.mediaName, name, SUB.played);
+  setSub(name, cues);
+  if (cut) dropMedia(true);
+  else if (!SUB.media && SUB.old && sameEp(SUB.old.mediaName, name) > 0) takeOldMedia();   // 떼었던 영상의 자막으로 돌아왔다
+  SUB.played = false;
+  toast(`일본어 ${cues.length}줄을 열었습니다.` + (cues.some(c => c.ko) ? ' 우리말 자막도 함께 있습니다.' : '') + (cut ? ' 앞 자막과 쓰던 영상은 떼었습니다.' : ''));
   showSubs();
 }
 async function openKoFile(f) {
@@ -319,7 +334,7 @@ const stepRow = (no, done, title, sub, btn) => h('li', { class: 'step' + (done ?
   h('span', { class: 'no', 'aria-hidden': 'true', html: done ? ic('check', 16) : null }, done ? null : String(no)), h('div', null, h('b', { text: title }), h('small', { text: sub })), btn);
 function openSample() {
   setSub(SAMPLE_SUB.name, SAMPLE_SUB.cues.map(([mk, ko, who], i) => ({ s: i * 4, e: i * 4 + 3, ja: furiText(mk), mk, ko, song: false, who })), true);
-  if (SUB.media) { stopMedia(); SUB.media = null; }
+  dropMedia();
   showSubs();
 }
 function dictCard() {
@@ -372,7 +387,8 @@ function showSubs() {
       SUB.sample || SUB.live ? null : h('button', { class: 'btn', type: 'button', id: 'btnMedia', text: SUB.media ? '영상 바꾸기' : '영상·소리 열기', onclick: () => inMed.click() }),
       SUB.sample || SUB.live ? null : h('button', { class: 'btn', type: 'button', id: 'btnKo', text: '우리말 자막 더하기', onclick: () => inKo.click() }),
       h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnSubOther', text: '다른 자막', onclick: () => inSub.click() })),
-    SUB.sample || SUB.live || SUB.media ? null : h('p', { class: 'hint', id: 'mediaHint', style: 'margin:10px 0 0', text: '영상·소리 파일을 열면 그 장면을 성우 목소리로 들려줍니다. 앱을 다시 열면 영상은 다시 골라야 합니다.' })));
+    SUB.sample || SUB.live || SUB.media ? null : SUB.old ? h('div', { class: 'note', id: 'mediaOld' }, `앞 자막과 쓰던 파일(${SUB.old.mediaName})은 떼었습니다. 이 자막에 맞는 영상·소리를 여세요. 같은 파일이면 `,
+      h('button', { class: 'linkbtn', type: 'button', id: 'btnOldMedia', text: '그대로 쓰기', onclick: () => { takeOldMedia(); showSubs(); } })) : h('p', { class: 'hint', id: 'mediaHint', style: 'margin:10px 0 0', text: '영상·소리 파일을 열면 그 장면을 성우 목소리로 들려줍니다. 앱을 다시 열면 영상은 다시 골라야 합니다.' })));
   if (KURO.st !== 'ready') body.append(h('div', { style: 'margin-top:12px' }, dictCard()));
   // 이어서 하기
   const at = items.findIndex(i => i > rec.at);

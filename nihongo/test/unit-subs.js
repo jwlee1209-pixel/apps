@@ -1,5 +1,6 @@
 // 애니 자막 시험: node test/unit-subs.js
 //  · 자막 글자 꼴(UTF-8·Shift_JIS·EUC-KR·UTF-16), .srt·.smi(일본어+우리말)·.ass 읽기, 대사 다듬기(화자·소리 설명·노래)
+//  · 파일 이름으로 자막과 영상이 같은 회차인지, 자막을 바꿔 열 때 영상을 둘지
 //  · 우리말 자막 붙이기, 공부할 줄 고르기, 후리가나 맞추기, 사전 없이 배운 낱말 찾기, 예시 자막
 //  · 읽기 사전(kuromoji, `npm install --no-save kuromoji@0.1.2` 가 있으면): 덩이·조사·배운 낱말·한글 소리·조사 고르기 덩이
 const assert = require('assert');
@@ -52,6 +53,22 @@ t('사전 없이 배운 낱말 찾기(긴 것부터, 한 글자 줄기는 뒤가
 t('다른 표기·가나 표기 사전이 낱말을 가리킨다', () => {
   for (const [k, v] of Object.entries(L.ALT_SPELL)) assert(L.WORD[v], `${k} → ${v}`);
   eq([L.KANA2WORD['わたし'], L.KANA2WORD['たべる'], L.KANA2WORD['いい']], ['私', '食べる', 'いい']);
+});
+t('파일 이름에서 회차: S01E03·第3話·3화·EP3·#3·[03]·- 03, 화질·제작진·판(v2)은 버린다', () => {
+  const ep = n => L.fileEp(n).ep;
+  eq(['[Raws] Sora no Uta - 03 (1080p) [A1B2C3D4].mkv', 'Sora.no.Uta.S01E03.WEBRip.Netflix.ja[cc].srt', '空のうた 第０３話.ass', '하늘 노래 3화.smi', 'Sora EP03.mp4', 'Sora #3.srt', '[Raws] 86 [03][1080p][x265 10bit AAC2.0].mkv', 'Sora no Uta 03v2.mkv', '03.srt', 'Mob 100 - 03.mkv', 'Sora - 03 - Title Two 2.mkv'].map(ep), Array(11).fill(3));
+  eq(['test.webm', 'ja-sjis.srt', '1000012345.mp4', '하늘 노래.srt', 'movie 2026 1080p.mp4'].map(ep), Array(5).fill(-1));
+});
+t('자막과 영상이 같은 회차인지: 같음·다름·이름으로는 모름', () => {
+  const same = [['[Raws] Sora no Uta - 03 (1080p).mkv', 'Sora.no.Uta.S01E03.ja[cc].srt'], ['空のうた 第03話.mp4', '空のうた 第3話.ass'], ['03.mp4', '하늘 노래 3화.smi'], ['movie_title.mp4', 'Movie Title.ja.srt'], ['Sora 04.mkv', 'Sora 04 (수정).srt'], ['하늘 노래 3화.mp4'.normalize('NFD'), '하늘 노래 3화.srt']];
+  const diff = [['[Raws] Sora no Uta - 02 (1080p).mkv', 'Sora.no.Uta.S01E03.ja[cc].srt'], ['하늘 노래 2화.mp4', 'sora no uta 03.srt'], ['Mob 100 - 05.mkv', 'Mob 100 - 06.srt']];
+  const dunno = [['하늘 노래 3화.mp4', 'sora no uta 03.srt'], ['test.webm', 'ja-sjis.srt'], ['1000012345.mp4', 'Sora 03.srt']];
+  for (const [xs, w] of [[same, 1], [diff, -1], [dunno, 0]]) for (const [a, b] of xs) { eq(L.sameEp(a, b), w, a + ' | ' + b); eq(L.sameEp(b, a), w, b + ' | ' + a); }
+});
+t('자막을 바꿔 열 때: 다른 회차의 영상은 떼고, 이름으로 모르면 앞 자막으로 틀어 본 것만 뗀다', () => {
+  eq([L.keepsVideo('Sora 02.mp4', 'Sora 03', false), L.keepsVideo('Sora 02.mp4', 'Sora 03', true)], [false, false]);
+  eq([L.keepsVideo('Sora 03.mp4', 'Sora 03', false), L.keepsVideo('Sora 03.mp4', 'Sora 03 (수정)', true)], [true, true]);
+  eq([L.keepsVideo('1000012345.mp4', 'Sora 03', false), L.keepsVideo('1000012345.mp4', 'Sora 03', true)], [true, false]);
 });
 t('예시 자막: 모든 한자에 읽기·우리말', () => {
   for (const [mk, ko] of L.SAMPLE_SUB.cues) { assert(!/[㐀-鿿]/.test(L.furiKana(mk)), mk); assert(ko && /[가-힣]/.test(ko), mk); }

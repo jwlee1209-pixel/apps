@@ -153,6 +153,27 @@ function subKeyOf(name, cues) {
   for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0;
   return 's' + x.toString(36);
 }
+// 파일 이름에서 제목과 회차: ‘[제작진] 제목 - 03 (1080p).mkv’·‘제목.S01E03.ja.srt’·‘제목 第3話.ass’·‘제목 3화.smi’ → { all, title, ep: 3 }(회차를 모르면 ep -1)
+const EP_PAT = [/\bs\d{1,2} ?e(\d{1,3})(?!\d)/, /第 ?(\d{1,3}) ?[話回]/, /(\d{1,3}) ?[話화회](?=\s|$)/, /(?:^| )(?:ep|episode|#) ?(\d{1,3})(?!\d)/, /(?:^| )(\d{1,3})(?:v\d)?(?= |$)(?!.* \d{1,3}(?:v\d)?(?: |$))/];
+function fileEp(name) {
+  const s = String(name).normalize('NFKC').toLowerCase().replace(/\.(?:srt|vtt|smi|sami|ass|ssa|txt|mp4|m4v|mov|mkv|webm|ogv|avi|mp3|m4a|aac|wav|ogg|opus|flac)$/, '')
+    .replace(/[[(【「『][^\])】」』]*[\])】」』]/g, m => (/^.(?:第 ?|#)?\d{1,3}(?:v\d| ?[話回화회])?.$/.test(m) ? ` ${m.slice(1, -1)} ` : ' '))   // 묶음표 안의 제작진·화질은 버리고 회차만 남긴다
+    .replace(/\d{3,4}[px]\d*|[xh]\.?26[45]|hevc|av1|\d+ ?bit|(?:aac|ac3|flac|dts|opus)[\d.]*|blu-?ray|(?:bd|dvd|web)-?(?:rip|dl)|hdtv/g, ' ')
+    .replace(/ - ?(\d{1,3})(?:v\d)?(?= |$)/, ' ep$1 ')   // 제목 - 03 - 이야기 제목 2
+    .replace(/[_.\-–—~+]+/g, ' ').replace(/(^|\s)(?:ja|jp|jpn|japanese|ko|kr|kor|korean|한글|자막|일본어|日本語|cc|subs?)(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
+  for (const p of EP_PAT) { const m = p.exec(s); if (m) return { all: s, title: s.slice(0, m.index).trim(), ep: +m[1] }; }
+  return { all: s, title: s, ep: -1 };
+}
+// 두 파일이 같은 회차인가: 1 같음 · -1 다름 · 0 이름으로는 모름(회차는 같은데 제목이 다른 말로 적혔거나, 회차가 없는 이름)
+function sameEp(a, b) {
+  const x = fileEp(a), y = fileEp(b), words = s => s.split(' ').filter(w => w.length > 1);
+  if (x.all && x.all === y.all) return 1;
+  if (x.ep < 0 || y.ep < 0) return 0;
+  if (x.ep !== y.ep) return -1;
+  return !x.title || !y.title || x.title === y.title || words(x.title).some(w => words(y.title).includes(w)) ? 1 : 0;
+}
+// 자막을 바꿔 열 때 붙어 있는 영상을 그대로 둘까. 이름으로 모르면 앞 자막으로 틀어 본 영상은 떼고, 아직 안 튼 영상은 둔다(이제 열 자막의 영상을 먼저 고른 것)
+const keepsVideo = (video, sub, played) => { const k = sameEp(video, sub); return k ? k > 0 : !played; };
 // 공부할 줄: 노래 빼고(고를 수 있음), 일본어 글자 셋 이상
 const studyable = (c, songs = false) => (songs || !c.song) && reCount(c.ja, /[ぁ-ゖァ-ヺ㐀-鿿々]/g) >= 3;
 
