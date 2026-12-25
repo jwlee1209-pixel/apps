@@ -31,19 +31,20 @@ const BANK = [
     ['공항 근처', 'At a hotel near the airport.', '공항 근처 호텔이요.'],
     ['주소', "I'll show you the address.", '주소를 보여 드릴게요.'],
     ['지인 집', 'At a friend\'s place.', '친구 집에 있어요.']] },
-  { id: 'farm', re: /\b(farm|ranch|livestock|farm animals?)\b/, r: [
-    ['다녀옴', 'Yes, I visited a horse farm. My shoes are clean.', '네, 말 농장에 다녀왔어요. 신발은 깨끗해요.'],
+  // 농장에 다녀왔는지 묻는 말만(목장에서도 방역 때문에 묻는다). "Welcome to our farm!" 처럼 farm 이 들었을 뿐인 말은 아니다. 입국심사·공항은 32-sits.js 의 livestock
+  { id: 'farm', ask: true, not: /\b(our|this|the|your|my) (\w+ )?(farms?|ranch(es)?)\b|\bfirst (time|visit)\b|\b(grow|grew|live[ds]?|living|own(ed)?|buy|bought|raised?)\b/, re: /\b(have|has|had|did|were|was) (you|anyone|anybody|any of you)\b.*\b(farms?|ranch(es)?|livestock|farm animals?|cattle)\b/, r: [
+    ['다녀옴', 'Yes, I visited a horse farm recently.', '네, 얼마 전에 말 농장에 다녀왔어요.'],
     ['안 감', "No, I haven't been to a farm.", '아니요, 농장에 가지 않았어요.'],
-    ['갈 예정', "I'm going to visit a farm on this trip.", '이번 여행 중에 농장에 갈 거예요.'],
-    ['되묻기', 'What do I need to do about that?', '그러면 제가 어떻게 해야 하나요?']] },
+    ['깨끗함', 'Yes, but my shoes and clothes are clean.', '네, 하지만 신발과 옷은 깨끗해요.'],
+    ['되묻기', 'Is there anything I need to do?', '제가 해야 할 일이 있나요?']] },
   { id: 'declare', re: /anything to declare|(carrying|bringing|have) any (food|fruit|meat|plants?|cash|alcohol|medicine)\b(?! (allerg|restriction))|any (food|fruit|meat|plants?) (with|in)/, r: [
     ['없음', 'No, nothing to declare.', '아니요, 신고할 것이 없어요.'],
     ['음식', 'Yes, I have some food.', '네, 음식이 조금 있어요.'],
     ['약', 'I have some medicine for myself.', '제가 먹는 약이 조금 있어요.'],
     ['잘 모름', "I'm not sure. Could you take a look?", '잘 모르겠어요. 봐 주시겠어요?']] },
-  { id: 'first', re: /(is|was) (this|it|that) your first|have you (ever )?been (here|there|to)|first (time|visit|trip) (here|in|to)/, r: [
-    ['처음', 'Yes, this is my first time.', '네, 이번이 처음이에요.'],
-    ['와 봄', "No, I've been here before.", '아니요, 전에 와 봤어요.'],
+  { id: 'first', re: /(is|was) (this|it|that) your first|have you (ever )?(been (here|there|to)|visited)|first (time|visit|trip) (here|in|to|on|at)/, r: [   // "처음이세요?"에도 "와 보셨어요?"에도 맞게 네·아니요 없이
+    ['처음', 'This is my first time.', '이번이 처음이에요.'],
+    ['와 봄', "I've been here before.", '전에 와 봤어요.'],
     ['작년', 'I came here last year, too.', '작년에도 왔어요.'],
     ['가 보고 싶음', "No, but I'd love to go someday.", '아니요, 하지만 언젠가 가 보고 싶어요.']] },
   { id: 'papers', re: /\b(passport|photo id|identification|driver'?s license|boarding pass|some id|your id)\b/, r: [
@@ -98,7 +99,7 @@ const BANK = [
     ['미디엄 레어', 'Medium rare, please.', '미디엄 레어로 주세요.'],
     ['완전히 익힘', 'Well done, please.', '완전히 익혀 주세요.'],
     ['추천', 'How do you recommend it?', '어떻게 먹는 게 좋아요?']] },
-  { id: 'allergy', re: /allerg|dietary|anything you (don't|can't|cannot) eat|food restrictions/, r: [
+  { id: 'allergy', not: /\b(he|she|him|her|the (horse|mare|colt|filly|foal))\b/, re: /allerg|dietary|anything you (don't|can't|cannot) eat|food restrictions/, r: [
     ['없음', "No, I don't have any allergies.", '아니요, 알레르기는 없어요.'],
     ['갑각류', "I can't eat shellfish.", '갑각류를 못 먹어요.'],
     ['견과류', "I can't eat nuts.", '견과류를 못 먹어요.'],
@@ -113,7 +114,21 @@ const BANK = [
     ['이걸로', "I'll have this one, please.", '이걸로 주세요.'],
     ['조금 뒤', 'Could I have a few more minutes?', '조금 있다가 주문할게요.'],
     ['같은 걸로', 'The same for me, please.', '저도 같은 걸로 주세요.']] },
-  { id: 'meal', re: /how (is|was|are|were|'s) (everything|the (food|meal|steak|soup|coffee)|your (food|meal|lunch|dinner))|how's (everything|the food|your (meal|food))|enjoy(ing|ed)? (your|the) (meal|food)|everything (okay|ok|all right|alright|good)/, r: [
+  // 방이 어떤지, 다 괜찮은지 묻는 말. 음식 이야기(meal)는 식당이거나 음식이라고 말했을 때만
+  { id: 'howwas', ask: true, re: /\bhow (was|did you like) (your|the) (stay|flight|trip|drive|ride|visit|tour|night|weekend|show)\b|\bdid you (sleep (well|okay|ok|all right)|have a (good|nice|great|safe|pleasant)|enjoy (your|the))\b/, r: [
+    ['좋았어요', 'It was great, thank you.', '아주 좋았어요. 감사합니다.'],
+    ['피곤', "It was good, but I'm a little tired.", '좋았는데 조금 피곤하네요.'],
+    ['괜찮았어요', 'Not bad, thank you.', '괜찮았어요. 감사합니다.']] },
+  { id: 'room', ask: true, not: /\b(breakfast|dinner|lunch|meals?|food|key|rate|price)\b/, re: /\b(everything|how('s| is| are| was| do you like| did you like))\b.*\b(your|the) (room|suite)\b|\b(is|are|was) (the|your) (room|suite|bed)s?\b.*\b(okay|ok|all right|alright|fine|good|comfortable|clean|warm|quiet|nice)\b|\b(problems?|issues?|trouble|wrong) with (your|the) (room|suite)\b/, r: [
+    ['좋아요', 'Everything is great, thank you.', '다 좋아요. 감사합니다.'],
+    ['수건', 'Could I get some more towels, please?', '수건을 더 주시겠어요?'],
+    ['고장', "Something isn't working. Could you send someone?", '안 되는 것이 있어요. 사람을 보내 주시겠어요?'],
+    ['다른 방', 'Could I move to another room?', '다른 방으로 옮길 수 있을까요?']] },
+  { id: 'allgood', ask: true, out: ['food'], not: /\b(food|meals?|order|dish|steak|table|drinks?|coffee|tast(e|es|ing))\b/, re: /\beverything (is |was |going )?(okay|ok|all right|alright|good|fine)\b|\bhow('s| is| are| was) everything\b/, r: [
+    ['괜찮아요', 'Everything is fine, thank you.', '다 괜찮아요. 감사합니다.'],
+    ['도움', 'I need a little help, please.', '조금 도와주시겠어요?'],
+    ['질문', 'May I ask you something?', '뭐 좀 여쭤봐도 될까요?']] },
+  { id: 'meal', at: { food: /\beverything\b.*\b(okay|ok|all right|alright|good|fine)\b|\bhow('s| is| are| was) everything\b/ }, re: /how (is|was|are|were|'s) (the (food|meal|steak|soup|coffee)|your (food|meal|steak|lunch|dinner|breakfast))|how's (the food|your (meal|food))|enjoy(ing|ed)? (your|the) (meal|food)|everything (is )?tast|everything (is |was )?(okay|ok|all right|alright|good|fine) with (your|the) (food|meals?|order|dish|steak|table|drinks?|coffee)/, r: [
     ['맛있어요', "It's delicious, thank you.", '맛있어요. 감사합니다.'],
     ['물 더', 'Could I get some more water, please?', '물 좀 더 주시겠어요?'],
     ['계산서', 'Could we have the check, please?', '계산서 부탁드려요.'],
@@ -196,7 +211,8 @@ const BANK = [
     ['통역 앱', "A little. I'm using an interpreter app.", '조금요. 통역 앱을 쓰고 있어요.'],
     ['적어 주세요', 'Could you write it down for me?', '적어 주시겠어요?']] },
   // ── 말·경주마
-  { id: 'horse', re: /\b(colt|filly|mare|yearling|weanling|foal|stallion|gelding|horses?|two year old)\b/, r: [
+  // 되묻는 답이라 상대가 물을 때는 아니다("What is your plan for this mare?" 에 걸음을 보여 달라고 하지 않게)
+  { id: 'horse', say: true, re: /\b(colt|filly|mare|yearling|weanling|foal|stallion|gelding|horses?|two year old)\b/, r: [
     ['걸음 보기', 'Could I see the horse walk, please?', '말이 걷는 모습을 볼 수 있을까요?'],
     ['수의 검사', 'May I see the vet report?', '수의 검사 결과를 볼 수 있을까요?'],
     ['성격', "What's the temperament like?", '성격은 어떤가요?'],
@@ -217,6 +233,11 @@ const BANK = [
     ['하나 있음', 'Yes, I have one question.', '네, 질문이 하나 있습니다.'],
     ['이메일로', "I'll email you if I have any.", '생기면 이메일로 여쭤볼게요.'],
     ['자료', 'Could you send me the details?', '자세한 자료를 보내 주시겠어요?']] },
+  { id: 'whendid', ask: true, re: /\b(when|what (time|day|date)) (did|was|were)\b/, r: [
+    ['오늘', 'This morning.', '오늘 아침이요.'],
+    ['어제', 'Yesterday.', '어제요.'],
+    ['지난주', 'Last week.', '지난주예요.'],
+    ['기억 안 남', "I don't remember exactly.", '정확히 기억나지 않아요.']] },
   { id: 'schedule', re: /(when|what (time|day|date)) (can|could|should|would|do|does|is|are|will|works|did)|are you (free|available)|(what|how) about (tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|next)|(meet|see you|call) (tomorrow|next|on)|your schedule/, r: [
     ['내일 오전', 'Tomorrow morning works for me.', '내일 오전이 좋습니다.'],
     ['오늘 오후', 'This afternoon would be better.', '오늘 오후가 더 좋습니다.'],
@@ -267,15 +288,16 @@ const toOpt = ([tag, en, ko]) => ({ tag, en, ko });
 // 상대 말의 갈래: 물음이 여럿이면 마지막 물음이 답해야 할 말이라 뒤 문장부터 본다
 function bankKind(en, sit) { return bankHit(en, sit).id; }
 // 어디서나 먼저 보는 갈래(first) → 그 자리의 은행(32-sits.js) → 모두의 은행 → 문장 모양 차례로 찾는다. { id, r 답 보기 }
-// 갈래의 조건: say 물음이 아닐 때만, not 이 말이 있으면 아님, at 그 상황에서만 더 보는 말(물음이 아닐 때)
+// 갈래의 조건: say 물음이 없는 말에만(되묻는 답이라, 물었으면 그 물음에 답해야 한다), ask 물을 때만, not 이 말이 있으면 아님, at 그 상황에서만 더 보는 말, in 그 상황에서만, out 그 상황에서는 아님
 function bankHit(en, sit) {
   const banks = [BANK.filter(x => x.first), siteBank(sit), BANK];
   const parts = squash(en).split(/(?<=[.?!])\s+/).filter(Boolean);
   const order = [...parts].reverse().sort((a, b) => (isQuestion(b) ? 1 : 0) - (isQuestion(a) ? 1 : 0));
-  const strip = s => normEn(s).replace(LEAD, '');
+  const strip = s => normEn(s).replace(LEAD, ''), asked = order.some(isQuestion);
   for (const p of order) {
     const n = normEn(p), s = strip(p);
-    const ask = isQuestion(p), is = x => (x.re.test(s) || x.re.test(n) || (!ask && x.at && x.at[sit] && x.at[sit].test(n))) && !(x.say && ask) && !(x.not && x.not.test(n));
+    const ask = isQuestion(p), here = x => !(x.in && !x.in.includes(sit)) && !(x.out && x.out.includes(sit)) && !(x.say && asked) && !(x.ask && !ask);
+    const is = x => here(x) && (x.re.test(s) || x.re.test(n) || !!(x.at && x.at[sit] && x.at[sit].test(n))) && !(x.not && x.not.test(n));
     for (const b of banks) { const hit = b.find(is); if (hit) return hit; }
   }
   const type = id => ({ id, r: BANK_TYPE[id], type: true });

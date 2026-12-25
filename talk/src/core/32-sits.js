@@ -119,7 +119,7 @@ function termsIn(terms, text) {
   return pairsOf(terms).filter(p => !p.includes('=') || wordsOf(p.split('=')[0]).every(w => t.includes(' ' + (w.length > 5 ? w.slice(0, -2) : w)))).join(', ');
 }
 
-// ── 그 자리에서만 보는 문장 은행(30-bank.js 의 BANK 보다 먼저). say: 물음이 아닐 때만 ──
+// ── 그 자리에서만 보는 문장 은행(30-bank.js 의 BANK 보다 먼저). 조건(say·ask·not·at·in)은 bankHit 앞의 설명 ──
 const ENTRY_BANK = [
   { id: 'cash', re: /\b(cash|currency)\b|more than \$ ?10[, ]?000|over \$ ?10[, ]?000|ten thousand dollars/, r: [
     ['아니요', "No, I'm carrying less than $10,000.", '아니요, 1만 달러보다 적게 가지고 있습니다.'],
@@ -160,35 +160,93 @@ const ENTRY_BANK = [
     ['까닭', 'Is there a problem?', '무슨 문제가 있나요?'],
     ['얼마나', 'About how long will it take?', '얼마나 걸릴까요?'],
     ['통역', 'Could I have a Korean interpreter, please?', '한국어 통역을 부탁할 수 있을까요?']] },
+  { id: 'livestock', not: /\b(food|fruit|meat|plants?|products?)\b/, re: /\b(farms?|ranch(es)?|livestock|farm animals?|cattle)\b/, r: [
+    ['다녀옴', 'Yes, I visited a horse farm. My shoes are clean.', '네, 말 농장에 다녀왔어요. 신발은 깨끗해요.'],
+    ['안 감', "No, I haven't been to a farm.", '아니요, 농장에 가지 않았어요.'],
+    ['갈 예정', "I'm going to visit a farm on this trip.", '이번 여행 중에 농장에 갈 거예요.'],
+    ['되묻기', 'What do I need to do about that?', '그러면 제가 어떻게 해야 하나요?']] },
 ];
 const NOT_GOOD = /\b(not|never|bad|worse|worst|sore|lame|swollen|don't|doesn't|didn't|isn't|wasn't|aren't|weren't|can't|won't|but)\b/;
+// 말 이야기의 은행. 답이 ‘되묻는 말’인 갈래(말 상태·부상·조교·혈통…)는 say 로 두어, 상대가 물을 때는 묻는 말에 답하는 갈래나 문장 모양으로 간다
+const WH_ASK = /\b(what|when|where|which|who|how|why)\b.*\b(do|does|did|would|should|will|can|could|are) (you|i|we)\b/;   // When do you want me to…: 네·아니요로 답할 수 없는 물음
+const THAT_ONE = "(him|her|it|them|(this|that|these|those|the|my|our|your) (\\w+ )?(one|horse|colt|filly|fillie|mare|yearling|weanling|foal|stallion|gelding|two year old|racehorse)s?)( (so far|now|today|here|yesterday|in person|overall))?$";
+const PAPERS = "(x ?rays?|reports?|pedigree|scopes?|papers?|paperwork|page|records?|results?|ultrasound|catalog(ue)?|scans?|images?)";
+const MAIDEN = /\bmaiden\b(?! mares?\b)/;   // 아직 이긴 적 없는 말. maiden mare(처음 교배하는 암말)는 경주 이야기가 아니다
+// 이미 끝난 경주: WON 이겼다, RAN 뛴 결과. KIN 집안 말이나 지난 여러 해의 기록이면 혈통·성적 이야기(racerecord)
+const WON = /\bwon\b(?!')|\bwinner'?s circle\b|\b(broke|broken|breaks?) (his|her|its|the|your) maiden\b/;
+const RAN = /\bfinished (first|second|third|fourth|fifth|sixth|seventh|eighth|last|in|up|well|strong)\b|\bran (well|good|great|bad|badly|poorly|okay|big|hard|second|third|fourth|fifth|last|in|at|an? (very |really )?(good|great|big|bad|nice|decent|huge|okay) (race|one))\b|\b(was|got|were) (just |only |barely )?(beaten|beat|nosed)\b|\bbeaten (by|a|less|only)\b|\bcame in (first|second|third|fourth|fifth|last)\b|\bafter (the|his|her|that|this) (last )?race\b|\b(his|her|the|that) last race\b|\bjockey (said|says|told|thought)\b|\blost (by|the race)\b/;
+const KIN = /\b(dam|granddam|sire|grandsire|mother|father|brothers?|sisters?|siblings?|family)\b|\b(\d+|two|three|four|five|six|seven|eight|nine|ten|several|many|multiple) (races|times|stakes|graded)\b|\b(19|20)\d\d\b|\b(as a|at) (two|three|four|five)\b|\bcareer\b/;
+const RECORD = /\b(stakes|graded|group|listed|grade) (\w+ ){0,2}(winners?|winning|placed|producers?|performers?|caliber)\b|\bblack type\b|\bchampions?\b|\b(his|her|its|the|a) (\w+ )?(dam|granddam|sire|grandsire)\b|\b(half|full|his|her) (brother|sister|sibling)s?\b|\bout of an? \w+|\bearn(ed|ings)\b|\b(leading|top) (\w+ )?(sire|stallion)s?\b|\b(female|deep|strong|live|active) family\b/;
+const AFTER_RACE = ['말 상태', 'How did the horse come out of the race?', '경주를 뛴 뒤 말 상태는 어떤가요?'], NEXT_RACE = ['다음 경주', 'When will the horse run next?', '다음에는 언제 뛰나요?'], REPLAY = ['영상', 'Could you send me the replay?', '경주 영상을 보내 주시겠어요?'];
 const HORSE_BANK = [
-  { id: 'goahead', re: /\b(want|like) (me|us) to\b|\bshould (i|we) (go|start|send|schedule|book|call|do)\b|\bgo ahead\b/, r: [
+  // ── 상대가 물을 때
+  { id: 'goahead', not: new RegExp(`${WH_ASK.source}|\\b(want|like) (me|us) to (show|take|bring|get|give|send|tell|explain|drive|call|email|text|help|wait for) you\\b`), re: /\b(want|like) (me|us) to\b|\bshould (i|we)\b|\bgo ahead\b/, r: [
     ['진행', 'Yes, please go ahead.', '네, 진행해 주세요.'],
     ['기다리기', 'Please wait. I need to talk to my team first.', '기다려 주세요. 먼저 우리 팀과 의논해야 합니다.'],
     ['비용', 'How much will it cost?', '비용은 얼마나 드나요?'],
     ['위험', 'Could you explain the risks first?', '위험한 점을 먼저 설명해 주시겠어요?']] },
-  { id: 'breedback', re: /\bbreed (her|him|the mare|this mare|back)\b|\bbreeding (her|him|the mare)\b/, r: [
+  { id: 'whichsire', ask: true, not: /\b(by|sired)\b/, re: /\b(which|what) (stallion|sire)s?\b|\b(stallion|sire)s? (in mind|picked|chosen)\b|\bwho (do|would|did|are|will) (you|we)\b.*\b(breed|send|book) (her|(the|this|that|your) (\w+ )?mare)\b/, r: [
+    ['추천', 'Which stallion do you recommend?', '어떤 씨수말을 추천하세요?'],
+    ['스피드', "I'm looking for a stallion with speed.", '스피드가 있는 씨수말을 찾고 있습니다.'],
+    ['명단', 'Could I see your stallion list?', '씨수말 명단을 볼 수 있을까요?'],
+    ['미정', "I haven't decided yet.", '아직 정하지 않았습니다.']] },
+  { id: 'breedback', not: WH_ASK, re: /\bbreed (her|him|the mare|this mare|back)\b|\bbreeding (her|him|the mare)\b/, r: [
     ['네', 'Yes, I would like to do that.', '네, 그렇게 하고 싶습니다.'],
     ['한 해 쉬기', "No, let's give her a year off.", '아니요, 한 해 쉬게 하죠.'],
     ['씨수말', 'Which stallion do you recommend?', '어떤 씨수말을 추천하세요?'],
     ['생각해 보기', 'Let me think about it.', '생각해 보겠습니다.']] },
-  { id: 'whenwant', re: /\bwhen (would|do) you (like|want)\b/, r: [
+  { id: 'whenwant', re: /\bwhen (would|do) you (like|want|plan|hope)\b|\bwhen are you (planning|hoping) to\b|\bwhen should (i|we)\b/, r: [
     ['되는 대로', 'As soon as the horse is ready.', '말이 준비되는 대로요.'],
     ['맡기기', "I'll leave that up to you.", '판단에 맡기겠습니다.'],
     ['되묻기', 'When do you think is best?', '언제가 가장 좋을까요?'],
     ['확인', 'Let me check and get back to you.', '확인하고 알려 드리겠습니다.']] },
+  { id: 'whenhorse', ask: true, re: /\bwhen (is|will|does) (he|she|it|they|the (horse|mare|colt|filly|foal))\b/, r: [
+    ['확인', 'Let me check the exact date.', '정확한 날짜를 확인해 보겠습니다.'],
+    ['곧', 'Very soon.', '곧입니다.'],
+    ['다음 달', 'Sometime next month.', '다음 달쯤입니다.'],
+    ['모름', "I don't know yet.", '아직 모릅니다.']] },
   { id: 'looking', re: /\b(what|which) (kind|type|sort)s? of (horses?|yearlings?|colts?|fill(y|ies)|two year olds?)\b|\bwhat are you looking for\b|\blooking for (a|any|something|anything)\b/, r: [
     ['건강한 말', 'A sound horse that can race for years.', '오래 뛸 수 있는 건강한 말이요.'],
     ['스피드', 'A horse with natural speed.', '타고난 스피드가 있는 말이요.'],
     ['수말', "I'm looking for a colt.", '수말을 찾고 있습니다.'],
     ['되묻기', 'What do you have?', '어떤 말이 있나요?']] },
-  { id: 'showme', re: /\b(like|want) to (see|look at)\b.*\b(him|her|it|horse|colt|filly|foal|mare|stallion|walk|video|another|again|more)\b|\bcome (and )?see\b/, r: [
+  { id: 'showpaper', not: WH_ASK, re: new RegExp(`\\b(like|want) to (see|look at|check|review|read|go over)\\b.*\\b${PAPERS}\\b|\\b(show|send|email|text) you (the|his|her|its|some|those|these|all)\\b.*\\b${PAPERS}\\b`), r: [
+    ['네', 'Yes, please.', '네, 부탁드려요.'],
+    ['파일로', 'Could you send me the files?', '파일로 보내 주시겠어요?'],
+    ['내용 먼저', 'What does it say?', '뭐라고 나와 있나요?'],
+    ['나중에', 'Could I look at it a little later?', '조금 뒤에 봐도 될까요?']] },
+  { id: 'showme', not: WH_ASK, re: /\b(like|want) to (see|look at|watch|meet)\b.*\b(him|her|it|horse|colt|filly|foal|mare|stallion|walk|video|another|again|more)\b|\bcome (and )?see\b/, r: [
     ['네', 'Yes, please.', '네, 부탁드려요.'],
     ['걷기', 'Yes, could you walk the horse for me, please?', '네, 말이 걷는 모습을 보여 주시겠어요?'],
     ['충분함', "I've seen enough, thank you.", '충분히 봤습니다. 감사합니다.'],
     ['나중에', 'Could I come back a little later?', '조금 뒤에 다시 와도 될까요?']] },
-  { id: 'good', say: true, not: NOT_GOOD, re: /\b(clean|clear|scoped (well|good|great|fine)|good shape|healthy|(doing|looks?|looking|moving|walks?|training|worked|galloped|breezed) (really |very |pretty )?(well|good|great|super|nice(ly)?)|no (more )?(swelling|heat|filling|issues?|problems?|chips?|lameness)|sound)\b/, r: [
+  { id: 'plan', ask: true, not: /\b(for|with) (this |the |next |your )?(week(end)?|month|today|tonight|tomorrow|dinner|lunch|evening|afternoon|morning|day|trip|stay|meeting)\b/, re: /\b(plans?|goals?)\b.*\b(for|with)\b|\b(going|planning|plan|want|like|hope|hoping) to do with\b/, r: [
+    ['경주', "I'd like to race the horse.", '경주에 내보내고 싶습니다.'],
+    ['번식', 'We plan to use the horse for breeding.', '번식에 쓸 계획입니다.'],
+    ['한국으로', 'We plan to take the horse to Korea.', '한국으로 데려갈 계획입니다.'],
+    ['미정', "I haven't decided yet. What do you recommend?", '아직 정하지 않았습니다. 어떻게 하는 게 좋을까요?']] },
+  { id: 'likehorse', ask: true, re: new RegExp(`\\b(what (do|did) you think (of|about)|how (do|did) you (like|feel about)|(do|did) you like) ${THAT_ONE}`), r: [
+    ['마음에 듦', 'I like this horse a lot.', '이 말이 아주 마음에 듭니다.'],
+    ['걸음 보기', 'Could I see the horse walk, please?', '말이 걷는 모습을 볼 수 있을까요?'],
+    ['걱정', 'I have one concern.', '한 가지 걱정되는 점이 있습니다.'],
+    ['생각 중', 'I need some time to think about it.', '생각할 시간이 조금 필요합니다.']] },
+  { id: 'many', ask: true, re: /\bhow many (\w+ )?(horses|mares|broodmares|yearlings|weanlings|foals|colts|fillies|two year olds|racehorses|stallions|runners|head)\b.*\b(you|your)\b/, r: [
+    ['한둘', 'Just one or two.', '한두 마리입니다.'],
+    ['열쯤', 'About ten.', '열 마리쯤입니다.'],
+    ['미정', "It's not decided yet.", '아직 정해지지 않았습니다.'],
+    ['확인', 'Let me check the exact number.', '정확한 수를 확인해 보겠습니다.']] },
+  { id: 'howhorse', ask: true, re: /\bhow('s| is| are| have| has) (your|the|his|her) (\w+ )?(horses?|mares?|colts?|fill(y|ies)|yearlings?|foals?)\b.*\b(doing|coming along|going|feeling|been)\b|\bhow('s| is| are) (he|she|they) doing\b/, r: [
+    ['잘 지냄', 'Very well, thank you.', '아주 잘 지냅니다. 감사합니다.'],
+    ['조교 중', 'The horse is in training now.', '지금 조교 중입니다.'],
+    ['쉬는 중', 'The horse is resting now.', '지금은 쉬고 있습니다.'],
+    ['확인', "I'm not sure. Let me check.", '잘 모르겠습니다. 확인해 보겠습니다.']] },
+  { id: 'mymare', re: /\b(what|which) (kind|type|sort) of mares?\b|\bwhat mares?\b/, r: [
+    ['단거리', 'A mare with speed.', '스피드가 있는 씨암말입니다.'],
+    ['장거리', 'A mare with stamina.', '지구력이 있는 씨암말입니다.'],
+    ['혈통표', "I'll show you her pedigree.", '씨암말의 혈통표를 보여 드릴게요.'],
+    ['되묻기', 'What do you recommend?', '어떤 말이 좋을까요?']] },
+  // ── 상대가 알려 줄 때(되묻는 답)
+  { id: 'good', say: true, not: NOT_GOOD, re: /\b(clean|clear|scoped (well|good|great|fine)|good shape|healthy|(doing|looks?|looking|moving|walks?|training|worked|galloped|breezed|went|going|healing|healed|recovering|recovered) (really |very |pretty )?(well|good|great|super|smooth(ly)?|nice(ly)?|perfect(ly)?)|no (more )?(swelling|heat|filling|issues?|problems?|chips?|lameness)|sound)\b/, r: [
     ['다행', "That's good to hear.", '다행이네요.'],
     ['다음 단계', 'What is the next step?', '다음 단계는 무엇인가요?'],
     ['영상', 'Could you send me a video?', '영상을 보내 주시겠어요?'],
@@ -198,43 +256,48 @@ const HORSE_BANK = [
     ['다시 보기', 'Could I see the horse one more time?', '말을 한 번 더 볼 수 있을까요?'],
     ['예상 값', 'What do you think the horse will bring?', '이 말이 얼마쯤에 팔릴 것 같으세요?'],
     ['자료', 'Are the X-rays in the repository?', '엑스레이가 레포지토리에 있나요?']] },
-  { id: 'fee', re: /\b(stud|breeding|his) fee\b|\bfee (is|was|will|for)\b|live foal|stands? and nurses?|\bstands for\b|\bnominations?\b/, r: [
+  { id: 'fee', say: true, re: /\b(stud|breeding|his) fee\b|\bfee (is|was|will|for)\b|live foal|stands? and nurses?|\bstands for\b|\bnominations?\b/, r: [
     ['조건', 'Is that with a live foal guarantee?', '살아 있는 망아지가 태어나야 내는 조건인가요?'],
     ['깎기', 'Is there any room on the fee?', '교배료를 조금 조정할 수 있을까요?'],
     ['교배 두수', 'How many mares will he cover this year?', '올해 씨암말 몇 두와 교배하나요?'],
     ['생각해 보기', 'Let me think about it.', '생각해 보겠습니다.']] },
-  { id: 'cover', re: /\bcover(s|ed|ing)?\b.*\bmares?\b|\bmares?\b.*\b(cover(ed)?|book)\b|\bfertil|\bconception\b|\bfirst (crop|foals)\b|\bhis (foals|yearlings|runners|book)\b/, r: [
+  { id: 'cover', say: true, re: /\bcover(s|ed|ing)?\b.*\bmares?\b|\bmares?\b.*\b(cover(ed)?|book)\b|\bfertil|\bconception\b|\bfirst (crop|foals)\b|\bhis (foals|yearlings|runners|book)\b/, r: [
     ['수태율', 'What is his conception rate?', '수태율은 얼마나 되나요?'],
     ['자마', 'How are his foals turning out?', '자마들은 어떻게 나오고 있나요?'],
     ['맞는 말', 'What kind of mares suit him best?', '어떤 씨암말과 잘 맞나요?'],
     ['보기', 'Could I see him walk, please?', '걷는 모습을 볼 수 있을까요?']] },
-  { id: 'mymare', re: /\b(what|which) (kind of |type of )?mares?\b/, r: [
-    ['단거리', 'A mare with speed.', '스피드가 있는 씨암말입니다.'],
-    ['장거리', 'A mare with stamina.', '지구력이 있는 씨암말입니다.'],
-    ['혈통표', "I'll show you her pedigree.", '씨암말의 혈통표를 보여 드릴게요.'],
-    ['되묻기', 'What do you recommend?', '어떤 말이 좋을까요?']] },
-  { id: 'foaling', re: /\bin foal\b|\bdue (on|in|to foal|date|any)\b|\bfoal(ed|ing)\b|\b(had|has|got) a (nice |good |healthy |big |little |beautiful |strong )*(colt|filly|foal)\b|\b(barren|slipped|ovulat\w*|wean(ed|ing|s)?)\b/, r: [
+  { id: 'foaling', say: true, re: /\bin foal\b|\bdue (on|in|to foal|date|any)\b|\bfoal(ed|ing)\b|\b(had|has|got) a (nice |good |healthy |big |little |beautiful |strong )*(colt|filly|foal)\b|\b(barren|slipped|ovulat\w*|wean(ed|ing|s)?)\b/, r: [
     ['씨암말', 'How is the mare doing?', '씨암말 상태는 어떤가요?'],
     ['망아지', 'Could I see the foal?', '망아지를 볼 수 있을까요?'],
     ['사진', 'Could you send me some pictures?', '사진을 보내 주시겠어요?'],
     ['다음 교배', 'Which stallion would suit her next?', '다음에는 어떤 씨수말이 잘 맞을까요?']] },
-  { id: 'legs', re: /\btoe(s|d|ing)? (in|out)\b|\b(back|over) at the knee\b|\boffset\b|\bcrooked\b|\bpigeon toed\b/, r: [
+  { id: 'legs', say: true, re: /\btoe(s|d|ing)? (in|out)\b|\b(back|over) at the knee\b|\boffset\b|\bcrooked\b|\bpigeon toed\b/, r: [
     ['영향', 'How much will it affect the horse?', '말에게 얼마나 영향이 있을까요?'],
     ['장제', 'Can the farrier correct it?', '장제로 바로잡을 수 있나요?'],
     ['걷기', 'Could I see the horse walk toward me?', '저를 향해 걷는 모습을 볼 수 있을까요?'],
     ['수의사', 'What does the vet say?', '수의사는 뭐라고 하나요?']] },
-  { id: 'injury', re: /\b(swelling|swollen|filling|sore(ness)?|lame(ness)?|tendons?|suspensory|ligament|sesamoids?|fractured?|cyst|x ?rays?|ultrasound|scoped?|surgery|colic(ked)?|fever|cough(ing)?|abscess|stitches|shins?|splints?|recheck|stall rest|hand walk(ing|ed)?|treadmill|shockwave|rehab|bled|unsound)\b|\bnot (quite |completely )?(sound|right)\b|\boff (in|on|behind)\b|\bchips? (in|out|taken|removed)\b|\b(bone|small|little|a) chips?\b|\b(some|little|any|still|no) heat\b|\bheat in\b|\b(days|weeks|months) (off|of rest)\b|\btime off\b/, r: [
+  { id: 'injury', say: true, re: /\b(swelling|swollen|filling|sore(ness)?|lame(ness)?|tendons?|suspensory|ligament|sesamoids?|fractured?|cyst|x ?rays?|ultrasound|scoped?|surgery|colic(ked)?|fever|cough(ing)?|abscess|stitches|shins?|splints?|recheck|stall rest|hand walk(ing|ed)?|treadmill|shockwave|rehab|bled|unsound)\b|\bnot (quite |completely )?(sound|right)\b|\boff (in|on|behind)\b|\bchips? (in|out|taken|removed)\b|\b(bone|small|little|a) chips?\b|\b(some|little|any|still|no) heat\b|\bheat in\b|\b(days|weeks|months) (off|of rest)\b|\btime off\b/, r: [
     ['심한지', 'How serious is it?', '얼마나 심각한가요?'],
     ['기간', 'How long will the recovery take?', '회복하는 데 얼마나 걸릴까요?'],
     ['자료', 'Could you send me the X-rays and the report?', '엑스레이와 소견서를 보내 주시겠어요?'],
     ['의견', 'What do you recommend?', '어떻게 하는 게 좋을까요?']] },
-  { id: 'training', re: /\b(breez(e|es|ed|ing)|gallop(s|ed|ing)?|jogg?(s|ed|ing)?|workouts?|under tack|breaking|broke|furlongs?|two minute lick|green|legged up)\b|\bgate (school(ing|ed)?|work|training)\b|\bwork(ed|s) (a|an|in|half|three|four|five|well|great|good|fast|slow|\d)\b/, r: [
+  { id: 'won', say: true, in: ['track', 'train', 'rehab', 'vet', 'horse'], not: KIN, re: WON, r: [
+    ['축하', "That's wonderful news!", '정말 반가운 소식이네요!'], AFTER_RACE, NEXT_RACE, REPLAY] },
+  { id: 'result', say: true, in: ['track', 'train', 'rehab', 'vet', 'horse'], not: KIN, re: RAN, r: [
+    AFTER_RACE, ['기수', 'What did the jockey say?', '기수는 뭐라고 했나요?'], NEXT_RACE, REPLAY] },
+  // 혈통과 지난 성적. 이긴 이야기·뛴 이야기도 종마·생산목장·경매장이거나 집안 말이면 여기(이긴 말·여러 번 뛴 기록은 어디서나)
+  { id: 'racerecord', say: true, at: Object.fromEntries(['stud', 'mare', 'sale', 'track', 'train', 'rehab', 'vet', 'horse'].map(k => [k, new RegExp(`${WON.source}|${RAN.source}`)])), re: RECORD, r: [
+    ['혈통표', 'Could I see the pedigree page?', '혈통표를 볼 수 있을까요?'],
+    ['경주 성적', 'Could I see the race record?', '경주 성적을 볼 수 있을까요?'],
+    ['거리', 'What distance suits this family?', '이 혈통은 어느 거리에 잘 맞나요?'],
+    ['감탄', "That's impressive.", '대단하네요.']] },
+  { id: 'training', say: true, re: /\b(breez(e|es|ed|ing)|gallop(s|ed|ing)?|jogg?(s|ed|ing)?|workouts?|under tack|breaking|broke|furlongs?|two minute lick|green|legged up)\b|\bgate (school(ing|ed)?|work|training)\b|\bwork(ed|s) (a|an|in|half|three|four|five|well|great|good|fast|slow|\d)\b/, r: [
     ['뒤 상태', 'How is the horse doing after that?', '그 뒤에 말 상태는 어떤가요?'],
     ['다음 단계', 'What is the next step?', '다음 단계는 무엇인가요?'],
     ['영상', 'Could you send me a video?', '영상을 보내 주시겠어요?'],
     ['평가', 'What do you think of the horse so far?', '지금까지 이 말을 어떻게 보세요?']] },
-  // paddock 은 경마장에서만 경주 이야기(예시장)이고, 목장에서는 방목지다(아래 turnout)
-  { id: 'race', at: { track: /\bpaddock\b/ }, re: /\bpost (position|time)\b|\b(entered|entries|scratched|jockeys?|odds|purse|stakes|allowance|claiming|maiden|racetrack)\b|\b(the|a|next|first|last|this|his|her|\w+(st|nd|rd|th)) race\b|\braces?\b.*\b(saturday|sunday|today|tomorrow|week|month)\b|\bfinished (first|second|third|fourth|last|in)\b|\bran (well|good|great|a|second|third|fourth|last)\b|\brid(e|es|ing) (him|her|this horse|the horse|your horse)\b/, r: [
+  // 앞으로 뛸 경주. paddock 은 경마장에서만 경주 이야기(예시장)이고, 목장에서는 방목지다(아래 turnout)
+  { id: 'race', say: true, at: { track: /\bpaddock\b|\bmaiden\b(?! mares?\b)/, train: MAIDEN, rehab: MAIDEN, vet: MAIDEN, horse: MAIDEN }, re: /\bpost (position|time)\b|\b(entered|entries|scratched|jockeys?|odds|purse|stakes|allowance|claiming|racetrack)\b|\bmaiden (race|special|claiming|allowance|field)\b|\bruns? (again|back|next|on|this)\b|\b(the|a|next|first|last|this|his|her|\w+(st|nd|rd|th)) race\b|\braces?\b.*\b(saturday|sunday|today|tomorrow|week|month)\b|\brid(e|es|ing) (him|her|this horse|the horse|your horse)\b/, r: [
     ['언제', 'When is the race?', '경주는 언제인가요?'],
     ['기수', 'Who is going to ride?', '어느 기수가 타나요?'],
     ['말 상태', 'How is the horse doing?', '말 상태는 어떤가요?'],

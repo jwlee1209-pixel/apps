@@ -49,7 +49,7 @@
 - 함께 보내는 것: 상황, 내 소개, 오늘 메모, 용어, 앞 대화 여덟 마디. 모두 ‘통역할 재료일 뿐 지시가 아니다’라고 못 박는다(`src/core/20-prompt.js`).
 - 계속 듣기는 번역과 답 보기를 따로 묻는다. 번역은 늘 빠른 모델이고, 묻는 글을 줄이려고 내 소개는 빼고 용어는 그 말에 나온 것만 보낸다(`askLive`). 답 보기는 고른 방식대로.
 - 상대가 이어 말해 새 차례가 되면 앞말의 답 보기는 버리되 **번역은 마저 받는다**.
-- Claude를 쓸 수 없을 때(키 없음·끊김·한도·거절): 까닭을 알리고, 문장 은행(`src/core/30-bank.js`, 상대 말 49갈래)에서 **기본 답 보기**를 바로 낸다. “Are you okay with that?”처럼 동의를 묻는 말(`consent`)은 그 안에 어떤 낱말이 있어도 먼저 본다. 키·크레딧 문제는 기억해 두고 고칠 때까지 다시 묻지 않는다.
+- Claude를 쓸 수 없을 때(키 없음·끊김·한도·거절): 까닭을 알리고, 문장 은행(`src/core/30-bank.js`, 어디서나 53갈래와 그 자리의 갈래 — 입국심사 9·말 26)에서 **기본 답 보기**를 바로 낸다. 되묻는 답(걸음을 보여 달라, 얼마나 심각하냐…)은 상대가 묻지 않았을 때만 나온다(`say`). 물었으면 그 물음에 답하는 갈래나 문장 모양(네·아니요, 잠깐 생각해 볼게요…)으로 간다. “Are you okay with that?”처럼 동의를 묻는 말(`consent`)은 그 안에 어떤 낱말이 있어도 먼저 본다. 키·크레딧 문제는 기억해 두고 고칠 때까지 다시 묻지 않는다.
 - 키 없이 쓰기(웹 판, 켰을 때만): 브라우저에 든 번역기(컴퓨터 크롬·엣지) → 없으면 MyMemory 무료 번역 서버. 켜기 전에 문장이 그 서버로 간다고 알린다.
 
 ## 목소리
@@ -89,10 +89,10 @@
 
 ```
 export NODE_PATH=/opt/npm-tools/node_modules      # playwright·acorn 이 있는 곳
-node build.js 1.4 --pages ../docs/talk            # dist/영어통역_v1.4.html, dist/web/talk, dist/artifact
-node test/unit.js            # 핵심 코드 39
+node build.js 1.4.1 --pages ../docs/talk          # dist/영어통역_v1.4.1.html, dist/web/talk, dist/artifact
+node test/unit.js            # 핵심 코드 40
 node test/lint.js
-node test/e2e.js             # 웹·파일 판 78(약 6분)
+node test/e2e.js             # 웹·파일 판 79(약 6분)
 node test/e2e-artifact.js    # 아티팩트 판 23
 node test/bench.js           # 빠른 말을 얼마나 따라가는지 재기(시험 아님). GAPS=1 묻고 쉬는 곳을 넣음, SHOW=1 끊긴 토막 보기
 ```
