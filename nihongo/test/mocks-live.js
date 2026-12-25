@@ -3,10 +3,12 @@
 //   · 말하는 동안 글을 늘려 가며 주고(가끔 끝 글자를 틀렸다가 고침), rest ms 쉬면 굳힌다. 연속이 아니면 거기서 끝난다
 //   · limit ms 마다 스스로 끊긴다. err 를 넣으면 다음에 켤 때 그 오류, drop(오류) 지금 끊김. lost 는 꺼져 있을 때 한 말
 //   · numb 이면 다음에 켜는 인식기는 켜져 있어도 아무 글도 주지 않는다(멎은 인식기), auto 는 켜자마자 들리는 말(알아듣기 시험의 소리, 말마다 다르게 하려면 { 'ko-KR': … })
+//   · 넣은 소리(track)가 있으면 진짜 크롬처럼 그 트랙에 소리가 흐르기 시작해야 켜진다(v1.5.1까지 ‘알아듣기 시험’이 켜졌다는 신호를 기다렸다가 소리를 틀어 끝내 켜지지 않았다)
 //   · held 는 다 말했다고 알려야(stop) 그제야 오는 글(소리를 모아 두었다 보내는 인터넷)
 //   · dead 는 켰다는 신호 뒤로 아무 신호도 주지 않는 말('ja-JP'). 그 언어의 자료가 없는 휴대폰의 크롬 159까지가 이렇다
 const SR_JA = `(() => {
   window.__srLog = []; window.__srLive = 0;
+  const flows = async track => { if (!track || !self.MediaStreamTrackProcessor) return; const c = track.clone(), r = new MediaStreamTrackProcessor({ track: c }).readable.getReader(); const x = await r.read(); if (x.value) x.value.close(); r.cancel().catch(() => {}); c.stop(); };
   const units = t => t.match(/[A-Za-z0-9]+(?:[.,%][0-9]+)?%?|[^\\s]/g) || [];
   const V = window.__voice = { rest: 260, limit: 0, err: [], lost: [], at: 0, ear: null, slip: true, numb: false, auto: '', dead: '', held: '',
     drop(e) { const x = V.ear; if (!x) return; if (e && x.onerror) x.onerror({ error: e }); x._end(); },
@@ -19,7 +21,7 @@ const SR_JA = `(() => {
       const later = (f, ms) => this._ts.push(setTimeout(() => { if (this._on) f(); }, ms)), e = V.err.shift();
       if (e) { later(() => { this.onerror && this.onerror({ error: e }); this._end(); }, 15); return; }
       this._numb = V.numb; V.numb = false;
-      later(() => { V.ear = this; this.onstart && this.onstart({}); if (V.dead === this.lang) { this._numb = true; return; } this.onaudiostart && this.onaudiostart({}); const auto = typeof V.auto === 'string' ? V.auto : V.auto[this.lang] || ''; if (auto) units(auto).forEach((w, i) => later(() => this._word(w), 60 + i * 12)); }, 5);
+      flows(track).then(() => later(() => { V.ear = this; this.onstart && this.onstart({}); if (V.dead === this.lang) { this._numb = true; return; } this.onaudiostart && this.onaudiostart({}); const auto = typeof V.auto === 'string' ? V.auto : V.auto[this.lang] || ''; if (auto) units(auto).forEach((w, i) => later(() => this._word(w), 60 + i * 12)); }, 5));
       if (V.limit) later(() => this._end(), V.limit);
     }
     _word(w) {

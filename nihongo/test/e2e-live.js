@@ -376,6 +376,8 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     // 멎은 인식기
     await P.evaluate(() => { window.__cap.gain(0.2); window.__nihongo.HEAR.stall = 900; window.__voice.numb = true; }); await begin(P); const s0 = await P.evaluate(() => window.__srLog.length); await P.waitForFunction(n => window.__srLog.length > n && window.__voice.ear, s0, { timeout: 8000 }); await P.evaluate(() => { window.__nihongo.HEAR.stall = 15000; }); await say(P, NEWS[2]); await settled(P);
     await t('소리는 나는데 글이 오지 않으면 인식기를 새로 켜서 이어 듣는다', async () => { assert.deepStrictEqual((await rows(P)).map(r => r.ja), [NEWS[2] + '。']); assert.strictEqual(await P.evaluate(() => window.__srLive), 1); });
+    await P.evaluate(x => { Object.assign(window.__nihongo.HEAR, { stall: 900, held: 400 }); window.__voice.held = x; }, NEWS[3]); await P.waitForFunction(() => document.querySelectorAll('.ll').length >= 4, null, { timeout: 15000 }); await P.evaluate(() => { window.__voice.held = ''; Object.assign(window.__nihongo.HEAR, { stall: 15000, held: 6000 }); });
+    await t('다 말했다고 알려야 글이 오는 인터넷에서도 끊어서 자막이 나온다', async () => { const x = (await rows(P)).map(r => r.ja); assert.deepStrictEqual(x.slice(0, 4), [NEWS[2], NEWS[3], NEWS[3], NEWS[3]].map(s => s + '。')); });
     await stop(P); await P.goBack(); await P.waitForSelector('#home'); await goLive(P);
 
     // 알아듣기 시험

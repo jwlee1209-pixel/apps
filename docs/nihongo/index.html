@@ -414,7 +414,7 @@ textarea.io { width: 100%; min-height: 120px; padding: 10px; border: 1px solid v
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.5.1";
+const APP_VER = "1.5.2";
 // ── src/core/00-kana.js
 // ───────────────────────── 가나: 표·한글 소리·히라가나↔가타카나 ─────────────────────────
 // 한글 소리는 처음 배우는 사람이 소리 내기 쉽게 적는다.
@@ -4082,7 +4082,7 @@ const DEV = (() => {
 })();
 // 안드로이드에서 이 화면을 크롬으로 여는 주소(크롬이 없으면 스토어)
 const chromeUrl = () => (DEV.android && /^https?:$/.test(location.protocol) ? `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end` : '');
-const HEAR = { quiet: 900000, rest: 60, stall: 15000 };   // 이만큼(ms) 아무 말도 안 들리면 끝낸다, 휴대폰이 다시 켤 때 쉬는 시간, 소리는 나는데 이만큼 글이 없으면 인식기를 새로 켠다
+const HEAR = { quiet: 900000, rest: 60, stall: 15000, held: 6000 };   // 이만큼(ms) 아무 말도 안 들리면 끝낸다, 휴대폰이 다시 켤 때 쉬는 시간, 소리는 나는데 이만큼 글이 없으면 인식기를 새로 켠다(held 는 다 말했다고 알려야 글이 오는 인터넷에서)
 const longOk = () => !DEV.mobile || (DEV.android && DEV.chrome >= 157);
 const canTab = () => !!SR_CLASS && !DEV.mobile && DEV.chrome >= 135 && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 const muffles = () => DEV.android && DEV.chrome > 0 && DEV.chrome < 160;   // 듣는 동안 이 휴대폰의 다른 소리를 멈추는 크롬
@@ -4151,7 +4151,7 @@ function joinJaHeard(parts) {
 // → { done: Promise<{ err, msg }>, stop() 하던 말까지 받고 끝, cancel() 바로 끝 }
 function hearJa(o) {
   const cut = jaCutter(o.onLine), t0 = Date.now(), LONG = longOk(), track = o.track || null;
-  let rec = null, over = false, stopping = 0, opened = 0, heard = Date.now(), away = 0, bad = 0, ever = false, startAt = 0, endBy = 0, bornAt = 0, resolve;
+  let rec = null, over = false, stopping = 0, opened = 0, heard = Date.now(), away = 0, bad = 0, ever = false, startAt = 0, endBy = 0, bornAt = 0, asked = 0, held = false, resolve;
   const done = new Promise(r => { resolve = r; });
   const wait = why => { if (o.onWait) o.onWait(why); };
   const finish = code => {
@@ -4177,7 +4177,7 @@ function hearJa(o) {
     startAt = 0;
     if (over || stopping) return;
     if (track && track.readyState !== 'live') { finish(o.gone || 'ended'); return; }
-    const born = bornAt = Date.now();
+    const born = bornAt = Date.now(); asked = 0;
     let me, nf = 0, err = '', got = false;
     try { me = rec = new SR_CLASS(); } catch (e) { finish('service-not-allowed'); return; }
     me.lang = 'ja-JP'; me.continuous = LONG; me.interimResults = true; me.maxAlternatives = 1;
@@ -4194,7 +4194,7 @@ function hearJa(o) {
         if (t) (LONG && r.isFinal && !live.length ? fin : live).push(t);
         if (!LONG && r.isFinal) endBy = now + 2500;
       }
-      if (fin.length || live.length) { got = ever = true; bad = 0; heard = now; wait(''); }
+      if (fin.length || live.length) { got = ever = true; bad = 0; heard = now; wait(''); if (asked) held = true; }
       for (; nf < fin.length; nf++) cut.final(fin[nf], now);
       if (live.length) cut.live(LONG ? live.join('') : joinJaHeard(live), now);
       o.onText(cut.rest());
@@ -4232,7 +4232,8 @@ function hearJa(o) {
     if (startAt && now >= startAt) start();
     if (cut.tick(now)) o.onText(cut.rest());
     if (rec && (endBy && now > endBy || DEV.ios && ever && now - heard > 8000)) { const r = rec; heard = now; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
-    if (rec && opened && o.loud && now - Math.max(heard, bornAt) > HEAR.stall && now - o.loud() < 2500) { const r = rec; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } }   // 소리는 나는데 글이 뚝 끊긴 인식기
+    if (rec && asked) { if (now - asked > 3000) { const r = rec; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } } }   // 알려도 답이 없으면 버리고 새로 켠다
+    else if (rec && opened && o.loud && now - Math.max(heard, bornAt) > (held ? HEAR.held : HEAR.stall) && now - o.loud() < 2500) { asked = now; try { rec.stop(); } catch (e) { asked = 1; } }   // 소리는 나는데 글이 뚝 끊긴 인식기: 다 말했다고 알려 모아 둔 답을 받고(소리를 모아 두었다 보내는 인터넷) 새로 켠다
     if (!opened) { if (now - t0 > 60000) finish('busy'); } else if (!away && now - heard > HEAR.quiet) finish('idle');
   }, 150);
   if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else start();
@@ -4285,6 +4286,7 @@ async function testEar(local) {
   const t0 = Date.now(), ac = new AudioContext(), out = ac.createMediaStreamDestination(), track = out.stream.getAudioTracks()[0];
   let buf;
   try { if (ac.state === 'suspended') await ac.resume(); buf = await ac.decodeAudioData(Uint8Array.from(atob(TEST_CLIP.b64), c => c.charCodeAt(0)).buffer); } catch (e) { ac.close().catch(() => {}); return { ok: false, text: '', late: false, snd: false, err: 'clip', ms: 0 }; }
+  const hush0 = ac.createConstantSource(); hush0.offset.value = 0; hush0.connect(out); hush0.start();   // 이어진 것이 없으면 트랙에 소리가 흐르지 않고, 크롬은 소리가 흘러야 인식을 시작한다(시작했다는 신호도 그때 온다)
   return new Promise(resolve => {
     let text = '', err = '', over = false, played = 0, late = false, snd = false, rec = null;
     const good = () => TEST_CLIP.keys.filter(k => text.includes(k)).length >= 2;
