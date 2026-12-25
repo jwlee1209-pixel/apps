@@ -302,7 +302,7 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 
 <script>
 {
-const APP_VERSION = '1.13';
+const APP_VERSION = '1.13.1';
 // claude.ai 아티팩트 안이면 Claude 기능(목소리·음성 입력·지문 만들기·저장소)을 쓰고, 웹 주소·파일로 열면 기기 목소리(고르면 구글 클라우드 목소리)와 이 브라우저 저장만 쓴다
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 document.documentElement.lang = 'ko';
@@ -3085,15 +3085,14 @@ function trPrep() {
   if (IN_CLAUDE || TR.t || TR.st === 'load' || TR.st === 'no') return;
   const T = self.Translator, o = { sourceLanguage: 'en', targetLanguage: 'ko' };
   if (!T || typeof T.create !== 'function') { TR.st = 'no'; return; }
+  const make = () => T.create({ ...o, monitor: m => m.addEventListener('downloadprogress', e => { TR.pct = Math.round((e.total ? e.loaded / e.total : e.loaded) * 100); TR.at = Date.now(); lvPaint(); }) });
+  const known = TR.st === 'need';                         // 받을 수 있다고 이미 알면 누른 그 자리에서 바로 부른다(기다렸다 부르면 그사이 다른 기능이 누름을 써 버린다)
   TR.st = 'load'; TR.at = Date.now();
   (async () => {
     try {
-      const av = await T.availability(o);
+      const now = known ? make() : null, av = known ? '' : await T.availability(o);
       if (av === 'unavailable' || av === 'no') TR.st = 'no';
-      else {
-        TR.t = await T.create({ ...o, monitor: m => m.addEventListener('downloadprogress', e => { TR.pct = Math.round((e.total ? e.loaded / e.total : e.loaded) * 100); TR.at = Date.now(); lvPaint(); }) });
-        TR.st = 'ok'; MT.tr = TR.t;                       // 자막으로 연습에서도 같은 번역기를
-      }
+      else { TR.t = await (now || make()); TR.st = 'ok'; MT.tr = TR.t; }      // 자막으로 연습에서도 같은 번역기를
     } catch (e) { if (e && e.name === 'NotAllowedError') TR.st = 'need'; else { TR.st = ++TR.fell > 2 ? 'no' : 'need'; TR.at = 0; } }     // 받다가 끊겼으면 다음에 누를 때 다시(그동안은 무료 서버)
     lvPaint(); koPump();
   })();
@@ -3395,7 +3394,7 @@ function lvPaint() {
   if (KO.q.length && !KO.busy) koPump();
   if (R) {
     paintNow(R);
-    const how = R.kind === 'dict' ? 'Claude 음성 입력' : R.cap && R.cap.isLocal() ? '이 컴퓨터 안에서 알아듣는 중' : PACK.st === 'load' && !LV.set.srv ? `영어 꾸러미를 받는 중(그동안 ${SRV}로)` : `${SRV}로 알아듣는 중`;
+    const how = R.kind === 'dict' ? 'Claude 음성 입력' : R.cap && R.cap.isLocal() ? '이 컴퓨터 안에서 알아듣는 중' : PACK.st === 'load' && !LV.set.srv ? `영어 꾸러미를 받는 중(그동안 ${SRV}로)` : `${SRV}로 알아듣는 중${PACK.st === 'need' && !LV.set.srv ? '(화면을 한 번 누르면 영어 꾸러미를 받습니다)' : ''}`;
     const s = [fmtT(runSec(R)), `문장 ${R.rec.lines.length}개`, R.on ? how : '', koText()].filter(Boolean).join(' · ');
     if (R.stat.textContent !== s) R.stat.textContent = s;
     R.keyBtn.hidden = !(koEngine() === '' && LV.set.ko !== 'off' && !IN_CLAUDE && talkKey() && !KO.keyErr);
@@ -3454,7 +3453,7 @@ function howField() {
     : e === 'claude' ? 'Claude가 문장 부호를 붙이고 우리말로 옮깁니다. Claude 사용량을 조금씩 씁니다.'
       : e === 'key' ? `‘영어 통역’에 넣은 내 Claude 키로 번역합니다. 문장 하나에 0.2~0.4원쯤 나갑니다${cost ? `(이번 달 ${cost < 0.01 ? '0.01달러 미만' : '약 ' + cost.toFixed(2) + '달러'})` : ''}.`
         : e === 'dev' ? '크롬에 든 번역기로 이 기기 안에서 번역합니다. 문장을 밖으로 보내지 않고 돈도 들지 않습니다.'
-          : e === 'wait' ? '크롬에 든 번역기를 준비하는 중입니다(처음 한 번 내려받음). 다 되면 밀린 문장까지 번역합니다.'
+          : e === 'wait' ? (TR.st === 'need' ? '크롬에 든 번역기를 씁니다. ‘듣기 시작’을 누르면 처음 한 번 내려받습니다.' : `크롬에 든 번역기를 준비하는 중입니다(처음 한 번 내려받음${TR.pct ? `, ${TR.pct}%` : ''}). 다 되면 밀린 문장까지 번역합니다.`)
             : e === 'mm' ? '이 브라우저에는 번역기가 없어 무료 번역 서버(MyMemory)로 문장을 보냅니다. 하루 5천 자, 뉴스 5~6분쯤이 한도입니다.' : KO.why || '지금은 우리말로 옮길 수 없습니다. 영어 자막만 나옵니다.';
   return h('div', { id: 'lvHow' },
     h('div', { class: 'field' }, h('b', { text: '알아듣기' }), pack ? segPick('알아듣기', [[false, '이 컴퓨터 안에서'], [true, SRV]], !!LV.set.srv, v => set('srv', v)) : null, h('span', { class: 'muted small', text: sr })),

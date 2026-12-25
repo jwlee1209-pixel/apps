@@ -54,8 +54,8 @@ const SR_LIVE = `(() => {
     abort() { if (this._off()) setTimeout(() => { if (this.onerror) this.onerror({ error: 'aborted' }); if (this.onend) this.onend(); }, 5); }
     static available(o) { window.__packLog.push(['available', JSON.stringify(o)]); return Promise.resolve(window.__pack); }
     static install(o) {
-      const g = navigator.userActivation.isActive; window.__packLog.push(['install', JSON.stringify(o), g]);
-      if (!g) return Promise.reject(new DOMException('needs gesture', 'NotAllowedError'));
+      const g = navigator.userActivation.isActive; window.__packLog.push(['install', JSON.stringify(o), g, !!window.event]);
+      if (!g || window.__packDeny) { window.__packDeny = 0; return Promise.reject(new DOMException('needs gesture', 'NotAllowedError')); }      // __packDeny 다른 기능이 그 누름을 써 버린 때
       window.__pack = 'downloading';
       return new Promise(r => setTimeout(() => { const good = window.__packBad ? false : true; window.__pack = good ? 'available' : 'unavailable'; r(good); }, window.__packMs || 60));
     }
@@ -71,7 +71,7 @@ const TAB_MOCK = `(() => {
   if (window.__tabVol == null) window.__tabVol = 0.2;
   const md = navigator.mediaDevices || (Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true }), navigator.mediaDevices);
   md.getDisplayMedia = async o => {
-    window.__pickLog.push({ gesture: navigator.userActivation.isActive, audio: o.audio, video: o.video, sys: o.systemAudio, self: o.selfBrowserSurface, sw: o.surfaceSwitching, ctl: !!o.controller });
+    window.__pickLog.push({ now: !!window.event, gesture: navigator.userActivation.isActive, audio: o.audio, video: o.video, sys: o.systemAudio, self: o.selfBrowserSurface, sw: o.surfaceSwitching, ctl: !!o.controller });
     await new Promise(r => setTimeout(r, window.__pickMs || 30));
     if (window.__pick === 'cancel') throw new DOMException('Permission denied', 'NotAllowedError');
     if (window.__pick === 'system') throw new DOMException('Permission denied by system', 'NotAllowedError');
@@ -93,7 +93,7 @@ const TAB_MOCK = `(() => {
 const TR_MOCK = `(() => { ${KEYF}
   window.__trLog = { create: [], text: [] }; window.__tr = window.__tr || 'available';
   self.Translator = { availability: async o => window.__tr, create: async o => {
-    const g = navigator.userActivation.isActive; window.__trLog.create.push({ from: o.sourceLanguage, to: o.targetLanguage, gesture: g, was: window.__tr });
+    const g = navigator.userActivation.isActive; window.__trLog.create.push({ from: o.sourceLanguage, to: o.targetLanguage, gesture: g, was: window.__tr, now: !!window.event });
     if (window.__tr !== 'available') {
       if (!g) throw new DOMException('needs gesture', 'NotAllowedError');
       const m = new EventTarget(); if (o.monitor) o.monitor(m);

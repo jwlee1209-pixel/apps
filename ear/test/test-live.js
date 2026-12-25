@@ -331,6 +331,15 @@ const TITLE = '실시간 자막';
 
   console.log('9. 웹 주소로 바로 열기, 지난 자막, 받아쓰기로 잇기');
   {
+    // 주소로 바로 들어와 첫 누름이 ‘듣기 시작’: 탭 고르기·번역기·영어 꾸러미를 모두 그 누름의 자리에서 바로 불러야 한다(크롬 159에서 확인)
+    const { ctx, page: p } = await open({ url: BASE + '?go=live', wait: '#lvGo', pre: "window.__pack='downloadable'; window.__packMs=200; window.__tr='downloadable'; window.__trMs=400;", name: '9a' });
+    ok(await until(async () => /‘듣기 시작’을 누르면 처음 한 번 내려받습니다/.test(await p.textContent('#lvHow'))), '누르기 전에는 번역기를 받을 수 없으니 언제 받는지 알림'); await go(p);
+    const c = await p.evaluate(() => [window.__trLog.create.slice(-1)[0], window.__packLog.filter(x => x[0] === 'install')[0], window.__pickLog[0]]); eq([c[0].gesture, c[0].now, c[1][2], c[1][3], c[2].gesture, c[2].now], [true, true, true, true, true, true], '한 번 누른 그 자리에서 셋을 모두 부름');
+    ok(await until(() => p.evaluate(() => window.__ear.TR.st === 'ok' && window.__ear.PACK.st === 'ok')), '번역기와 꾸러미가 모두 준비됨'); await p.click('.bar .x'); await p.waitForSelector('#lvGo');
+    // 진짜 크롬: 번역기가 누름을 쓰면 꾸러미는 거절된다 → 알려 주고, 다음에 아무 데나 누르면 받는다
+    await p.evaluate(() => { window.__pack = 'downloadable'; window.__packDeny = 1; window.__ear.PACK.st = 'need'; }); await go(p); ok(await until(async () => /구글 서버로 알아듣는 중\(화면을 한 번 누르면 영어 꾸러미를 받습니다\)/.test(await stat(p))), '꾸러미가 거절되면 한 번 더 누르라고 알림'); await p.click('[aria-label="글자 크게"]'); ok(await until(() => p.evaluate(() => window.__ear.RUN.cap.isLocal()), 4000), '누르면 받아서 이 기기 안으로 옮김'); await say(p, 0, 2); ok(await have(p, 2), '자막과 우리말'); await ctx.close();
+  }
+  {
     const { ctx, page: p } = await open({ url: BASE + '?go=live', wait: '#lvGo', pre: pack, name: '9' });
     eq([await p.evaluate(() => location.search), /실시간 자막/.test(await title(p))], ['', true], '?go=live 로 열면 바로 그 화면, 주소에서는 뺌');
     // 영화 자막을 먼저 열어 둠
