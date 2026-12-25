@@ -15,13 +15,13 @@ function isQuestion(en) {
   const last = normEn(s).replace(LEAD, '');
   return Q_START.test(last) || /\b(right|okay|correct)$/.test(last) && /\b(you|it|this|that)\b/.test(last);
 }
-// 인식기는 문장 부호 없이 소문자로 주기도 한다 → 첫 글자·I 를 크게, 끝에 부호
-function cleanEn(en) {
+// 인식기는 문장 부호 없이 소문자로 주기도 한다 → 첫 글자·I 를 크게, 끝에 부호(open: 말하는 도중에 끊은 글이면 붙이지 않는다. 쉼표로 끝난 글에도)
+function cleanEn(en, open) {
   let s = squash(en);
   if (!s) return '';
   s = s.replace(/\bi\b(?=$|[\s'’.,?!])/g, 'I');
   s = s.charAt(0).toUpperCase() + s.slice(1);
-  if (!/[.?!…]["'”’]?$/.test(s)) s += isQuestion(s) ? '?' : '.';
+  if (!open && !/[.?!…,;:–—-]["'”’]?$/.test(s)) s += isQuestion(s) ? '?' : '.';
   return s;
 }
 // 숫자·금액·시각은 통역에서 가장 틀리면 안 되는 것 → 화면에서 도드라지게. [{ t 글, n 숫자인지 }]

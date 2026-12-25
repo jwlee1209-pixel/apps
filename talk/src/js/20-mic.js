@@ -1,9 +1,10 @@
 // ───────────────────────── 듣기: 상대의 영어, 내 우리말을 글로 ─────────────────────────
 // 웹 판은 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다), 아티팩트 판은 Claude 음성 입력
-// hear({ lang 'en'·'ko', hold 단추로 끝낼 때까지, onText(지금까지 글), onOpen() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() }
+// 한마디씩: hear({ lang 'en'·'ko', onText(지금까지 글), onOpen() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
+// 계속 듣기: hear({ lang, flow: true, onLine(문장이 된 글, 도중에 끊었는지), onText(아직 말하는 중인 글), onWait(잠깐 못 듣는 까닭, 다시 들리면 ''), quiet 이만큼 조용하면 끝, split }) — stop()·cancel() 할 때까지
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
 const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
-const MIC = { h: null, granted: false };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지
+const MIC = { h: null, granted: false, quiet: 600000 };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간
 const srLang = l => (l === 'ko' ? 'ko-KR' : store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
 // 듣기 방식: 'dict' Claude 음성 입력, 'sr' 브라우저, '' 없음
 function micKind(lang) {
@@ -25,13 +26,14 @@ const MIC_MSG = {
   upstream_error: '음성 입력이 잠시 안 돼요. 다시 눌러 보세요.',
   no_gesture: '마이크 단추를 직접 눌러 주세요.',
   time_limit: '너무 오래 들어서 멈췄어요. 다시 눌러 주세요.',
+  idle: '오랫동안 말소리가 없어 듣기를 멈췄어요.',
 };
 const micMsg = c => MIC_MSG[c] || '알아듣지 못했어요. 다시 눌러 보세요.';
 const QUIET = ['', 'aborted', 'stopped', 'viewer_stopped', 'hidden'];   // 알리지 않는 까닭
 
 function hear(o) {
   if (MIC.h) MIC.h.cancel();
-  const kind = micKind(o.lang), c = kind === 'dict' ? hearClaude(o) : hearWeb(o);
+  const dict = micKind(o.lang) === 'dict', c = o.flow ? (dict ? flowClaude(o) : flowWeb(o)) : dict ? hearClaude(o) : hearWeb(o);
   MIC.h = c;
   c.done.then(() => { if (MIC.h === c) MIC.h = null; });
   return c;
@@ -69,9 +71,8 @@ function hearWeb(o) {
       if (me !== rec || over) return;
       commit();
       const got = text(), fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'].includes(err);
-      if (stopping || fatal || (!o.hold && got)) { finish(got ? '' : stopping && !fatal ? 'stopped' : err); return; }
-      const limit = o.hold ? 300000 : WAIT_MS, from = opened || t0;
-      if (tries < (o.hold ? 80 : 3) && Date.now() - from < limit) { tries++; setTimeout(() => { if (!over && !stopping) start(); else finish('stopped'); }, 150); return; }
+      if (stopping || fatal || got) { finish(got ? '' : stopping && !fatal ? 'stopped' : err); return; }
+      if (tries < 3 && Date.now() - (opened || t0) < WAIT_MS) { tries++; setTimeout(() => { if (!over && !stopping) start(); else finish('stopped'); }, 150); return; }
       finish(err || 'no-speech');
     };
     try { rec.start(); } catch (e) { finish('busy'); }
@@ -80,13 +81,13 @@ function hearWeb(o) {
   const iv = setInterval(() => {
     const now = Date.now(), t = text();
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
-    if (t && !o.hold && now - last > (cont ? SIL_MS : SIL_MS + 1100)) { stop(); return; }
-    if (!t && opened && !o.hold && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
+    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100)) { stop(); return; }
+    if (!t && opened && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
-    if (now - t0 > (o.hold ? 300000 : 90000)) stop();
+    if (now - t0 > 90000) stop();
   }, 200);
   if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else start();
-  return { done, stop, cancel: () => finish('aborted'), hold: !!o.hold };
+  return { done, stop, cancel: () => finish('aborted') };
 }
 // ── Claude 음성 입력: 누른 그 자리에서만 시작할 수 있다. 말이 1.3초 멈추면 저절로 끝낸다
 function hearClaude(o) {
@@ -122,14 +123,138 @@ function hearClaude(o) {
   const iv = setInterval(() => {
     const now = Date.now();
     if (!openAt) { if (now - t0 > 60000) cancel(); return; }
-    if (o.hold) { if (now - openAt > 300000) stop(); return; }
     if (text() ? now - last > 1300 : now - openAt > WAIT_MS) { if (text()) stop(); else { finish('no-speech'); try { d.stop().catch(() => {}); } catch (e) { /* 무시 */ } } }
     else if (now - openAt > 90000) stop();
   }, 150);
   let p;
   try { p = d.start({ language: lang === 'ko' ? 'ko-KR' : srLang('en') }); } catch (e) { p = Promise.reject(e); }
   Promise.resolve(p).catch(e => finish((e && e.code) || 'upstream_error'));
-  return { done, stop, cancel, hold: !!o.hold };
+  return { done, stop, cancel };
+}
+
+// ── 계속 듣기(브라우저): 인식기가 제 맘대로 끝나도 바로 다시 켠다
+// 컴퓨터 크롬은 1분쯤마다 끝난다. 안드로이드 크롬은 157부터 말을 쉬어도 끊기지 않고(5분까지), 그 전 판에서 연속으로 켜면 바뀌는 글이 모두 굳은 글로 겹쳐 와서 한마디씩 끊어 듣는다(크로미움 SpeechRecognitionImpl.java 로 확인)
+const CHROME_VER = +((/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
+const LONG_OK = !A2ENV.mobile || (A2ENV.android && CHROME_VER >= 157);
+function flowWeb(o) {
+  const cut = lineCutter(o.onLine, { split: o.split }), t0 = Date.now(), quiet = o.quiet || MIC.quiet;
+  let rec = null, over = false, stopping = 0, opened = 0, heard = Date.now(), away = 0, bad = 0, ever = false, timer = 0, endBy = 0, resolve;
+  const done = new Promise(r => { resolve = r; });
+  const wait = why => { if (o.onWait) o.onWait(why); };
+  const finish = code => {
+    if (over) return;
+    over = true;
+    clearInterval(iv); clearTimeout(timer);
+    document.removeEventListener('visibilitychange', seen);
+    if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
+    cut.flush();
+    resolve({ text: '', err: code, msg: QUIET.includes(code) ? '' : micMsg(code) });
+  };
+  // 저절로 끝난 것은 바로 다시 켜고, 막힌 것(인터넷·다른 앱이 마이크를 씀·너무 잦음)은 늦춰 가며 다시 해 본다
+  const again = (err, soon) => {
+    if (['service-not-allowed', 'language-not-supported'].includes(err) || !opened && ['not-allowed', 'audio-capture'].includes(err)) { finish(err); return; }
+    bad = err && err !== 'no-speech' || soon ? bad + 1 : 0;
+    if (bad > (!ever ? 3 : err === 'network' ? 14 : 5)) { finish(err === 'aborted' ? 'busy' : err || 'upstream_error'); return; }   // 다른 탭이 마이크를 가져가면 aborted
+    if (bad > 1) wait(err || 'upstream_error');
+    timer = setTimeout(start, bad ? [200, 600, 1500, 3000][bad - 1] || 4000 : A2ENV.mobile ? 60 : 0);
+  };
+  const start = () => {
+    if (over) return;
+    const born = Date.now();
+    let me, nf = 0, err = '', got = false;
+    try { me = rec = new SR_CLASS(); } catch (e) { finish('service-not-allowed'); return; }
+    me.lang = srLang(o.lang); me.continuous = LONG_OK; me.interimResults = true; me.maxAlternatives = 1;
+    if ('unspokenPunctuation' in me) me.unspokenPunctuation = true;   // 문장 부호를 넣어 주는 인식기면 문장을 더 잘 끊는다(크롬 151부터 있으나 아직 기기 안 인식에서만)
+    me.onstart = () => { if (me !== rec) return; MIC.granted = true; if (!opened) { opened = Date.now(); if (o.onOpen) o.onOpen(); } };
+    me.onresult = ev => {
+      if (me !== rec || over) return;
+      const now = Date.now(), fin = [], live = [];
+      for (let i = 0; i < ev.results.length; i++) {
+        const r = ev.results[i], t = squash(r[0] && r[0].transcript);
+        if (t) (LONG_OK && r.isFinal && !live.length ? fin : live).push(t);
+        if (!LONG_OK && r.isFinal) endBy = now + 2500;
+      }
+      if (fin.length || live.length) { got = ever = true; bad = 0; heard = now; wait(''); }
+      for (; nf < fin.length; nf++) cut.final(fin[nf], now);
+      if (live.length) cut.live(LONG_OK ? live.join(' ') : joinHeard(live), now);
+      o.onText(cut.rest());
+    };
+    me.onerror = ev => { if (me === rec) err = (ev && ev.error) || 'error'; };
+    me.onend = () => {
+      if (me !== rec || over) return;
+      rec = null; endBy = 0;
+      cut.end(Date.now(), !LONG_OK && (!err || err === 'no-speech') ? true : undefined);   // 한마디씩 듣는 휴대폰은 끝난 곳이 곧 쉰 곳이다
+      o.onText(cut.rest());
+      if (stopping) { finish('stopped'); return; }
+      if (A2ENV.mobile && document.visibilityState !== 'visible') { away = Date.now(); return; }   // 휴대폰은 화면을 벗어나면 끊긴다 → 돌아오면 다시 켠다
+      again(err, !got && Date.now() - born < 300);
+    };
+    try { me.start(); } catch (e) { rec = null; again('busy'); }
+  };
+  const seen = () => {
+    if (over || !away || document.visibilityState !== 'visible') return;
+    const gone = Date.now() - away;
+    away = 0;
+    if (gone > quiet) finish('idle'); else { heard = Date.now(); timer = setTimeout(start, 200); }
+  };
+  document.addEventListener('visibilitychange', seen);
+  const stop = () => {
+    if (over || stopping) return;
+    stopping = Date.now();
+    clearTimeout(timer);
+    if (!rec) { finish('stopped'); return; }
+    try { rec.stop(); } catch (e) { finish('stopped'); }
+  };
+  const iv = setInterval(() => {
+    const now = Date.now();
+    if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }
+    if (cut.tick(now)) o.onText(cut.rest());
+    if (rec && (endBy && now > endBy || A2ENV.ios && ever && now - heard > 8000)) { const r = rec; heard = now; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
+    if (!opened) { if (now - t0 > 60000) finish('no-speech'); } else if (!away && now - heard > quiet) finish('idle');
+  }, 150);
+  if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else start();
+  return { done, stop, cancel: () => finish('aborted') };
+}
+// ── 계속 듣기(Claude 음성 입력): 한 번에 한 시간까지. 화면을 벗어나면 끝나고, 다시 켜려면 직접 눌러야 한다
+function flowClaude(o) {
+  const d = CL.dict, lang = o.lang || 'en', cut = lineCutter(o.onLine, { pieces: true, split: o.split }), t0 = Date.now(), quiet = o.quiet || MIC.quiet;
+  let mine = false, over = false, openAt = 0, stopped = false, heard = Date.now(), resolve;
+  const offs = [], done = new Promise(r => { resolve = r; });
+  const finish = code => {
+    if (over) return;
+    over = true;
+    clearInterval(iv);
+    for (const f of offs) try { f(); } catch (e) { /* 무시 */ }
+    cut.flush();
+    if (code === 'not_granted') CL.dictOff = true;
+    if (code === 'unavailable') CL.dictBad[lang] = true;
+    resolve({ text: '', err: code, msg: QUIET.includes(code) ? '' : micMsg(code) });
+  };
+  const halt = () => { try { if (d.active()) d.stop().catch(() => {}); } catch (e) { /* 무시 */ } };
+  const stop = () => {
+    if (over || stopped) return;
+    stopped = true;
+    Promise.resolve().then(() => d.stop()).catch(() => {}).then(() => setTimeout(() => finish('stopped'), 400));
+  };
+  offs.push(d.onPartial(e => { const t = (e && e.text) || ''; if (t.trim()) { heard = Date.now(); cut.live(t, heard); } o.onText(cut.rest()); }));
+  offs.push(d.onFinal(e => { const t = (e && e.text) || ''; heard = Date.now(); cut.final(t, heard, false, /^[^\sA-Za-z0-9$]/.test(t)); o.onText(cut.rest()); }));
+  offs.push(d.onState(e => {
+    const st = e && e.state;
+    if (st === 'starting' || st === 'listening') mine = true;
+    if (st === 'listening' && !openAt) { openAt = Date.now(); MIC.granted = true; if (o.onOpen) o.onOpen(); }
+    if (st === 'idle' && mine) finish(e.reason === 'stopped' ? 'stopped' : e.reason || 'upstream_error');
+  }));
+  const iv = setInterval(() => {
+    const now = Date.now();
+    if (!openAt) { if (now - t0 > 60000) { finish('no-speech'); halt(); } return; }
+    if (stopped) return;
+    if (cut.tick(now)) o.onText(cut.rest());
+    if (now - heard > quiet) { finish('idle'); halt(); }
+  }, 150);
+  let p;
+  try { p = d.start({ language: srLang(lang) }); } catch (e) { p = Promise.reject(e); }
+  Promise.resolve(p).catch(e => finish((e && e.code) || 'upstream_error'));
+  return { done, stop, cancel: () => { finish('aborted'); halt(); } };
 }
 // 이미 마이크를 허락해 둔 브라우저면 말한 뒤 저절로 이어 들어도 허락 창이 뜨지 않는다
 try { if (!IN_CLAUDE && navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then(s => { if (s.state === 'granted') MIC.granted = true; }).catch(() => {}); } catch (e) { /* 무시 */ }

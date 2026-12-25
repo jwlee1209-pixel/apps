@@ -22,8 +22,14 @@ const SPEECH_MOCK = `(() => {
 })();`;
 // 음성 인식: window.__sr 에 넣은 대본을 켤 때마다 하나씩 쓴다. 없으면 아무 말도 안 들린 것
 // { say: ['how', 'how long are you'], gap(조각 사이 ms), error, dup(안드로이드처럼 늘려 가며 겹쳐 줌), noEnd(끝났다는 신호가 없음) }
+// 계속 듣기는 window.__voice 로: 말하는 사람이 따로 있고(say(글, 낱말 사이 ms)), 인식기는 켜져 있는 동안 들린 낱말만 받는다
+//   · 말하는 동안 글을 늘려 가며 주고(끝 낱말은 가끔 틀렸다가 고침), rest ms 쉬면 굳힌다. 연속이 아니면 거기서 끝난다
+//   · limit ms 마다 스스로 끊긴다(굳히지 않은 채). err 를 넣으면 다음에 켤 때 그 오류, drop(오류) 지금 끊김. got 들은 낱말, lost 못 들은 낱말(켜져 있지 않을 때 한 말)
 const SR_MOCK = `(() => {
   window.__sr = []; window.__srLog = []; window.__srLive = 0;
+  const V = window.__voice = { on: false, rest: 260, limit: 0, err: [], lost: [], got: [], at: 0, ear: null, slip: true,
+    drop(e) { const x = V.ear; if (!x) return; if (x.onerror) x.onerror({ error: e }); x._end(); },
+    say(text, gap = 70, pause = 420) { V.on = true; const ws = text.split(' '); let t = Math.max(Date.now(), V.at); for (const w of ws) { t += gap; setTimeout(() => { if (V.ear) { V.got.push(w); V.ear._word(w); } else V.lost.push(w); }, t - Date.now()); } V.at = t + pause; return V.at - Date.now(); } };
   class FakeSR {
     constructor() { this.lang = ''; this.interimResults = false; this.maxAlternatives = 1; this.continuous = false; this.onstart = this.onresult = this.onerror = this.onend = null; }
     start() {
@@ -31,6 +37,13 @@ const SR_MOCK = `(() => {
       window.__srLog.push({ lang: this.lang, cont: this.continuous, interim: this.interimResults, at: Date.now() });
       window.__srLive++; this._on = true; this._res = []; this._ts = [];
       const later = (f, ms) => this._ts.push(setTimeout(() => { if (this._on) f(); }, ms));
+      if (V.on && !window.__srOld) {
+        const e = V.err.shift(); this._fin = []; this._utt = [];
+        if (e) { later(() => { this.onerror && this.onerror({ error: e }); this._end(); }, 15); return; }
+        later(() => { V.ear = this; this.onstart && this.onstart({}); }, 5);
+        if (V.limit) later(() => this._end(), V.limit);
+        return;
+      }
       if (it.error) { later(() => { this.onerror && this.onerror({ error: it.error }); this._end(); }, 20); return; }
       later(() => this.onstart && this.onstart({}), 5);
       const say = it.say || [], gap = it.gap || 30, wait = it.wait || 0;
@@ -42,11 +55,22 @@ const SR_MOCK = `(() => {
       }, wait + gap * (i + 1)));
       if (!say.length && !it.noEnd && !this.continuous) later(() => { this.onerror && this.onerror({ error: 'no-speech' }); this._end(); }, window.__srQuiet || 200);
     }
+    _word(w) {
+      this._utt.push(w); clearTimeout(this._r);
+      const slip = V.slip && this._utt.length % 5 === 3 ? [...this._utt.slice(0, -1), 'zzz'] : this._utt;
+      this._res = [...this._fin.map(t => this._mk(t, true, 0.9)), this._mk(slip.join(' '), false, 0.5)]; this._emit(this._fin.length);
+      this._r = setTimeout(() => this._close(), V.rest);
+    }
+    _close() {
+      if (!this._on || !this._utt || !this._utt.length) return;
+      this._fin.push(this._utt.join(' ')); this._utt = []; this._res = this._fin.map(t => this._mk(t, true, 0.9)); this._emit(this._fin.length - 1);
+      if (!this.continuous) this._end();
+    }
     _mk(t, fin, c) { return Object.assign([{ transcript: t, confidence: c }], { isFinal: fin }); }
     _emit(i) { this.onresult && this.onresult({ resultIndex: i, results: this._res.slice() }); }
-    _off() { if (!this._on) return false; this._on = false; window.__srLive--; this._ts.forEach(clearTimeout); return true; }
+    _off() { if (!this._on) return false; this._on = false; if (V.ear === this) V.ear = null; clearTimeout(this._r); window.__srLive--; this._ts.forEach(clearTimeout); return true; }
     _end() { if (this._off()) this.onend && this.onend(); }
-    stop() { if (!this._on || (this._it && this._it.noEnd)) return; setTimeout(() => this._end(), 10); }
+    stop() { if (!this._on || (this._it && this._it.noEnd)) return; if (V.ear === this) V.ear = null; setTimeout(() => { if (this._fin) this._close(); this._end(); }, 10); }
     abort() { if (this._off()) setTimeout(() => { if (this.onerror) this.onerror({ error: 'aborted' }); if (this.onend) this.onend(); }, 5); }
   }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
@@ -54,21 +78,27 @@ const SR_MOCK = `(() => {
 const NO_SR = `(() => { try { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } catch (e) {} window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; })();`;
 
 // Claude 가 줄 만한 답(지어낸 것). 물음 글로 네 가지를 가려 준다
-const BRAIN = `const brain = (prompt) => {
+const BRAIN = `const brain = (prompt, better) => {
   const L = o => JSON.stringify(o);
+  // 계속 듣기: 번호 붙은 토막마다 문장으로 나눠 {n, en, ko}. 뜻에는 그 영어를 넣어 어느 문장의 번역인지 알 수 있게
+  const pc = prompt.split("PIECES OF PARTNER'S WORDS:\\n")[1];
+  if (pc) return pc.split('\\n').flatMap(row => { const m = /^(\\d+)\\. (.*)$/.exec(row); if (!m) return []; const fix = m[2].replace(/\\bmeat\\b/g, 'meet');
+    return fix.split(/ (?=his shins are|they need time|does that work)/).map(s => { const t = s.replace(/[.?!…]+$/, ''), en = t.charAt(0).toUpperCase() + t.slice(1) + (/^(does|do|how|what|where|are|is|can|would)\\b/i.test(t) ? '?' : '.'); return L({ n: +m[1], en, ko: (better ? '(꼼꼼) ' : '') + '뜻 ' + t + ' 이에요' + (/\\?$/.test(en) ? '?' : '.') }); }); }).join('\\n');
   const m = /PARTNER'S LATEST WORDS: (.*)/.exec(prompt), en = m ? m[1].trim() : '';
   const PAIRS = {
     'how long are you planning to stay': { ko: '얼마나 머무르실 예정인가요?', en: 'How long are you planning to stay?', r: [['사흘', 'For three days.', '사흘 동안이요.'], ['일주일', 'For about a week.', '일주일쯤이요.'], ['미정', "I haven't decided yet.", '아직 정하지 않았어요.'], ['되묻기', 'Do I need to tell you the exact dates?', '정확한 날짜를 말씀드려야 하나요?'], ['보여 주기', "Here is my hotel booking.", '여기 호텔 예약이에요.']] },
     'the reserve is $45,000 but we could take 2 payments by 3:30 p.m.': { ko: '최저 낙찰가는 45,000달러인데, 오후 3시 30분까지 2번에 나눠 내실 수 있어요.', en: 'The reserve is $45,000, but we could take 2 payments by 3:30 p.m.', r: [['생각할 시간', 'Could I have some time to think about it?', '생각할 시간을 조금 주시겠어요?'], ['되묻기', 'Could you write the numbers down for me?', '숫자를 적어 주시겠어요?'], ['깎기', 'Is there any room on the $45,000?', '45,000달러에서 조정할 여지가 있나요?'], ['어려움', "I'm sorry, that's over my budget.", '죄송하지만 예산을 넘어요.']] },
     'do you want to meat at the farm': { ko: '농장에서 만날까요?', en: 'Do you want to meet at the farm?', r: [['네', 'Yes, that works for me.', '네, 좋아요.'], ['시간 묻기', 'What time should we meet?', '몇 시에 만날까요?'], ['다른 날', 'Could we do it tomorrow instead?', '내일로 할 수 있을까요?'], ['길 묻기', 'Could you send me the address?', '주소를 보내 주시겠어요?']] },
   };
-  const key = en.toLowerCase().replace(/[?!]$/, ''), hit = PAIRS[key] || PAIRS[key.replace(/\\.$/, '')];
+  const only = /different things ME could say next\\./.test(prompt) && !/Line 1:/.test(prompt);
+  const key = en.toLowerCase().replace(/[?!]$/, ''), hit = PAIRS[key] || PAIRS[key.replace(/\\.$/, '')] || (only && PAIRS[Object.keys(PAIRS).find(k => key.endsWith(k))]);
   const P = hit || { ko: '(번역) ' + '상대가 한 말이에요.', en: en ? en.charAt(0).toUpperCase() + en.slice(1) : '', r: [['네', 'Yes, of course.', '네, 그럼요.'], ['아니요', "No, I don't think so.", '아니요, 그렇지 않아요.'], ['되묻기', 'Could you tell me more?', '조금 더 말씀해 주시겠어요?'], ['생각할 시간', 'Let me think about it.', '생각해 볼게요.'], ['고마워요', 'Thank you for telling me.', '알려 주셔서 고마워요.']] };
   if (/Ready\\?/.test(prompt)) return 'OK';
   if (/Output only the Korean translation/.test(prompt)) return '(빠른) ' + P.ko;
   if (/WHAT ME WANTS TO SAY: /.test(prompt)) return [L({ tag: '짧게', en: "I can't make it tomorrow.", ko: '내일은 안 돼요.' }), L({ tag: '공손하게', en: "I'm sorry, but I won't be able to make it tomorrow.", ko: '죄송하지만 내일은 어려울 것 같습니다.' }), L({ tag: '자세히', en: "I'm sorry, tomorrow doesn't work for me. Could we find another day?", ko: '죄송해요, 내일은 어려워요. 다른 날로 잡을 수 있을까요?' })].join('\\n');
   const n = +(/The (\\d) replies:/.exec(prompt) || [0, 4])[1];
   if (/ALREADY SHOWN:/.test(prompt)) return [['차근차근', 'Could we go over it step by step?', '차근차근 살펴볼 수 있을까요?'], ['고마움', 'Thank you for your patience.', '기다려 주셔서 감사합니다.'], ['겹침', P.r[0][1], P.r[0][2]], ['전화', 'Can I call you about it later?', '나중에 전화드려도 될까요?'], ['동료', 'Let me check with my colleague.', '동료에게 확인해 보겠습니다.']].slice(0, n + 1).map(([tag, en, ko]) => L({ tag, en, ko })).join('\\n');
+  if (only) return P.r.slice(0, n).map(([tag, en, ko]) => L({ tag, en, ko })).join('\\n');
   return [L({ ko: P.ko }), L({ en: P.en }), ...P.r.slice(0, n).map(([tag, en, ko]) => L({ tag, en, ko }))].join('\\n');
 };`;
 // Claude API: 진짜처럼 조각조각 흘려 보낸다. window.__api 로 느리게·오류로 바꾼다
@@ -83,7 +113,7 @@ const API_MOCK = `(() => { ${BRAIN}
     if (api.dead) return Promise.reject(new TypeError('Failed to fetch'));
     const f = Array.isArray(api.fail) ? api.fail.shift() : api.fail;
     if (f) return Promise.resolve(new Response(JSON.stringify({ type: 'error', error: { type: f.type || '', message: f.message || '' } }), { status: f.status, headers: f.headers || {} }));
-    const text = api.reply ? api.reply(body) : brain(body.system + '\\n' + body.messages[0].content), enc = new TextEncoder();
+    const text = api.reply ? api.reply(body) : brain(body.system + '\\n' + body.messages[0].content, body.model.includes('sonnet')), enc = new TextEncoder();
     const ev = x => 'event: ' + x.type + '\\ndata: ' + JSON.stringify(x) + '\\n\\n';
     const parts = [ev({ type: 'message_start', message: { usage: { input_tokens: 900, output_tokens: 1 } } }), ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }), ev({ type: 'ping' })];
     for (let i = 0; i < text.length; i += api.size) parts.push(ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + api.size) } }));
@@ -117,7 +147,7 @@ const CLAUDE_MOCK = `(() => { ${BRAIN}
     return new Promise((res, rej) => {
       const fail = Array.isArray(log.sampleFail) ? log.sampleFail.shift() : log.sampleFail;
       if (fail) { setTimeout(() => rej(typeof fail === 'string' ? { code: fail, message: 'mock' } : fail), 10); return; }
-      const text = brain(String(input)), ts = [];
+      const text = brain(String(input), opts.modelTier === 'default'), ts = [];
       if (opts.signal) { if (opts.signal.aborted) { rej({ code: 'cancelled', message: '' }); return; } opts.signal.addEventListener('abort', () => { ts.forEach(clearTimeout); rej({ code: 'cancelled', message: '' }); }); }
       const base = (opts.modelTier === 'quick' ? 20 : 60 + log.slow), step = 40;
       for (let i = 0, k = 0; i < text.length; i += 60, k++) { const upto = text.slice(0, i + 60); ts.push(setTimeout(() => opts.onText && opts.onText({ text: upto, delta: upto.slice(-60) }), base + k * step)); }
@@ -132,9 +162,16 @@ const CLAUDE_MOCK = `(() => { ${BRAIN}
       tts._on = true;
       return new Promise((res, rej) => { tts._rej = rej; tts._t = setTimeout(() => { tts._on = false; res({ playedMs: 900 }); }, log.ttsMs); });
     }, stop() { if (tts._on) { tts._on = false; clearTimeout(tts._t); tts._rej({ code: 'stopped', reason: 'stopped', message: '' }); } return Promise.resolve(); }, active: () => !!tts._on, setRate: () => Promise.resolve(), voices: () => Promise.resolve(['buttery', 'airy', 'glassy', 'rounded']), onState: () => () => {} };
+  // 계속 듣기: window.__voice.say(글, 낱말 사이 ms, 쉬는 ms). piece 낱말마다 굳은 글을 주고(문장 중간일 수 있다), 띄어 쓸 곳에는 앞에 빈칸을 둔다
+  const V = window.__voice = { on: false, piece: 6, at: 0, seg: null, any: false, lost: [],
+    say(text, gap = 70, pause = 420) { V.on = true; let t = Math.max(Date.now(), V.at); for (const w of text.split(' ')) { t += gap; setTimeout(() => V.word(w), t - Date.now()); } V.at = t + pause; },
+    word(w) { if (dictState !== 'listening' || !V.seg) { V.lost.push(w); return; } V.seg.push(w); clearTimeout(V.t); emit(H.p, { text: V.seg.join(' ') }); if (V.seg.length >= V.piece) V.settle(); else V.t = setTimeout(V.settle, 260); },
+    settle() { clearTimeout(V.t); if (!V.seg || !V.seg.length) return; const t = V.seg.join(' '); V.seg = []; emit(H.p, { text: '' }); emit(H.f, { text: (V.any ? ' ' : '') + t }); V.any = true; },
+    end(reason) { V.settle(); V.seg = null; setState('idle', reason); } };
   const dict = {
     start(o) {
       log.dict.push({ lang: o && o.language, gesture: !!(navigator.userActivation && navigator.userActivation.isActive) });
+      if (V.on) { setState('starting'); return new Promise(res => setTimeout(() => { V.seg = []; setState('listening'); res(); }, 10)); }
       const it = window.__dictQ.shift() || {};
       setState('starting');
       if (it.error) { setTimeout(() => setState('idle', it.error), 5); return Promise.reject({ code: it.error, message: '' }); }
@@ -143,6 +180,7 @@ const CLAUDE_MOCK = `(() => { ${BRAIN}
     stop() {
       if (dictState === 'idle') return Promise.resolve();
       setState('finishing');
+      if (V.seg) return new Promise(res => setTimeout(() => { V.end('stopped'); res(); }, 15));
       return new Promise(res => setTimeout(() => { const it = cur; cur = null; if (it && it.say) { emit(H.p, { text: '' }); emit(H.f, { text: it.say[it.say.length - 1] }); } setState('idle', 'stopped'); res(); }, 15));
     },
     active: () => dictState !== 'idle', onPartial(f) { H.p.add(f); return () => H.p.delete(f); }, onFinal(f) { H.f.add(f); return () => H.f.delete(f); }, onState(f) { H.s.add(f); return () => H.s.delete(f); },

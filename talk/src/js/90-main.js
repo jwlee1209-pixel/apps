@@ -49,6 +49,7 @@ document.addEventListener('keydown', e => {
   const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   if (e.key === 'Escape') {
     if (closeBig()) { e.preventDefault(); return; }
+    if (T.flow) { e.preventDefault(); if (!T.flow.ending) hearPartner(false); return; }   // 계속 듣기는 단추를 누른 것과 같게(들은 것을 살리고 답 보기를 낸다)
     if (T.st) { e.preventDefault(); quitMic(); hush(); if (T.make && T.make.kind === 'ko') dropMake(); renderAll(); return; }
     if (T.make) { e.preventDefault(); closeMake(); }
     return;
@@ -58,7 +59,7 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key)) { const b = $$('#side .opt[data-i] .say')[+e.key - 1]; if (b) { e.preventDefault(); b.click(); } return; }
   if (/^k$/i.test(e.key) || e.key === 'ㅏ') { e.preventDefault(); hearMine(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (lockWant) keepAwake(); } else if (T.mic) { quitMic(); if (T.make && T.make.kind === 'ko') dropMake(); if (VIEW === 'talk') renderAll(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (lockWant) keepAwake(); } else if (T.flow) save(); else if (T.mic) { quitMic(); if (T.make && T.make.kind === 'ko') dropMake(); if (VIEW === 'talk') renderAll(); } });
 
 AI.load();
 applyLook();
@@ -83,7 +84,7 @@ if (IN_CLAUDE) try {
   if (hot && hot.ready) hot.ready(d => { const m = d && d.make; if (m && m.text && MAKE_HEAD[m.kind] && !T.make && VIEW === 'talk') openMake(m.kind, String(m.text)); });
 } catch (e) { /* 없는 화면 */ }
 // 시험·디버깅용
-window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, PLAY, VOX, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV, INST };
+window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, LN, PLAY, VOX, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV, INST };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

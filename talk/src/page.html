@@ -65,6 +65,29 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .board .dots{font-size:calc(19px*var(--z));font-weight:650;color:var(--board-en);letter-spacing:0}
 .board.live .en{font-size:calc(22px*var(--z));line-height:1.4;color:#fff;font-weight:600}
 .board.live{padding-bottom:16px}
+/* 계속 듣기: 문장마다 영어와 우리말을 이어 보여 주는 판. 맨 끝은 지금 말하는 중인 글(두 줄 자리를 늘 비워 둬 아래가 밀리지 않게) */
+.board.run{display:block;padding:8px 18px 10px}
+.board.run:has(.liverow){padding-bottom:12px}
+.ln{padding:10px 0 11px}
+.ln+.ln{border-top:1px solid rgba(255,255,255,.17)}
+.board.run .ln .en{font-size:calc(15px*var(--z));line-height:1.42}
+.board.run .ln .ko{font-size:calc(20px*var(--z));line-height:1.42;font-weight:750;letter-spacing:-.01em;margin-top:2px;min-height:0;text-wrap:pretty}
+.ln .ko:empty{display:none}
+.board.run .ln .dots,.board.run .ln .none{font-size:calc(15.5px*var(--z))}
+.board.run.solo .ln .en{font-size:calc(17px*var(--z))}
+.board.run.solo .ln .ko{font-size:calc(25px*var(--z));font-weight:800;line-height:1.36}
+.board.run.solo.long .ln .ko{font-size:calc(22px*var(--z))}
+.board.run.solo.xlong .ln .ko{font-size:calc(20px*var(--z))}
+.liverow{position:relative;display:flex;flex-direction:column;height:calc(2.8em + 9px);overflow:hidden;padding:9px 0 0 20px;font-size:calc(17px*var(--z));line-height:1.4;font-weight:600;color:#fff}
+.liverow.over{justify-content:flex-end;padding-top:0}
+.lines:not(:empty)+.liverow{border-top:1px solid rgba(255,255,255,.17)}
+.liverow::before{content:"";position:absolute;left:3px;top:calc(.7em + 5px);width:9px;height:9px;border-radius:50%;background:var(--num);animation:beat 1.4s ease-in-out infinite}
+.board .liverow .dots{font-size:calc(15.5px*var(--z))}
+.board.run .acts{align-items:center}
+.lastof{font-size:13.5px;color:var(--board-en);padding:0 6px 0 10px}
+#lineFoot .why{font-size:14px;color:var(--board-en);padding-top:6px}
+#lineFoot .act{margin-left:-10px;color:var(--num)}
+.downbtn{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--num);color:#1B2A29;font-weight:750;font-size:15px;box-shadow:0 2px 10px rgba(0,30,30,.35)}
 .board.empty{padding-top:22px}
 .board.empty .ko{font-size:calc(23px*var(--z))}
 .board.empty .en{margin-top:8px;font-size:15.5px;line-height:1.55}
@@ -96,7 +119,8 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .opt+.opt{border-top:1px solid var(--line)}
 .opt .say{display:grid;grid-template-columns:59px minmax(0,1fr);gap:10px;align-items:start;text-align:left;border:0;background:transparent;padding:12px 2px 13px 14px;min-height:64px}
 .opt.plain .say{grid-template-columns:minmax(0,1fr);padding-right:14px}
-.opt .say:hover,.opt .say:active{background:var(--me-soft)}
+.opt .say:active{background:var(--me-soft)}
+@media (hover:hover){.opt .say:hover{background:var(--me-soft)}}
 .opt .say:focus-visible{outline-offset:-3px}
 .tag{color:var(--me);font-weight:750;font-size:calc(14px*min(var(--z),1.15));line-height:1.35;padding-top:.16em}
 .tx .ko{display:block;text-wrap:balance;font-weight:700;font-size:calc(17px*var(--z));line-height:1.4;letter-spacing:-.01em}
@@ -122,7 +146,7 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 #mkOpts{margin-top:14px}
 .mylive{font-size:calc(22px*var(--z));line-height:1.4;font-weight:750;color:var(--me);padding:8px 0;min-height:3.2em}
 /* 맨 아래 */
-.dock{background:var(--surface);border-top:1px solid var(--line);padding:9px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.dock{position:relative;background:var(--surface);border-top:1px solid var(--line);padding:9px 0 calc(10px + env(safe-area-inset-bottom,0px))}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 9px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{height:40px;flex:none;padding:0 14px;border:1.5px solid var(--line2);border-radius:999px;background:var(--surface);font-weight:650;font-size:14.5px;white-space:nowrap}
@@ -265,6 +289,13 @@ label.srow>div:first-child{flex:1}
   .board:not(.empty) .acts{grid-column:2;grid-row:1;margin:-9px -10px 0 0;flex-wrap:nowrap;gap:0}
   .board:not(.empty) .act{padding:0 9px}
   .board:not(.empty) .act span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .board.run{display:block;padding:5px 16px 9px}
+  .ln{padding:8px 0 9px}
+  .board.run .ln .ko{font-size:calc(18.5px*var(--z))}
+  .board.run.solo .ln .ko{font-size:calc(23px*var(--z))}.board.run.solo.long .ln .ko{font-size:calc(20.5px*var(--z))}.board.run.solo.xlong .ln .ko{font-size:calc(18.5px*var(--z))}
+  .liverow{font-size:calc(16px*var(--z))}
+  .board.run .acts{margin:0 0 0 -4px}
+  #lineFoot .act span:last-child{position:static;width:auto;height:auto;clip-path:none}
   .board.empty .ko{font-size:calc(21px*var(--z))}
   .board.empty .en,.board.empty .acts{grid-column:1/-1}
   .mine{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 16px 10px}.mine .en{font-size:calc(17.5px*var(--z))}
@@ -284,6 +315,7 @@ label.srow>div:first-child{flex:1}
   .scroll{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);overflow:hidden;border-top:1px solid var(--line)}
   .feed,.side{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .feed{border-right:1px solid var(--line)}
+  .downbtn{left:26%}
 }
 @media (min-width:900px){
   .top{padding:0 14px 0 22px;height:58px}
@@ -291,6 +323,11 @@ label.srow>div:first-child{flex:1}
   .board{padding:30px 32px 14px}
   .board .ko{font-size:calc(34px*var(--z))}.board.long .ko{font-size:calc(27px*var(--z))}.board.xlong .ko{font-size:calc(21px*var(--z))}
   .board .en{font-size:calc(19px*var(--z))}.board.empty .en{font-size:17px}
+  .board.run{padding:16px 32px 20px}
+  .ln{padding:13px 0 14px}
+  .board.run .ln .en{font-size:calc(16.5px*var(--z))}.board.run .ln .ko{font-size:calc(23px*var(--z))}
+  .board.run.solo .ln .en{font-size:calc(19px*var(--z))}.board.run.solo .ln .ko{font-size:calc(31px*var(--z))}.board.run.solo.long .ln .ko{font-size:calc(26px*var(--z))}.board.run.solo.xlong .ln .ko{font-size:calc(21.5px*var(--z))}
+  .liverow{font-size:calc(19px*var(--z))}
   .mine{padding:18px 32px 8px}
   .side{padding:18px 28px 28px}
   .chips{justify-content:safe center;padding-bottom:11px}

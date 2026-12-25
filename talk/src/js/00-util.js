@@ -53,13 +53,14 @@ const STORE_KEY = 'talk.v1';
 const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function freshStore(d) {
   d = obj(d);
-  // accent 상대 영어·읽는 목소리(us·gb), auto 말한 뒤 저절로 이어 듣기, endMode 말 끝 판단(auto·hold 단추로 끝내기), nopt 답 보기 수, mode 번역 방식(''=판에 맞게·fast·best)
+  // accent 상대 영어·읽는 목소리(us·gb), auto 말한 뒤 저절로 이어 듣기, listen 상대 말 듣기(flow 단추를 누를 때까지 문장마다·turn 한마디씩), nopt 답 보기 수, mode 번역 방식(''=판에 맞게·fast·best)
   // size 글자 크기, theme 밝기, rate 읽는 빠르기, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지, dvoice·cvoice·gvoice 고른 목소리
   // me 내 소개, terms 용어, keep 대화 기록 남기기, mt 키 없이 쓰는 번역을 켰는지
-  d.settings = Object.assign({ accent: 'us', auto: true, endMode: 'auto', nopt: 4, mode: '', size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', vSet: false, dvoice: '', cvoice: 'buttery', gvoice: '',
+  d.settings = Object.assign({ accent: 'us', auto: true, listen: 'flow', nopt: 4, mode: '', size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', vSet: false, dvoice: '', cvoice: 'buttery', gvoice: '',
     me: null, terms: null, keep: true, mt: false }, obj(d.settings));
   const S = d.settings;
   if (!['us', 'gb'].includes(S.accent)) S.accent = 'us';
+  if (!['flow', 'turn'].includes(S.listen)) S.listen = 'flow';
   if (!['dev', 'gc', 'claude'].includes(S.vSrc)) S.vSrc = 'dev';
   if (![3, 4, 5].includes(S.nopt)) S.nopt = 4;
   if (!['m', 'l', 'xl'].includes(S.size)) S.size = 'm';
@@ -88,6 +89,8 @@ function save() {
     if (!saveWarned) { saveWarned = true; toast('대화를 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 창을 닫으면 사라져요.', 6000); }
   }
 }
+let saveT = 0;
+const saveSoon = () => { if (!saveT) saveT = setTimeout(() => { saveT = 0; save(); }, 1500); };   // 문장마다 번역이 들어올 때처럼 잦은 저장은 모아서
 function cur() { if (!store.cur) store.cur = newConv(store.sit, Date.now()); return store.cur; }
 const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
 

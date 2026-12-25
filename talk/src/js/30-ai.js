@@ -29,7 +29,7 @@ function claudeErr(e) {
   if (c === 'cancelled') return { code: c, text: '' };
   if (c === 'not_granted') { CL.sampleOff = 'Claude에게 묻기가 꺼져 있어요. 이 아티팩트의 권한 메뉴에서 켜 주세요.'; return { code: c, fatal: true, text: CL.sampleOff }; }
   if (['sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { CL.sampleOff = '이 화면에서는 Claude에게 물을 수 없어요.'; return { code: c, fatal: true, text: CL.sampleOff }; }
-  if (c === 'rate_limited') return { code: c, text: e.reason === 'usage_limit' ? 'Claude 사용량을 다 썼어요. 한도가 다시 차면 쓸 수 있어요.' : 'Claude에게 너무 자주 물었어요. 조금 뒤 다시 해 주세요.' };
+  if (c === 'rate_limited') return { code: c, wait: 8, text: e.reason === 'usage_limit' ? 'Claude 사용량을 다 썼어요. 한도가 다시 차면 쓸 수 있어요.' : 'Claude에게 너무 자주 물었어요. 조금 뒤 다시 해 주세요.' };
   if (c === 'session_expired') return { code: c, text: 'Claude에 다시 로그인한 뒤 해 주세요.' };
   if (c === 'refused') return { code: c, text: 'Claude가 이 말은 다루지 않겠다고 했어요.' };
   if (c === 'prompt_too_large' || c === 'invalid_request') return { code: c, text: '말이 너무 길어요. 나눠서 들려주세요.' };
@@ -49,7 +49,7 @@ function apiErr(status, j, wait) {
   if (status === 400 && /workspace/i.test(msg)) return { code: 'denied', fatal: true, text: '키를 만들 때 Scope(쓸 곳)를 워크스페이스 하나로 골라야 해요. 새 키를 만들어 넣어 주세요.' };
   if (status === 403 || type === 'permission_error') return { code: 'denied', fatal: true, text: '이 키로는 쓸 수 없게 되어 있어요(권한 없음). Claude Console에서 키를 확인해 주세요.' };
   if (status === 404 || type === 'not_found_error') return { code: 'model', text: '이 키로는 고른 번역 방식을 쓸 수 없어요. 설정에서 ‘빠르게’를 골라 보세요.' };
-  if (status === 429 || type === 'rate_limit_error') { const s = clamp(Math.ceil(+wait || 0), 0, 300); return { code: 'rate', text: `요청이 몰렸어요. ${s ? s + '초' : '조금'} 뒤 다시 해 주세요.` }; }
+  if (status === 429 || type === 'rate_limit_error') { const s = clamp(Math.ceil(+wait || 0), 0, 300); return { code: 'rate', wait: s || 8, text: `요청이 몰렸어요. ${s ? s + '초' : '조금'} 뒤 다시 해 주세요.` }; }
   if (status >= 500 || type === 'overloaded_error' || type === 'api_error') return { code: 'busy', again: true, text: 'Claude가 잠시 답하지 않아요. 다시 해 보세요.' };
   return { code: 'http' + status, text: `Claude가 요청을 받지 않았어요(${status}).` };
 }

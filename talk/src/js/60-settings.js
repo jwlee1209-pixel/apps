@@ -81,7 +81,7 @@ function listenSection() {
   const S = store.settings, mic = !!micKind('en');
   return h('section', { class: 'set' }, h('h2', null, '듣기'),
     mic ? null : h('p', { class: 'muted' }, IN_CLAUDE ? (CL.dictReady ? '이 화면에서는 마이크를 쓸 수 없어요. 컴퓨터의 크롬·엣지나 Claude 데스크톱 앱에서 열거나, 휴대폰에서는 웹 판을 쓰세요.' : '마이크를 쓸 수 있는지 알아보는 중이에요.') : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열어 주세요.'),
-    setRow('상대 말이 끝난 것을', S.endMode === 'hold' ? '긴 설명을 들을 때 좋아요. 단추를 한 번 더 눌러야 번역해요.' : '말이 1초 반쯤 멈추면 번역해요.', seg('말 끝 판단', [['auto', '저절로'], ['hold', '단추로']], S.endMode, v => setIt('endMode', v))),
+    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 한 문장씩 바로 번역해요. 상대가 묻거나 말을 멈추면 답 보기도 나와요.' : '말이 1초 반쯤 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
     IN_CLAUDE ? null : toggleRow('optAuto', '내가 말한 뒤 저절로 다시 듣기', '마이크를 한 번 허락한 뒤부터', 'auto', () => { T.autoOff = false; }),
     setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices))));
 }
