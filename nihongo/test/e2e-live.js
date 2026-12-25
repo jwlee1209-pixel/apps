@@ -339,11 +339,12 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
       assert(/탭 오디오도 허용/.test(await P.textContent('#lvHow'))); assert.strictEqual((await P.$$('a.lrow')).length, 5); assert(!(await P.$('#lvOther')), '#lvOther'); assert(await noJunk(P)); assert(await fits(P));
     });
     await P.screenshot({ path: path.join(OUT, 'l08-tube.png') });
-    await P.evaluate(() => { window.__cap.mode = 'nosound'; }); await P.click('#btnLive'); await P.waitForSelector('#lvNote');
+    await P.evaluate(() => { window.__cap.mode = 'cancel'; }); await P.click('#btnLive'); await P.waitForSelector('#lvNote'); await t('‘허용’을 누르지 않으면 틀지 않고 다시 하는 법을 알린다', async () => { assert(/^‘허용’을 누르지 않아 틀지 않았습니다/.test(await P.textContent('#lvNote'))); assert.strictEqual(tube.length, 0); });
+    await P.evaluate(() => { window.__cap.mode = 'nosound'; }); await P.click('#btnLive'); await P.waitForFunction(() => /탭 오디오도 허용/.test(document.querySelector('#lvNote').textContent));
     await t('‘탭 오디오도 허용’을 껐으면 그 까닭을 알리고, 영상도 마이크도 켜지 않는다', async () => { assert(/‘탭 오디오도 허용’이 꺼져/.test(await P.textContent('#lvNote'))); assert.deepStrictEqual([tube.length, await P.evaluate(() => window.__srLog.length + window.__mic.log.length)], [0, 0]); });
     await P.evaluate(() => { window.__cap.mode = 'ok'; }); await begin(P); await P.waitForSelector('#lvTube iframe');
     await t('한 번의 누름으로 이 탭의 소리를 받고 영상을 튼다', async () => {
-      const x = await P.evaluate(() => [window.__cap.log[1], window.__srLog[0].track, document.querySelector('#lvTube iframe').getAttribute('allow'), document.querySelector('#lvTube iframe').getAttribute('referrerpolicy')]);
+      const x = await P.evaluate(() => [window.__cap.log.at(-1), window.__srLog[0].track, document.querySelector('#lvTube iframe').getAttribute('allow'), document.querySelector('#lvTube iframe').getAttribute('referrerpolicy')]);
       assert(x[0].cur && x[0].self === 'include' && x[0].audio && !x[0].systemAudio && !x[0].ctl && x[0].act, JSON.stringify(x[0])); assert.strictEqual(x[1], 'audio:live'); assert(/autoplay/.test(x[2])); assert.strictEqual(x[3], 'strict-origin-when-cross-origin');
       assert.deepStrictEqual(tube, ['https://www.youtube.com/embed/coYw-eVU0Ks?autoplay=1&playsinline=1&rel=0&hl=ko']);
     });
@@ -419,7 +420,8 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     // 말을 알아듣지 못했을 뿐이면 한 번 더 해 보라고만 한다(자료가 없다고 못 박지 않는다)
     await A.evaluate(() => { window.__voice.dead = ''; window.__voice.auto = { 'ko-KR': '안녕하세요' }; window.__nihongo.EAR_WAIT.ms = 500; }); await A.click('#btnTest'); await A.waitForSelector('#earOut'); await A.click('.eartry [data-k="ja"]'); await A.waitForFunction(() => /일본어를 알아듣지 못했습니다\. ‘우리말로 시험’도/.test(document.querySelector('#earOut').textContent)); await A.click('.eartry [data-k="ko"]');
     await A.waitForFunction(() => /한 번 더 또렷하게 말해 보고/.test(document.querySelector('#earOut').textContent)); await A.evaluate(() => { window.__voice.err = ['not-allowed']; }); await A.click('.eartry [data-k="ja"]');
-    await t('못 알아들었을 뿐이면 한 번 더, 마이크가 막혀 있으면 마이크를 켜라고 한다. 화면 오류 없음', async () => { await A.waitForFunction(() => /마이크가 꺼져 있습니다/.test(document.querySelector('#earOut').textContent)); assert.deepStrictEqual(a.errors, []); });
+    await t('못 알아들었을 뿐이면 한 번 더, 마이크가 막혀 있으면 휴대폰에서 켜는 곳을 알린다', async () => { await A.waitForFunction(() => /마이크가 꺼져 있습니다.*앱 정보 → 권한/.test(document.querySelector('#earOut').textContent)); });
+    await A.evaluate(() => { window.__voice.dead = 'ko-KR'; }); await A.click('.eartry [data-k="ko"]'); await A.waitForFunction(() => /우리말에도 답하지 않습니다.*업데이트/.test(document.querySelector('#earOut').textContent)); await t('우리말에도 답이 없으면 일본어 자료 탓으로 돌리지 않는다. 화면 오류 없음', async () => assert.deepStrictEqual(a.errors, []));
     await a.ctx.close();
     const b = await open(browser, { url: BASE, width: 360, height: 740, ua: UA(160), mobile: true }), B = b.page; await goLive(B);
     await t('안드로이드 크롬 160: 마이크가 먼저, 유튜브도 고를 수 있다', async () => { assert.deepStrictEqual(await B.$$eval('.lvstart .seg button', x => x.map(q => [q.textContent, q.getAttribute('aria-pressed')])), [['마이크', 'true'], ['유튜브', 'false']]); assert(await fits(B)); });

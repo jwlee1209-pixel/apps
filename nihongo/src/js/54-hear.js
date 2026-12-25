@@ -33,7 +33,9 @@ const HEAR_MSG = {
   unplug: '마이크가 끊겨 듣기를 마쳤습니다.',
   local: '이 컴퓨터 안에서는 알아듣지 못했습니다. ‘이 컴퓨터 안에서 알아듣기’를 끄고 다시 들어 보세요.',
 };
-const hearMsg = c => (c === 'language-not-supported' && DEV.android ? '휴대폰에 일본어 음성 인식 자료가 없습니다. ‘알아듣기 시험’을 누르면 넣는 법이 나옵니다.' : c === 'network' && DEV.other && !DEV.android ? `${DEV.name || '이 브라우저'}에서는 음성 인식 서버에 닿지 못합니다. 크롬으로 열어 주세요.` : HEAR_MSG[c] || '음성 인식이 멈췄습니다. 다시 눌러 주세요.');
+const hearMsg = c => (c === 'language-not-supported' && DEV.android ? '휴대폰에 일본어 음성 인식 자료가 없습니다. ‘알아듣기 시험’을 누르면 넣는 법이 나옵니다.'
+  : c === 'not-allowed' && DEV.android ? '마이크가 꺼져 있습니다. 주소창 왼쪽 단추(설치한 앱은 아이콘을 길게 눌러 ‘앱 정보 → 권한’)에서 마이크를 허용해 주세요. 그래도 안 되면 ‘Google 음성 인식 및 합성’ 앱의 마이크 권한도 봐 주세요.'
+  : c === 'network' && DEV.other && !DEV.android ? `${DEV.name || '이 브라우저'}에서는 음성 인식 서버에 닿지 못합니다. 크롬으로 열어 주세요.` : HEAR_MSG[c] || '음성 인식이 멈췄습니다. 다시 눌러 주세요.');
 
 // 일본어 꾸러미. st '' 모름·'no' 쓸 수 없음·'need' 받아야 함·'load' 받는 중·'ok'
 const PACK = { st: '', watch: new Set() }, PACK_Q = { langs: ['ja-JP'], processLocally: true };

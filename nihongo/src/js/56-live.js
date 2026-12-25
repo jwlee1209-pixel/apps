@@ -135,10 +135,11 @@ function earSheet() {
   sheet('알아듣기 시험', (box, close) => {
     const got = {}, out = h('p', { class: 'note', id: 'earOut', role: 'status', style: 'margin:0 0 14px', text: '두 단추를 차례로 눌러 보세요. 누르고 나서 휴대폰에 대고 말하면 됩니다.' });
     const say = { ko: ['ko-KR', '우리말로 시험', '안녕하세요'], ja: ['ja-JP', '일본어로 시험', '아리가토 고자이마스'] };
-    const tell = () => {
-      const { ko, ja } = got, okKo = !!(ko && ko.text), stop = [ja, ko].map(x => (x && !x.text ? x.err : '')).find(e => ['not-allowed', 'audio-capture', 'network'].includes(e));
+    const tell = k => {
+      const { ko, ja } = got, okKo = !!(ko && ko.text), stop = !got[k].text && ['not-allowed', 'audio-capture', 'network'].includes(got[k].err) ? got[k].err : '';   // 막힌 까닭은 방금 한 시험의 것만
       if (ja && ja.text) return `일본어도 알아듣습니다(들은 글: ${ja.text}). 자막이 안 나오면 휴대폰을 스피커에 더 가까이 두어 보세요.`;
       if (stop) return hearMsg(stop);
+      if (ko && !ko.text && !ko.ear) return '휴대폰의 음성 인식이 우리말에도 답하지 않습니다. 플레이 스토어에서 ‘Google 음성 인식 및 합성’을 업데이트하고, 그 앱의 마이크 권한을 허용한 뒤 다시 해 보세요.';
       if (ja && (!ja.ear || ja.err === 'language-not-supported')) return okKo ? '우리말은 되는데 일본어에는 답이 없습니다. 휴대폰에 일본어 자료가 없는 것이니 아래 순서로 넣어 주세요.' : '일본어에는 답이 없습니다. 휴대폰에 일본어 자료가 없는 것 같으니 아래 순서로 넣어 주세요.';
       if (ja) return okKo ? '우리말은 되는데 일본어는 글이 나오지 않았습니다. 한 번 더 또렷하게 말해 보고, 그래도 안 되면 아래 순서로 일본어 자료를 넣어 주세요.' : '일본어를 알아듣지 못했습니다. ‘우리말로 시험’도 해 보세요. 우리말은 되고 일본어만 안 되면 휴대폰에 일본어 자료가 없는 것입니다.';
       return ko.text ? `우리말은 알아듣습니다(들은 글: ${ko.text}). 이제 ‘일본어로 시험’을 눌러 보세요.` : '우리말도 알아듣지 못했습니다. 휴대폰에 대고 크게 한 번 더 말해 보세요.';
@@ -150,7 +151,7 @@ function earSheet() {
       got[k] = await tryEar(lang);
       if (!out.isConnected) return;
       bs.forEach(b => { b.disabled = false; });
-      out.textContent = tell();
+      out.textContent = tell(k);
     };
     box.append(out,
       h('div', { class: 'eartry' }, ...Object.keys(say).map(k => h('button', { class: 'btn', type: 'button', dataset: { k }, text: say[k][1], onclick: () => run(k) }))),
@@ -191,6 +192,7 @@ const GRAB_MSG = {
   cancel: '소리 고르기를 그만두었습니다. 다시 누르면 고르는 창이 뜹니다.',
   nosound: '영상은 골랐는데 소리가 함께 오지 않았습니다. 다시 ‘듣기 시작’을 누르고, 영상이 있는 탭을 고른 뒤 고르는 창 아래쪽의 ‘탭 오디오도 공유’를 켜 주세요.',
   fail: '컴퓨터 소리를 받지 못했습니다. 다시 누르거나 ‘마이크’로 들어 보세요.',
+  deny: '‘허용’을 누르지 않아 틀지 않았습니다. 다시 누르고, 뜨는 창에서 ‘허용’을 눌러 주세요. 창이 뜨지 않으면 이 컴퓨터가 화면 공유를 막아 둔 것이니 ‘마이크’로 들어 보세요.',
   muted: '‘탭 오디오도 허용’이 꺼져 있어 소리가 오지 않았습니다. 다시 누르고, 그것을 켜 둔 채 ‘허용’을 눌러 주세요.',
 };
 async function startLive(T0) {
@@ -215,7 +217,7 @@ async function startLive(T0) {
     cap = src === 'mic' ? await grabMic() : await grabSound(src === 'tube');
     LV.busy = false;
     if (src === 'mic' && cap.err === 'fail') cap = null;   // 뜻밖의 오류면 인식기가 여는 보통 마이크로
-    if (cap && cap.err) { LV.note = src === 'mic' ? hearMsg(cap.err) : GRAB_MSG[src === 'tube' && cap.err === 'nosound' ? 'muted' : cap.err]; if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
+    if (cap && cap.err) { LV.note = src === 'mic' ? hearMsg(cap.err) : GRAB_MSG[src === 'tube' ? { nosound: 'muted', cancel: 'deny' }[cap.err] || cap.err : cap.err]; if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
     if (!$('#live') && !$('#livelog')) { if (cap) cap.stream.getTracks().forEach(t => t.stop()); return; }   // 고르는 사이에 화면을 떠났다
   }
   const now = Date.now(), T = T0 || { id: 't' + now.toString(36), t: now, sec: 0, src, name: talkName(now), lines: [] };
