@@ -59,7 +59,7 @@ GitHub Pages: **https://jwlee1209-pixel.github.io/apps/nihongo/** (설치형 앱
 
 ## 빌드·시험
 ```
-node build.js 1.5 --pages ../docs/nihongo   # dist/나란히일본어_v1.5.html, dist/web/nihongo/, docs/nihongo(Pages)
+node build.js 1.5.1 --pages ../docs/nihongo   # dist/나란히일본어_v1.5.1.html, dist/web/nihongo/, docs/nihongo(Pages)
 node tools/icons.js                         # 아이콘(쪽빛 바탕에 あ / 아)
 node test/unit-core.js      # 가나 → 한글, 조사 고르기, 우리말·일본어 활용(불규칙·예외)·활용 풀이, 문장 표기, 복습 일정, 학습 짜기, 문제 만들기
 node test/unit-content.js   # 37단원 × 8낱말, 뜻 겹침, 모든 한자 읽기·훈음, 동사 그룹, 활용표, 조사 연습 문장, 문제가 하나로 정해지는지

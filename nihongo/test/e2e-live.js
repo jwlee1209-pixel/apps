@@ -381,7 +381,9 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     // 알아듣기 시험
     await P.evaluate(() => { window.__voice.auto = 'こちらは日本語のニュースです今日は東京で雪が降りました'; window.__cap.log = []; }); const before = await P.evaluate(() => window.__srLog.length); await P.click('#btnTest'); await P.waitForFunction(() => /알아듣기는 잘 됩니다/.test(document.querySelector('#lvTest').textContent), null, { timeout: 12000 });
     await t('알아듣기 시험: 앱에 든 소리를 넣어 보고 들은 글을 보여 준다. 마이크도 공유 창도 쓰지 않는다', async () => { const x = await P.evaluate(n => [window.__srLog.slice(n), window.__cap.log.length, window.__srLive, document.querySelector('#lvTest').textContent], before); assert.strictEqual(x[0].length, 1); assert.strictEqual(x[0][0].track, 'audio:live'); assert.strictEqual(x[0][0].lang, 'ja-JP'); assert.strictEqual(x[1], 0); assert.strictEqual(x[2], 0); assert(/東京/.test(x[3]) && /다시 시험/.test(x[3]) && /‘유튜브’로 들어/.test(x[3]), x[3]); });
-    await P.evaluate(() => { window.__voice.auto = ''; window.__voice.err = ['network']; }); await P.click('#btnTest'); await P.waitForFunction(() => /\(network\)/.test(document.querySelector('#lvTest').textContent));
+    await P.evaluate(() => { window.__voice.auto = ''; window.__voice.held = 'こちらは日本語のニュースです今日は東京で雪が降りました'; }); await P.click('#btnTest'); await P.waitForFunction(() => /글이 말이 끝난 뒤에야 옵니다\(들은 글: こちらは.*다른 인터넷으로/.test(document.querySelector('#lvTest').textContent), null, { timeout: 14000 });
+    await t('다 말했다고 알려야 글이 오는 인터넷이면 그렇게 알린다. 인식기는 놓는다', async () => { assert.strictEqual(await P.evaluate(() => window.__srLive), 0); });
+    await P.evaluate(() => { window.__voice.held = ''; window.__voice.err = ['network']; }); await P.click('#btnTest'); await P.waitForFunction(() => /\(network\)/.test(document.querySelector('#lvTest').textContent));
     await t('안 되면 까닭을 보여 준다. 화면 오류 없음', async () => { assert(/음성 인식 서버에 닿지 않습니다/.test(await P.textContent('#lvTest'))); assert.deepStrictEqual(errors, []); });
     await ctx.close();
 

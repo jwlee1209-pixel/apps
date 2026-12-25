@@ -414,7 +414,7 @@ textarea.io { width: 100%; min-height: 120px; padding: 10px; border: 1px solid v
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.5";
+const APP_VER = "1.5.1";
 // ── src/core/00-kana.js
 // ───────────────────────── 가나: 표·한글 소리·히라가나↔가타카나 ─────────────────────────
 // 한글 소리는 처음 배우는 사람이 소리 내기 쉽게 적는다.
@@ -4279,29 +4279,34 @@ function gauge(track) {
   } catch (e) { if (ac) ac.close().catch(() => {}); return null; }
 }
 // ── 알아듣기 시험 ── 앱에 든 일본어 두 문장을 인식기에 바로 넣어 본다. 마이크도 탭도 거치지 않으므로, 되면 인식은 멀쩡한 것이다
-// → { ok, text 돌아온 글, err 'network'… ·'timeout', ms }
+// 말하는 동안 글이 오지 않으면 다 말했다고 알리고 조금 더 기다린다: 그제야 글이 오면(late) 인식은 되는데 중간에서 소리를 모아 두었다 보내는 인터넷(회사 보안 장비 등)이다
+// → { ok, text 돌아온 글, late, snd 인식기가 소리를 들었는지, err 'network'… ·'timeout', ms }
 async function testEar(local) {
   const t0 = Date.now(), ac = new AudioContext(), out = ac.createMediaStreamDestination(), track = out.stream.getAudioTracks()[0];
   let buf;
-  try { if (ac.state === 'suspended') await ac.resume(); buf = await ac.decodeAudioData(Uint8Array.from(atob(TEST_CLIP.b64), c => c.charCodeAt(0)).buffer); } catch (e) { ac.close().catch(() => {}); return { ok: false, text: '', err: 'clip', ms: 0 }; }
+  try { if (ac.state === 'suspended') await ac.resume(); buf = await ac.decodeAudioData(Uint8Array.from(atob(TEST_CLIP.b64), c => c.charCodeAt(0)).buffer); } catch (e) { ac.close().catch(() => {}); return { ok: false, text: '', late: false, snd: false, err: 'clip', ms: 0 }; }
   return new Promise(resolve => {
-    let text = '', err = '', over = false, played = 0, rec = null;
+    let text = '', err = '', over = false, played = 0, late = false, snd = false, rec = null;
     const good = () => TEST_CLIP.keys.filter(k => text.includes(k)).length >= 2;
     const end = () => {
       if (over) return;
       over = true; clearInterval(iv);
-      if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = rec.onaudiostart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
+      if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = rec.onaudiostart = rec.onsoundstart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
       track.stop(); ac.close().catch(() => {});
-      resolve({ ok: good(), text, err: text ? '' : err || 'timeout', ms: Date.now() - t0 });
+      resolve({ ok: good(), text, late: late && !!text, snd, err: text ? '' : err || 'timeout', ms: Date.now() - t0 });
     };
     const play = () => { if (played || over) return; played = Date.now(); const s = ac.createBufferSource(); s.buffer = buf; s.connect(out); s.start(ac.currentTime + 0.2); };
-    const iv = setInterval(() => { const n = Date.now(); if (n - t0 > 16000 || played && text && n - played > buf.duration * 1000 + 2500) end(); }, 200);
+    const iv = setInterval(() => {
+      const n = Date.now(), done = played && n - played > buf.duration * 1000 + 2500;
+      if (n - t0 > 24000 || done && text && !late) end(); else if (done && !late) { late = true; try { rec.stop(); } catch (e) { end(); } }
+    }, 200);
     try {
       rec = new SR_CLASS();
       rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
       if (local) rec.processLocally = true;
       rec.onstart = () => setTimeout(play, 400);
       rec.onaudiostart = play;
+      rec.onsoundstart = () => { snd = true; };
       rec.onresult = ev => { text = [...ev.results].map(r => (r[0] && r[0].transcript) || '').join(''); if (good() && text.includes(TEST_CLIP.keys[TEST_CLIP.keys.length - 1])) setTimeout(end, 700); };
       rec.onerror = ev => { err = (ev && ev.error) || 'error'; };
       rec.onend = end;
@@ -4749,13 +4754,14 @@ async function runTest() {
   const el = $('#lvTest');
   if (!el || LV.on || LV.busy) return;
   LV.busy = true;
-  el.textContent = '시험하는 중입니다… 앱에 든 일본어 두 문장을 알아듣는지 봅니다(10초쯤).';
+  el.textContent = '시험하는 중입니다… 앱에 든 일본어 두 문장을 알아듣는지 봅니다(길면 25초).';
   const r = await testEar(store.settings.lvLocal && PACK.st === 'ok');
   LV.busy = false;
   if (!el.isConnected) return;
-  el.replaceChildren(r.ok ? `알아듣기는 잘 됩니다(들은 글: ${r.text}). 그래도 자막이 없으면 소리가 들어오지 않는 것이니 ${canTube() ? '‘유튜브’' : '‘컴퓨터 소리’'}로 들어 보세요. `
+  el.replaceChildren(r.ok && r.late ? `알아듣기는 되는데 글이 말이 끝난 뒤에야 옵니다(들은 글: ${r.text}). 회사·학교 인터넷이 소리를 모아 두었다 보내는 것 같습니다. 휴대폰 핫스팟 같은 다른 인터넷으로 해 보세요. `
+    : r.ok ? `알아듣기는 잘 됩니다(들은 글: ${r.text}). 그래도 자막이 없으면 소리가 들어오지 않는 것이니 ${canTube() ? '‘유튜브’' : '‘컴퓨터 소리’'}로 들어 보세요. `
     : r.text ? `글은 돌아왔지만 다르게 알아들었습니다(들은 글: ${r.text}). `
-      : `${r.err === 'network' ? hearMsg('network') : `음성 인식이 답하지 않습니다. ${DEV.other ? '크롬으로 열어 주세요.' : '인터넷 연결과, 회사·학교 인터넷이 막고 있지 않은지 봐 주세요.'}`} (${r.err}) `, testBtn('다시 시험'));
+      : `${r.err === 'network' ? hearMsg('network') : `음성 인식이 답하지 않습니다. ${DEV.other ? '크롬으로 열어 주세요.' : '인터넷 연결과, 회사·학교 인터넷이 막고 있지 않은지 봐 주세요.'}`} (${r.err}${r.snd ? ' · 소리는 들어감' : ''}) `, testBtn('다시 시험'));
 }
 // 휴대폰의 알아듣기 시험: 우리말로 한마디, 일본어로 한마디. 우리말만 되면 휴대폰에 일본어 자료가 없는 것이다
 function earSheet() {

@@ -120,13 +120,14 @@ async function runTest() {
   const el = $('#lvTest');
   if (!el || LV.on || LV.busy) return;
   LV.busy = true;
-  el.textContent = '시험하는 중입니다… 앱에 든 일본어 두 문장을 알아듣는지 봅니다(10초쯤).';
+  el.textContent = '시험하는 중입니다… 앱에 든 일본어 두 문장을 알아듣는지 봅니다(길면 25초).';
   const r = await testEar(store.settings.lvLocal && PACK.st === 'ok');
   LV.busy = false;
   if (!el.isConnected) return;
-  el.replaceChildren(r.ok ? `알아듣기는 잘 됩니다(들은 글: ${r.text}). 그래도 자막이 없으면 소리가 들어오지 않는 것이니 ${canTube() ? '‘유튜브’' : '‘컴퓨터 소리’'}로 들어 보세요. `
+  el.replaceChildren(r.ok && r.late ? `알아듣기는 되는데 글이 말이 끝난 뒤에야 옵니다(들은 글: ${r.text}). 회사·학교 인터넷이 소리를 모아 두었다 보내는 것 같습니다. 휴대폰 핫스팟 같은 다른 인터넷으로 해 보세요. `
+    : r.ok ? `알아듣기는 잘 됩니다(들은 글: ${r.text}). 그래도 자막이 없으면 소리가 들어오지 않는 것이니 ${canTube() ? '‘유튜브’' : '‘컴퓨터 소리’'}로 들어 보세요. `
     : r.text ? `글은 돌아왔지만 다르게 알아들었습니다(들은 글: ${r.text}). `
-      : `${r.err === 'network' ? hearMsg('network') : `음성 인식이 답하지 않습니다. ${DEV.other ? '크롬으로 열어 주세요.' : '인터넷 연결과, 회사·학교 인터넷이 막고 있지 않은지 봐 주세요.'}`} (${r.err}) `, testBtn('다시 시험'));
+      : `${r.err === 'network' ? hearMsg('network') : `음성 인식이 답하지 않습니다. ${DEV.other ? '크롬으로 열어 주세요.' : '인터넷 연결과, 회사·학교 인터넷이 막고 있지 않은지 봐 주세요.'}`} (${r.err}${r.snd ? ' · 소리는 들어감' : ''}) `, testBtn('다시 시험'));
 }
 // 휴대폰의 알아듣기 시험: 우리말로 한마디, 일본어로 한마디. 우리말만 되면 휴대폰에 일본어 자료가 없는 것이다
 function earSheet() {

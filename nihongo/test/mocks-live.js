@@ -3,11 +3,12 @@
 //   · 말하는 동안 글을 늘려 가며 주고(가끔 끝 글자를 틀렸다가 고침), rest ms 쉬면 굳힌다. 연속이 아니면 거기서 끝난다
 //   · limit ms 마다 스스로 끊긴다. err 를 넣으면 다음에 켤 때 그 오류, drop(오류) 지금 끊김. lost 는 꺼져 있을 때 한 말
 //   · numb 이면 다음에 켜는 인식기는 켜져 있어도 아무 글도 주지 않는다(멎은 인식기), auto 는 켜자마자 들리는 말(알아듣기 시험의 소리, 말마다 다르게 하려면 { 'ko-KR': … })
+//   · held 는 다 말했다고 알려야(stop) 그제야 오는 글(소리를 모아 두었다 보내는 인터넷)
 //   · dead 는 켰다는 신호 뒤로 아무 신호도 주지 않는 말('ja-JP'). 그 언어의 자료가 없는 휴대폰의 크롬 159까지가 이렇다
 const SR_JA = `(() => {
   window.__srLog = []; window.__srLive = 0;
   const units = t => t.match(/[A-Za-z0-9]+(?:[.,%][0-9]+)?%?|[^\\s]/g) || [];
-  const V = window.__voice = { rest: 260, limit: 0, err: [], lost: [], at: 0, ear: null, slip: true, numb: false, auto: '', dead: '',
+  const V = window.__voice = { rest: 260, limit: 0, err: [], lost: [], at: 0, ear: null, slip: true, numb: false, auto: '', dead: '', held: '',
     drop(e) { const x = V.ear; if (!x) return; if (e && x.onerror) x.onerror({ error: e }); x._end(); },
     say(text, { gap = 14, pause = 420 } = {}) { let t = Math.max(Date.now(), V.at); for (const w of units(text)) { t += gap; setTimeout(() => { if (V.ear) V.ear._word(w); else V.lost.push(w); }, t - Date.now()); } V.at = t + pause; return V.at - Date.now(); } };
   class FakeSR {
@@ -38,7 +39,7 @@ const SR_JA = `(() => {
     _emit(i) { this.onresult && this.onresult({ resultIndex: i, results: this._res.slice() }); }
     _off() { if (!this._on) return false; this._on = false; if (V.ear === this) V.ear = null; clearTimeout(this._r); window.__srLive--; this._ts.forEach(clearTimeout); return true; }
     _end() { if (this._off()) this.onend && this.onend(); }
-    stop() { if (!this._on) return; if (V.ear === this) V.ear = null; setTimeout(() => { this._close(); this._end(); }, 10); }
+    stop() { if (!this._on) return; if (V.held) this._utt = units(V.held); if (V.ear === this) V.ear = null; setTimeout(() => { this._close(); this._end(); }, 10); }
     abort() { if (this._off()) setTimeout(() => { if (this.onerror) this.onerror({ error: 'aborted' }); if (this.onend) this.onend(); }, 5); }
   }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;

@@ -213,29 +213,34 @@ function gauge(track) {
   } catch (e) { if (ac) ac.close().catch(() => {}); return null; }
 }
 // ── 알아듣기 시험 ── 앱에 든 일본어 두 문장을 인식기에 바로 넣어 본다. 마이크도 탭도 거치지 않으므로, 되면 인식은 멀쩡한 것이다
-// → { ok, text 돌아온 글, err 'network'… ·'timeout', ms }
+// 말하는 동안 글이 오지 않으면 다 말했다고 알리고 조금 더 기다린다: 그제야 글이 오면(late) 인식은 되는데 중간에서 소리를 모아 두었다 보내는 인터넷(회사 보안 장비 등)이다
+// → { ok, text 돌아온 글, late, snd 인식기가 소리를 들었는지, err 'network'… ·'timeout', ms }
 async function testEar(local) {
   const t0 = Date.now(), ac = new AudioContext(), out = ac.createMediaStreamDestination(), track = out.stream.getAudioTracks()[0];
   let buf;
-  try { if (ac.state === 'suspended') await ac.resume(); buf = await ac.decodeAudioData(Uint8Array.from(atob(TEST_CLIP.b64), c => c.charCodeAt(0)).buffer); } catch (e) { ac.close().catch(() => {}); return { ok: false, text: '', err: 'clip', ms: 0 }; }
+  try { if (ac.state === 'suspended') await ac.resume(); buf = await ac.decodeAudioData(Uint8Array.from(atob(TEST_CLIP.b64), c => c.charCodeAt(0)).buffer); } catch (e) { ac.close().catch(() => {}); return { ok: false, text: '', late: false, snd: false, err: 'clip', ms: 0 }; }
   return new Promise(resolve => {
-    let text = '', err = '', over = false, played = 0, rec = null;
+    let text = '', err = '', over = false, played = 0, late = false, snd = false, rec = null;
     const good = () => TEST_CLIP.keys.filter(k => text.includes(k)).length >= 2;
     const end = () => {
       if (over) return;
       over = true; clearInterval(iv);
-      if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = rec.onaudiostart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
+      if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = rec.onaudiostart = rec.onsoundstart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
       track.stop(); ac.close().catch(() => {});
-      resolve({ ok: good(), text, err: text ? '' : err || 'timeout', ms: Date.now() - t0 });
+      resolve({ ok: good(), text, late: late && !!text, snd, err: text ? '' : err || 'timeout', ms: Date.now() - t0 });
     };
     const play = () => { if (played || over) return; played = Date.now(); const s = ac.createBufferSource(); s.buffer = buf; s.connect(out); s.start(ac.currentTime + 0.2); };
-    const iv = setInterval(() => { const n = Date.now(); if (n - t0 > 16000 || played && text && n - played > buf.duration * 1000 + 2500) end(); }, 200);
+    const iv = setInterval(() => {
+      const n = Date.now(), done = played && n - played > buf.duration * 1000 + 2500;
+      if (n - t0 > 24000 || done && text && !late) end(); else if (done && !late) { late = true; try { rec.stop(); } catch (e) { end(); } }
+    }, 200);
     try {
       rec = new SR_CLASS();
       rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
       if (local) rec.processLocally = true;
       rec.onstart = () => setTimeout(play, 400);
       rec.onaudiostart = play;
+      rec.onsoundstart = () => { snd = true; };
       rec.onresult = ev => { text = [...ev.results].map(r => (r[0] && r[0].transcript) || '').join(''); if (good() && text.includes(TEST_CLIP.keys[TEST_CLIP.keys.length - 1])) setTimeout(end, 700); };
       rec.onerror = ev => { err = (ev && ev.error) || 'error'; };
       rec.onend = end;
