@@ -1,12 +1,12 @@
 // ───────────────────────── 실시간 자막: 들은 말 남기기 ─────────────────────────
-// 한 번 들은 것 = { id, t 시작한 때(ms), u 마지막으로 들은 때(ms), sec 들은 시간(초), src 'mic'·'tab', name, lines: [{ id, s, e(초), ja, ko, by 옮긴 곳 }] }
+// 한 번 들은 것 = { id, t 시작한 때(ms), u 마지막으로 들은 때(ms), sec 들은 시간(초), src 'mic'·'tab'·'tube', name, lines: [{ id, s, e(초), ja, ko, by 옮긴 곳 }] }
 const LOG_MAX = 20, LOG_CHARS = 300000;   // 같은 사이트의 앱들이 저장 칸을 나눠 쓰므로 욕심내지 않는다
 const talkName = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}에 들은 말`; };
 const r1 = x => Math.round((+x || 0) * 10) / 10;
 const packTalk = T => ({ id: T.id, t: T.t, u: T.u || T.t, sec: Math.round(T.sec || 0), src: T.src, name: T.name, l: T.lines.map(x => [r1(x.s), r1(x.e), x.ja, x.by ? x.ko || '' : '', x.by || '']) });   // 오다 만 번역은 남기지 않는다
 function unpackTalk(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.l) || !p.id) return null;
-  return { id: String(p.id), t: +p.t || 0, u: +p.u || +p.t || 0, sec: +p.sec || 0, src: p.src === 'tab' ? 'tab' : 'mic', name: String(p.name || talkName(+p.t || 0)),
+  return { id: String(p.id), t: +p.t || 0, u: +p.u || +p.t || 0, sec: +p.sec || 0, src: ['tab', 'tube'].includes(p.src) ? p.src : 'mic', name: String(p.name || talkName(+p.t || 0)),
     lines: p.l.filter(a => Array.isArray(a) && a[2]).map((a, i) => ({ id: `${p.id}.${i}`, s: +a[0] || 0, e: +a[1] || 0, ja: String(a[2]), ko: String(a[3] || ''), by: String(a[4] || '') })) };
 }
 // 새것부터 LOG_MAX 개, 글자 수 LOG_CHARS 안에서만 남긴다(맨 앞의 것은 늘 남긴다)

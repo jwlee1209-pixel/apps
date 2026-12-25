@@ -1,16 +1,26 @@
 // ───────────────────────── 실시간 자막: 일본어를 쉬지 않고 받아 적기 ─────────────────────────
 // 브라우저 음성 인식(크롬·엣지는 소리를 구글·MS 인식 서버로 보내 글로 바꾼다)을 끝낼 때까지 이어 켠다.
-//  · 마이크: 휴대폰·컴퓨터 모두  · 컴퓨터 소리: 크롬·엣지 135부터 화면 공유로 받은 탭·시스템 소리를 바로 넣을 수 있다(그 전 판은 넣은 소리를 못 본 체하고 마이크를 켜므로 아예 내놓지 않는다)
+//  · 컴퓨터 소리: 크롬 135부터 화면 공유로 받은 이 탭(앱 안에서 튼 유튜브)·다른 탭·시스템 소리를 바로 넣을 수 있다(그 전 판은 넣은 소리를 못 본 체하고 마이크를 켜므로 아예 내놓지 않는다)
+//  · 마이크: 컴퓨터는 손대지 않은 소리(메아리·잡음 없애기를 끔)를 직접 받아 넣고, 휴대폰은 인식기가 스스로 연다
+//  · 안드로이드 크롬은 159까지 듣기를 시작하면 같은 휴대폰에서 나던 소리를 멈추게 한다(인식 서비스가 소리 자리를 가져감). 160부터는 멈추지 않아 제 스피커 소리도 들을 수 있다(크로미움 소스로 확인)
+//  · 안드로이드 12부터 크롬은 휴대폰에 든 ‘Google 음성 인식 및 합성’으로 알아듣는다. 거기에 일본어 자료가 없으면 크롬 159까지는 오류도 끝도 알리지 않고 가만히 있는다(160부터 language-not-supported)
+//  · 크롬이 아닌 브라우저(엣지 147부터 등)는 인식 서버에 닿지 못해 network 오류만 날 수 있다
 //  · 크롬 139부터는 일본어 꾸러미를 받아 소리를 서버로 보내지 않고 이 컴퓨터 안에서 알아들을 수도 있다(사용자가 켰을 때만. 안 되면 서버로 몰래 바꾸지 않고 알린다)
 //  · 컴퓨터 크롬은 1분쯤마다 저절로 끝난다 → 바로 다시 켠다. 안드로이드 크롬은 157부터 말을 쉬어도 이어지고, 그 전 판은 한마디씩 끊어 듣는다
 const SR_CLASS = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const DEV = (() => {
   const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
-  return { ios, android, mobile: ios || android || /Mobile/.test(ua), win: /Windows/.test(ua), chrome: +((/Chrome\/(\d+)/.exec(ua) || [])[1] || 0) };
+  const brands = (navigator.userAgentData && navigator.userAgentData.brands) || [], edge = /Edg(?:A|iOS)?\//.test(ua), samsung = /SamsungBrowser\//.test(ua);
+  return { ios, android, mobile: ios || android || /Mobile/.test(ua), win: /Windows/.test(ua), chrome: +((/Chrome\/(\d+)/.exec(ua) || [])[1] || 0),
+    other: edge || samsung || brands.length > 0 && !brands.some(b => b.brand === 'Google Chrome'), name: edge ? '엣지' : samsung ? '삼성 인터넷' : '' };   // other 구글 크롬이 아닌 크로미움(홈 화면에 설치한 앱은 설치한 브라우저로 열린다)
 })();
-const HEAR = { quiet: 900000, rest: 60 };   // 이만큼(ms) 아무 말도 안 들리면 끝낸다, 휴대폰이 다시 켤 때 쉬는 시간
+// 안드로이드에서 이 화면을 크롬으로 여는 주소(크롬이 없으면 스토어)
+const chromeUrl = () => (DEV.android && /^https?:$/.test(location.protocol) ? `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end` : '');
+const HEAR = { quiet: 900000, rest: 60, stall: 15000 };   // 이만큼(ms) 아무 말도 안 들리면 끝낸다, 휴대폰이 다시 켤 때 쉬는 시간, 소리는 나는데 이만큼 글이 없으면 인식기를 새로 켠다
 const longOk = () => !DEV.mobile || (DEV.android && DEV.chrome >= 157);
 const canTab = () => !!SR_CLASS && !DEV.mobile && DEV.chrome >= 135 && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const muffles = () => DEV.android && DEV.chrome > 0 && DEV.chrome < 160;   // 듣는 동안 이 휴대폰의 다른 소리를 멈추는 크롬
+const canTube = () => /^https?:$/.test(location.protocol) && (canTab() || !!SR_CLASS && DEV.android && DEV.chrome >= 160);   // 유튜브는 파일로 연 화면(file:)에는 영상을 내주지 않는다
 const HEAR_MSG = {
   'not-allowed': '마이크가 꺼져 있습니다. 주소창 왼쪽 단추(사이트 설정)에서 마이크를 ‘허용’으로 바꿔 주세요.',
   'service-not-allowed': '이 브라우저에서는 음성 인식을 쓸 수 없습니다. 컴퓨터와 안드로이드는 크롬으로, 아이폰은 사파리로 열고 설정 → Siri(받아쓰기)를 켜 주세요.',
@@ -20,9 +30,10 @@ const HEAR_MSG = {
   busy: '마이크나 음성 인식을 다른 곳에서 쓰고 있습니다. 잠시 뒤 다시 눌러 주세요.',
   idle: '15분 동안 말소리가 없어 듣기를 마쳤습니다.',
   ended: '소리 공유가 끝나 듣기를 마쳤습니다.',
+  unplug: '마이크가 끊겨 듣기를 마쳤습니다.',
   local: '이 컴퓨터 안에서는 알아듣지 못했습니다. ‘이 컴퓨터 안에서 알아듣기’를 끄고 다시 들어 보세요.',
 };
-const hearMsg = c => HEAR_MSG[c] || '음성 인식이 멈췄습니다. 다시 눌러 주세요.';
+const hearMsg = c => (c === 'language-not-supported' && DEV.android ? '휴대폰에 일본어 음성 인식 자료가 없습니다. ‘알아듣기 시험’을 누르면 넣는 법이 나옵니다.' : c === 'network' && DEV.other && !DEV.android ? `${DEV.name || '이 브라우저'}에서는 음성 인식 서버에 닿지 못합니다. 크롬으로 열어 주세요.` : HEAR_MSG[c] || '음성 인식이 멈췄습니다. 다시 눌러 주세요.');
 
 // 일본어 꾸러미. st '' 모름·'no' 쓸 수 없음·'need' 받아야 함·'load' 받는 중·'ok'
 const PACK = { st: '', watch: new Set() }, PACK_Q = { langs: ['ja-JP'], processLocally: true };
@@ -69,11 +80,12 @@ function joinJaHeard(parts) {
   }
   return out.join('');
 }
-// o { track 넣을 소리(없으면 마이크), local 이 컴퓨터 안에서, onLine(문장), onText(아직 말하는 중인 글), onOpen(), onWait(잠깐 못 듣는 까닭, 다시 들리면 '') }
+// o { track 넣을 소리(없으면 마이크), gone 그 소리가 끊겼을 때의 까닭, loud() 마지막으로 소리가 난 때(잴 수 있을 때만), local 이 컴퓨터 안에서,
+//     onLine(문장), onText(아직 말하는 중인 글), onOpen(), onEar() 인식기가 마이크를 엶, onSound() 인식기가 소리를 들음, onWait(잠깐 못 듣는 까닭, 다시 들리면 '') }
 // → { done: Promise<{ err, msg }>, stop() 하던 말까지 받고 끝, cancel() 바로 끝 }
 function hearJa(o) {
   const cut = jaCutter(o.onLine), t0 = Date.now(), LONG = longOk(), track = o.track || null;
-  let rec = null, over = false, stopping = 0, opened = 0, heard = Date.now(), away = 0, bad = 0, ever = false, startAt = 0, endBy = 0, resolve;
+  let rec = null, over = false, stopping = 0, opened = 0, heard = Date.now(), away = 0, bad = 0, ever = false, startAt = 0, endBy = 0, bornAt = 0, resolve;
   const done = new Promise(r => { resolve = r; });
   const wait = why => { if (o.onWait) o.onWait(why); };
   const finish = code => {
@@ -81,7 +93,7 @@ function hearJa(o) {
     over = true;
     off();
     document.removeEventListener('visibilitychange', seen);
-    if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
+    if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = rec.onaudiostart = rec.onsoundstart = rec.onspeechstart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
     cut.flush();
     resolve({ err: code, msg: ['', 'stopped', 'aborted'].includes(code) ? '' : hearMsg(code) });
   };
@@ -98,14 +110,16 @@ function hearJa(o) {
   const start = () => {
     startAt = 0;
     if (over || stopping) return;
-    if (track && track.readyState !== 'live') { finish('ended'); return; }
-    const born = Date.now();
+    if (track && track.readyState !== 'live') { finish(o.gone || 'ended'); return; }
+    const born = bornAt = Date.now();
     let me, nf = 0, err = '', got = false;
     try { me = rec = new SR_CLASS(); } catch (e) { finish('service-not-allowed'); return; }
     me.lang = 'ja-JP'; me.continuous = LONG; me.interimResults = true; me.maxAlternatives = 1;
     if ('unspokenPunctuation' in me) try { me.unspokenPunctuation = true; } catch (e) { /* 무시 */ }   // 문장 부호를 넣어 주는 인식기면 더 잘 끊는다
     if (o.local) me.processLocally = true;
     me.onstart = () => { if (me !== rec) return; if (!opened) { opened = Date.now(); if (o.onOpen) o.onOpen(); } };
+    me.onaudiostart = () => { if (me === rec && o.onEar) o.onEar(); };
+    me.onsoundstart = me.onspeechstart = () => { if (me === rec && o.onSound) o.onSound(); };
     me.onresult = ev => {
       if (me !== rec || over) return;
       const now = Date.now(), fin = [], live = [];
@@ -148,10 +162,11 @@ function hearJa(o) {
     if (over) return;
     const now = Date.now();
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }
-    if (track && track.readyState !== 'live') { finish('ended'); return; }
+    if (track && track.readyState !== 'live') { finish(o.gone || 'ended'); return; }
     if (startAt && now >= startAt) start();
     if (cut.tick(now)) o.onText(cut.rest());
     if (rec && (endBy && now > endBy || DEV.ios && ever && now - heard > 8000)) { const r = rec; heard = now; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
+    if (rec && opened && o.loud && now - Math.max(heard, bornAt) > HEAR.stall && now - o.loud() < 2500) { const r = rec; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } }   // 소리는 나는데 글이 뚝 끊긴 인식기
     if (!opened) { if (now - t0 > 60000) finish('busy'); } else if (!away && now - heard > HEAR.quiet) finish('idle');
   }, 150);
   if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else start();
@@ -159,12 +174,13 @@ function hearJa(o) {
 }
 
 // ── 컴퓨터에서 나는 소리 받기 ── 고르는 창에서 탭(탭 오디오도 공유)이나 전체 화면(시스템 오디오도 공유, 윈도)을 고른다
+// self 이면 이 탭(앱 안에서 튼 영상)의 소리. 고를 것 없이 ‘허용’만 누르는 작은 창이 뜨고 ‘탭 오디오도 허용’은 처음부터 켜져 있다
 // → { track, stream, kind 'browser'·'window'·'monitor' } 또는 { err: 'cancel'·'nosound'·'fail' }
-async function grabSound() {
+async function grabSound(self) {
   let ctl = null;
-  try { if (window.CaptureController) { ctl = new CaptureController(); ctl.setFocusBehavior('no-focus-change'); } } catch (e) { /* 고른 탭으로 넘어가도 된다 */ }
-  const opt = { video: { frameRate: 2 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
-    systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' };
+  try { if (!self && window.CaptureController) { ctl = new CaptureController(); ctl.setFocusBehavior('no-focus-change'); } } catch (e) { /* 고른 탭으로 넘어가도 된다 */ }
+  const opt = Object.assign({ video: { frameRate: 2 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false } },
+    self ? { preferCurrentTab: true, selfBrowserSurface: 'include' } : { systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' });
   if (ctl) opt.controller = ctl;
   let stream;
   try { stream = await navigator.mediaDevices.getDisplayMedia(opt); } catch (e) { return { err: e && e.name === 'NotAllowedError' ? 'cancel' : 'fail' }; }
@@ -173,6 +189,84 @@ async function grabSound() {
   try { kind = (v && v.getSettings && v.getSettings().displaySurface) || ''; } catch (e) { kind = ''; }
   if (!track) { stream.getTracks().forEach(t => t.stop()); return { err: 'nosound', kind }; }
   return { track, stream, kind };
+}
+// 컴퓨터의 마이크: 통화용 메아리 없애기를 끈다(켜 두면 이 컴퓨터 스피커에서 나는 뉴스를 메아리로 알고 지운다). 작은 소리는 키운다
+// → { track, stream, kind 'mic' } 또는 { err: 'not-allowed'·'audio-capture'·'fail'(인식기가 여는 보통 마이크로 듣는다) }
+async function grabMic() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    return { track: stream.getAudioTracks()[0], stream, kind: 'mic' };
+  } catch (e) { const n = e && e.name; return { err: n === 'NotAllowedError' ? 'not-allowed' : n === 'NotFoundError' || n === 'NotReadableError' ? 'audio-capture' : 'fail' }; }
+}
+// 들어오는 소리의 크기(dB, 0 이 가장 큼). 소리를 내보내지는 않는다. 잴 수 없으면 null
+function gauge(track) {
+  let ac = null;
+  try {
+    ac = new AudioContext();
+    const src = ac.createMediaStreamSource(new MediaStream([track])), an = ac.createAnalyser(), buf = new Float32Array(2048);
+    an.fftSize = 2048; src.connect(an);
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return {
+      db() { if (ac.state !== 'running') return null; an.getFloatTimeDomainData(buf); let sum = 0; for (const v of buf) sum += v * v; return 10 * Math.log10(sum / buf.length + 1e-12); },
+      stop() { src.disconnect(); ac.close().catch(() => {}); },
+    };
+  } catch (e) { if (ac) ac.close().catch(() => {}); return null; }
+}
+// ── 알아듣기 시험 ── 앱에 든 일본어 두 문장을 인식기에 바로 넣어 본다. 마이크도 탭도 거치지 않으므로, 되면 인식은 멀쩡한 것이다
+// → { ok, text 돌아온 글, err 'network'… ·'timeout', ms }
+async function testEar(local) {
+  const t0 = Date.now(), ac = new AudioContext(), out = ac.createMediaStreamDestination(), track = out.stream.getAudioTracks()[0];
+  let buf;
+  try { if (ac.state === 'suspended') await ac.resume(); buf = await ac.decodeAudioData(Uint8Array.from(atob(TEST_CLIP.b64), c => c.charCodeAt(0)).buffer); } catch (e) { ac.close().catch(() => {}); return { ok: false, text: '', err: 'clip', ms: 0 }; }
+  return new Promise(resolve => {
+    let text = '', err = '', over = false, played = 0, rec = null;
+    const good = () => TEST_CLIP.keys.filter(k => text.includes(k)).length >= 2;
+    const end = () => {
+      if (over) return;
+      over = true; clearInterval(iv);
+      if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = rec.onaudiostart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
+      track.stop(); ac.close().catch(() => {});
+      resolve({ ok: good(), text, err: text ? '' : err || 'timeout', ms: Date.now() - t0 });
+    };
+    const play = () => { if (played || over) return; played = Date.now(); const s = ac.createBufferSource(); s.buffer = buf; s.connect(out); s.start(ac.currentTime + 0.2); };
+    const iv = setInterval(() => { const n = Date.now(); if (n - t0 > 16000 || played && text && n - played > buf.duration * 1000 + 2500) end(); }, 200);
+    try {
+      rec = new SR_CLASS();
+      rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+      if (local) rec.processLocally = true;
+      rec.onstart = () => setTimeout(play, 400);
+      rec.onaudiostart = play;
+      rec.onresult = ev => { text = [...ev.results].map(r => (r[0] && r[0].transcript) || '').join(''); if (good() && text.includes(TEST_CLIP.keys[TEST_CLIP.keys.length - 1])) setTimeout(end, 700); };
+      rec.onerror = ev => { err = (ev && ev.error) || 'error'; };
+      rec.onend = end;
+      rec.start(track);
+    } catch (e) { err = 'service-not-allowed'; end(); }
+  });
+}
+// 휴대폰은 소리를 넣어 볼 수 없으니 그 말로 한마디 해 보게 한다 → { text 들은 글, err, ear 마이크를 열었는지, snd 소리를 들었는지 }
+const EAR_WAIT = { ms: 9000, stop: null };   // stop 하던 시험 그만두기
+function tryEar(lang) {
+  return new Promise(resolve => {
+    let r = null, text = '', err = '', ear = false, snd = false, over = false;
+    const end = () => {
+      if (over) return;
+      over = true; clearTimeout(tm); EAR_WAIT.stop = null;
+      if (r) { r.onresult = r.onerror = r.onend = r.onaudiostart = r.onsoundstart = null; try { r.abort(); } catch (e) { /* 무시 */ } }
+      resolve({ text, err, ear, snd });
+    };
+    const tm = setTimeout(end, EAR_WAIT.ms);
+    EAR_WAIT.stop = end;
+    try {
+      r = new SR_CLASS();
+      r.lang = lang; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
+      r.onaudiostart = () => { ear = true; };
+      r.onsoundstart = () => { snd = true; };
+      r.onresult = ev => { const a = [...ev.results]; text = a.map(x => (x[0] && x[0].transcript) || '').join('').trim(); if (text && a[a.length - 1].isFinal) setTimeout(end, 150); };
+      r.onerror = ev => { err = (ev && ev.error) || 'error'; };
+      r.onend = end;
+      r.start();
+    } catch (e) { err = 'service-not-allowed'; end(); }
+  });
 }
 // 듣는 동안 화면이 꺼지지 않게(쓸 수 있는 브라우저에서)
 const AWAKE = { want: false, lock: null };

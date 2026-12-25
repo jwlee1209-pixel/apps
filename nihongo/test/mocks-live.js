@@ -2,10 +2,12 @@
 // 인식기: window.__voice.say(글, { gap 글자 사이 ms, pause 말한 뒤 쉬는 ms }) — 말하는 사람은 따로 있고, 인식기는 켜져 있는 동안 들린 글자만 받는다
 //   · 말하는 동안 글을 늘려 가며 주고(가끔 끝 글자를 틀렸다가 고침), rest ms 쉬면 굳힌다. 연속이 아니면 거기서 끝난다
 //   · limit ms 마다 스스로 끊긴다. err 를 넣으면 다음에 켤 때 그 오류, drop(오류) 지금 끊김. lost 는 꺼져 있을 때 한 말
+//   · numb 이면 다음에 켜는 인식기는 켜져 있어도 아무 글도 주지 않는다(멎은 인식기), auto 는 켜자마자 들리는 말(알아듣기 시험의 소리, 말마다 다르게 하려면 { 'ko-KR': … })
+//   · dead 는 켰다는 신호 뒤로 아무 신호도 주지 않는 말('ja-JP'). 그 언어의 자료가 없는 휴대폰의 크롬 159까지가 이렇다
 const SR_JA = `(() => {
   window.__srLog = []; window.__srLive = 0;
   const units = t => t.match(/[A-Za-z0-9]+(?:[.,%][0-9]+)?%?|[^\\s]/g) || [];
-  const V = window.__voice = { rest: 260, limit: 0, err: [], lost: [], at: 0, ear: null, slip: true,
+  const V = window.__voice = { rest: 260, limit: 0, err: [], lost: [], at: 0, ear: null, slip: true, numb: false, auto: '', dead: '',
     drop(e) { const x = V.ear; if (!x) return; if (e && x.onerror) x.onerror({ error: e }); x._end(); },
     say(text, { gap = 14, pause = 420 } = {}) { let t = Math.max(Date.now(), V.at); for (const w of units(text)) { t += gap; setTimeout(() => { if (V.ear) V.ear._word(w); else V.lost.push(w); }, t - Date.now()); } V.at = t + pause; return V.at - Date.now(); } };
   class FakeSR {
@@ -15,10 +17,13 @@ const SR_JA = `(() => {
       window.__srLive++; this._on = true; this._ts = []; this._fin = []; this._utt = []; this._res = [];
       const later = (f, ms) => this._ts.push(setTimeout(() => { if (this._on) f(); }, ms)), e = V.err.shift();
       if (e) { later(() => { this.onerror && this.onerror({ error: e }); this._end(); }, 15); return; }
-      later(() => { V.ear = this; this.onstart && this.onstart({}); }, 5);
+      this._numb = V.numb; V.numb = false;
+      later(() => { V.ear = this; this.onstart && this.onstart({}); if (V.dead === this.lang) { this._numb = true; return; } this.onaudiostart && this.onaudiostart({}); const auto = typeof V.auto === 'string' ? V.auto : V.auto[this.lang] || ''; if (auto) units(auto).forEach((w, i) => later(() => this._word(w), 60 + i * 12)); }, 5);
       if (V.limit) later(() => this._end(), V.limit);
     }
     _word(w) {
+      if (this._numb) return;
+      if (!this._snd) { this._snd = true; this.onsoundstart && this.onsoundstart({}); }
       this._utt.push(w); clearTimeout(this._r);
       const slip = V.slip && this._utt.length % 7 === 5 ? [...this._utt.slice(0, -1), 'ぬ'] : this._utt;
       this._res = [...this._fin.map(t => this._mk(t, true)), this._mk(slip.join(''), false)]; this._emit(this._fin.length);
@@ -39,20 +44,28 @@ const SR_JA = `(() => {
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
 })();`;
 const NO_SR = `(() => { try { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } catch (e) {} window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; })();`;
-// 화면 공유: window.__cap.mode 'ok' 소리까지 · 'nosound' 영상만 · 'cancel' 창에서 취소
+// 화면 공유: window.__cap.mode 'ok' 소리까지 · 'nosound' 영상만 · 'cancel' 창에서 취소. 소리는 gain(크기)로 바꾼다(0 이면 조용)
+// 마이크: window.__mic.mode 'ok' · 'deny' 막아 둠 · 'none' 마이크 없음 · 'odd' 뜻밖의 오류
 const CAP_MOCK = `(() => {
-  const C = window.__cap = { mode: 'ok', log: [], tracks: [], focus: [] };
+  const C = window.__cap = { mode: 'ok', log: [], tracks: [], focus: [], vol: 0.2, gains: [], gain(v) { this.vol = v; this.gains.forEach(g => { g.gain.value = v; }); } }, M = window.__mic = { mode: 'ok', log: [], tracks: [] };
+  const hum = () => { const ac = new AudioContext(), d = ac.createMediaStreamDestination(), o = ac.createOscillator(), g = ac.createGain(); g.gain.value = C.vol; C.gains.push(g); o.connect(g); g.connect(d); o.start(); return d.stream.getAudioTracks()[0]; };
   window.CaptureController = class { setFocusBehavior(b) { C.focus.push(b); } };
   const md = navigator.mediaDevices || {};
   md.getDisplayMedia = async o => {
-    C.log.push({ audio: !!o.audio, systemAudio: o.systemAudio, self: o.selfBrowserSurface, ctl: !!o.controller });
+    C.log.push({ audio: !!o.audio, systemAudio: o.systemAudio, self: o.selfBrowserSurface, ctl: !!o.controller, cur: !!o.preferCurrentTab, act: navigator.userActivation.isActive });
     await new Promise(r => setTimeout(r, 30));
     if (C.mode === 'cancel') throw new DOMException('Permission denied', 'NotAllowedError');
     const cv = document.createElement('canvas'); cv.width = cv.height = 16; cv.getContext('2d').fillRect(0, 0, 16, 16);
     const s = cv.captureStream(1);
-    if (C.mode === 'ok') { const ac = new AudioContext(), d = ac.createMediaStreamDestination(); s.addTrack(d.stream.getAudioTracks()[0]); }
+    if (C.mode === 'ok') s.addTrack(hum());
     C.tracks = s.getTracks();
     return s;
+  };
+  md.getUserMedia = async o => {
+    M.log.push(o.audio);
+    await new Promise(r => setTimeout(r, 20));
+    if (M.mode !== 'ok') throw new DOMException('mic', { deny: 'NotAllowedError', none: 'NotFoundError', odd: 'OverconstrainedError' }[M.mode]);
+    const t = hum(); M.tracks.push(t); return new MediaStream([t]);
   };
   if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true });
 })();`;

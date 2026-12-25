@@ -3,6 +3,7 @@
 //  · 보기(둘 다·일본어만·우리말만·크기), 위로 올려 읽기, 줄 펴 보기, 영상 위에 띄우는 창, 멈추기 → 들은 말(저장·이름·복사·자막 파일·모으기·한 줄씩 공부·이어서 듣기·지우기), 듣다가 뒤로 가기
 //  · Claude: 누르기 전에는 묻지 않음, ‘영어 통역’에 넣은 키로 켜기, 잘못 들은 말 고침·두 문장 나눔, 키 틀림 → 무료 번역, 요청 몰림·도중 끊김 → 다시, 쓴 값, 기록 옮기기에 키가 없음
 //  · 말하는 중인 글의 초벌 번역(브라우저 번역·Claude), 이 컴퓨터 안에서 알아듣기(꾸러미 받기·안 되면 알림)
+//  · 앱 안에서 트는 유튜브(이 탭의 소리·주소 읽기·끄면 까닭), 소리 막대와 안 들리는 까닭, 마이크에서 바꾸기, 멎은 인식기 다시 켜기, 알아듣기 시험, 엣지 안내, 휴대폰 크롬 159·160
 //  · 무료 번역을 다 씀, 브라우저 번역 내려받기, 휴대폰(안드로이드 새 판·옛 판·아이폰), 마이크 막힘, 음성 인식 없는 브라우저, 오래 듣기, 320px·어두운 화면
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
@@ -21,10 +22,11 @@ const UA = v => `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, l
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
 const KEY = 'sk-ant-api03-' + 'x'.repeat(40);
 
-async function open(browser, { width = 1000, height = 800, url = FILE, ua, mobile = false, sr = true, cap = true, dict = false, init, scheme } = {}) {
+async function open(browser, { width = 1000, height = 800, url = FILE, ua, mobile = false, sr = true, cap = true, dict = false, init, scheme, brand = 'Google Chrome' } = {}) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width, height }, locale: 'ko-KR', isMobile: mobile, hasTouch: mobile, colorScheme: scheme || 'light', acceptDownloads: true }, ua ? { userAgent: ua } : {}));
   const mm = { log: [], mode: 'ok' };
   await ctx.addInitScript(() => { try { delete self.Translator; } catch (e) { self.Translator = undefined; } });
+  await ctx.addInitScript(b => Object.defineProperty(navigator, 'userAgentData', { value: { brands: [{ brand: b, version: '160' }] }, configurable: true }), brand);
   await ctx.addInitScript(sr ? M.SR_JA : M.NO_SR);
   if (cap) await ctx.addInitScript(M.CAP_MOCK);
   await ctx.addInitScript(M.CLAUDE_JA);
@@ -44,12 +46,14 @@ async function open(browser, { width = 1000, height = 800, url = FILE, ua, mobil
     if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: 'nf' });
     r.fulfill({ status: 200, headers: { 'content-type': { html: 'text/html; charset=utf-8', json: 'application/json', js: 'application/javascript', png: 'image/png' }[f.split('.').pop()] }, body: fs.readFileSync(fp) });
   });
+  const tube = [];   // 앱 안에서 튼 유튜브(흉내)
+  await ctx.route(/^https:\/\/www\.youtube\.com\/embed\/.*/, r => { tube.push(r.request().url()); r.fulfill({ status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: '<body style="margin:0;background:#234;color:#fff;font:700 28px sans-serif;display:grid;place-items:center;height:100vh">지어낸 뉴스 영상' }); });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url); await page.waitForSelector('#home');
   if (dict) { await page.evaluate(() => window.__nihongo.loadKuro()); await page.waitForFunction(() => window.__nihongo.KURO.st === 'ready', null, { timeout: 60000 }); }
-  return { ctx, page, errors, mm };
+  return { ctx, page, errors, mm, tube };
 }
 const say = (P, text, o) => P.evaluate(([x, y]) => window.__voice.say(x, y), [text, o || {}]);
 const rows = P => P.$$eval('.ll', x => x.map(e => ({ ja: e.x.ja, ko: e.querySelector('.ll-ko').textContent, by: e.x.by })));
@@ -121,7 +125,7 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     await P.click('#btnView'); await P.click('.sheet .seg button[data-v="ko"]'); await P.click('.sheet .seg button[data-v="1"]'); await P.click('.sheet > .btn--primary');
     await t('‘우리말만’: 옮긴 줄은 우리말만, 아직 없는 줄은 일본어를 보이고 옮기는 단추를 낸다', async () => {
       const x = await P.$$eval('.ll', a => a.map(e => [getComputedStyle(e.querySelector('.ll-ja')).display, !!e.x.ko])); assert(x.every(([d, ko]) => (ko ? d === 'none' : d === 'block')), JSON.stringify(x));
-      assert.strictEqual(await P.textContent('#btnKoAgain'), '번역 없는 문장 1개 옮기기'); await P.click('#btnKoAgain'); await settled(P); assert((await rows(P)).every(r => r.ko)); assert.strictEqual(await P.$('#btnKoAgain'), null);
+      assert.strictEqual(await P.textContent('#btnKoAgain'), '번역 없는 문장 1개 옮기기'); await P.click('#btnKoAgain'); await settled(P); assert((await rows(P)).every(r => r.ko)); assert(!(await P.$('#btnKoAgain')), '#btnKoAgain');
     });
     await P.click('#btnView'); await P.click('.sheet .seg button[data-v="both"]'); await P.click('.sheet > .btn--primary');
 
@@ -159,10 +163,10 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
 
     // 한 줄씩 공부
     await P.click('#btnStudy'); await P.waitForSelector('#subs');
-    await t('한 줄씩 공부: 자막 화면으로 넘어가고 우리말이 붙어 있다(영상 열기 단추는 없음)', async () => { assert.strictEqual(await P.textContent('.top h1'), '들은 말 공부'); assert.strictEqual(await P.$('#btnMedia'), null); await P.click('.seg-row >> nth=0'); await P.waitForSelector('#subseg'); const x = await P.$$eval('.srow', a => a.map(e => e.querySelector('.sko').textContent)); assert(x.length > 5 && x.every(k => k.startsWith('번역(')), JSON.stringify(x.slice(0, 3))); assert(/들은 말을 목소리로/.test(await P.textContent('.novideo'))); await P.click('#btnSubStudy'); await P.waitForSelector('#session .choice'); assert.strictEqual(await P.textContent('.kicker .tag'), '들은 말'); });
+    await t('한 줄씩 공부: 자막 화면으로 넘어가고 우리말이 붙어 있다(영상 열기 단추는 없음)', async () => { assert.strictEqual(await P.textContent('.top h1'), '들은 말 공부'); assert(!(await P.$('#btnMedia')), '#btnMedia'); await P.click('.seg-row >> nth=0'); await P.waitForSelector('#subseg'); const x = await P.$$eval('.srow', a => a.map(e => e.querySelector('.sko').textContent)); assert(x.length > 5 && x.every(k => k.startsWith('번역(')), JSON.stringify(x.slice(0, 3))); assert(/들은 말을 목소리로/.test(await P.textContent('.novideo'))); await P.click('#btnSubStudy'); await P.waitForSelector('#session .choice'); assert.strictEqual(await P.textContent('.kicker .tag'), '들은 말'); });
     // 지우기
     await P.evaluate(() => window.__nihongo.go('live')); await P.click('#lvPast .lrow'); await P.waitForSelector('#livelog'); await P.click('#btnDrop'); await P.click('.sheet .btn--primary'); await P.waitForSelector('#live');
-    await t('지우기: 묻고 지운다', async () => { assert.strictEqual(await P.evaluate(() => localStorage.getItem('nihongo.live')), '[]'); assert.strictEqual(await P.$('#lvPast'), null); });
+    await t('지우기: 묻고 지운다', async () => { assert.strictEqual(await P.evaluate(() => localStorage.getItem('nihongo.live')), '[]'); assert(!(await P.$('#lvPast')), '#lvPast'); });
     // 듣다가 나가기
     await begin(P); await say(P, '途中で終わります'); await settled(P); await P.click('.lvrun .top .iconbtn'); await P.click('.sheet .btn--primary'); await P.waitForSelector('#home');
     await t('듣다가 나가도 들은 말은 남는다', async () => { assert.deepStrictEqual(await P.evaluate(() => JSON.parse(localStorage.getItem('nihongo.live')).map(x => x.l.map(a => a[2]))), [['途中で終わります。']]); });
@@ -201,7 +205,7 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     await P.evaluate(() => { window.__api.cut = 4; }); await say(P, '電波が途切れました'); await settled(P);
     await t('답이 도중에 끊기면 다시 물어 온전한 번역으로', async () => { const r = (await rows(P)).pop(); assert.strictEqual(r.ko, '뜻(電波が途切れました)입니다.'); });
     await P.evaluate(() => { const two = '{"n":1,"ja":"雨がやんで、","ko":"비가 그치고,"}\n{"n":1,"ja":"空が明るくなりました。","ko":"하늘이 밝아졌습니다."}'; window.__api.reply = () => two; window.__api.cut = 2 + Math.ceil(two.indexOf('\n') / window.__api.size) + 1; }); await say(P, '雨がやんで空が明るくなりました'); await settled(P); await P.evaluate(() => { window.__api.reply = null; });
-    await t('두 문장 가운데 첫 문장만 오고 끊겨도 둘 다 옮긴다', async () => { const r = (await rows(P)).slice(-2); assert.deepStrictEqual(r.map(x => [x.ja, x.ko]), [['雨がやんで、', '비가 그치고,'], ['空が明るくなりました。', '하늘이 밝아졌습니다.']]); assert.strictEqual(await P.$('#btnKoAgain'), null); });
+    await t('두 문장 가운데 첫 문장만 오고 끊겨도 둘 다 옮긴다', async () => { const r = (await rows(P)).slice(-2); assert.deepStrictEqual(r.map(x => [x.ja, x.ko]), [['雨がやんで、', '비가 그치고,'], ['空が明るくなりました。', '하늘이 밝아졌습니다.']]); assert(!(await P.$('#btnKoAgain')), '#btnKoAgain'); });
     await P.evaluate(() => { window.__api.fail = [{ status: 429, type: 'rate_limit_error', headers: { 'retry-after': '1' } }, { status: 529, type: 'overloaded_error' }]; }); await say(P, '混み合っています'); await settled(P);
     await t('요청이 몰리면(429·529) 쉬었다가 스스로 다시', async () => assert.strictEqual((await rows(P)).pop().ko, '뜻(混み合っています)입니다.'));
     const use = await P.evaluate(() => Object.values(JSON.parse(localStorage.getItem('nihongo.ai')).use)[0]);
@@ -258,9 +262,9 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
   if (want(5)) for (const [name, ua, cont] of [['안드로이드 크롬 160', UA(160), true], ['안드로이드 크롬 150(한마디씩)', UA(150), false], ['아이폰 사파리', IPHONE, false]]) {
     const { ctx, page: P, errors } = await open(browser, { width: 390, height: 844, ua, mobile: true });
     await goLive(P);
-    await t(`${name}: 마이크만 내놓고, 컴퓨터에서 여는 법을 알린다`, async () => { assert.strictEqual(await P.$('.lvstart .seg'), null); assert(/컴퓨터의 크롬·엣지/.test(await P.textContent('.lvstart'))); assert(await fits(P)); });
+    await t(`${name}: 마이크만 내놓고, 컴퓨터에서 여는 법을 알린다`, async () => { assert(!(await P.$('.lvstart .seg')), '.lvstart .seg'); assert(/컴퓨터 크롬에서 이 앱을 열면/.test(await P.textContent('.lvstart'))); assert.strictEqual((await P.$$('#lvTest')).length, /안드로이드/.test(name) ? 1 : 0); assert(await fits(P)); });
     await begin(P); for (const s of NEWS) await say(P, s, { gap: 16, pause: 700 }); await settled(P);
-    await t(`${name}: 문장마다 쌓이고 빠진 글자가 없다`, async () => { const x = await P.evaluate(() => [window.__srLog[0].cont, window.__srLog[0].track, window.__voice.lost.join(''), window.__srLog.length]); assert.strictEqual(x[0], cont); assert.strictEqual(x[1], ''); assert.strictEqual(x[2], ''); assert.deepStrictEqual((await rows(P)).map(r => r.ja), NEWS.map(s => s + '。')); assert.strictEqual(await P.$('#btnPip'), null); assert(await fits(P)); });
+    await t(`${name}: 문장마다 쌓이고 빠진 글자가 없다`, async () => { const x = await P.evaluate(() => [window.__srLog[0].cont, window.__srLog[0].track, window.__voice.lost.join(''), window.__srLog.length]); assert.strictEqual(x[0], cont); assert.strictEqual(x[1], ''); assert.strictEqual(x[2], ''); assert.deepStrictEqual((await rows(P)).map(r => r.ja), NEWS.map(s => s + '。')); assert(!(await P.$('#btnPip')), '#btnPip'); assert(await fits(P)); });
     if (cont) {
       await P.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.__voice.drop('aborted'); }); await P.waitForTimeout(400);
       const off = await P.evaluate(() => window.__srLive); await P.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }); await P.waitForFunction(() => window.__voice.ear); await say(P, '戻ってきました'); await settled(P);
@@ -274,10 +278,11 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
 
   // ── 6. 막힌 때 ──
   if (want(6)) {
-    const { ctx, page: P } = await open(browser); await goLive(P); await P.click('.lvstart .seg button[data-v="mic"]'); await P.evaluate(() => { window.__voice.err = ['not-allowed']; }); await P.click('#btnLive'); await P.waitForSelector('#lvNote');
+    const { ctx, page: P } = await open(browser); await goLive(P); await P.click('.lvstart .seg button[data-v="mic"]'); await P.evaluate(() => { window.__mic.mode = 'deny'; }); await P.click('#btnLive'); await P.waitForSelector('#lvNote');
     await t('마이크를 막아 두었으면 푸는 법을 알리고 빈 기록은 남기지 않는다', async () => { assert(/‘허용’으로/.test(await P.textContent('#lvNote'))); assert.strictEqual(await P.evaluate(() => (JSON.parse(localStorage.getItem('nihongo.live') || '[]')).length), 0); });
-    await P.evaluate(() => { window.__voice.err = ['network', 'network']; }); await begin(P); await say(P, NEWS[1]); await settled(P);
-    await t('인식 서버에 잠깐 닿지 않아도 다시 켜서 듣는다', async () => { assert.strictEqual((await rows(P))[0].ja, NEWS[1] + '。'); assert.strictEqual(await P.evaluate(() => window.__srLog.filter(x => x.track).length), 0); });
+    await P.evaluate(() => { window.__mic.mode = 'ok'; window.__voice.err = ['network', 'network']; }); await begin(P); await say(P, NEWS[1]); await settled(P);
+    await t('인식 서버에 잠깐 닿지 않아도 다시 켜서 듣는다', async () => { assert.strictEqual((await rows(P))[0].ja, NEWS[1] + '。'); });
+    await t('컴퓨터의 마이크는 메아리·잡음 없애기를 끈 소리를 넣고(제 스피커의 뉴스를 지우지 않게), 다시 켜도 같은 소리를 쓴다', async () => { const x = await P.evaluate(() => [window.__mic.log[1], window.__mic.tracks.length, window.__srLog.map(l => l.track), window.__cap.log.length]); assert.deepStrictEqual(x[0], { echoCancellation: false, noiseSuppression: false, autoGainControl: true }); assert.strictEqual(x[1], 1); assert(x[2].length >= 3 && x[2].every(k => k === 'audio:live')); assert.strictEqual(x[3], 0); });
     await P.evaluate(() => { window.__nihongo.HEAR.quiet = 500; }); await P.waitForSelector('#livelog');
     await t('오래 조용하면 저절로 마친다', async () => assert(/말소리가 없어/.test(await P.textContent('.toast'))));
     await ctx.close();
@@ -323,6 +328,110 @@ const NEWS = ['今日午前東京都内の住宅で火事がありました', '�
     await P.screenshot({ path: path.join(OUT, 'l07-320-run.png') });
     await stop(P); await t('화면 오류 없음', () => assert.deepStrictEqual(errors, []));
     await ctx.close();
+  }
+  // ── 8. 앱 안에서 트는 유튜브·안 들릴 때 ──
+  if (want(8)) {
+    const EDGE = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0';
+    const { ctx, page: P, errors, tube } = await open(browser, { url: BASE }); await goLive(P);
+    await t('웹 주소 판: 유튜브가 먼저이고 24시간 뉴스 두 곳과 주소 칸이 있다. 아래 링크에서는 바로 틀 수 있는 것을 뺀다', async () => {
+      assert.deepStrictEqual(await P.$$eval('.lvstart .seg button', x => x.map(b => [b.textContent, b.getAttribute('aria-pressed')])), [['유튜브', 'true'], ['컴퓨터 소리', 'false'], ['마이크', 'false']]);
+      assert.deepStrictEqual(await P.$$eval('.lvpick', x => x.map(e => [e.querySelector('b').textContent, e.querySelector('input').checked])), [['テレ朝NEWS24', true], ['日テレNEWS', false], ['다른 유튜브 영상', false]]);
+      assert(/탭 오디오도 허용/.test(await P.textContent('#lvHow'))); assert.strictEqual((await P.$$('a.lrow')).length, 5); assert(!(await P.$('#lvOther')), '#lvOther'); assert(await noJunk(P)); assert(await fits(P));
+    });
+    await P.screenshot({ path: path.join(OUT, 'l08-tube.png') });
+    await P.evaluate(() => { window.__cap.mode = 'nosound'; }); await P.click('#btnLive'); await P.waitForSelector('#lvNote');
+    await t('‘탭 오디오도 허용’을 껐으면 그 까닭을 알리고, 영상도 마이크도 켜지 않는다', async () => { assert(/‘탭 오디오도 허용’이 꺼져/.test(await P.textContent('#lvNote'))); assert.deepStrictEqual([tube.length, await P.evaluate(() => window.__srLog.length + window.__mic.log.length)], [0, 0]); });
+    await P.evaluate(() => { window.__cap.mode = 'ok'; }); await begin(P); await P.waitForSelector('#lvTube iframe');
+    await t('한 번의 누름으로 이 탭의 소리를 받고 영상을 튼다', async () => {
+      const x = await P.evaluate(() => [window.__cap.log[1], window.__srLog[0].track, document.querySelector('#lvTube iframe').getAttribute('allow'), document.querySelector('#lvTube iframe').getAttribute('referrerpolicy')]);
+      assert(x[0].cur && x[0].self === 'include' && x[0].audio && !x[0].systemAudio && !x[0].ctl && x[0].act, JSON.stringify(x[0])); assert.strictEqual(x[1], 'audio:live'); assert(/autoplay/.test(x[2])); assert.strictEqual(x[3], 'strict-origin-when-cross-origin');
+      assert.deepStrictEqual(tube, ['https://www.youtube.com/embed/coYw-eVU0Ks?autoplay=1&playsinline=1&rel=0&hl=ko']);
+    });
+    for (const s of NEWS) await say(P, s); await settled(P);
+    await t('영상 아래로 자막이 쌓이고, 들어오는 소리가 막대로 보인다', async () => {
+      assert.deepStrictEqual((await rows(P)).map(r => r.ja), NEWS.map(s => s + '。')); assert(await P.$$eval('#lvLev i.on', x => x.length) >= 3);
+      const x = await P.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return [r('#lvTube').bottom <= r('#lvBoard').top + 1, r('#lvBoard').height > 180, r('.lvdock').bottom <= innerHeight + 1, r('#lvTube iframe').width / r('#lvTube iframe').height]; }); assert(x[0] && x[1] && x[2] && Math.abs(x[3] - 16 / 9) < 0.02, JSON.stringify(x)); assert(await fits(P));
+    });
+    await P.screenshot({ path: path.join(OUT, 'l09-tube-run.png') });
+    await P.evaluate(() => window.__cap.gain(0)); await P.waitForFunction(() => /영상 소리가 들어오지 않습니다/.test(document.querySelector('#lvNow').textContent), null, { timeout: 14000 });
+    await t('소리가 끊기면 막대가 비고 까닭을 알린다. 소리가 돌아오면 안내가 걷힌다', async () => { assert.strictEqual(await P.$$eval('#lvLev i.on', x => x.length), 0); assert.strictEqual((await P.$$('#lvFix button')).length, 0); await P.evaluate(() => window.__cap.gain(0.2)); await P.waitForFunction(() => document.querySelector('#lvNow').textContent === '듣는 중입니다…'); });
+    await stop(P);
+    await t('멈추면 영상도 꺼지고 받은 소리를 놓는다. 들은 말에는 유튜브라고 남는다', async () => { assert(!(await P.$('iframe')), 'iframe'); assert(await P.evaluate(() => window.__cap.tracks.every(x => x.readyState === 'ended'))); assert(/4문장 · .* · 유튜브/.test(await P.textContent('#livelog'))); assert.strictEqual(await P.evaluate(() => JSON.parse(localStorage.getItem('nihongo.live'))[0].src), 'tube'); });
+    await P.goBack(); await P.waitForSelector('#home'); await goLive(P);
+    await P.fill('#lvUrl', 'https://example.com/watch?v=coYw-eVU0Ks'); const n0 = await P.evaluate(() => window.__cap.log.length); await P.click('#btnLive');
+    await t('유튜브 주소가 아니면 창을 띄우지 않고 알린다', async () => { assert(await P.isVisible('#lvUrlBad')); assert.strictEqual(await P.evaluate(() => window.__cap.log.length), n0); assert(await P.isChecked('.lvpick input[value="url"]')); });
+    await P.fill('#lvUrl', 'https://youtu.be/abcDEF_-123?t=1m5s'); await t('고쳐 넣으면 안내가 걷힌다', async () => assert(!(await P.isVisible('#lvUrlBad')))); await begin(P); await P.waitForSelector('#lvTube iframe');
+    await t('붙여 넣은 영상을 그 시각부터 튼다', () => assert.strictEqual(tube.pop(), 'https://www.youtube.com/embed/abcDEF_-123?autoplay=1&playsinline=1&rel=0&hl=ko&start=65'));
+    await P.click('#btnStop'); await P.waitForSelector('#btnLive'); await P.reload(); await P.waitForSelector('#home'); await goLive(P);
+    await t('다시 열어도 고른 영상이 남아 있다', async () => { assert.strictEqual(await P.inputValue('#lvUrl'), 'https://youtu.be/abcDEF_-123?t=1m5s'); assert(await P.isChecked('.lvpick input[value="url"]')); });
+
+    // 마이크로 듣는데 안 들릴 때 → 바꾸기
+    await P.click('.lvstart .seg button[data-v="mic"]'); await t('컴퓨터의 마이크: 이 컴퓨터에서 튼 영상은 다르게 들으라고 먼저 알린다', async () => { assert(/‘유튜브’나 ‘컴퓨터 소리’로 들어야/.test(await P.textContent('#lvHow'))); assert.strictEqual((await P.$$('a.lrow')).length, 6); });
+    await P.evaluate(() => window.__cap.gain(0)); await begin(P); await P.waitForSelector('#lvFix button', { timeout: 14000 });
+    await t('마이크로 소리가 안 들어오면 까닭과 바꾸는 단추 둘을 낸다', async () => { assert(/^마이크로 소리가 들어오지 않습니다/.test(await P.textContent('#lvNow'))); assert.deepStrictEqual(await P.$$eval('#lvFix button', x => x.map(b => b.textContent)), ['유튜브를 앱 안에서 틀기', '컴퓨터 소리로 바꾸기']); });
+    await P.screenshot({ path: path.join(OUT, 'l10-deaf.png') });
+    const kept = await P.evaluate(() => JSON.parse(localStorage.getItem('nihongo.live')).length); await P.click('#lvFix button[data-to="tab"]'); await P.waitForSelector('#btnLive');
+    await t('누르면 준비 화면이 ‘컴퓨터 소리’로 바뀌고, 빈 기록은 남기지 않고, 마이크를 놓는다', async () => { assert.strictEqual(await P.$eval('.lvstart .seg button[aria-pressed="true"]', e => e.textContent), '컴퓨터 소리'); assert(/‘컴퓨터 소리’로 바꿨습니다/.test(await P.textContent('#lvNote'))); assert.strictEqual(await P.evaluate(() => JSON.parse(localStorage.getItem('nihongo.live')).length), kept); assert(await P.evaluate(() => window.__mic.tracks.every(x => x.readyState === 'ended'))); });
+
+    // 멎은 인식기
+    await P.evaluate(() => { window.__cap.gain(0.2); window.__nihongo.HEAR.stall = 900; window.__voice.numb = true; }); await begin(P); const s0 = await P.evaluate(() => window.__srLog.length); await P.waitForFunction(n => window.__srLog.length > n && window.__voice.ear, s0, { timeout: 8000 }); await P.evaluate(() => { window.__nihongo.HEAR.stall = 15000; }); await say(P, NEWS[2]); await settled(P);
+    await t('소리는 나는데 글이 오지 않으면 인식기를 새로 켜서 이어 듣는다', async () => { assert.deepStrictEqual((await rows(P)).map(r => r.ja), [NEWS[2] + '。']); assert.strictEqual(await P.evaluate(() => window.__srLive), 1); });
+    await stop(P); await P.goBack(); await P.waitForSelector('#home'); await goLive(P);
+
+    // 알아듣기 시험
+    await P.evaluate(() => { window.__voice.auto = 'こちらは日本語のニュースです今日は東京で雪が降りました'; window.__cap.log = []; }); const before = await P.evaluate(() => window.__srLog.length); await P.click('#btnTest'); await P.waitForFunction(() => /알아듣기는 잘 됩니다/.test(document.querySelector('#lvTest').textContent), null, { timeout: 12000 });
+    await t('알아듣기 시험: 앱에 든 소리를 넣어 보고 들은 글을 보여 준다. 마이크도 공유 창도 쓰지 않는다', async () => { const x = await P.evaluate(n => [window.__srLog.slice(n), window.__cap.log.length, window.__srLive, document.querySelector('#lvTest').textContent], before); assert.strictEqual(x[0].length, 1); assert.strictEqual(x[0][0].track, 'audio:live'); assert.strictEqual(x[0][0].lang, 'ja-JP'); assert.strictEqual(x[1], 0); assert.strictEqual(x[2], 0); assert(/東京/.test(x[3]) && /다시 시험/.test(x[3]) && /‘유튜브’로 들어/.test(x[3]), x[3]); });
+    await P.evaluate(() => { window.__voice.auto = ''; window.__voice.err = ['network']; }); await P.click('#btnTest'); await P.waitForFunction(() => /\(network\)/.test(document.querySelector('#lvTest').textContent));
+    await t('안 되면 까닭을 보여 준다. 화면 오류 없음', async () => { assert(/음성 인식 서버에 닿지 않습니다/.test(await P.textContent('#lvTest'))); assert.deepStrictEqual(errors, []); });
+    await ctx.close();
+
+    // 엣지
+    const e = await open(browser, { url: BASE, ua: EDGE, brand: 'Microsoft Edge' }), E = e.page; await goLive(E);
+    await t('엣지: 안 될 수 있으니 크롬으로 열라고 먼저 알린다', async () => { assert(/^엣지에서는 음성 인식이 안 될 수 있습니다/.test(await E.textContent('#lvOther'))); assert(await fits(E)); });
+    await E.evaluate(() => { window.__voice.err = Array(20).fill('network'); }); await E.click('#btnLive'); await E.waitForSelector('#lvNote', { timeout: 20000 });
+    await t('엣지에서 인식 서버에 닿지 못하면 크롬으로 열라고 한다', async () => assert(/엣지에서는 음성 인식 서버에 닿지 못합니다\. 크롬으로/.test(await E.textContent('#lvNote'))));
+    await e.ctx.close();
+
+    // 휴대폰 크롬 159·160
+    const a = await open(browser, { url: BASE, width: 390, height: 844, ua: UA(159), mobile: true }), A = a.page; await goLive(A);
+    await t('안드로이드 크롬 159: 유튜브를 내놓지 않고, 이 휴대폰에서 튼 영상은 들을 수 없다고 알린다', async () => { assert(!(await A.$('.lvstart .seg')), '.lvstart .seg'); assert(/이 휴대폰에서 튼 영상은 들을 수 없습니다.*크롬 160판부터는/.test(await A.textContent('#lvHow'))); assert(await fits(A)); });
+    await begin(A); await A.waitForSelector('#lvFix button', { timeout: 20000 });
+    await t('안드로이드: 12초쯤 조용하면 같은 휴대폰에서는 안 된다는 것과 일본어 자료를 알린다. 소리 막대는 없다', async () => { const x = await A.textContent('#lvNow'); assert(/이 휴대폰에서 튼 영상은 들을 수 없으니.*휴대폰에 일본어 자료가 없는 것일 수 있습니다/.test(x), x); assert.deepStrictEqual(await A.$$eval('#lvFix button', q => q.map(e => e.textContent)), ['일본어 자료가 있는지 보기']); assert(await A.$eval('#lvLev', q => q.hidden)); assert.strictEqual(await A.evaluate(() => window.__mic.log.length), 0); assert(await fits(A)); });
+    await say(A, NEWS[0]); await settled(A); await t('말이 들리면 안내와 단추가 걷힌다', async () => { assert.strictEqual((await A.$$('#lvFix button')).length, 0); assert.strictEqual((await rows(A))[0].ja, NEWS[0] + '。'); });
+    await stop(A); await A.goBack(); await A.waitForSelector('#home'); await goLive(A);
+    // 휴대폰에 일본어 자료가 없음(크롬 159까지: 켰다는 신호 뒤로 아무 신호도 없음)
+    assert(!(await A.$('#lvOther'))); await A.evaluate(() => { window.__voice.dead = 'ja-JP'; window.__voice.auto = { 'ko-KR': '안녕하세요', 'ja-JP': 'ありがとうございます' }; window.__nihongo.EAR_WAIT.ms = 700; }); const kept1 = await A.evaluate(() => JSON.parse(localStorage.getItem('nihongo.live')).length);
+    await A.click('#btnLive'); await A.waitForSelector('#lvFix button', { timeout: 20000 });
+    await t('인식기가 아무 신호도 주지 않으면 소리 크기가 아니라 일본어 자료 때문이라고 알린다', async () => { const x = await A.textContent('#lvNow'); assert(/소리 크기 탓이 아니라 휴대폰에 일본어 자료가 없는 것 같습니다/.test(x), x); assert(await fits(A)); });
+    await A.screenshot({ path: path.join(OUT, 'l13-phone-dead.png') });
+    await A.click('#lvFix button'); await A.waitForSelector('#earOut');
+    await t('단추를 누르면 듣기를 마치고 알아듣기 시험과 자료 넣는 법이 열린다. 빈 기록은 남기지 않는다', async () => { assert.strictEqual(await A.evaluate(() => JSON.parse(localStorage.getItem('nihongo.live')).length), kept1); assert(/Google 음성 입력.*오프라인 음성 인식.*일본어를 내려받습니다/.test(await A.textContent('.sheet'))); assert.strictEqual(await A.evaluate(() => window.__srLive), 0); assert(await fits(A)); assert(await noJunk(A)); });
+    await A.click('.eartry [data-k="ko"]'); await A.waitForFunction(() => /우리말은 알아듣습니다\(들은 글: 안녕하세요\)/.test(document.querySelector('#earOut').textContent));
+    await A.click('.eartry [data-k="ja"]'); await A.waitForFunction(() => /우리말은 되는데 일본어에는 답이 없습니다/.test(document.querySelector('#earOut').textContent)); await A.screenshot({ path: path.join(OUT, 'l14-ears.png') });
+    await t('우리말은 되고 일본어만 답이 없으면 자료가 없는 것이라고 한다. 시험이 끝나면 인식기를 놓는다', async () => { assert.strictEqual(await A.evaluate(() => window.__srLive), 0); assert.deepStrictEqual(await A.evaluate(() => window.__srLog.slice(-2).map(x => [x.lang, x.cont])), [['ko-KR', false], ['ja-JP', false]]); });
+    await A.evaluate(() => { window.__voice.dead = ''; }); await A.click('.eartry [data-k="ja"]'); await A.waitForFunction(() => /일본어도 알아듣습니다\(들은 글: ありがとう/.test(document.querySelector('#earOut').textContent));
+    await A.evaluate(() => { window.__voice.dead = 'ja-JP'; window.__nihongo.EAR_WAIT.ms = 60000; }); await A.click('.eartry [data-k="ja"]'); await A.click('.sheet > .btn--primary'); await A.waitForTimeout(60);
+    await t('자료를 넣은 뒤에는 된다고 알린다. 시험하다 닫으면 인식기를 놓는다', async () => { assert.strictEqual(await A.evaluate(() => window.__srLive), 0); assert(!(await A.$('.sheet')), '.sheet'); });
+    // 말을 알아듣지 못했을 뿐이면 한 번 더 해 보라고만 한다(자료가 없다고 못 박지 않는다)
+    await A.evaluate(() => { window.__voice.dead = ''; window.__voice.auto = { 'ko-KR': '안녕하세요' }; window.__nihongo.EAR_WAIT.ms = 500; }); await A.click('#btnTest'); await A.waitForSelector('#earOut'); await A.click('.eartry [data-k="ja"]'); await A.waitForFunction(() => /일본어를 알아듣지 못했습니다\. ‘우리말로 시험’도/.test(document.querySelector('#earOut').textContent)); await A.click('.eartry [data-k="ko"]');
+    await A.waitForFunction(() => /한 번 더 또렷하게 말해 보고/.test(document.querySelector('#earOut').textContent)); await A.evaluate(() => { window.__voice.err = ['not-allowed']; }); await A.click('.eartry [data-k="ja"]');
+    await t('못 알아들었을 뿐이면 한 번 더, 마이크가 막혀 있으면 마이크를 켜라고 한다. 화면 오류 없음', async () => { await A.waitForFunction(() => /마이크가 꺼져 있습니다/.test(document.querySelector('#earOut').textContent)); assert.deepStrictEqual(a.errors, []); });
+    await a.ctx.close();
+    const b = await open(browser, { url: BASE, width: 360, height: 740, ua: UA(160), mobile: true }), B = b.page; await goLive(B);
+    await t('안드로이드 크롬 160: 마이크가 먼저, 유튜브도 고를 수 있다', async () => { assert.deepStrictEqual(await B.$$eval('.lvstart .seg button', x => x.map(q => [q.textContent, q.getAttribute('aria-pressed')])), [['마이크', 'true'], ['유튜브', 'false']]); assert(await fits(B)); });
+    await B.click('.lvstart .seg button[data-v="tube"]'); await B.screenshot({ path: path.join(OUT, 'l11-phone-tube.png'), fullPage: true }); await begin(B); await B.waitForSelector('#lvTube iframe'); for (const s of NEWS) await say(B, s, { gap: 16, pause: 700 }); await settled(B);
+    await t('안드로이드 크롬 160: 앱 안에서 틀고 휴대폰 마이크로 듣는다(공유 창 없이)', async () => { assert.deepStrictEqual((await rows(B)).map(r => r.ja), NEWS.map(s => s + '。')); assert.deepStrictEqual(await B.evaluate(() => [window.__cap.log.length, window.__mic.log.length, window.__srLog[0].track]), [0, 0, '']); assert(await fits(B)); assert.deepStrictEqual(b.errors, []); });
+    await B.screenshot({ path: path.join(OUT, 'l12-phone-tube-run.png') });
+    await stop(B); await B.goBack(); await B.waitForSelector('#home'); await goLive(B); await B.click('.lvstart .seg button[data-v="mic"]'); await B.evaluate(() => { window.__voice.err = ['language-not-supported']; }); await B.click('#btnLive'); await B.waitForSelector('#lvNote');
+    await t('안드로이드 크롬 160: 일본어 자료가 없다는 오류가 오면 바로 알리고 넣는 법으로 잇는다', async () => { assert(/^휴대폰에 일본어 음성 인식 자료가 없습니다\. ‘알아듣기 시험’을/.test(await B.textContent('#lvNote'))); await B.click('#btnTest'); await B.waitForSelector('#earOut'); assert.deepStrictEqual(b.errors, []); });
+    await b.ctx.close();
+    // 삼성 인터넷으로 설치한 앱
+    const d = await open(browser, { url: BASE, width: 360, height: 740, ua: UA(143).replace('Chrome/', 'SamsungBrowser/30.0 Chrome/'), brand: 'Samsung Internet', mobile: true }), D = d.page; await goLive(D);
+    await t('삼성 인터넷: 크롬이 아니라고 알리고 크롬에서 여는 단추를 낸다', async () => { assert(/크롬이 아닌 브라우저\(삼성 인터넷\)로 열려 있습니다.*‘옮기기’로/.test(await D.textContent('#lvOther'))); assert(/^intent:\/\/jwlee1209-pixel\.github\.io\/apps\/nihongo\/#Intent;scheme=https;package=com\.android\.chrome;/.test(await D.getAttribute('#lvOther a', 'href'))); assert(await fits(D)); assert(await noJunk(D)); });
+    await D.screenshot({ path: path.join(OUT, 'l15-samsung.png'), fullPage: true }); await D.evaluate(() => { window.__voice.err = Array(20).fill('network'); }); await D.click('#btnLive'); await D.waitForSelector('#lvNote', { timeout: 20000 });
+    await t('휴대폰에서 인식 서버에 닿지 못하면 브라우저 탓이 아니라 인터넷을 보라고 한다. 시험 창에도 크롬 단추', async () => { assert(/인터넷 연결을 확인해/.test(await D.textContent('#lvNote'))); await D.click('#btnTest'); await D.waitForSelector('#earOut'); assert(/자료를 넣어도 안 되면 크롬에서 여세요/.test(await D.textContent('.sheet'))); assert(await fits(D)); assert.deepStrictEqual(d.errors, []); });
+    await d.ctx.close();
+    const c = await open(browser, { url: BASE, width: 320, height: 640, ua: UA(160), mobile: true, scheme: 'dark' }); await goLive(c.page); await c.page.click('.lvstart .seg button[data-v="tube"]'); await t('320px·어두운 화면: 유튜브 고르기가 폭에 맞는다', async () => { assert(await fits(c.page)); assert(await noJunk(c.page)); }); await c.ctx.close();
   }
   await browser.close();
   console.log(fails ? `\n${count}개 가운데 ${fails}개 실패` : `\n모두 통과 (${count}개)`);

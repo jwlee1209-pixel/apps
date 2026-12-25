@@ -285,6 +285,16 @@ rt { font-size: .5em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; 
 .lvhow li { margin: 0 0 6px; }
 .lvhow b { color: var(--ink); }
 .lvgo { min-height: 58px; margin-top: 14px; font-size: 18px; }
+.lvgo > span { display: flex; }
+.lvtubes { margin: 0 0 12px; }
+.lvpick { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 54px; padding: 7px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.lvpick input { width: 20px; height: 20px; margin: 0; accent-color: var(--ai); }
+.lvpick b { display: block; font-size: 16px; }
+.lvpick small { display: block; font-size: 13.5px; color: var(--ink-2); }
+.lvtubes .inp { width: 100%; margin-top: 10px; }
+.lvtubes .hint { margin: 6px 0 0; }
+.eartry { display: flex; gap: 10px; margin: 0 0 18px; }
+.eartry .btn { flex: 1; min-height: 52px; }
 .lveng { margin-top: 10px; }
 #lvLocal .switch { margin-top: 10px; border-bottom: 0; }
 .linkbtn { padding: 6px 2px; border: 0; background: transparent; color: var(--ai); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -303,6 +313,16 @@ details.kopick > summary { min-height: 32px; font-weight: 700; cursor: pointer; 
 .lvrun { flex: none; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .lvrun .top h1 { display: flex; align-items: center; gap: 8px; }
 .lvaa { font-size: 20px; font-weight: 800; }
+.lvtube { flex: none; display: flex; justify-content: center; margin: 0 16px; border-radius: 14px; overflow: hidden; background: #000; }
+.lvtube iframe { display: block; width: min(100%, calc(44vh * 16 / 9)); width: min(100%, calc(44dvh * 16 / 9)); aspect-ratio: 16 / 9; border: 0; }
+.lvlev { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; margin-left: 4px; }
+.lvlev[hidden] { display: none; }
+.lvlev i { width: 4px; height: 28%; border-radius: 2px; background: var(--line); }
+.lvlev i:nth-child(2) { height: 46%; }
+.lvlev i:nth-child(3) { height: 64%; }
+.lvlev i:nth-child(4) { height: 82%; }
+.lvlev i:nth-child(5) { height: 100%; }
+.lvlev i.on { background: var(--good); }
 .lvdot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--shu); animation: lvdot 1.6s ease-in-out infinite; }
 @keyframes lvdot { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .lvdot { animation: none; } }
@@ -326,6 +346,8 @@ details.kopick > summary { min-height: 32px; font-weight: 700; cursor: pointer; 
 #lvNowKo { font-size: calc(17px * var(--lv, 1)); line-height: 1.5; color: var(--ink-3); }
 [data-view="ja"] #lvNowKo { display: none; }
 [data-view="ko"] #lvNow:not(.idle) { font-size: calc(15px * var(--lv, 1)); color: var(--ink-3); }
+#lvFix:not(:empty) { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+#lvFix .btn { min-height: 46px; padding: 8px 16px; font-size: 15px; }
 .lvbad { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 12px; }
 .lvbad .btn { min-height: 42px; padding: 8px 14px; font-size: 14.5px; }
 .lvdock { position: relative; display: flex; gap: 10px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }

@@ -4,7 +4,7 @@
 //  · Claude 에게 묻는 글·답 읽기·맞추기, 오류 풀이, 쓴 값, 들은 말 저장·자막 파일
 // 시험 문장은 모두 지어낸 것이다
 const assert = require('assert');
-const L = require('./load.js')({ TextDecoder, Uint8Array });
+const L = require('./load.js')({ TextDecoder, Uint8Array, URL });
 let fails = 0, count = 0;
 const t = (name, fn) => { count++; try { fn(); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
 const J = x => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
@@ -187,5 +187,36 @@ t('글·자막 파일(.srt)·한 줄씩 공부로 넘길 대사', () => {
   const back = L.parseSubText(srt, 'a.srt').cues; eq(back.map(c => [c.ja, c.ko]), [['雨です。', '비입니다.'], ['風も強いです。', ''], ['終わりです。', '끝입니다.']]);   // 이 앱의 자막 화면으로 다시 열 수 있다
   eq(L.talkCues(T1).map(c => [c.ja, c.ko, c.e > c.s]), [['雨です。', '비입니다.', true], ['風も強いです。', '', true], ['終わりです。', '끝입니다.', true]]);
 });
+
+// ── 앱 안에서 트는 유튜브·안 들리는 까닭 ──
+t('유튜브 주소에서 영상을 알아낸다', () => {
+  const id = 'abcDEF_-123', v = { id, at: 0 };
+  for (const s of [id, `https://www.youtube.com/watch?v=${id}`, `youtube.com/watch?v=${id}&list=PL1`, `https://m.youtube.com/watch?app=desktop&v=${id}`, `https://youtu.be/${id}?si=xx`, `https://www.youtube.com/live/${id}?feature=share`, `https://www.youtube.com/embed/${id}`, `https://www.youtube.com/shorts/${id}`, `  HTTPS://WWW.YouTube.com/watch?v=${id}  `]) eq(L.tubeOf(s), v, s);
+  for (const [q, at] of [['t=90', 90], ['t=90s', 90], ['t=1m5s', 65], ['t=1h2m3s', 3723], ['start=7', 7], ['t=xx', 0]]) eq(L.tubeOf(`https://youtu.be/${id}?${q}`).at, at, q);
+  eq(L.tubeOf('https://www.youtube.com/channel/UC' + 'a'.repeat(22) + '/live'), { channel: 'UC' + 'a'.repeat(22) });
+  for (const s of ['', '뉴스', 'https://example.com/watch?v=' + id, 'https://youtube.com.example.com/watch?v=' + id, 'https://www.youtube.com/', 'https://www.youtube.com/@ntv_news/streams', 'https://www.youtube.com/watch?v=short', 'javascript:alert(1)', `https://www.youtube.com/watch?v=${id}"onload=`]) eq(L.tubeOf(s), null, s);
+});
+t('트는 주소는 유튜브의 끼워 넣는 주소뿐이다', () => {
+  for (const [name, sub, id] of L.TUBES) { eq(L.tubeOf(id), { id, at: 0 }); assert(name && sub); }
+  eq(L.tubeSrc({ id: 'abcDEF_-123', at: 65 }), 'https://www.youtube.com/embed/abcDEF_-123?autoplay=1&playsinline=1&rel=0&hl=ko&start=65');
+  eq(L.tubeSrc({ channel: 'UC' + 'a'.repeat(22) }), 'https://www.youtube.com/embed/live_stream?channel=UC' + 'a'.repeat(22) + '&autoplay=1&playsinline=1&rel=0&hl=ko');
+});
+t('안 들리는 까닭: 소리가 안 들어옴 → 말로 못 알아들음 → 인식이 답하지 않음', () => {
+  const H = o => L.earHint(Object.assign({ now: 100000, open: 0, meter: true, loud: 0, heard: 0, sound: false }, o));
+  eq(H({}), ''); eq(H({ open: 95000 }), ''); eq(H({ open: 93000 }), 'quiet'); eq(H({ open: 50000, loud: 93000 }), 'quiet');   // 소리가 6초 넘게 없음
+  eq(H({ open: 90000, loud: 99900 }), ''); eq(H({ open: 80000, loud: 99900 }), 'words'); eq(H({ open: 50000, loud: 99900 }), 'stuck');
+  eq(H({ open: 1000, loud: 99900, heard: 90000 }), ''); eq(H({ open: 1000, loud: 99900, heard: 50000 }), 'words'); eq(H({ open: 1000, loud: 92000, heard: 90000 }), ''); eq(H({ open: 1000, loud: 89000, heard: 89000 }), 'quiet');   // 한 번 들린 뒤에는 조금 더 기다린다
+  const P = o => H(Object.assign({ meter: false }, o)); eq(P({ open: 90000 }), ''); eq(P({ open: 85000 }), 'quiet'); eq(P({ open: 85000, sound: true }), 'words'); eq(P({ open: 1000, heard: 2000 }), '');   // 휴대폰은 소리 크기를 잴 수 없다
+  const A = o => P(Object.assign({ android: true }, o)); eq(A({ open: 93000 }), ''); eq(A({ open: 91000 }), 'dead'); eq(A({ open: 91000, ear: true }), ''); eq(A({ open: 85000, ear: true }), 'quiet'); eq(A({ open: 85000, ear: true, sound: true }), 'words'); eq(A({ open: 1000, heard: 2000 }), '');   // 안드로이드: 마이크를 열었다는 신호가 없으면 일본어 자료가 없는 것으로 본다
+});
+t('까닭마다 듣는 곳에 맞는 말이 있다', () => {
+  const T = (c, o) => L.hintText(c, Object.assign({ src: 'mic', mobile: false, stops: false, tab: true, other: false }, o));
+  assert(/이 휴대폰에서 튼 영상은 들을 수 없으니.*컴퓨터나 TV.*일본어 자료가 없는 것일 수/.test(T('quiet', { mobile: true, android: true, stops: true, tab: false }))); assert(!/들을 수 없으니|일본어 자료/.test(T('quiet', { mobile: true, tab: false }))); assert(/일본어 자료가 없는 것 같습니다/.test(T('dead', { mobile: true, android: true }))); assert(/마이크 없이 바로/.test(T('quiet'))); assert(!/마이크 없이/.test(T('quiet', { tab: false })));
+  assert(/영상의 소리가 꺼져/.test(T('quiet', { src: 'tube' }))); assert(/고른 탭/.test(T('quiet', { src: 'tab' }))); assert(/알아듣기 시험/.test(T('stuck', { src: 'tab' }))); assert(/크롬으로/.test(T('stuck', { other: true })));
+  for (const c of ['quiet', 'words', 'stuck', 'dead']) for (const src of ['mic', 'tab', 'tube']) for (const mobile of [true, false]) { const x = T(c, { src, mobile }); assert(x.length > 20 && !/undefined|null/.test(x) && /[.]$/.test(x), c + src + mobile); }
+  eq(T('', {}), '');
+});
+t('알아듣기 시험의 소리가 들어 있다(webm)', () => { const b = Buffer.from(L.TEST_CLIP.b64, 'base64'); eq([...b.subarray(0, 4)], [0x1a, 0x45, 0xdf, 0xa3]); assert(b.length > 6000 && b.length < 20000); assert(L.TEST_CLIP.keys.every(k => L.TEST_CLIP.ja.includes(k))); });
+t('들은 말에 유튜브라고 남긴다', () => { eq(L.unpackTalk(J(L.packTalk(Object.assign({}, T1, { src: 'tube' })))).src, 'tube'); eq(L.unpackTalk({ id: 'a', src: 'xx', l: [] }).src, 'mic'); });
 console.log(fails ? `\n${count}개 가운데 ${fails}개 실패` : `모두 통과 (${count}개)`);
 process.exit(fails ? 1 : 0);
