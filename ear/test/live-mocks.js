@@ -97,6 +97,7 @@ const TR_MOCK = `(() => { ${KEYF}
     if (window.__tr !== 'available') {
       if (!g) throw new DOMException('needs gesture', 'NotAllowedError');
       const m = new EventTarget(); if (o.monitor) o.monitor(m);
+      if (window.__trHang) await new Promise(r => { window.__trGo = r; });       // 되지도 실패하지도 않은 채 멎음
       if (window.__trFail) { await new Promise(r => setTimeout(r, 80)); throw new DOMException('download failed', 'NetworkError'); }
       for (let i = 1; i <= 4; i++) { await new Promise(r => setTimeout(r, (window.__trMs || 200) / 4)); m.dispatchEvent(Object.assign(new Event('downloadprogress'), { loaded: i / 4, total: 1 })); }
       window.__tr = 'available';

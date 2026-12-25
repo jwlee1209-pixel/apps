@@ -241,7 +241,10 @@ const TITLE = '실시간 자막';
     await setup(p); await go(p); await sleep(100); await p.evaluate(() => { window.__trSlow = 999999; }); await say(p, 0, 2); await have(p, 2, false); await sleep(14000); await p.evaluate(() => { window.__trSlow = 15; }); ok(await have(p, 2), '번역기가 대답 없이 멎어도 새로 만들어 이어 감'); eq([await rows(p), g.mm.length], [NEWS.slice(0, 2), 0], '두 문장 모두 번역'); await ctx.close();
   })(), (async () => {
     const { ctx, page: p, g } = await open({ pre: pack + "window.__tr='downloadable'; window.__trMs=300; window.__trFail=1;", name: '6i' });
-    await setup(p); ok(await until(async () => /무료 번역 서버\(MyMemory\)/.test(await p.textContent('#lvHow'))), '번역기를 받다가 끊기면 그동안 무료 번역 서버로'); await p.evaluate(() => { window.__trFail = 0; }); await go(p); ok(await until(() => p.evaluate(() => window.__ear.TR.st === 'ok')), '다음에 누를 때 다시 받음'); await sleep(60); await say(p, 0, 1); ok(await have(p, 1) && g.mm.length === 0, '받은 번역기로 번역'); await ctx.close();
+    await setup(p); ok(await until(async () => /크롬 번역기를 받을 때까지 무료 번역 서버\(MyMemory\)/.test(await p.textContent('#lvHow'))), '번역기를 받다가 끊기면 그동안 무료 번역 서버로'); await p.evaluate(() => { window.__trFail = 0; }); await go(p); ok(await until(() => p.evaluate(() => window.__ear.TR.st === 'ok')), '다음에 누를 때 다시 받음'); await sleep(60); await say(p, 0, 1); ok(await have(p, 1) && g.mm.length === 0, '받은 번역기로 번역'); await ctx.close();
+  })(), (async () => {
+    const { ctx, page: p, g } = await open({ pre: pack + "window.__tr='downloadable'; window.__trMs=200; window.__trHang=1;", name: '6j' });
+    await p.evaluate(() => { window.__ear.TR.slow = 2500; }); await setup(p); await go(p); await sleep(60); await say(p, 0, 2); await have(p, 2, false); eq([g.mm.length, (await rows(p)).map(x => x[1])], [0, ['', '']], '번역기를 받는 동안 잠깐은 기다림'); ok(await have(p, 2) && g.mm.length === 2, '내려받기가 멎어 있으면 무료 번역 서버로 밀린 문장부터'); await p.evaluate(() => window.__trGo()); ok(await until(() => p.evaluate(() => window.__ear.TR.st === 'ok')), '나중에라도 다 받으면'); await say(p, 2, 3); ok(await have(p, 3) && g.mm.length === 2, '크롬 번역기로 돌아옴'); await p.click('.bar .x'); await p.waitForSelector('.plist'); await ctx.close();
   })()]);
   {
     const { ctx, page: p } = await open({ pre: pack, name: '5e' });
