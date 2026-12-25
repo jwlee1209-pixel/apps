@@ -47,15 +47,15 @@ ${RULE_DATA}`;
 const RULE_FAST = '\n\nUse absolutely minimal thinking and reply immediately. Even one line of thinking is a noticeable delay in a live conversation.';
 
 const ctxLines = (items, n = 8) => (items || []).filter(x => x && x.en).slice(-n).map(x => `${x.who === 'me' ? 'ME' : 'PARTNER'}: ${clip(squash(x.en), 400)}`);
+const ME_MAX = 700, TERMS_MAX = 900;   // 내 소개·오늘 메모, 용어: 묻는 글에 넣는 글자 수. 적는 칸의 길이도 이만큼
 // o: { sit 상황, me 내 소개, note 오늘 메모, terms 용어, items 지금까지 대화 }
 function contextOf(o) {
   o = o || {};
-  const sit = sitOf(o.sit), out = [`SITUATION: ${sit.en}`];
-  const me = clip(squash(o.me), 700), note = clip(squash(o.note), 700);
-  const terms = [sit.id === 'horse' ? HORSE_TERMS : '', clip(String(o.terms || '').split('\n').map(squash).filter(Boolean).join(', '), 900)].filter(Boolean).join(', ');
+  const sit = sitOf(o.sit), out = [`SITUATION: ${sit.en}${sit.tip ? '. ' + sit.tip : ''}`];
+  const me = clip(squash(o.me), ME_MAX), note = clip(squash(o.note), ME_MAX), terms = termsOf(sit.id, o.terms);
   if (me) out.push(`ABOUT ME: ${me}`);
   if (note) out.push(`NOTES FOR TODAY: ${note}`);
-  if (terms) out.push(`TERMS (use these Korean words): ${terms}`);
+  if (terms) out.push(`TERMS (when an English word has this meaning, use this Korean; parentheses only explain, so leave them out): ${terms}`);
   const lines = ctxLines(o.items);
   if (lines.length) out.push('CONVERSATION SO FAR (oldest first):', ...lines);
   return out.join('\n');

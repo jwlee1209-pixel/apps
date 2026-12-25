@@ -39,7 +39,8 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .talk{height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding-top:env(safe-area-inset-top,0px)}
 .top{display:flex;align-items:center;gap:2px;height:52px;padding:0 6px 0 16px}
 .brand{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-right:10px;white-space:nowrap}
-.sit{display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 10px 0 13px;border:1.5px solid var(--line2);border-radius:999px;background:var(--surface);font-weight:650;font-size:14.5px;white-space:nowrap}
+.sit{display:inline-flex;align-items:center;gap:4px;min-width:0;height:36px;padding:0 10px 0 13px;border:1.5px solid var(--line2);border-radius:999px;background:var(--surface);font-weight:650;font-size:14.5px;white-space:nowrap}
+#sitName{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{width:44px;height:44px;display:inline-grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink2);flex:none}
 .iconbtn:hover{background:var(--you-soft);color:var(--you)}
 .soundslot{width:40px;height:40px;flex:none}
@@ -202,7 +203,13 @@ label.srow>div:first-child{flex:1}
 .dlgbox{background:var(--surface);border-radius:20px;padding:20px 20px 18px;width:100%;max-width:440px;outline:0}
 .dlgbox h2{font-size:19px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
 .dlgbox p+p{margin-top:8px}
-.sits{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sits{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.sithead{font-size:14px;font-weight:750;color:var(--ink2);margin:14px 0 0}
+.sitbox .chip{padding:0 12px}
+.sitsub{margin-top:12px;padding:9px 12px;border-radius:12px;background:var(--you-soft);font-size:14.5px;line-height:1.45}
+.side>.sitsub{margin:4px 0 12px}
+.pick .dlgbtns{position:sticky;bottom:-16px;margin:12px -20px -18px;padding:10px 20px 18px;background:var(--surface);border-radius:0 0 20px 20px}
+.drill{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:7px 7px 7px 14px;border-radius:14px;background:var(--you-soft);font-size:15px}
 .dlgbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
 .a2hs{display:flex;align-items:center;gap:2px;background:var(--surface);border:1.5px solid var(--you);border-radius:16px;margin:4px 0 12px}
 .a2hs-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:11px 0 11px 12px;color:inherit;text-decoration:none;font-weight:400;border-radius:14px}

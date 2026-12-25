@@ -1,6 +1,7 @@
 // ───────────────────────── 문장 은행: 인터넷·키가 없어도 되는 답 보기 ─────────────────────────
 // · BANK: 상대 말의 갈래(정규식) → 답 보기 네 개. Claude 가 답을 못 만들 때(키 없음·끊김·오류) 쓴다
-// · QUICK: 늘 화면 아래에 있는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말, SITS: 상황과 먼저 거는 말, DEMO: 혼자 해 보는 연습 문장
+// · QUICK: 늘 화면 아래에 있는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말
+// · 상황마다 다른 것(먼저 거는 말·낱말·연습 문장·그 자리의 답 보기)은 32-sits.js
 // 보기 하나 = [꼬리표, 영어, 우리말]
 const BANK = [
   // ── 출입국·여행
@@ -258,21 +259,27 @@ const BANK_TYPE = {
 };
 const toOpt = ([tag, en, ko]) => ({ tag, en, ko });
 // 상대 말의 갈래: 물음이 여럿이면 마지막 물음이 답해야 할 말이라 뒤 문장부터 본다
-function bankKind(en) {
+function bankKind(en, sit) { return bankHit(en, sit).id; }
+// 그 자리의 은행(32-sits.js) → 모두의 은행 → 문장 모양 차례로 찾는다. { id, r 답 보기 }
+function bankHit(en, sit) {
+  const banks = [siteBank(sit), BANK];
   const parts = squash(en).split(/(?<=[.?!])\s+/).filter(Boolean);
   const order = [...parts].reverse().sort((a, b) => (isQuestion(b) ? 1 : 0) - (isQuestion(a) ? 1 : 0));
   const strip = s => normEn(s).replace(LEAD, '');
-  for (const p of order) { const n = normEn(p), s = strip(p); const hit = BANK.find(x => x.re.test(s) || x.re.test(n)); if (hit) return hit.id; }
+  for (const p of order) {
+    const n = normEn(p), s = strip(p);
+    for (const b of banks) { const hit = b.find(x => (x.re.test(s) || x.re.test(n)) && !(x.say && isQuestion(p)) && !(x.not && x.not.test(n))); if (hit) return hit; }
+  }
+  const type = id => ({ id, r: BANK_TYPE[id], type: true });
   const s = strip(order[0] || '');
-  if (/^(would you like|do you want|would you care|shall (i|we)|should (i|we)|may i|can i (get|bring|offer|help)|could i (get|bring|offer)|want (me|some|a|to)|care for)\b/.test(s)) return 'offer';
-  if (/^(can|could|would|will) you\b|^please\b|\bplease$/.test(s)) return 'request';
-  if (/^(who|whom|whose|what|which|when|where|why|how)\b/.test(s)) return 'wh';
-  return isQuestion(order[0] || '') ? 'yesno' : 'say';
+  if (/^(would you like|do you want|would you care|shall (i|we)|should (i|we)|may i|can i (get|bring|offer|help)|could i (get|bring|offer)|want (me|some|a|to)|care for)\b/.test(s)) return type('offer');
+  if (/^(can|could|would|will) you\b|^please\b|\bplease$/.test(s)) return type('request');
+  if (/^(who|whom|whose|what|which|when|where|why|how)\b/.test(s)) return type('wh');
+  return type(isQuestion(order[0] || '') ? 'yesno' : 'say');
 }
-function bankReplies(en, max = 4) {
-  const k = bankKind(en), hit = BANK.find(x => x.id === k);
-  const list = (hit ? hit.r : BANK_TYPE[k]).map(toOpt);
-  if (hit && list.length < max) list.push(toOpt(['다시', 'Sorry, could you say that again?', '죄송하지만 다시 말씀해 주시겠어요?']));
+function bankReplies(en, max = 4, sit) {
+  const hit = bankHit(en, sit), list = hit.r.map(toOpt);
+  if (!hit.type && list.length < max) list.push(toOpt(['다시', 'Sorry, could you say that again?', '죄송하지만 다시 말씀해 주시겠어요?']));
   return uniqOpts(list, max);
 }
 
@@ -291,46 +298,3 @@ const QUICK = [
   { label: '적어 주세요', en: 'Could you write it down for me, please?', ko: '적어 주시겠어요?' },
   { label: '괜찮습니다', en: "No, thank you. I'm fine.", ko: '아니요, 괜찮습니다.' },
 ];
-// 상황: 답 보기를 만들 때 Claude 에게 알리고(en), 먼저 거는 말(say)을 보여 준다
-const SITS = [
-  { id: 'daily', ko: '일상', en: 'everyday small talk', say: [
-    ['Excuse me, may I ask you something?', '실례합니다. 뭐 좀 여쭤봐도 될까요?'], ['Where is the restroom?', '화장실이 어디예요?'], ["What's the Wi-Fi password?", '와이파이 비밀번호가 뭐예요?'],
-    ['Is this seat taken?', '여기 자리 있나요?'], ['Could you take a picture for us?', '사진 좀 찍어 주시겠어요?'], ["It's great to meet you.", '만나서 반갑습니다.']] },
-  { id: 'food', ko: '식당', en: 'at a restaurant or cafe', say: [
-    ['A table for two, please.', '두 명 자리 부탁해요.'], ['Could I see the menu, please?', '메뉴를 볼 수 있을까요?'], ['What do you recommend?', '추천해 주실 게 있나요?'],
-    ['Not too salty, please.', '너무 짜지 않게 해 주세요.'], ['Could I get this to go?', '이거 포장해 주시겠어요?'], ['Could we have the check, please?', '계산서 부탁드려요.']] },
-  { id: 'hotel', ko: '호텔', en: 'at a hotel', say: [
-    ['Hi, I have a reservation.', '안녕하세요. 예약했습니다.'], ['Could I get a late checkout?', '늦게 체크아웃할 수 있을까요?'], ['Could I leave my bags here?', '짐을 여기 맡길 수 있을까요?'],
-    ["The air conditioner isn't working.", '에어컨이 안 돼요.'], ['Could I get more towels, please?', '수건을 더 받을 수 있을까요?'], ['Could you call a taxi for me?', '택시를 불러 주시겠어요?']] },
-  { id: 'air', ko: '공항', en: 'at an airport, immigration or customs', say: [
-    ['Where is the check-in counter for this flight?', '이 항공편 체크인 카운터가 어디예요?'], ['Which gate does it leave from?', '몇 번 탑승구에서 출발하나요?'], ['Is the flight on time?', '비행기가 제시간에 뜨나요?'],
-    ['Could I get an aisle seat?', '통로 쪽 자리로 주실 수 있나요?'], ["My bag didn't arrive.", '제 짐이 안 나왔어요.'], ['I missed my connection.', '연결편을 놓쳤어요.']] },
-  { id: 'taxi', ko: '택시·길', en: 'taking a taxi or asking for directions', say: [
-    ['To this address, please.', '이 주소로 가 주세요.'], ['How long will it take?', '얼마나 걸려요?'], ['Please drop me off here.', '여기서 내려 주세요.'],
-    ['How do I get to this place?', '여기에 어떻게 가나요?'], ['Is it within walking distance?', '걸어갈 수 있는 거리인가요?'], ['Could I get a receipt, please?', '영수증 부탁드려요.']] },
-  { id: 'shop', ko: '쇼핑', en: 'shopping', say: [
-    ['How much is this?', '이거 얼마예요?'], ['Do you have this in another size?', '다른 사이즈 있나요?'], ['Could I try this on?', '입어 봐도 될까요?'],
-    ['Is this on sale?', '할인하나요?'], ["I'll take this one.", '이걸로 할게요.'], ['Could I get a refund?', '환불할 수 있을까요?']] },
-  { id: 'health', ko: '병원·약국', en: 'at a clinic, hospital or pharmacy', say: [
-    ['I need to see a doctor.', '병원 진료를 받고 싶어요.'], ['It hurts here.', '여기가 아파요.'], ['I have a fever.', '열이 나요.'],
-    ['Do you have medicine for a cold?', '감기약 있나요?'], ['How often should I take this?', '이 약은 하루에 몇 번 먹어요?'], ['I need a receipt for my insurance.', '보험에 낼 영수증이 필요해요.']] },
-  { id: 'work', ko: '업무·회의', en: 'a business meeting', say: [
-    ['Thank you for your time today.', '오늘 시간 내 주셔서 감사합니다.'], ['Could you walk me through the details?', '자세히 설명해 주시겠어요?'], ["What's the timeline?", '일정이 어떻게 되나요?'],
-    ['Let me summarize what we discussed.', '지금까지 나눈 이야기를 정리해 보겠습니다.'], ['Could you send me that by email?', '이메일로 보내 주시겠어요?'], ["I'd like to set up a follow-up meeting.", '후속 회의를 잡고 싶습니다.']] },
-  { id: 'horse', ko: '말·경주마', en: 'horses: a farm, a training barn or a horse auction', say: [
-    ['Could I see the horse walk, please?', '말이 걷는 모습을 볼 수 있을까요?'], ['Could you tell me about the pedigree?', '혈통을 설명해 주시겠어요?'], ['May I see the vet report and X-rays?', '수의 검사 결과와 엑스레이를 볼 수 있을까요?'],
-    ['How has the training been going?', '요즘 조교는 어떻게 되고 있나요?'], ['When is the next race?', '다음 경주는 언제인가요?'], ['Has the horse had any injuries?', '다친 적이 있나요?']] },
-];
-const sitOf = id => SITS.find(s => s.id === id) || SITS[0];
-const startersOf = id => sitOf(id).say.map(([en, ko]) => ({ tag: '', en, ko }));
-// 말 분야 낱말: ‘말·경주마’ 상황에서 Claude 에게 알리는 우리말 짝
-const HORSE_TERMS = 'yearling=1세마, two-year-old=2세마, weanling=이유한 망아지, foal=망아지, colt=수말, filly=암말, mare=암말, broodmare=씨암말, stallion=씨수말, gelding=거세마, sire=부마, dam=모마, damsire=외조부마, half sister=반자매, half brother=반형제, progeny=자마, breeze=브리즈(빠른 조교), work=조교, gallop=구보, trainer=조교사, consignor=판매 대리인, hammer price=낙찰가, reserve=최저 낙찰가, conformation=체형, gaskin=하퇴(종아리), hock=비절, knee=앞무릎, pastern=발목(계부), furlong=펄롱(200m), hand=핸드(약 10cm)';
-// 혼자 해 보기: 상대가 이렇게 말한 것으로 하고 끝까지 해 본다(번역이 준비되지 않아도 우리말이 나온다)
-const DEMO = [
-  { en: 'Hi, welcome! Do you have a reservation?', ko: '안녕하세요, 어서 오세요! 예약하셨나요?' },
-  { en: 'How long are you planning to stay?', ko: '얼마나 머무르실 예정인가요?' },
-  { en: 'What do you think about the price?', ko: '가격은 어떻게 생각하세요?' },
-  { en: 'What do you do for work?', ko: '어떤 일을 하세요?' },
-];
-const KNOWN = new Map(DEMO.map(d => [wordsOf(d.en).join(' '), d.ko]));
-const knownKo = en => KNOWN.get(wordsOf(en).join(' ')) || '';

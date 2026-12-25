@@ -8,6 +8,7 @@ const T = {
   opts: [], busy: false, more: false, basic: false, err: null, wait: false,   // 답 보기, 만드는 중, 기본 보기인지, 알릴 말, 번역을 기다리는지
   make: null,      // 내 말로 답하기·상대 말 고치기 { kind 'ko'·'type'·'in'·'fix', text, opts, busy, err, src }
   ctl: null, gen: 0, sayId: '', pickAt: 0, skip: false, autoOff: false,
+  drill: '',       // 혼자 해 보는 중인 상대 말의 id
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const ctxOf = it => { const xs = cur().items, i = it ? xs.indexOf(it) : -1; return { sit: cur().sit, me: store.settings.me, note: store.note, terms: store.settings.terms, items: i >= 0 ? xs.slice(0, i) : xs }; };
@@ -160,24 +161,34 @@ function renderSide() {
   if (key === 'make') side.replaceChildren(...makeSide().flat().filter(Boolean));
   else if (key === 'live') side.replaceChildren(h('p', { class: 'hint' }, store.settings.endMode === 'hold' ? '말이 끝나면 ‘듣는 중’ 단추를 한 번 더 누르세요.' : '말이 멈추면 번역과 답 보기가 나와요.'));
   else if (key === 'start') side.replaceChildren(...startSide().flat().filter(Boolean));
-  else { side.replaceChildren(h('div', { class: 'shead', id: 'sHead' }), h('div', { id: 'sNote' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
+  else { side.replaceChildren(h('div', { class: 'shead', id: 'sHead' }), h('div', { id: 'sNote' }), h('div', { id: 'sDrill' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
 }
 function paintReply() {
   const n = store.settings.nopt, basic = T.basic && T.opts.length > 0;
   const canMore = !T.busy && !T.more && T.opts.length < 15 && (T.basic && (!aiOn() || T.err) ? T.opts.length <= n : true);
   $('#sHead').replaceChildren(...[h('h2', null, basic ? '기본 답 보기' : '이렇게 답하세요'), canMore ? textBtn('btnMore', T.opts.length ? '다른 답 보기' : '답 보기 만들기', 'retry', moreOpts) : null].filter(Boolean));
   $('#sNote').replaceChildren(...[noticeOf(T.err, () => runTurn(T.item)), !aiOn() && !T.err ? setupCard(true) : null].filter(Boolean));
+  paintDrill();
   growOpts($('#opts'), T.opts, T.busy ? n - T.opts.length : T.more ? 2 : 0);
   $('#sFoot').replaceChildren(...[
     T.busy && !T.opts.length ? textBtn('btnBasic', '기다리지 않고 기본 답 보기', '', skipWait) : null,
     basic ? h('p', { class: 'fine' }, '상대 말의 갈래에 맞춘 기본 문장이라 꼭 맞지 않을 수 있어요.') : null].filter(Boolean));
 }
+// 연습 중: 몇 번째인지와 다음 문장 단추(그 상황의 문장을 다 하면 처음부터). 누르던 단추를 놓치지 않게 문장이 바뀔 때만 다시 만든다
+function paintDrill() {
+  const box = $('#sDrill'), id = T.item && T.drill === T.item.id ? T.drill : '';
+  if ((box.dataset.id || '') === id) return;
+  box.dataset.id = id;
+  const n = drillOf(cur().sit).length, done = (DRILL.at - 1 + n) % n + 1;
+  box.replaceChildren(...(id ? [h('div', { class: 'drill' }, h('span', null, '연습 ', h('b', null, `${done}/${n}`)), h('button', { id: 'btnNext', class: 'btn small', type: 'button', onclick: demo }, icEl('sound', 17), done < n ? '다음 연습 문장' : '처음부터 다시'))] : []));
+}
 // 답이 늦을 때: 번역은 계속 기다리고, 답은 문장 은행에서 바로
-function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T.item.ko; T.opts = bankReplies(T.item.en, store.settings.nopt); renderSide(); }
+function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T.item.ko; T.opts = bankReplies(T.item.en, store.settings.nopt, cur().sit); renderSide(); }
 function startSide() {
   const c = cur(), out = [];
   if (!c.items.length) { const card = installCard(); if (card) out.push(card); }
   if (!aiOn()) out.push(setupCard(false));
+  if (sitOf(c.sit).note) out.push(h('p', { class: 'sitsub', id: 'sitNoteLine' }, sitOf(c.sit).note));
   out.push(h('div', { class: 'shead' }, h('h2', null, '먼저 말 걸기'), textBtn('btnSit2', '상황 바꾸기', '', openSit)));
   out.push(h('div', { class: 'opts', id: 'starters' }, startersOf(c.sit).map((o, i) => optRow(o, i, 'start'))));
   out.push(h('p', { class: 'fine' }, '기계 통역이라 틀릴 수 있어요. 돈·약·계약 이야기는 숫자를 화면으로 보여 주며 한 번 더 확인하세요.'));
@@ -394,7 +405,7 @@ async function runTurn(it) {
   // 번역이 준비되지 않았을 때: 간이 번역(켰으면) + 문장 은행의 답 보기
   const plain = async () => {
     T.busy = false;
-    if (!T.opts.length) { T.basic = true; T.opts = bankReplies(it.en, n); }
+    if (!T.opts.length) { T.basic = true; T.opts = bankReplies(it.en, n, cur().sit); }
     if (!it.ko) it.ko = knownKo(it.en);
     if (it.ko || !mtOn()) return;
     T.wait = true; renderAll();
@@ -448,7 +459,7 @@ async function moreOpts() {
   if (!it || T.busy || T.more) return;
   if (!aiOn() || T.basic && T.err && T.err.fatal) {   // 기본 답 보기: 갈래와 상관없이 두루 쓰는 답을 더 보여 준다
     T.basic = true;
-    T.opts = [...T.opts, ...uniqOpts([...bankReplies(it.en, 5), ...['yesno', 'say', 'wh', 'request'].flatMap(k => BANK_TYPE[k].map(toOpt))], n + 2, T.opts)];
+    T.opts = [...T.opts, ...uniqOpts([...bankReplies(it.en, 5, cur().sit), ...['yesno', 'say', 'wh', 'request'].flatMap(k => BANK_TYPE[k].map(toOpt))], n + 2, T.opts)];
     renderSide();
     return;
   }
@@ -489,7 +500,7 @@ async function speakItem(it, auto) {
   if (T.sayId !== it.id || T.st !== 'say') return;
   T.st = ''; T.sayId = '';
   renderFeed(); renderDock();
-  if (auto && r === 'ok') autoHear();
+  if (auto && r === 'ok' && !(T.item && T.drill === T.item.id)) autoHear();   // 혼자 해 볼 때는 마이크를 켜지 않는다
 }
 // 상대 말을 영어로 다시 들어 보기(나에게)
 async function replay(it) {
@@ -501,29 +512,39 @@ async function replay(it) {
   await p;
   if (T.sayId === 'replay') { T.st = ''; T.sayId = ''; renderDock(); }
 }
-// 혼자 해 보기: 상대 대신 앱이 한마디 하고, 번역·답 보기가 그대로 나온다
-let demoAt = 0;
+// 혼자 해 보기: 상대 대신 앱이 그 상황의 한마디를 하고, 번역·답 보기가 그대로 나온다. 답한 뒤 ‘다음 연습 문장’으로 이어 간다
+const DRILL = { sit: '', at: 0 };
 function demo() {
-  const d = DEMO[demoAt++ % DEMO.length];
+  const id = cur().sit, list = drillOf(id);
+  quitMic(); hush();
+  if (DRILL.sit !== id) Object.assign(DRILL, { sit: id, at: 0 });
+  const d = list[DRILL.at++ % list.length];
   speak(d.en);
   partnerSaid(d.en);
+  T.drill = T.item.id;
+  renderSide();
 }
 
 // ── 상황·새 대화·크게 보기 ──
 function openSit() {
-  const note = h('textarea', { id: 'sitNote', rows: 3, maxlength: 700, placeholder: '예: 오늘 만나는 사람, 만나는 까닭, 알려 줄 조건' });
+  const note = h('textarea', { id: 'sitNote', rows: 3, maxlength: ME_MAX, placeholder: '예: 오늘 만나는 사람, 만나는 까닭, 알려 줄 조건' });
   note.value = store.note;
   note.addEventListener('input', () => { store.note = note.value; save(); });
-  const chips = h('div', { class: 'sits', role: 'radiogroup', 'aria-label': '상황' });
-  const draw = () => chips.replaceChildren(...SITS.map(s => h('button', { type: 'button', class: 'chip' + (cur().sit === s.id ? ' on' : ''), role: 'radio', 'aria-checked': String(cur().sit === s.id), dataset: { sit: s.id },
-    onclick: () => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; if (!T.item && !T.make) renderSide(); } }, s.ko)));
+  const chips = h('div', { class: 'sitbox', role: 'radiogroup', 'aria-label': '상황' }), sub = h('p', { id: 'sitSub', class: 'sitsub', 'aria-live': 'polite' });
+  const pick = s => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; if (!T.item && !T.make) renderSide(); };
+  const chip = s => { const on = cur().sit === s.id; return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), role: 'radio', 'aria-checked': String(on), dataset: { sit: s.id }, onclick: () => pick(s) }, s.ko); };
+  const draw = () => {
+    chips.replaceChildren(...SIT_GROUPS.flatMap(([g, name]) => [h('h3', { class: 'sithead' }, name), h('div', { class: 'sits' }, SITS.filter(s => s.g === g).map(chip))]));
+    const s = sitOf(cur().sit);
+    sub.replaceChildren(h('b', null, s.ko), ' ' + s.sub);
+  };
   draw();
-  openDialog(h('div', { class: 'dlgbox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sitT' },
-    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 답 보기와 먼저 거는 말이 나와요.'), chips,
+  openDialog(h('div', { class: 'dlgbox pick', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sitT' },
+    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 답 보기와 먼저 거는 말이 나와요.'), chips, sub,
     h('label', { class: 'lbl', for: 'sitNote' }, '오늘 메모(쓰지 않아도 돼요)'), note, h('p', { class: 'fine' }, '적어 두면 답 보기를 만들 때 참고해요.'),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'sitOk', class: 'btn primary', type: 'button', onclick: closeDialog }, '이대로 하기'))));
 }
-function resetTurn() { quitMic(); hush(); stopAsk(true); dropMake(); Object.assign(T, { st: '', live: '', open: false, item: null, opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false, sayId: '' }); }
+function resetTurn() { quitMic(); hush(); stopAsk(true); dropMake(); Object.assign(T, { st: '', live: '', open: false, item: null, opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false, sayId: '', drill: '' }); }
 function newTalk() {
   const c = cur();
   if (!c.items.length && !T.make) { toast('이미 새 대화예요.'); return; }

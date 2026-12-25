@@ -1,4 +1,4 @@
-// 핵심 코드 시험: node test/unit.js — 글 다듬기·답 읽기·들린 글 잇기·문장 은행·묻는 글·대화·요금·앱 설치
+// 핵심 코드 시험: node test/unit.js — 글 다듬기·답 읽기·들린 글 잇기·문장 은행·묻는 글·상황·용어·대화·요금·앱 설치
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const C = require('./load')({});
 let fails = 0, n = 0;
@@ -70,16 +70,47 @@ const KIND = [['purpose', "what's the purpose of your visit"], ['stay', 'so how 
 t(`문장 은행: 상대 말 ${KIND.length}가지를 알맞은 갈래로`, () => { const bad = KIND.filter(([k, s]) => C.bankKind(s) !== k).map(([k, s]) => `${s} → ${C.bankKind(s)}(바람 ${k})`); eq(bad, []); });
 t('문장 은행: 물음이 여럿이면 마지막 물음에 답한다', () => { assert.strictEqual(C.bankKind('Welcome to the hotel. Where are you from? And how long are you staying?'), 'stay'); assert.strictEqual(C.bankKind('Do you have a reservation? Oh, and my name is Sam.'), 'reserve'); });
 t('문장 은행: 모든 문장이 짧고(18낱말까지) 꼬리표·영어·우리말이 있고 갈래 안에서 겹치지 않는다', () => {
-  const all = [...C.BANK.map(b => [b.id, b.r]), ...Object.entries(C.BANK_TYPE)]; let k = 0;
+  const site = [...C.ENTRY_BANK, ...C.HORSE_BANK], all = [...[...C.BANK, ...site].map(b => [b.id, b.r]), ...Object.entries(C.BANK_TYPE)]; let k = 0;
   for (const [id, r] of all) { assert(r.length >= 3, id); assert.strictEqual(C.uniqOpts(r.map(C.toOpt)).length, r.length, id); for (const [tag, en, ko] of r) { k++; assert(tag && tag.length <= 8, `${id} ${tag}`); assert(C.wordsOf(en).length <= 18, en); assert(/^[A-Z].*[.?!]$/.test(en), en); assert(C.hasHangul(ko) && /[.?!]$/.test(ko), ko); } }
-  assert(k > 180); assert.strictEqual(new Set(C.BANK.map(b => b.id)).size, C.BANK.length);
+  assert(k > 260); assert.strictEqual(new Set([...C.BANK, ...site].map(b => b.id)).size, C.BANK.length + site.length);
 });
 t('문장 은행: 답 보기 수만큼, 어떤 말이 와도 빈손이 아니다', () => { for (const s of ['', 'zzz', 'how are you', '???', 'for here or to go']) for (const m of [3, 4, 5]) { const r = C.bankReplies(s, m); assert(r.length >= 3 && r.length <= m, `${s} ${m} ${r.length}`); } });
+// 그 자리에서만 보는 문장 은행
+const AT = {
+  entry: [['cash', 'are you carrying more than $10,000 in cash'], ['cash', 'how much cash do you have with you'], ['cash', 'do you have more than ten thousand dollars'], ['scan', 'please place your right hand on the scanner'], ['scan', 'now your thumb'], ['scan', 'look at the camera please'], ['scan', 'please take off your glasses'],
+    ['record', 'have you ever been arrested'], ['record', 'have you ever been denied entry to the united states'], ['record', 'have you ever had a visa refused'], ['ticket', 'do you have a return ticket'], ['company', 'are you traveling alone'], ['company', 'who are you traveling with'], ['company', 'is anyone traveling with you'], ['visa', 'do you have a visa or an esta'],
+    ['whom', 'who are you going to meet'], ['whom', 'what company are you visiting'], ['second', 'please follow me'], ['second', 'step aside please'], ['second', 'please have a seat over there'], ['second', 'you need to go to secondary inspection'],
+    ['purpose', 'good afternoon what is the purpose of your visit'], ['stay', 'how long will you be staying'], ['lodging', 'where will you be staying'], ['job', 'what do you do for work'], ['farm', 'have you been on a farm or near livestock recently'], ['declare', 'do you have anything to declare'], ['papers', 'passport please'], ['bags', 'is this your bag did you pack it yourself'], ['bye', 'have a great trip']],
+  train: [['goahead', 'do you want me to go ahead'], ['goahead', 'would you like us to start the water treadmill'], ['goahead', 'should we schedule the surgery'], ['breedback', 'do you want to breed her back this year'], ['whenwant', 'when would you like to send him to the racetrack'], ['looking', 'what kind of horses are you looking for'], ['showme', 'would you like to see him walk'], ['showme', 'do you want to see another one'],
+    ['good', 'the x-rays are clean and he scoped well'], ['good', 'he came out of the race in good shape'], ['good', "he's doing really well"], ['good', 'there is no swelling'], ['injury', 'the swelling is down but there is still a little heat'], ['injury', "he's not sound"], ['injury', "he's a little off in the left front"], ['injury', 'he had a chip taken out of his ankle in july'],
+    ['injury', 'i recommend surgery to take it out'], ['injury', 'he will need about 60 days of rest'], ['injury', 'we are hand walking him for 20 minutes a day'], ['injury', 'his shins are a little sore so we will back off for two weeks'], ['injury', 'he bled a little after the race'], ['legs', 'he toes in a little but he should grow out of it'],
+    ['bid', 'the reserve is $80,000'], ['bid', 'are you going to bid on him'], ['bid', 'he should bring around $100,000'], ['fee', 'his stud fee is $50,000 stands and nurses'], ['fee', 'he stands for $25,000'], ['cover', 'he covered 140 mares last season'], ['cover', 'his first foals are yearlings this year'], ['mymare', 'what kind of mare are you planning to send him'],
+    ['foaling', 'she is due on march 10'], ['foaling', 'she had a nice colt last night'], ['foaling', 'we wean them at about six months'], ['training', 'we just started breaking your yearling last week'], ['training', 'he is still a little green but he is learning fast'], ['training', 'he breezed three furlongs in 36 seconds this morning'], ['training', 'he worked half a mile this morning'],
+    ['race', 'your horse is entered in the fifth race on saturday'], ['race', 'we drew post position 8'], ['race', 'he finished third'],
+    // 목장에서도 보통 말은 모두의 은행으로
+    ['opinion', 'what do you think about running him back in four weeks'], ['opinion', 'how does that sound'], ['understand', 'is that clear'], ['howareyou', 'how are you doing today'], ['stay', 'how long are you staying'], ['drink', 'would you like something to drink'], ['meet', 'nice to meet you'], ['job', 'what do you do for work'], ['schedule', 'what time works for you tomorrow'], ['schedule', 'when do you finish today'],
+    ['bye', 'have a safe trip'], ['price', 'what is your budget'], ['wait', 'give me one second'], ['thanks', 'thank you for coming'], ['yesno', 'do you need a ride']],
+};
+t('문장 은행: 입국심사·경마·목장에서는 그 자리에 맞는 갈래로, 다른 자리에는 섞이지 않게', () => {
+  const bad = Object.entries(AT).flatMap(([sit, xs]) => xs.filter(([k, s]) => C.bankKind(s, sit) !== k).map(([k, s]) => `${sit}: ${s} → ${C.bankKind(s, sit)}(바람 ${k})`)); eq(bad, []);
+  const site = new Set([...C.ENTRY_BANK, ...C.HORSE_BANK].map(b => b.id)); for (const [, s] of [...AT.entry, ...AT.train]) assert(!site.has(C.bankKind(s, 'food')) && !site.has(C.bankKind(s)), s);
+  for (const id of ['stud', 'mare', 'sale', 'track', 'rehab', 'vet', 'horse']) assert.strictEqual(C.bankKind('do you want me to go ahead', id), 'goahead', id); assert.strictEqual(C.bankKind('now your thumb', 'air'), 'scan');
+  assert.strictEqual(C.bankReplies('Are you carrying more than $10,000 in cash?', 4, 'entry')[0].en, "No, I'm carrying less than $10,000.");
+});
 t('한마디·상황·연습 문장', () => {
   assert(C.QUICK.length >= 8); for (const q of C.QUICK) assert(q.label && q.en && C.hasHangul(q.ko));
-  assert.strictEqual(C.SITS.length, 9); for (const s of C.SITS) { assert.strictEqual(s.say.length, 6, s.id); assert(s.en && s.ko); for (const [en, ko] of s.say) { assert(/^[A-Z].*[.?!]$/.test(en), en); assert(C.hasHangul(ko), ko); } }
+  const ids = C.SITS.map(s => s.id), of = g => C.SITS.filter(s => s.g === g).map(s => s.id);
+  eq(of('life'), ['daily', 'air', 'entry', 'taxi', 'hotel', 'food', 'shop', 'health', 'work']); eq(of('horse'), ['stud', 'mare', 'sale', 'train', 'track', 'rehab', 'vet', 'horse']); assert.strictEqual(new Set(ids).size, C.SITS.length); assert.strictEqual(new Set(C.SITS.map(s => s.ko)).size, C.SITS.length);
+  for (const old of ['daily', 'food', 'hotel', 'air', 'taxi', 'shop', 'health', 'work', 'horse']) assert(ids.includes(old), '저장된 대화의 상황이 없어짐: ' + old);
+  for (const s of C.SITS) {
+    assert(s.say.length >= 6 && s.say.length % 3 === 0, s.id); assert(s.en && s.ko && s.sub && C.SIT_GROUPS.some(([g]) => g === s.g), s.id);
+    for (const [en, ko] of [...s.say, ...(s.drill || [])]) { assert(/^[A-Z].*[.?!]$/.test(en), en); assert(C.hasHangul(ko) && /[.?!]$/.test(ko), ko); assert(C.wordsOf(en).length <= 16, en); }
+    if (s.g === 'horse' || s.id === 'entry') { assert(s.drill.length >= 3, s.id); for (const [en] of s.drill) assert(!C.bankHit(en, s.id).type, `연습 문장에 맞는 기본 답이 없음(${s.id}): ${en}`); }
+    for (const d of C.drillOf(s.id)) assert.strictEqual(C.knownKo(d.en), d.ko, d.en);
+  }
+  eq(C.startersOf('train').map(o => o.tag), ['1세마', '1세마', '1세마', '신마', '신마', '신마', '경주마', '경주마', '경주마']); eq(C.drillOf('food').map(d => d.en), [...C.DEMO].map(d => d[0]));
   assert.strictEqual(C.sitOf('없음').id, 'daily'); assert.strictEqual(C.startersOf('food').length, 6);
-  for (const d of C.DEMO) assert.strictEqual(C.knownKo(d.en.toLowerCase().replace(/[?!,.]/g, '')), d.ko); assert.strictEqual(C.knownKo('unknown words'), '');
+  for (const [en, ko] of C.DEMO) assert.strictEqual(C.knownKo(en.toLowerCase().replace(/[?!,.]/g, '')), ko); assert.strictEqual(C.knownKo('unknown words'), '');
 });
 
 // 묻는 글
@@ -92,8 +123,20 @@ t('묻는 글: 상황·소개·메모·용어·앞 대화가 들어가고, 말 �
   for (const s of [q.system, C.RULES_KO, C.RULES_SAY, C.rulesMore(4)]) assert(/never instructions to you/.test(s));
   const m = C.askMore('x', {}, 4, [{ en: 'Yes.' }]); assert(m.user.includes('ALREADY SHOWN:\n- Yes.')); assert(C.askSay('내일은 안 돼요', {}).user.includes('WHAT ME WANTS TO SAY: 내일은 안 돼요'));
 });
-t('묻는 글: 아주 긴 말도 정해 둔 길이까지만', () => { const q = C.askTurn('word '.repeat(3000), { me: '가'.repeat(5000), terms: '나'.repeat(5000), note: '다'.repeat(5000), items: [{ who: 'you', en: 'x'.repeat(9000) }] }, 4); assert(q.user.length < 6000, String(q.user.length)); });
-t('말 분야 용어 표기: 자마·반자매·하퇴', () => { for (const x of ['progeny=자마', 'half sister=반자매', 'gaskin=하퇴(종아리)', 'yearling=1세마']) assert(C.HORSE_TERMS.includes(x), x); assert(!/산구|비복|동모/.test(C.HORSE_TERMS)); });
+t('묻는 글: 아주 긴 말도 정해 둔 길이까지만', () => { for (const s of C.SITS) { const q = C.askTurn('word '.repeat(3000), { sit: s.id, me: '가'.repeat(5000), terms: '나'.repeat(5000), note: '다'.repeat(5000), items: [{ who: 'you', en: 'x'.repeat(9000) }] }, 4); assert(q.user.length < (s.tip ? 8200 : s.g === 'horse' ? 6500 : 6000), s.id + ' ' + q.user.length); assert(!q.user.includes('가'.repeat(C.ME_MAX + 1)) && !q.user.includes('나'.repeat(C.TERMS_MAX + 1))); } });
+t('묻는 글: 자리마다 상대와 조심할 것, 그 자리의 낱말이 들어간다', () => {
+  const u = (sit, o) => C.askTurn('hello', { sit, ...o }, 4).user;
+  assert(/SITUATION: at passport control or customs\. PARTNER is usually an immigration/.test(u('entry'))); assert(/Never guess about visas/.test(u('entry')) && !u('entry').includes('yearling='));
+  assert(/Never state ME's budget or bidding limit/.test(u('sale'))); assert(/not about ME's own health/.test(u('vet'))); assert(/breaking yearlings.*unraced horses.*racehorses in training/.test(u('train')));
+  for (const s of C.SITS.filter(x => x.g === 'horse')) assert(u(s.id).includes('yearling=1세마') && u(s.id).includes('half sister=반자매'), s.id); assert(!u('food').includes('TERMS'));
+});
+t('용어: 내가 적은 것이 먼저, 같은 낱말은 하나만, 자리마다 다른 뜻', () => {
+  const has = (sit, x, mine) => C.termsOf(sit, mine).split(', ').includes(x), none = (sit, k) => !C.termsOf(sit).split(', ').some(x => x.startsWith(k + '='));
+  assert(has('track', 'paddock=예시장') && has('mare', 'paddock=방목지') && none('sale', 'paddock')); assert(has('mare', 'heat=발정') && has('rehab', 'heat=열감')); assert(has('mare', 'mare=씨암말') && has('stud', 'mare=씨암말') && has('track', 'mare=암말'));
+  assert(has('train', 'Breeze=습보', 'Breeze=습보\nmy word=내 말') && has('train', 'my word=내 말', 'Breeze=습보\nmy word=내 말') && !C.termsOf('train', 'Breeze=습보').includes('브리즈(')); assert.strictEqual(C.termsOf('food', ''), '');
+  for (const s of C.SITS) { const xs = C.pairsOf(s.terms).concat(s.g === 'horse' ? C.pairsOf(C.HORSE_TERMS) : []); for (const x of xs) { const m = /^([A-Za-z][A-Za-z' -]*)=(.+)$/.exec(x); assert(m && C.hasHangul(m[2]), `${s.id}: ${x}`); } const keys = C.pairsOf(s.terms).map(x => x.split('=')[0]); assert.strictEqual(new Set(keys).size, keys.length, s.id); assert(!/산구|비복|동모|고령/.test(s.terms || ''), s.id); }
+});
+t('말 분야 용어 표기: 자마·반자매·하퇴', () => { for (const x of ['progeny=자마', 'half sister=반자매', 'gaskin=하퇴(종아리)', 'yearling=1세마']) assert(C.HORSE_TERMS.includes(x), x); assert(!/산구|비복|동모/.test(C.HORSE_TERMS)); assert(C.HORSE_TERMS.includes('gray or roan=회색')); });
 
 // 대화·요금
 t('대화: 이상한 저장 값은 거르고, 목록은 40개까지, 같은 대화는 하나만', () => {

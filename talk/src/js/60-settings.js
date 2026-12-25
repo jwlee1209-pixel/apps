@@ -137,12 +137,12 @@ function gcBox() {
 // ── 내 소개와 용어 ──
 function meSection() {
   const S = store.settings;
-  const area = (id, key, rows, ph) => { const t = h('textarea', { id, rows, maxlength: 1500, placeholder: ph }); t.value = S[key]; t.addEventListener('input', () => { S[key] = t.value; save(); }); return t; };
+  const area = (id, key, rows, ph, max) => { const t = h('textarea', { id, rows, maxlength: max, placeholder: ph }); t.value = S[key]; t.addEventListener('input', () => { S[key] = t.value; save(); }); return t; };
   return h('section', { class: 'set' }, h('h2', null, '내 소개와 용어'),
     h('p', { class: 'muted' }, '답 보기를 만들 때 참고해요. 쓰지 않아도 돼요.'),
-    h('label', { class: 'lbl', for: 'setMe' }, '내 소개'), area('setMe', 'me', 3, '예: 하는 일, 자주 만나는 사람, 잘 아는 분야'),
-    h('label', { class: 'lbl', for: 'setTerms' }, '용어(한 줄에 하나)'), area('setTerms', 'terms', 3, '예: lead time=납기'),
-    h('p', { class: 'fine' }, '‘말·경주마’ 상황에서는 1세마, 부마, 조교 같은 낱말을 앱이 알아서 맞춰요.'));
+    h('label', { class: 'lbl', for: 'setMe' }, '내 소개'), area('setMe', 'me', 3, '예: 하는 일, 자주 만나는 사람, 잘 아는 분야', ME_MAX),
+    h('label', { class: 'lbl', for: 'setTerms' }, '용어(한 줄에 하나)'), area('setTerms', 'terms', 3, '예: lead time=납기', TERMS_MAX),
+    h('p', { class: 'fine' }, '경마장·목장처럼 말과 관련된 상황에서는 1세마, 부마, 조교 같은 낱말을 앱이 알아서 맞춰요.'));
 }
 
 // ── 기록 ──
