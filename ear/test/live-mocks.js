@@ -91,7 +91,7 @@ const TAB_MOCK = `(() => {
 
 // 크롬 번역기: window.__tr 'available' · 'downloadable'(누른 자리에서만, 받는 데 __trMs) · 'unavailable'. __trBreak 번째 문장에서 멈춤
 const TR_MOCK = `(() => { ${KEYF}
-  window.__trLog = { create: [], text: [] }; window.__tr = window.__tr || 'available';
+  window.__trLog = { create: [], text: [], draft: [] }; window.__tr = window.__tr || 'available';
   self.Translator = { availability: async o => window.__tr, create: async o => {
     const g = navigator.userActivation.isActive; window.__trLog.create.push({ from: o.sourceLanguage, to: o.targetLanguage, gesture: g, was: window.__tr, now: !!window.event });
     if (window.__tr !== 'available') {
@@ -102,21 +102,19 @@ const TR_MOCK = `(() => { ${KEYF}
       for (let i = 1; i <= 4; i++) { await new Promise(r => setTimeout(r, (window.__trMs || 200) / 4)); m.dispatchEvent(Object.assign(new Event('downloadprogress'), { loaded: i / 4, total: 1 })); }
       window.__tr = 'available';
     }
-    return { translate: async t => { window.__trLog.text.push(t); await new Promise(r => setTimeout(r, window.__trSlow || 15)); if (window.__trBreak && window.__trLog.text.length >= window.__trBreak) { if (!window.__trDead) window.__trBreak = 0; throw new DOMException('dead', 'UnknownError'); } return koOf(t); }, destroy() {} };
+    return { translate: async (t, o) => { if (o && o.signal) { window.__trLog.draft.push(t); await new Promise((r, no) => { const id = setTimeout(r, window.__trSlow || 15); o.signal.addEventListener('abort', () => { clearTimeout(id); no(new DOMException('aborted', 'AbortError')); }); }); return koOf(t); } window.__trLog.text.push(t); await new Promise(r => setTimeout(r, window.__trSlow || 15)); if (window.__trBreak && window.__trLog.text.length >= window.__trBreak) { if (!window.__trDead) window.__trBreak = 0; throw new DOMException('dead', 'UnknownError'); } return koOf(t); }, destroy() {} };
   } };
 })();`;
 const NO_TR = 'try { delete self.Translator; } catch (e) {} self.Translator = undefined;';
 
-// Claude 가 줄 답: 토막마다 문장으로 나눠 {n, en, ko}. 지어낸 뉴스 문장이 이어 붙어 오면 그 자리에서 나눈다
+// Claude 가 줄 답: 토막마다 ‘번호|우리말’, 영어도 달라고 하면 ‘번호|우리말|부호를 넣은 영어’. 지어낸 뉴스 문장이면 그 우리말, 아니면 ‘뜻 …’
 const BRAIN = `${KEYF}
-  const brainLive = prompt => { const pc = String(prompt).split('PIECES:\\n')[1] || ''; return pc.split('\\n').flatMap(row => { const m = /^(\\d+)\\. (.*)$/.exec(row); if (!m) return []; let k = keyOf(m[2]); const out = []; 
-    for (let more = true; more && k;) { more = false; for (const [e, ko] of NEWS) { const ke = keyOf(e); if (k === ke || k.startsWith(ke + ' ')) { out.push([e, ko]); k = k.slice(ke.length).trim(); more = true; break; } } }
-    if (k) { const w = m[2].split(' '), rest = w.slice(w.length - k.split(' ').length).join(' ').replace(/[.?!…]+$/, ''); out.push([rest.charAt(0).toUpperCase() + rest.slice(1) + '.', '뜻 ' + rest + '.']); }
-    return out.map(([en, ko]) => JSON.stringify({ n: +m[1], en, ko })); }).join('\\n'); };`;
+  const brainLive = prompt => { const pc = String(prompt).split('PIECES TO SUBTITLE NOW:\\n')[1] || '', both = /another vertical bar, and the English/.test(prompt); return pc.split('\\n').flatMap(row => { const m = /^(\\d+)\\|(.*)$/.exec(row); if (!m) return []; const live = /…$/.test(m[2]), t = m[2].replace(/ …$/, ''), hit = NEWS.find(x => keyOf(x[0]) === keyOf(t));
+    return [m[1] + '|' + koOf(t) + (both && !live ? '|' + (hit ? hit[0] : t) : '')]; }).join('\\n'); };`;
 
 // claude.ai 아티팩트 안: 음성 입력(마이크)·묻기. window.__capsOff 에 넣은 것은 없음
 const CLAUDE_LIVE = `(() => { ${BRAIN}
-  const log = window.__claude = { sample: [], dict: [], fail: null, off: window.__capsOff || [] };
+  const log = window.__claude = { sample: [], dict: [], fail: null, off: window.__capsOff || [], slow: 40, now: 0, peak: 0, short: 0 };      // now·peak 한꺼번에 묻고 있는 수, short 토막을 둘 넘게 물었을 때 이만큼은 첫 줄만 답함
   let st = 'idle';
   const H = { p: new Set(), f: new Set(), s: new Set() }, emit = (s, e) => { for (const f of [...s]) f(e); }, setState = (s, reason) => { st = s; emit(H.s, reason ? { state: s, reason } : { state: s }); };
   const V = window.__voice = { piece: 6, at: 0, seg: null, any: false, lost: [], err: '',
@@ -128,7 +126,7 @@ const CLAUDE_LIVE = `(() => { ${BRAIN}
     start(o) { log.dict.push({ lang: o && o.language, gesture: navigator.userActivation.isActive }); setState('starting'); if (V.err) { const e = V.err; V.err = ''; setTimeout(() => setState('idle', e), 5); return Promise.reject({ code: e, message: '' }); } return new Promise(res => setTimeout(() => { V.seg = []; V.any = false; setState('listening'); res(); }, 10)); },
     stop() { if (st === 'idle') return Promise.resolve(); setState('finishing'); return new Promise(res => setTimeout(() => { V.end('stopped'); res(); }, 15)); },
     active: () => st !== 'idle', onPartial(f) { H.p.add(f); return () => H.p.delete(f); }, onFinal(f) { H.f.add(f); return () => H.f.delete(f); }, onState(f) { H.s.add(f); return () => H.s.delete(f); } };
-  const sample = (input, o = {}) => { log.sample.push({ input, tier: o.modelTier }); return new Promise((res, rej) => setTimeout(() => { const f = Array.isArray(log.fail) ? log.fail.shift() : log.fail; if (f) rej(typeof f === 'string' ? { code: f } : f); else res({ text: brainLive(input), truncated: false }); }, 40)); };
+  const sample = (input, o = {}) => { log.sample.push({ input, tier: o.modelTier }); log.peak = Math.max(log.peak, ++log.now); return new Promise((res, rej) => setTimeout(() => { log.now--; const f = Array.isArray(log.fail) ? log.fail.shift() : log.fail; if (f) rej(typeof f === 'string' ? { code: f } : f); else { const t = brainLive(input); res({ text: log.short > 0 && input.split('NOW:\\n')[1].split('\\n').filter(y => !/ …$/.test(y)).length > 1 ? (log.short--, t.split('\\n')[0]) : t, truncated: false }); } }, log.slow)); };
   const caps = { sample, dictation };
   window.claude = Object.freeze({ use: n => new Promise(r => setTimeout(() => r(log.off.includes(n) ? null : caps[n] || null), window.__capsMs || 30)) });
   window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined;

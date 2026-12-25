@@ -1,5 +1,6 @@
-// v1.13 실시간 자막 시험(웹 판·아티팩트 판). 먼저 node build.js
-//  · 문장 끊기: 부호 있는 글·없는 글·마구 섞은 말에서 낱말이 빠지거나 겹치지 않음
+// 실시간 자막 시험(v1.13, v1.14 빠른 말). 웹 판·아티팩트 판. 먼저 node build.js
+//  · 끊기: 부호 있는 글·없는 글·마구 섞은 말에서 낱말이 빠지거나 겹치지 않음, 쉬지 않는 뉴스는 마디에서
+//  · 빠른 말: 말하는 도중의 초벌, 한 박자에 한 번 묶어 묻기, 막히면 뜸하게, 지난 자막에서 한 문장으로 묶기
 //  · 컴퓨터 크롬: 탭 고르기(취소·소리 없이·막힘·화면 전체) → 그 탭의 소리로 자막 → 우리말 → 작은 창 → 끝내면 저장, 공유를 끊거나 창을 닫아도 저장
 //  · 알아듣기: 영어 꾸러미 받기(누른 자리에서, 받는 동안 서버로), 안 되면 서버로, 저절로 끊겨도 빠짐없이, 인터넷 끊김, 마이크 막힘
 //  · 우리말: 크롬 번역기(받는 중이면 밀린 문장까지) → MyMemory(하루 한도·끊김) → 내 Claude 키(고를 때만) · 끄기
@@ -21,6 +22,7 @@ const UA = {
 };
 const all = [], keyOf = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const TITLE = '실시간 자막';
+const LONG = 'Forecasters say some towns could see more than two feet of snow by Friday morning, and highway officials are urging people to stay off the roads unless they absolutely have to travel.';      // 쉬지 않고 읽는 긴 뉴스 문장(지어낸 것)
 
 (async () => {
   const browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
@@ -48,7 +50,7 @@ const TITLE = '실시간 자막';
       const bad = (s, type, message) => r.fulfill({ status: s, headers: H, body: JSON.stringify({ type: 'error', error: { type, message } }) });
       if (g.apiMode === '401') return bad(401, 'authentication_error', 'invalid x-api-key');
       if (g.apiMode === 'busy') { g.apiMode = ''; return bad(529, 'overloaded_error', 'Overloaded'); }
-      return r.fulfill({ status: 200, headers: H, body: JSON.stringify({ content: [{ type: 'text', text: brain(b.messages[0].content) }], usage: { input_tokens: 500, output_tokens: 100 } }) });
+      return r.fulfill({ status: 200, headers: H, body: JSON.stringify({ content: [{ type: 'text', text: brain(b.system + '\n\n' + b.messages[0].content) }], usage: { input_tokens: 500, output_tokens: 100 } }) });
     });
     await ctx.route(BASE + '**', r => {
       const f = new URL(r.request().url()).pathname.slice('/apps/ear/'.length) || 'index.html', fp = path.join(WEB, f);
@@ -84,30 +86,37 @@ const TITLE = '실시간 자막';
   console.log('1. 문장 끊기');
   {
     const { ctx, page: p } = await open();
-    const r = await p.evaluate(news => {
-      const { lineCutter, cleanEn } = window.__ear.LINES;
-      const mk = o => { const out = [], c = lineCutter((t, open) => out.push([t, !!open]), o), S = { now: 0, out, c, step(ms) { for (let k = 0; k < ms; k += 150) { S.now += 150; c.tick(S.now); } }, say(text, gap = 250, rest = 700) { const ws = text.split(' '); for (let i = 1; i <= ws.length; i++) { S.step(gap); c.live(ws.slice(0, i).join(' '), S.now); } if (rest) { S.step(rest); c.final(text, S.now); } }, texts: () => out.map(x => x[0]) }; return S; };
+    const r = await p.evaluate(([news, LONG]) => {
+      const { lineCutter, cleanEn, readRows, sameWords } = window.__ear.LINES, { CUT } = window.__ear;
+      const mk = o => { const out = [], c = lineCutter((t, open, mid) => out.push([t, !!open, !!mid]), o), S = { now: 0, out, c, step(ms) { for (let k = 0; k < ms; k += 150) { S.now += 150; c.tick(S.now); } }, say(text, gap = 250, rest = 700) { const ws = text.split(' '); for (let i = 1; i <= ws.length; i++) { S.step(gap); c.live(ws.slice(0, i).join(' '), S.now); } if (rest) { S.step(rest); c.final(text, S.now); } }, texts: () => out.map(x => x[0]) }; return S; };
       const res = {};
       // 부호 있는 글이 쉬지 않고 이어짐 → 문장마다
-      let s = mk({ split: true }); s.say(news.join(' '), 200, 0); s.c.final(news.join(' '), s.now); s.c.flush(); res.punc = s.texts();
+      let s = mk({ need: CUT.dev }); s.say(news.join(' '), 200, 0); s.c.final(news.join(' '), s.now); s.c.flush(); res.punc = s.texts();
       // 부호 없는 글: 낱말은 그대로, 토막은 34낱말을 넘지 않음
-      s = mk({ split: true }); const raw = news.join(' ').replace(/[.,?!]/g, '').toLowerCase(); s.say(raw, 200, 700); s.step(3000); s.c.flush(); res.raw = [s.texts().join(' ') === raw, Math.max(...s.texts().map(t => t.split(' ').length)), s.out.length];
+      s = mk({}); const raw = news.join(' ').replace(/[.,?!]/g, '').toLowerCase(); s.say(raw, 200, 700); s.step(3000); s.c.flush(); res.raw = [s.texts().join(' ') === raw, Math.max(...s.texts().map(t => t.split(' ').length)), s.out.length];
       // 마구 섞은 말
       const V = 'the council said that they will not raise the price of water until next spring because many families are still paying for repairs and so what does this mean for you the minister called it a fair deal but critics say it came too late 3.5 percent $45,000 10:30'.split(' ');
       let bad = [];
       for (let seed = 1; seed <= 400; seed++) {
-        let x = seed * 7919 >>> 0; const r = () => ((x = (Math.imul(x ^ (x >>> 15), 2246822519) + 0x6D2B79F5) >>> 0) / 4294967296), s = mk({ split: seed % 2 === 0 }), truth = []; let utt = [];
+        let x = seed * 7919 >>> 0; const r = () => ((x = (Math.imul(x ^ (x >>> 15), 2246822519) + 0x6D2B79F5) >>> 0) / 4294967296), s = mk(seed % 3 ? { need: seed % 3 > 1 ? CUT.dev : CUT.ai } : {}), truth = []; let utt = [];
         const show = z => { const w = utt.slice(); if (z && w.length > 1) w[w.length - 1] = 'zebra'; s.c.live(w.join(' '), s.now); };
         for (let i = 0; i < 70; i++) { const w = V[Math.floor(r() * V.length)]; truth.push(w); utt.push(w); s.step(150 + r() * 250); show(r() < 0.2); if (r() < 0.2) continue; show(false); if (r() < 0.08) { s.step(300 + r() * 700); s.c.final(utt.join(' '), s.now, true); utt = []; s.step(r() * 2500); } else if (r() < 0.02) { s.c.end(s.now); utt = []; s.step(200); } }
         show(false); s.c.flush(); if (s.texts().join(' ') !== truth.join(' ')) bad.push(seed);
       }
       res.bad = bad;
+      // 쉬지 않는 긴 문장: 번역 방식마다 끊는 정도
+      res.long = [['dev', CUT.dev], ['ai', CUT.ai], ['mm', null]].map(([k, need]) => { const s = mk(need ? { need } : {}); s.say(news[0] + ' ' + LONG, 300, 0); s.c.final(news[0] + ' ' + LONG, s.now); s.c.flush(); return [k, s.out.slice(1)]; });
+      res.rows = [readRows('1|안녕하세요.\n2|눈이 옵니다.|It is snowing.', 2), readRows('```\n1. 하나\n이어지는 줄\n3|없는 번호\n2|두 번째', 2), readRows('번호 없이 한 줄', 1), readRows('1|English only\n2|1,100편', 2), readRows('', 1)];
+      res.same = [sameWords('and wind gusts of up to 60 miles an hour', 'and wind gusts of up to 60 miles an hour.'), sameWords('the forcasters say it will snow by friday', 'The forecasters say it will snow by Friday,'), sameWords('the storm is moving in', 'A completely different sentence.'), sameWords('the storm is moving in', '')];
       res.clean = [cleanEn('good evening and welcome'), cleanEn('what does this mean for you'), cleanEn('they said that', true)];
       return res;
-    }, NEWS.map(x => x[0]));
+    }, [NEWS.map(x => x[0]), LONG]);
     eq(r.punc, NEWS.map(x => x[0]), '부호가 붙어 오면 쉬지 않고 이어져도 문장마다 나눔');
     ok(r.raw[0] && r.raw[1] <= 34 && r.raw[2] >= 5, `부호 없이 이어져도 낱말이 그대로이고 알맞게 나뉨(${r.raw[2]}토막, 가장 긴 것 ${r.raw[1]}낱말)`);
     eq(r.bad, [], '마구 섞은 말 400번에서 낱말이 빠지거나 겹치거나 순서가 바뀌지 않음');
+    const [dev, ai, mm] = r.long.map(x => x[1]), join = xs => xs.map(x => x[0]).join(' ');
+    ok([dev, ai, mm].every(x => join(x) === LONG), '쉬지 않는 긴 문장을 마디에서 끊어도 낱말이 그대로'); eq(dev.map(x => x[0]), ['Forecasters say some towns could see more than two feet of snow by Friday morning,', 'and highway officials are urging people to stay off the roads', 'unless they absolutely have to travel.'], '끊는 자리'); eq(dev.map(x => x[2]), [true, true, false], '문장 도중의 마디에서 끊었는지도 알림'); ok(mm.length >= dev.length && mm.every(x => x[0].split(' ').length <= 19), `초벌이 없는 번역은 더 짧게(${mm.length}토막)`);
+    eq(r.rows, [[{ n: 1, ko: '안녕하세요.', en: '' }, { n: 2, ko: '눈이 옵니다.', en: 'It is snowing.' }], [{ n: 1, ko: '하나 이어지는 줄', en: '' }, { n: 2, ko: '두 번째', en: '' }], [{ n: 1, ko: '번호 없이 한 줄', en: '' }], [{ n: 2, ko: '1,100편', en: '' }], []], 'Claude의 답 읽기: 줄바꿈·없는 번호·번호 없는 답·영어로 답한 줄'); eq(r.same, [true, true, false, false], '부호를 넣은 영어는 들린 말과 같을 때만 씀');
     eq(r.clean, ['Good evening and welcome.', 'What does this mean for you?', 'They said that'], '첫 글자와 끝 부호');
     await ctx.close();
   }
@@ -120,7 +129,7 @@ const TITLE = '실시간 자막';
     eq(await p.$$eval('.seg[aria-label="소리"] button', b => b.map(x => [x.textContent, x.getAttribute('aria-pressed')])), [['다른 탭 소리', 'true'], ['마이크', 'false']], '다른 탭 소리가 처음 값');
     ok(await p.evaluate(() => document.querySelector('details.help').open), '처음에는 ‘탭 고르는 법’이 펼쳐짐');
     ok(!/null|undefined/.test(await p.evaluate(() => document.body.innerText)), '빈 글자(null)가 찍히지 않음');
-    ok(await until(async () => /이 컴퓨터 안에서 글로 바꿉니다/.test(await p.textContent('#lvHow')) && /이 기기 안에서 번역합니다/.test(await p.textContent('#lvHow'))), '알아듣기·번역이 이 기기 안에서 된다고 알림');
+    ok(await until(async () => /이 컴퓨터 안에서 글로 바꿉니다/.test(await p.textContent('#lvHow')) && /이 기기 안에서 번역합니다/.test(await p.textContent('#lvHow'))), '알아듣기·번역이 이 기기 안에서 된다고 알림'); ok(/말하는 도중에는 초벌이 흐리게/.test(await p.textContent('#lvHow')), '초벌이 무엇인지 알림');
     await shot(p, 'lv-1-setup', true);
     // 취소
     await p.evaluate(() => { window.__pick = 'cancel'; }); await p.click('#lvGo'); await sleep(150);
@@ -280,7 +289,7 @@ const TITLE = '실시간 자막';
     ok(await have(p, 2), '다 받으면 밀린 문장까지 번역'); eq(await rows(p), NEWS.slice(0, 2), '밀린 문장의 우리말'); await ctx.close();
   })(), (async () => {
     const { ctx, page: p, g } = await open({ pre: pack, tr: false, name: '6b' });
-    await setup(p); ok(await until(async () => /무료 번역 서버\(MyMemory\)/.test(await p.textContent('#lvHow'))), '번역기가 없으면 무료 번역 서버를 쓴다고 알림'); await go(p); await sleep(60); await say(p, 0, 2); ok(await have(p, 2), 'MyMemory로 번역'); eq(g.mm.map(x => x.slice(0, 2)), NEWS.slice(0, 2).map(x => [x[0], 'en|ko']), '한 문장에 한 번씩만 물음');
+    await setup(p); ok(await until(async () => /무료 번역 서버\(MyMemory\)/.test(await p.textContent('#lvHow'))), '번역기가 없으면 무료 번역 서버를 쓴다고 알림'); ok(!/초벌/.test(await p.textContent('#lvHow')), '초벌이 나오지 않는 번역이면 초벌 이야기도 없음'); await go(p); await sleep(60); await say(p, 0, 2); ok(await have(p, 2), 'MyMemory로 번역'); eq(g.mm.map(x => x.slice(0, 2)), NEWS.slice(0, 2).map(x => [x[0], 'en|ko']), '한 문장에 한 번씩만 물음');
     g.mmMode = 'net'; await say(p, 2, 4); ok(await until(async () => /번역 서버에 닿지 않습니다/.test(await stat(p))), '끊기면 알림'); const n = g.mm.length; await sleep(1500); ok(g.mm.length - n <= 1, '끊긴 동안 자꾸 묻지 않음'); g.mmMode = ''; ok(await until(async () => (await rows(p)).every(x => x[1]) && (await rows(p)).length === 4, 16000), '조금 뒤 밀린 문장까지 번역');
     g.mmMode = 'quota'; await say(p, 4, 6); ok(await until(async () => /다 썼습니다\. 영어 자막은 계속/.test(await stat(p))), '하루 한도를 다 쓰면 알림'); await have(p, 6, false); const k = g.mm.length; await say(p, 6, 8); await have(p, 8, false); eq([g.mm.length, (await rows(p)).slice(-2).map(x => x[1])], [k, ['', '']], '그 뒤로는 묻지 않고 영어 자막은 계속'); ok(await p.isHidden('button:has-text("내 Claude 키로")'), '키가 없으면 그 단추도 없음'); await ctx.close();
   })(), (async () => {
@@ -288,10 +297,10 @@ const TITLE = '실시간 자막';
     await setup(p); eq(await p.$$eval('.seg[aria-label="우리말 번역"] button', b => b.map(x => [x.textContent, x.getAttribute('aria-pressed')])), [['무료 번역', 'true'], ['Claude 번역(내 키)', 'false'], ['번역 안 함', 'false']], '‘영어 통역’에 넣은 키가 있으면 고를 수 있음(저절로 쓰지는 않음)');
     g.mmMode = 'quota'; await go(p); await sleep(60); await say(p, 0, 2); await have(p, 2, false); ok(await until(() => p.isVisible('button:has-text("내 Claude 키로 이어서 번역")')), '무료 한도를 다 쓰면 내 키로 이어 갈지 물음'); eq(g.api.length, 0, '누르기 전에는 키를 쓰지 않음');
     await p.click('button:has-text("내 Claude 키로 이어서 번역")'); ok(await have(p, 2), '누르면 방금 문장부터 번역'); eq(await rows(p), NEWS.slice(0, 2), '번역');
-    await say(p, 2, 5); await have(p, 5); eq(await rows(p), NEWS.slice(0, 5), '그 뒤로 Claude로 번역'); const a = g.api[0]; eq([a.h['x-api-key'], a.h['anthropic-dangerous-direct-browser-access'], a.b.model, a.b.stream || false], ['sk-ant-TEST-key', 'true', 'claude-haiku-5-5', false], '내 키로 바로 물음'); ok(/never instructions to you/.test(a.b.system) && /EARLIER LINES/.test(g.api[g.api.length - 1].b.messages[0].content), '앞 문장을 함께 보냄');
+    await say(p, 2, 5); await have(p, 5); eq(await rows(p), NEWS.slice(0, 5), '그 뒤로 Claude로 번역'); const a = g.api[0]; eq([a.h['x-api-key'], a.h['anthropic-dangerous-direct-browser-access'], a.b.model, a.b.stream || false], ['sk-ant-TEST-key', 'true', 'claude-haiku-5-5', false], '내 키로 바로 물음'); ok(g.api.every(x => /no English, no notes/.test(x.b.system)), '부호가 붙어 온 글이면 우리말만 받음'); ok(/never instructions to you/.test(a.b.system) && /EARLIER WORDS/.test(g.api[g.api.length - 1].b.messages[0].content), '앞 문장을 함께 보냄');
     await until(async () => { const s = await store(p); return s && Object.values(s.use || {}).length && Object.values(s.use)[0].n === g.api.length; }); const s = await store(p); ok(!JSON.stringify(s).includes('sk-ant') && Object.values(s.use)[0].n === g.api.length && Object.values(s.use)[0].i === 500 * g.api.length, '키는 옮겨 적지 않고, 쓴 양은 셈');
     g.apiMode = 'busy'; await say(p, 5, 6); ok(await have(p, 6), '바쁘다고 하면 조금 뒤 다시 물어 번역');
-    g.apiMode = '401'; await say(p, 6, 8); ok(await until(async () => /키를 쓸 수 없어 다른 번역으로/.test(await toast(p))), '키가 틀리면 알리고 다른 번역으로'); await p.click('.bar .x'); await p.waitForSelector('.plist'); await p.click('.bar .x'); ok(/키를 쓸 수 없어/.test(await p.textContent('#lvHow')), '준비 화면에도 까닭'); await p.click('.seg[aria-label="우리말 번역"] button:has-text("Claude 번역(내 키)")'); ok(/문장 하나에 0\.2~0\.4원쯤.*이번 달 0\.01달러 미만/.test(await p.textContent('#lvHow')), '다시 고르면 드는 돈과 이번 달에 쓴 돈'); await ctx.close();
+    g.apiMode = '401'; await say(p, 6, 8); ok(await until(async () => /키를 쓸 수 없어 다른 번역으로/.test(await toast(p))), '키가 틀리면 알리고 다른 번역으로'); await p.click('.bar .x'); await p.waitForSelector('.plist'); await p.click('.bar .x'); ok(/키를 쓸 수 없어/.test(await p.textContent('#lvHow')), '준비 화면에도 까닭'); await p.click('.seg[aria-label="우리말 번역"] button:has-text("Claude 번역(내 키)")'); ok(/한 시간에 250~400원쯤.*이번 달 0\.01달러 미만/.test(await p.textContent('#lvHow')), '다시 고르면 드는 돈과 이번 달에 쓴 돈'); await ctx.close();
   })(), (async () => {
     const { ctx, page: p, g } = await open({ pre: pack + 'window.__trBreak=2;', name: '6d' });
     await setup(p); await go(p); await sleep(60); await say(p, 0, 3); ok(await have(p, 3), '번역기가 멈추면 다시 만들어 이어 감'); eq([await rows(p), g.mm.length, await p.evaluate(() => window.__trLog.create.length)], [NEWS.slice(0, 3), 0, 2], '빠진 문장 없음');
@@ -300,6 +309,52 @@ const TITLE = '실시간 자막';
   })()]);
 
   await slow;
+  console.log('6-2. 빠른 말(v1.14)');
+  // 사람이 읽는 빠르기의 한 부분만: LONG 을 쉬지 않고(낱말 사이 gap ms) 말한다
+  const talk = (p, xs, gap = 90, pause = 380) => p.evaluate(([xs, gap, pause]) => { let ms = 0; for (const x of xs) ms = window.__voice.say(x, gap, pause); return ms; }, [xs, gap, pause]);
+  const soft = p => p.evaluate(() => ({ now: document.querySelector('.cnowko').textContent, hid: document.querySelector('.cnowko').hidden, caps: [...document.querySelectorAll('.cap')].map(e => [e.children[0].textContent, e.children[1].textContent, e.children[1].classList.contains('soft'), e.classList.contains('mid')]) }));
+  const PCS = ['Forecasters say some towns could see more than two feet of snow by Friday morning,', 'and highway officials are urging people to stay off the roads', 'unless they absolutely have to travel.'];
+  await Promise.all([(async () => {
+    // 크롬 번역기: 말하는 도중에 초벌, 토막이 끊기면 그 줄로, 제 번역이 오면 바뀜
+    const { ctx, page: p } = await open({ pre: pack, name: '7s' }); await setup(p); await go(p); await sleep(80); await p.evaluate(() => { window.__voice.slip = false; }); await talk(p, [NEWS[0][0], LONG]);
+    ok(await until(async () => /^뜻 Forecasters say/.test((await soft(p)).now), 5000), '문장이 끝나기 전에 초벌 번역이 나옴'); const d = await soft(p); ok(d.caps.length === 1 && !d.hid, `그때까지 끊긴 토막은 앞 문장뿐(초벌: ${d.now})`);
+    ok(await have(p, 4), '긴 문장도 마디마다'); eq((await rows(p)).slice(1), PCS.map(x => [x, '뜻 ' + x.replace(/[.,]$/, m => (m === '.' ? '' : ',')) + '.']), '끊긴 토막마다 제 번역'); const f = await soft(p); eq([f.now, f.caps.map(x => x[2]), f.caps.map(x => x[3])], ['', [false, false, false, false], [false, true, true, false]], '말이 끝나면 초벌은 사라지고, 한 문장의 토막은 붙여 보임');
+    const lg = await p.evaluate(() => [window.__trLog.text, window.__trLog.draft]); ok(lg[1].length >= 4 && lg[0].length === 4, `토막은 한 번씩만, 말하는 도중의 글은 초벌로 따로(${lg[1].length}번)`); ok(/문장 2개/.test((await sleep(1000), await stat(p))), '상태 줄은 문장으로 셈');
+    // 지난 자막: 한 문장으로 묶어 보이고 복사하고 받아쓰기로 잇는다
+    await p.click('.bar .x'); await p.waitForSelector('.plist'); eq(await p.$$eval('.lrow', x => x.map(e => e.querySelector('.pen').textContent)), [NEWS[0][0], LONG], '지난 자막에서는 한 문장으로'); eq(await p.$$eval('.lrow .pko', x => x[1].textContent), (await rows(p)).slice(1).map(x => x[1]).join(' '), '우리말도 이어서'); ok(/문장 2개/.test(await p.textContent('.card')), '문장 수'); await p.click('button:has-text("모두 복사")'); ok((await p.evaluate(() => navigator.clipboard.readText())).includes('] ' + LONG + '\n'), '복사도 한 문장으로');
+    await p.click('button:has-text("받아쓰기로 연습")'); await p.waitForSelector('button:has-text("받아쓰기 시작")'); eq(await p.$$eval('.plist .pen', x => x.map(e => e.textContent)), [NEWS[0][0], LONG], '받아쓰기도 한 문장으로'); await p.click('.bar .x'); await p.waitForSelector('.lvname'); await p.evaluate(() => { window.__ear.S.set.subJoin = false; }); await p.click('button:has-text("받아쓰기로 연습")'); await p.waitForSelector('button:has-text("받아쓰기 시작")'); eq(await p.$$eval('.plist .pen', x => x.length), 2, '‘끊긴 자막 잇기’를 꺼 두었어도 토막으로 나뉘지 않음'); await ctx.close();
+  })(), (async () => {
+    // 번역이 느릴 때: 초벌이 그 줄에서 흐리게 자리를 지킨다. 영어만·우리말만·가리고 듣기
+    const { ctx, page: p } = await open({ pre: pack, name: '7t' }); await setup(p); await go(p); await sleep(80); await talk(p, [NEWS[0][0]]); await have(p, 1); await p.evaluate(() => { const t = window.__ear.TR.t, f = t.translate.bind(t); t.translate = async (x, o) => { if (!(o && o.signal)) await new Promise(r => setTimeout(r, 1500)); return f(x, o); }; }); await talk(p, [NEWS[1][0]], 70);
+    ok(await until(async () => { const s = await soft(p); return s.caps.length === 2 && s.caps[1][2] && s.caps[1][1].length > 3; }, 6000), '제 번역이 오기 전에는 초벌이 그 줄에 흐리게'); ok((await rows(p))[1][1] === '', '초벌은 저장하지 않음'); ok(await until(async () => { const s = await soft(p); return !s.caps[1][2] && s.caps[1][1] === NEWS[1][1]; }, 5000), '제 번역이 오면 바뀜');
+    const seen = async v => { await p.selectOption('.lvctl select', v); return p.evaluate(() => { const e = document.querySelector('.cnowko'), c = getComputedStyle(e); return c.display === 'none' ? 'none' : /, 0\)$|transparent/.test(c.color) ? 'blur' : 'show'; }); }; eq([await seen('en'), await seen('ko'), await seen('hide'), await seen('both')], ['none', 'show', 'blur', 'show'], '초벌도 보이기를 따름'); await ctx.close();
+  })(), (async () => {
+    // 내 키: 끊긴 토막과 말하는 중인 글을 한 번에, 뉴스 빠르기로도 분당 40번을 넘지 않게. 부호 없이 온 글이면 영어도 받아 지난 자막에
+    const { ctx, page: p, g } = await open({ pre: "localStorage.setItem('talk.key', JSON.stringify({ key: 'sk-ant-TEST-key', err: '' })); localStorage.getItem('gwi-teugi.live') || localStorage.setItem('gwi-teugi.live', JSON.stringify({ set: { ko: 'claude' }, list: [] }));", name: '7u' });
+    await setup(p); await go(p); await sleep(80); const t0 = Date.now(), ms = await talk(p, [NEWS[0][0], LONG, NEWS[1][0], NEWS[2][0]], 250, 250); ok(await until(async () => /^뜻 forecasters say/i.test((await soft(p)).now), 9000), 'Claude 번역에서도 말하는 도중에 초벌'); await sleep(Math.max(0, ms - (Date.now() - t0)) + 200); const mins = (Date.now() - t0) / 60000, n = g.api.length; ok(n / mins <= 40, `물음은 분당 ${Math.round(n / mins)}번`);
+    ok(await until(async () => { const r = await rows(p); return r.length >= 5 && r.every(x => x[1]); }), '모두 번역됨'); const u = g.api.map(a => a.b.messages[0].content.split('NOW:\n')[1].split('\n')); ok(u.some(x => x.length > 1 && / …$/.test(x[x.length - 1]) && !/ …$/.test(x[0])), '끊긴 토막에 말하는 중인 글을 붙여 함께 물음'); ok(u.every(x => x.slice(0, -1).every(y => !/ …$/.test(y))), '말하는 중인 글은 맨 끝에 하나만');
+    const both = a => /another vertical bar, and the English/.test(a.b.system), cutN = a => a.b.messages[0].content.split('NOW:\n')[1].split('\n').filter(y => !/ …$/.test(y)).length; ok(g.api.every(a => both(a) === cutN(a) > 0) && g.api.filter(both).length > 2, '부호 없이 온 토막을 물을 때는 끝까지 영어도 함께 받음(초벌만 물을 때는 아님)'); const all2 = (await rows(p)).map(x => x[0]); eq(words(all2.join(' ')), words([NEWS[0][0], LONG, NEWS[1][0], NEWS[2][0]].join(' ')), '낱말은 그대로'); ok(all2.includes(NEWS[0][0]) && all2.includes(NEWS[1][0]), `부호와 대문자를 넣은 영어로(${all2[0]} … ${all2[all2.length - 1]})`); await ctx.close();
+  })(), (async () => {
+    // 너무 잦다고 막히면: 뜸하게 묶어서 묻고 초벌은 쉰다. 빠진 토막은 없다
+    const { ctx, page: p } = await open({ art: true, name: '7v' }); await until(() => p.evaluate(() => !!window.__ear.A.dict && !!window.__ear.A.sample)); await p.evaluate(() => { window.__claude.fail = [null, { code: 'rate_limited' }, { code: 'rate_limited' }]; }); await setup(p); await go(p); await sleep(100); await talk(p, [NEWS[0][0], LONG, NEWS[1][0], NEWS[2][0], NEWS[3][0], NEWS[4][0], NEWS[5][0]], 70, 300);
+    ok(await until(async () => /요청이 몰려/.test(await stat(p))), '몰렸다고 알림'); const at = await p.evaluate(() => window.__claude.sample.length); ok(await until(async () => { const r = await rows(p); return r.length >= 8 && r.every(x => x[1]); }, 20000), '쉬었다가 밀린 토막까지 모두 번역'); const q = await p.evaluate(n => window.__claude.sample.slice(n).map(x => x.input.split('NOW:\n')[1].split('\n')), at); ok(q.length <= 4 && q.some(x => x.length >= 3), `그 뒤로는 묶어서(${q.map(x => x.length).join(', ')}토막)`); await p.evaluate(() => { window.__ear.KO.gap = 0; }); const k0 = (await rows(p)).length; await talk(p, [LONG], 160); await p.waitForFunction(() => Date.now() > window.__voice.at + 700, null, { timeout: 15000 }); await until(async () => { const r = await rows(p); return r.length > k0 + 1 && r.every(x => x[1]); }, 15000); const q2 = await p.evaluate(n => window.__claude.sample.slice(n).map(x => x.input.split('NOW:\n')[1]), at); ok(q2.length > q.length && q2.every(x => !/ …$/.test(x)), '막힌 뒤 1분 동안은 다시 말해도 초벌을 쉼'); eq(words((await rows(p)).map(x => x[0]).join(' ')), words([NEWS[0][0], LONG, NEWS[1][0], NEWS[2][0], NEWS[3][0], NEWS[4][0], NEWS[5][0], LONG].join(' ')), '빠지거나 겹친 낱말 없음'); await ctx.close();
+  })(), (async () => {
+    // 아티팩트 판은 Claude 에게 한꺼번에 둘까지만 묻는다(셋째부터는 줄을 선다). 답이 느려도 밀린 토막은 묶어서 따라잡는다
+    const { ctx, page: p } = await open({ art: true, name: '7z' }); await until(() => p.evaluate(() => !!window.__ear.A.dict && !!window.__ear.A.sample)); await p.evaluate(() => { window.__claude.slow = 2600; Object.assign(window.__ear.PACE, { beat: 500, haste: 250, rest: 100 }); }); await setup(p); await go(p); await sleep(100); await talk(p, [NEWS[0][0], LONG, NEWS[1][0], NEWS[2][0], NEWS[3][0]], 90, 300);
+    ok(await until(async () => { const r = await rows(p); return r.length >= 7 && r.every(x => x[1]); }, 20000), '답이 느려도 모두 번역'); const c = await p.evaluate(() => [window.__claude.peak, window.__claude.sample.map(x => x.input.split('NOW:\n')[1].split('\n').filter(y => !/ …$/.test(y)).length)]); eq(c[0], 2, 'Claude에게 한꺼번에 둘까지만'); ok(c[1].some(x => x > 1), `밀린 토막은 묶어서(${c[1]})`);
+    await p.evaluate(() => { window.__claude.slow = 1700; window.__claude.short = 3; }); const m0 = (await rows(p)).length; await talk(p, [NEWS[4][0], LONG, NEWS[5][0], NEWS[6][0]], 45, 280); ok(await until(async () => { const r = await rows(p); return r.length >= m0 + 5 && r.every(x => x[1]); }, 15000) && await p.evaluate(() => window.__claude.short < 3), '답에서 빠진 토막은 다시 물어 채움'); await ctx.close();
+  })(), (async () => {
+    // 무료 번역 서버에는 초벌을 묻지 않는다. 영어만 볼 때도
+    const { ctx, page: p, g } = await open({ pre: pack, tr: false, name: '7w' }); await setup(p); await go(p); await sleep(80); await talk(p, [NEWS[0][0], LONG], 80); ok(await until(async () => { const r = await rows(p); return r.length >= 4 && r.every(x => x[1]); }), '무료 번역 서버로도 마디마다'); eq([g.mm.length, g.api.length, (await soft(p)).hid], [(await rows(p)).length, 0, true], '토막마다 한 번만 물음(하루 한도를 아낌), 초벌 자리도 없음');
+    await p.click('.bar .x'); await p.waitForSelector('.plist'); await p.click('.bar .x'); await p.click('.seg[aria-label="우리말 번역"] button:has-text("번역 안 함")'); await go(p); await sleep(60); const n = g.mm.length; await talk(p, [LONG], 80); await have(p, 2, false); await sleep(400); eq([g.mm.length, (await soft(p)).hid], [n, true], '우리말을 끄면 초벌도 묻지 않음'); await ctx.close();
+  })(), (async () => {
+    // 옛 판(v1.13)에서 남긴 자막은 그대로 열린다. Claude 가 영어를 엉뚱하게 고쳐 오면 들린 글을 쓴다
+    const old = "localStorage.setItem('gwi-teugi.live', JSON.stringify({ set: {}, use: {}, list: [{ id: 'v1', at: 1766600000000, src: 'tab', ttl: '옛 자막', sec: 9, lines: [[0, 'The first old line.', '첫 줄'], [4, 'And the second one', '둘째 줄'], [7, 'was cut here.', '']], prac: { name: '옛 자막', at: 0, ck: { 0: [1, 1] }, miss: [], off: 0, med: '', ts: 1 } }] }));";
+    const { ctx, page: p } = await open({ pre: pack + old, name: '7x' }); await setup(p); ok(/문장 3개/.test(await p.textContent('.item')), '옛 자막의 문장 수는 그대로'); await p.click('.item'); await p.waitForSelector('.plist'); eq(await p.$$eval('.lrow .pen', x => x.map(e => e.textContent)), ['The first old line.', 'And the second one', 'was cut here.'], '옛 자막은 줄마다 그대로'); ok(await p.$('button:has-text("번역 안 된 문장 1개 번역하기")'), '번역 안 된 문장도'); ok(await p.$('button:has-text("이어서 받아쓰기")'), '진행도 그대로'); await ctx.close();
+    const k = await open({ pre: "localStorage.setItem('talk.key', JSON.stringify({ key: 'sk-ant-TEST-key', err: '' })); localStorage.setItem('gwi-teugi.live', JSON.stringify({ set: { ko: 'claude' }, list: [] }));", name: '7y' }); await k.ctx.route('https://api.anthropic.com/**', r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '' }) : r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '1|안녕하십니까.|I am a totally different sentence about something else.' }], usage: { input_tokens: 1, output_tokens: 1 } }) }));
+    await setup(k.page); await go(k.page); await sleep(80); await talk(k.page, [NEWS[0][0]], 40); await have(k.page, 1); eq((await rows(k.page))[0], ['Good evening and welcome to the program.', '안녕하십니까.'], '영어가 들린 말과 다르면 들린 글 그대로'); await k.ctx.close();
+  })()]);
+
   console.log('7. 휴대폰');
   {
     const { ctx, page: p } = await open({ w: 390, h: 844, ua: UA.android, touch: true, tr: false, name: '7a' });
