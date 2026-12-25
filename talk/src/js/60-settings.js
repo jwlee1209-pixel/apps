@@ -32,7 +32,7 @@ function aiSection() {
     if (CL.perm) box.append(h('div', { class: 'row' }, h('button', { id: 'permBtn', class: 'btn small', type: 'button', onclick: managePerm }, '권한 보기')));
   } else box.append(...keyBox());
   const best = aiMode() === 'best';
-  box.append(setRow('방식', best ? (IN_CLAUDE ? '번역을 먼저 빠르게 보여 주고, 답 보기는 더 나은 모델로 만들어요. 답 보기가 몇 초 늦어요.' : '번역을 먼저 보여 주고, 답 보기는 Sonnet이 만들어요. 몇 초 늦고 값이 더 들어요.') : '번역과 답 보기를 한 번에 가장 빨리 만들어요.',
+  box.append(setRow('방식', best ? (IN_CLAUDE ? '번역을 먼저 빠르게 보여 주고, 답 보기는 더 나은 모델로 만들어요. 답 보기가 몇 초 늦어요.' : '번역을 먼저 보여 주고, 답 보기는 Sonnet이 만들어요. 몇 초 늦고 값이 더 들어요.') + (S.listen === 'flow' ? ' 계속 듣기의 번역은 늘 빠르게 해요.' : '') : '번역과 답 보기를 가장 빨리 만들어요.',
     seg('번역 방식', [['fast', '빠르게'], ['best', '꼼꼼하게']], aiMode(), v => setIt('mode', v))),
     setRow('답 보기 수', '', seg('답 보기 수', [[3, '3개'], [4, '4개'], [5, '5개']], S.nopt, v => setIt('nopt', v))));
   return box;
@@ -81,7 +81,8 @@ function listenSection() {
   const S = store.settings, mic = !!micKind('en');
   return h('section', { class: 'set' }, h('h2', null, '듣기'),
     mic ? null : h('p', { class: 'muted' }, IN_CLAUDE ? (CL.dictReady ? '이 화면에서는 마이크를 쓸 수 없어요. 컴퓨터의 크롬·엣지나 Claude 데스크톱 앱에서 열거나, 휴대폰에서는 웹 판을 쓰세요.' : '마이크를 쓸 수 있는지 알아보는 중이에요.') : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열어 주세요.'),
-    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 한 문장씩 바로 번역해요. 상대가 묻거나 말을 멈추면 답 보기도 나와요.' : '말이 1초 반쯤 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
+    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 들리는 대로 바로 번역해요. 답 보기는 단추를 눌러 듣기를 끝내면 나와요.' : '말이 1초 반쯤 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
+    S.listen === 'flow' ? toggleRow('optFlowAsk', '듣는 중에도 답 보기', '상대가 묻거나 말을 멈추면 단추를 누르지 않아도 답 보기를 만들어요.', 'flowAsk') : null,
     IN_CLAUDE ? null : toggleRow('optAuto', '내가 말한 뒤 저절로 다시 듣기', '마이크를 한 번 허락한 뒤부터', 'auto', () => { T.autoOff = false; }),
     setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices))));
 }

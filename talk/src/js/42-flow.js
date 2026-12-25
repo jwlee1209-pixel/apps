@@ -1,32 +1,39 @@
-// ───────────────────────── 계속 듣기: 단추를 다시 누를 때까지, 문장마다 바로 번역해 이어 보여 주기 ─────────────────────────
-// 차례: 단추를 누름 → 말하는 대로 한 문장씩 판에 쌓이고 우리말이 곧바로 붙음 → 상대가 묻거나 말을 멈추면 답 보기 → 단추를 다시 누르면 끝(답 보기)
-// 듣다가 답을 누르면 듣기를 잠시 멈추고 영어로 말한 뒤 이어서 듣는다(웹 판)
-// T.flow = { t 이번에 들은 문장 묶음(대화의 말마다 t), n 문장 수, heard 글이 마지막으로 바뀐 때, fresh 답 보기를 만든 뒤 새로 들은 말이 있는지, lag 잠깐 못 듣는 까닭, ending 끝내는 중 }
+// ───────────────────────── 계속 듣기: 단추를 다시 누를 때까지, 들리는 대로 바로 번역해 이어 보여 주기 ─────────────────────────
+// 차례: 단추를 누름 → 말하는 대로 한 토막씩 판에 쌓이고 우리말이 곧바로 붙음 → 단추를 다시 누르면 듣기를 끝내고 답 보기
+// 듣는 동안에는 말을 따라가는 번역이 먼저다: 빠른 모델에만 묻고, 답 보기는 만들지 않는다(설정에서 켰을 때만, 그것도 번역이 다 끝나 있을 때)
+// 아직 말하는 중인 글도 초벌로 번역해 맨 아래에 흐리게 보인다. 말이 이어지면 새로 고치고, 토막이 끊기면 그 줄로 올라가 제 번역이 올 때까지 자리를 지킨다
+// 듣다가 한마디 단추 등을 누르면 듣기를 잠시 멈추고 영어로 말한 뒤 이어서 듣는다(웹 판)
+// T.flow = { t 이번에 들은 말 묶음(대화의 말마다 t), n 토막 수, heard 글이 마지막으로 바뀐 때, fresh 답 보기를 만든 뒤 새로 들은 말이 있는지, lag 잠깐 못 듣는 까닭, open 앞 토막을 문장 도중에 끊었는지, err 듣다가 난 키 문제, ending 끝내는 중 }
 const flowOn = () => (T.flow && (T.live || T.flow.t) ? T.flow : null);   // 한 마디라도 들려 화면이 바뀌었는지
-const ASK_MS = 1000, TURN_MS = 1700, LONG_MS = 4000;   // 답 보기를 만들 만큼 조용한 시간: 물었을 때, 짧은 대화(세 문장까지), 길게 말하는 중
+const ASK_MS = 1000, TURN_MS = 1700, LONG_MS = 4000;   // 듣는 중에도 답 보기(flowAsk)를 켰을 때 만들 만큼 조용한 시간: 물었을 때, 짧은 대화(세 토막까지), 길게 말하는 중
 const lagText = why => (why === 'network' ? '인터넷을 기다리는 중' : '마이크를 다시 여는 중');
 
 function hearLong(auto) {
-  quitMic(); hush(); dropMake();
-  const F = T.flow = { t: '', n: 0, heard: Date.now(), fresh: false, lag: '', ending: false, iv: 0 }, me = {}, on = () => T.flow === F;
+  quitMic(); hush(); dropMake(); leaveAsk();
+  const F = T.flow = { t: '', n: 0, heard: Date.now(), fresh: false, lag: '', open: false, err: null, ending: false, iv: 0 }, me = {}, on = () => T.flow === F;
   Object.assign(T, { st: 'hear', live: '', open: false, stick: true });
+  newDraft(true);
   showDown(false);
   keepAwake();
-  me.h = hear({ lang: 'en', flow: true, split: !aiOn(), quiet: auto && !T.back ? MIC.quiet * 0.3 : MIC.quiet,   // 저절로 켜진 듣기는 조용하면 3분 뒤, 누른 것은 10분 뒤 끝낸다
+  me.h = hear({ lang: 'en', flow: true, quiet: auto && !T.back ? MIC.quiet * 0.3 : MIC.quiet,   // 저절로 켜진 듣기는 조용하면 3분 뒤, 누른 것은 10분 뒤 끝낸다
     onOpen: () => { if (on()) { T.open = true; renderDock(); paintTalk(); } },
-    onText: t => { if (!on() || t === T.live) return; T.live = t; if (t) F.heard = Date.now(); paintTalk(); },
+    onText: t => { if (!on() || t === T.live) return; T.live = t; if (t) F.heard = Date.now(); if (T.busy && wordsOf(t).length > 2) { leaveAsk(); F.fresh = true; } paintTalk(); },
     onLine: (t, open) => { if (on()) addLine(F, t, open); },
     onWait: why => { if (on() && F.lag !== why) { F.lag = why; renderDock(); paintTalk(); } } });
   T.mic = me.h;
-  F.iv = setInterval(() => watchTurn(F), 250);
+  F.iv = setInterval(() => { watchTurn(F); pumpLines(); }, 250);
   renderAll();
   me.h.done.then(r => { if (T.mic === me.h) endFlow(F, r, auto); });
 }
-function dropFlow() { if (!T.flow) return; clearInterval(T.flow.iv); T.flow = null; fineLines(true); }
+// 만들던 답 보기를 그만둔다: 상대 말을 듣는 데 자리를 내준다(아티팩트 판은 한꺼번에 둘까지만 물을 수 있다)
+function leaveAsk() { if (T.busy || T.more) { stopAsk(); T.busy = T.more = false; renderSide(); } }
+function dropFlow() { if (!T.flow) return; clearInterval(T.flow.iv); T.flow = null; }
 function endFlow(F, r, auto) {
   T.mic = null; T.st = ''; T.live = ''; T.open = false;
+  newDraft(true);
   dropFlow();
   if (F.t && F.fresh) replyTalk();
+  pumpLines();
   renderAll();
   if (F.t) followTalk();
   if (auto && ['not-allowed', 'service-not-allowed', 'busy'].includes(r.err)) T.autoOff = true;
@@ -39,25 +46,29 @@ function onSeen(f) {
   const g = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', g); f(); } };
   document.addEventListener('visibilitychange', g);
 }
-// 문장 하나를 들음
+// 한 토막을 들음. open 문장 도중에 끊었는지(다음 토막은 대문자로 시작하지 않는다)
 function addLine(F, text, open) {
-  const it = { id: uid(), who: 'you', en: cleanEn(text, open), ko: '', raw: squash(text), at: Date.now(), t: F.t };
+  const it = { id: uid(), who: 'you', en: cleanEn(text, open), ko: '', raw: '', at: Date.now(), t: F.t };
+  if (F.open && /^[a-z](?!\b)|^a\b/.test(squash(text))) it.en = it.en.charAt(0).toLowerCase() + it.en.slice(1);
+  F.open = open;
   if (!F.t) it.t = F.t = it.id;
   // 새 말이 왔으니 앞말의 답 보기는 치운다. 맞장구(세 낱말까지)나, 답을 누르거나 듣기를 끝내면서 나온 끝말이면 그대로 둔다
-  if (!F.n || !F.ending && wordsOf(text).length > 3) { stopAsk(); Object.assign(T, { opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false }); }
+  if (!F.n || !F.ending && wordsOf(text).length > 3) { stopAsk(); Object.assign(T, { opts: [], busy: false, more: false, basic: false, err: F.err, wait: false, skip: false }); }   // 이번에 듣다가 난 키 문제의 알림은 남긴다
   Object.assign(F, { n: F.n + 1, heard: Date.now(), fresh: true });
   T.item = addItem(it); T.live = '';
+  const w = wordsOf(text).length, { ko, of } = DR;
+  DR.last = { gen: DR.gen, it, w };
+  newDraft();
   sendLine(it);
+  hintLine(it, ko, of, w);
   paintTalk();
 }
-// 상대가 묻거나 말을 멈춘 듯하면 듣는 채로 답 보기를 만든다(길게 말하는 중에는 더 기다린다)
+// 듣는 중에도 답 보기(설정에서 켰을 때): 상대가 묻거나 말을 멈춘 듯하고 번역이 다 끝나 있으면 만든다
 function watchTurn(F) {
-  if (T.flow !== F || !F.t || T.live || F.ending || F.lag) return;
-  const quiet = Date.now() - F.heard;
-  if (quiet > 1200) fineLines(true);
-  if (F.fresh && quiet > (isQuestion(T.item.en) ? ASK_MS : F.n <= 3 ? TURN_MS : LONG_MS)) { F.fresh = false; replyTalk(); }
+  if (!store.settings.flowAsk || T.flow !== F || !F.t || !F.fresh || T.live || F.ending || F.lag || LN.busy || LN.wait.length) return;
+  if (Date.now() - F.heard > (isQuestion(T.item.en) ? ASK_MS : F.n <= 3 ? TURN_MS : LONG_MS)) { F.fresh = false; replyTalk(); }
 }
-// 들은 말 전체를 보고 답 보기를 만든다(번역은 문장마다 따로 한다)
+// 들은 말 전체를 보고 답 보기를 만든다(번역은 토막마다 따로 한다)
 async function replyTalk() {
   const it = T.item, n = store.settings.nopt;
   if (!it || !it.t) return;
@@ -82,129 +93,154 @@ async function replyTalk() {
   if (!live()) return;
   T.busy = false;
   paint();
+  pumpLines();
   warmVoices(T.opts);
 }
 
-// ── 문장마다 번역 ── 온 차례대로 바로 묻고(한꺼번에 둘까지), 밀리면 묶어서 묻는다. 안 되면 조금씩 늦춰 가며 스스로 다시 해 보고, 끝내 안 되면 ‘다시 하기’
-// 토막 { it 그 말, items 토막을 나눈 문장들, raw 들린 글, tries, solo 따로 물을 것 }
-const LN = { wait: [], busy: 0, st: new Map(), timer: 0, slow: false, fine: [], fineBusy: false, why: '' };   // st 말의 id → 'wait' 번역하는 중·'bad' 못 함, slow 3초 넘게 쉬었다가 다시 물을 때(까닭을 보인다)
+// ── 말하는 중인 글의 초벌 번역 ── 끊긴 토막을 물을 때 끝에 붙여 함께 묻고, 물을 토막이 없으면 따로 묻는다
+// gen 지금 말의 번호(토막이 끊길 때마다 바뀜), n·at 마지막으로 물은 낱말 수와 때, seq·got 물은 차례·받은 차례, ko 초벌, of 초벌에 든 낱말 수, last 바로 앞에 끊긴 토막
+const DR = { gen: 0, n: 0, at: 0, seq: 0, got: 0, ko: '', of: 0, last: null };
+const DRAFT_MIN = 3, DRAFT_MORE = 3;   // 세 낱말부터, 세 낱말 넘게 늘면 새로 묻는다
+const fits = (of, w) => of >= w * 0.6 && of <= w + 3;   // 초벌이 그 토막의 말을 거의 담았는지
+function newDraft(all) { DR.gen++; Object.assign(DR, { n: 0, ko: '', of: 0 }); if (all) { DR.last = null; DR.at = 0; } }
+const draftRest = () => LN.gap || LN.jams && Date.now() - LN.hit < 6e4 * Math.pow(2, Math.min(LN.jams, 5) - 1);   // 막힌 적이 있으면 1분, 또 막히면 2분·4분… 초벌을 쉰다
+const draftText = () => (T.flow && !T.flow.ending && T.live && !draftRest() && aiOn() && wordsOf(T.live).length >= DRAFT_MIN ? T.live : '');
+function draftDue() { const t = draftText(); return !!t && LN.busy < LINE_ROOM() && wordsOf(t).length >= DR.n + DRAFT_MORE && Date.now() - Math.max(DR.at, LN.at) >= PACE.beat; }
+function putDraft(d, ko, done) {
+  if (d.gen === DR.gen) {
+    if (d.seq < DR.got || !done && ko.length <= DR.ko.length) return;   // 늦게 온 옛것, 아직 짧아 글이 줄어 보일 것
+    Object.assign(DR, { got: d.seq, ko, of: d.w });
+    paintTalk();
+  } else if (done && DR.last && DR.last.gen === d.gen) hintLine(DR.last.it, ko, d.w, DR.last.w);   // 그새 토막이 끊겼으면 그 줄에
+}
+// 끊긴 줄에 초벌을 올려 둔다(읽던 우리말이 사라지지 않게). of 초벌에 든 낱말 수, w 그 토막의 낱말 수
+function hintLine(it, ko, of, w) {
+  const had = LN.hint.get(it.id);
+  if (!ko || it.ko || !lineBusy(it) || had && had.of >= of) return;
+  LN.hint.set(it.id, { ko, of, full: fits(of, w) });
+  paintTalk(it);
+}
+
+// ── 토막마다 번역 ── 온 차례대로 바로 묻고, 밀리면 묶어서 묻는다. 안 되면 조금씩 늦춰 가며 스스로 다시 해 보고, 끝내 안 되면 ‘다시 하기’
+// 토막 { it 그 말, raw 들린 글, tries, solo 따로 물을 것, done }
+// LN: st 말의 id → 'wait' 번역하는 중·'bad' 못 함, hint 말의 id → 제 번역이 올 때까지 보일 초벌 { ko, of, full }, slow 3초 넘게 쉬었다가 다시 물을 때(까닭을 보인다), gap 물음 사이에 둘 시간(너무 잦다고 막힌 뒤에만), hit·jams 마지막으로 막힌 때와 막힌 횟수
+const LN = { wait: [], busy: 0, st: new Map(), hint: new Map(), timer: 0, pump: 0, slow: false, why: '', gap: 0, at: 0, hit: 0, jams: 0 };
+// 한 박자(beat)에 한 번, 끊긴 토막과 말하는 중인 글을 함께 묻는다. 너무 자주 물으면 막히고(내 키는 분당 50번쯤부터), 드물면 말을 놓친다
+// 초벌이 자리를 지키고 있는 토막은 다음 박자를 기다리고, 초벌이 없거나 말이 멈췄으면 서둘러 묻는다
+const PACE = { beat: IN_CLAUDE ? 2600 : 2200, haste: 900, rest: 400 };
+const lineWait = () => LN.at + Math.max(LN.gap, !T.live ? PACE.rest : LN.wait.every(c => (LN.hint.get(c.it.id) || {}).full) ? PACE.beat : PACE.haste) - Date.now();
+const PACK = 8, LINE_ROOM = () => (IN_CLAUDE ? (T.busy ? 1 : 2) : 3);   // 아티팩트 판은 한꺼번에 둘까지만 돌아간다. 답 보기를 만드는 동안에는 하나를 내준다
 const lineBusy = it => LN.st.get(it.id) === 'wait', lineBad = it => LN.st.get(it.id) === 'bad';
-function sendLine(it) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, items: [it], raw: it.raw || it.en, tries: 0 }); pumpLines(); }
+function sendLine(it) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.en, tries: 0 }); clearTimeout(LN.pump); LN.pump = setTimeout(pumpLines, 0); }   // 함께 끊긴 토막과 남은 말까지 보고 한 번에 묻는다
 function pumpLines() {
-  if (LN.timer || !LN.wait.length) return;
+  if (LN.timer) return;
+  if (!LN.wait.length) { if (draftDue()) askChunks([], draftText()); return; }
   if (IN_CLAUDE && !CL.sampleReady) { holdLines(300); return; }   // Claude 기능을 알아보는 중
-  if (!aiOn()) { if (!LN.busy) plainLines(); return; }
-  while (LN.busy < 2 && LN.wait.length) {
-    const i = LN.wait.findIndex(c => c.solo);
-    askChunks(LN.wait.splice(0, i === 0 ? 1 : clamp(i < 0 ? LN.wait.length : i, 1, 6)));
+  if (!aiOn()) { plainLines(); return; }
+  while (LN.busy < LINE_ROOM() && LN.wait.length) {
+    const rest = lineWait(), i = LN.wait.findIndex(c => c.solo);
+    if (rest > 0) { if (LN.gap || !T.flow) holdLines(rest); return; }   // 듣는 동안에는 0.25초마다 다시 본다(그새 말이 멈출 수 있다)
+    const list = LN.wait.splice(0, i === 0 ? 1 : clamp(i < 0 ? LN.wait.length : i, 1, PACK));
+    askChunks(list, LN.wait.length || list[0].solo ? '' : draftText());
   }
 }
 function holdLines(ms) { clearTimeout(LN.timer); LN.slow = ms >= 3000; LN.timer = setTimeout(() => { LN.timer = 0; LN.slow = false; pumpLines(); }, ms); }
-async function askChunks(list) {
-  LN.busy++;
+// list 끊긴 토막들, tail 아직 말하는 중인 글(있으면 맨 끝 번호로 함께 물어 초벌을 받는다)
+async function askChunks(list, tail) {
+  const all = list.length + (tail ? 1 : 0), d = tail ? { gen: DR.gen, seq: ++DR.seq, w: wordsOf(tail).length } : null;
+  LN.busy++; LN.at = Date.now();
+  if (d) { DR.n = d.w; DR.at = LN.at; }
   let err = null;
-  const put = (text, all) => {
-    const rows = parseLines(text, list.length), last = rows.length ? rows[rows.length - 1].n : 0;
-    list.forEach((c, i) => { const r = rows.filter(x => x.n === i + 1), done = all || last > i + 1; if (r.length && !c.done) { c.done = done; setChunk(c, fitLines(c.raw, r, done), done); } });   // 다음 번호가 나오면 그 토막은 다 온 것
+  const put = (text, over) => {
+    for (const r of parseLive(text, all)) {
+      const c = list[r.n - 1], done = over || r.done;
+      if (!c) { putDraft(d, r.ko, done); continue; }
+      const it = c.it;
+      if (c.done || !done && (it.ko === r.ko || LN.hint.has(it.id))) continue;   // 초벌이 자리를 지키고 있으면 다 온 뒤에 바꾼다
+      it.ko = r.ko;
+      if (done) { c.done = true; LN.st.delete(it.id); LN.hint.delete(it.id); }
+      paintTalk(it);
+    }
   };
-  try { put(await ask(askLines(list.map(c => c.raw), ctxOf(list[0].it)), { tier: 'quick', max: 1800, onText: t => put(t, false) }), true); } catch (e) { err = e || {}; }
+  try { put(await ask(askLive([...list.map(c => c.raw), ...(tail ? [tail + ' …'] : [])], ctxOf(list.length ? list[0].it : null)), { tier: 'quick', max: 1500, onText: t => put(t, false) }), true); } catch (e) { err = e || {}; }
   LN.busy--;
-  for (const c of list) if (!c.done) setChunk(c, [{ en: cleanEn(c.raw), ko: '' }], false);   // 도중에 끊겼으면 오다 만 것은 버리고 들린 글로
-  const left = list.filter(c => c.items.some(x => !x.ko));
+  if (!list.length) { if (err) draftFail(err); pumpLines(); return; }
+  if (LN.gap && !err && Date.now() - LN.hit > 45000) LN.gap = LN.gap > 3000 ? LN.gap / 2 : 0;
+  const left = list.filter(c => !c.done);
+  for (const c of left) c.it.ko = '';   // 오다 만 것은 버린다
   if (left.length) againLines(left, err || { code: 'empty', text: '번역이 비어 있어요.' }, list.length > 1); else LN.why = '';
   saveSoon();
-  fineLines(!T.flow);
   pumpLines();
 }
-// 토막의 문장들을 대화에 놓는다: 첫 문장은 그 자리에, 나머지는 바로 뒤에 끼운다
-function setChunk(c, lines, done) {
-  const xs = homeOf(c.it).items;
-  if (!xs.includes(c.it)) return;   // 그새 지운 대화
-  lines.forEach((x, i) => {
-    let it = c.items[i];
-    if (!it) {
-      const prev = c.items[i - 1];
-      it = { id: uid(), who: 'you', en: '', ko: '', raw: '', at: c.it.at, t: c.it.t };
-      xs.splice(xs.indexOf(prev) + 1, 0, it); c.items.push(it); LN.st.set(it.id, 'wait');
-      if (T.item === prev) T.item = it;
-    }
-    it.en = x.en; it.ko = x.ko || (done ? it.ko : '');
-  });
-  while (c.items.length > Math.max(1, lines.length)) { const it = c.items.pop(), i = xs.indexOf(it); if (i >= 0) xs.splice(i, 1); LN.st.delete(it.id); if (T.item === it) T.item = c.items[c.items.length - 1]; }
-  if (done) {
-    c.it.raw = c.items.length === 1 && wordsDiffer(c.raw, c.it.en) ? c.raw : '';
-    for (const it of c.items) if (it.ko) { LN.st.delete(it.id); if (!c.fine) LN.fine.push(it); }
-  }
-  paintTalk(c.it);
+// 초벌만 물은 것이 안 되면: 막힌 것이면 쉬고(뒤이은 토막의 번역이 먼저), 키 문제면 알린다. 그 밖에는 조금 뒤 다시
+function draftFail(e) {
+  noteKeyErr(e);
+  if (['rate', 'rate_limited'].includes(e.code)) jamLines(e); else DR.at = Date.now() + 2500;
+  if (e.fatal) flowErr(e);
 }
-// 번역이 안 온 문장: 다시 줄을 세운다. 묶어서 물었다가 거절당했으면 하나씩
+// 키·사용량처럼 내가 풀어야 할 문제: 다음 토막이 와도 알림이 지워지지 않게 이번 듣기에 적어 둔다
+function flowErr(e) { if (T.flow) T.flow.err = e; if (!T.opts.length && !T.busy) { T.err = e; calm(renderSide); } }
+// 너무 잦다고 하면 뜸하게, 대신 더 많이 묶어서 묻고 초벌은 쉰다
+function jamLines(e) {
+  LN.gap = clamp(LN.gap * 1.6 || 2500, 2500, 8000); LN.jams++;
+  const wait = Math.round(IN_CLAUDE ? LN.gap * 1.6 / 1000 : clamp(e.wait || 5, 2, 60));
+  LN.hit = Date.now(); LN.why = `요청이 몰려 ${wait}초쯤 뒤에 이어서 번역해요.`;
+  holdLines(wait * 1000);
+}
+// 번역이 안 온 토막: 다시 줄을 세운다. 묶어서 물었다가 거절당했으면 하나씩
 function againLines(list, e, pack) {
   noteKeyErr(e);
   LN.why = e.text || '';
-  const no = ['refused', 'prompt_too_large', 'invalid_request', 'model'].includes(e.code), dry = e.fatal || e.code === 'rate_limited' && /다 썼/.test(LN.why);
-  const next = list.flatMap(c => c.items.filter(x => !x.ko && homeOf(x).items.includes(x)).map(it => ({ it, items: [it], raw: it.raw || it.en, tries: c.tries + 1, solo: no && pack })));
+  const no = ['refused', 'prompt_too_large', 'invalid_request', 'model'].includes(e.code), dry = e.fatal || e.code === 'rate_limited' && /다 썼/.test(LN.why), jam = !dry && ['rate', 'rate_limited'].includes(e.code);
+  const next = list.filter(c => homeOf(c.it).items.includes(c.it)).map(c => ({ it: c.it, raw: c.raw, tries: c.tries + 1, solo: no && pack }));
   const more = next.filter(c => (dry ? !aiOn() && mtOn() : no ? pack : c.tries < 5));
-  for (const c of next) if (!more.includes(c)) LN.st.set(c.it.id, 'bad');
+  for (const c of next) if (!more.includes(c)) { LN.st.set(c.it.id, 'bad'); LN.hint.delete(c.it.id); }
   LN.wait.unshift(...more);
-  if (e.wait && !dry) LN.why = `요청이 몰려 ${clamp(e.wait, 2, 60)}초쯤 뒤에 이어서 번역해요.`;
-  if (more.length && !dry && !no) holdLines(e.wait ? clamp(e.wait, 2, 60) * 1000 : [600, 1500, 4000, 9000][more[0].tries - 1] || 600);
-  if (dry && !T.opts.length && !T.busy) { T.err = e; calm(renderSide); }
+  if (jam) jamLines(e); else if (more.length && !dry && !no) holdLines([600, 1500, 4000, 9000][more[0].tries - 1] || 600);
+  if (dry) flowErr(e);
   paintTalk(list[0].it);
 }
 function retryLines() {
-  for (const it of talkNow()) if (!it.ko && !lineBusy(it)) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, items: [it], raw: it.raw || it.en, tries: 0 }); }
+  for (const it of talkNow()) if (!it.ko && !lineBusy(it)) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.en, tries: 0 }); }
   clearTimeout(LN.timer); LN.timer = 0; LN.slow = false;
   pumpLines(); paintTalk();
 }
-// Claude 를 쓸 수 없을 때: 앱이 아는 문장 → 간이 번역(켰으면) 하나씩
+// Claude 를 쓸 수 없을 때: 앱이 아는 문장 → 간이 번역(켰으면). 말을 따라가게 둘씩 나란히
 async function plainLines() {
+  if (LN.busy > 1) return;
   LN.busy++;
   while (LN.wait.length && !aiOn()) {
     const { it } = LN.wait.shift();
-    it.ko = knownKo(it.en);
-    if (!it.ko && mtOn()) {
+    let ko = knownKo(it.en);
+    if (!ko && mtOn()) {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
-      try { it.ko = await mt(it.en, 'en', 'ko', ctl.signal); LN.why = ''; } catch (e) { LN.why = (e && e.text) || '번역이 너무 늦어요.'; }
+      try { ko = await mt(it.en, 'en', 'ko', ctl.signal); LN.why = ''; } catch (e) { LN.why = (e && e.text) || '번역이 너무 늦어요.'; }
       clearTimeout(timer);
-      if (!it.ko) LN.st.set(it.id, 'bad');
+      if (!ko) LN.st.set(it.id, 'bad');
     }
-    if (it.ko || !mtOn()) LN.st.delete(it.id);
-    if (!wordsDiffer(it.raw, it.en)) it.raw = '';
+    it.ko = ko || '';
+    if (ko || !mtOn()) LN.st.delete(it.id);
     paintTalk(it);
   }
   LN.busy--;
   saveSoon();
   if (LN.wait.length) pumpLines();
 }
-// 꼼꼼하게: 빠른 번역을 먼저 보여 주고, 네 문장이 모이거나 말이 멈추면(force) 나은 모델의 번역으로 바꾼다
-async function fineLines(force) {
-  if (LN.fineBusy || mainTier() !== 'default' || !aiOn()) { if (mainTier() !== 'default') LN.fine = []; return; }
-  LN.fine = LN.fine.filter(it => it.ko);
-  if (!LN.fine.length || !force && LN.fine.length < 4) return;
-  const list = LN.fine.splice(0, 8).map(it => ({ it, items: [it], raw: it.raw || it.en, fine: true }));
-  LN.fineBusy = true;
-  try {
-    const rows = parseLines(await ask(askLines(list.map(c => c.raw), ctxOf(list[0].it)), { tier: 'default', max: 4000 }), list.length);
-    list.forEach((c, i) => { const r = rows.filter(x => x.n === i + 1), lines = r.length ? fitLines(c.raw, r, true) : []; if (lines.length && lines.every(x => x.ko)) setChunk(c, lines, true); });
-  } catch (e) { noteKeyErr(e); }   // 빠른 번역을 그대로 둔다
-  LN.fineBusy = false;
-  saveSoon();
-  if (LN.fine.length) fineLines(force);
-}
 
 // ── 문장 목록 판 ── 줄은 새로 붙이기만 하고, 바뀐 글자만 고친다
 const talkNow = () => { const F = T.flow, t = F && flowOn() ? F.t : T.item && T.item.t; return t ? cur().items.filter(x => x.t === t && x.who === 'you') : []; };
 function lineRow(it) { const el = h('div', { class: 'ln', dataset: { id: it.id } }, h('p', { class: 'en', lang: 'en' }), h('p', { class: 'ko' })); dressLine(el, it); return el; }
 function dressLine(el, it) {
-  const [en, ko] = el.children, k = it.ko || (lineBusy(it) ? '…' : lineBad(it) ? '!' : '');
+  const [en, ko] = el.children, hint = !it.ko && lineBusy(it) && LN.hint.has(it.id) ? LN.hint.get(it.id).ko : '', say = it.ko || hint, k = say || (lineBusy(it) ? '…' : lineBad(it) ? '!' : '');
   if (el.en !== it.en) { el.en = it.en; en.replaceChildren(...rich(it.en)); }
-  if (el.k !== k) { el.k = k; ko.replaceChildren(...(it.ko ? rich(it.ko) : k ? [k === '…' ? h('span', { class: 'dots' }, '번역하는 중') : h('span', { class: 'none' }, '번역하지 못했어요')] : [])); }
+  if (el.k !== k) { el.k = k; ko.replaceChildren(...(say ? rich(say) : k ? [k === '…' ? h('span', { class: 'dots' }, '번역하는 중') : h('span', { class: 'none' }, '번역하지 못했어요')] : [])); }
+  ko.classList.toggle('soft', !!hint);
 }
 function talkBoard(list) {
   const F = flowOn(), last = list[list.length - 1], act = (icon, label, f, id) => h('button', { id, class: 'act', type: 'button', onclick: f }, icEl(icon, 18), h('span', null, label));
   const b = h('article', { class: 'board run', id: 'board', 'aria-label': '상대가 한 말' },
     h('div', { id: 'lines', class: 'lines', role: 'log', 'aria-live': 'polite', 'aria-label': '들은 문장' }, list.map(lineRow)),
-    F ? h('p', { id: 'bLive', class: 'liverow' }) : null,
+    F ? h('div', { id: 'liveBox', class: 'livebox' }, h('p', { id: 'bLive', class: 'liverow' }), h('p', { id: 'bLiveKo', class: 'liveko' })) : null,
     h('div', { id: 'lineFoot' }),
     F ? null : h('div', { class: 'acts' }, h('span', { class: 'lastof' }, '마지막 문장'), act('sound', '듣기', () => replay(T.item), 'bPlay'), act('pen', '고치기', () => openMake('fix', T.item.en), 'bFix'), act('big', '크게', () => openBig(T.item), 'bBig')));
   b.flow = F; b.dataset.t = last ? last.t : '';
@@ -212,11 +248,13 @@ function talkBoard(list) {
   return b;
 }
 function dressTalk(b, list) {
-  const F = b.flow, live = $('#bLive', b), foot = $('#lineFoot', b), one = list.length < 2, x = list[0];
+  const F = b.flow, live = $('#bLive', b), foot = $('#lineFoot', b), one = !F && list.length < 2, x = list[0];
   b.className = 'board run' + (one ? ' solo' + (x ? longOf(x.ko || x.en) : '') : '');
   if (live) {
     const say = T.live, txt = say || (F.ending ? '마치는 중' : F.lag ? lagText(F.lag) : T.open ? '듣는 중' : '마이크 여는 중');
     if (live.txt !== txt) { live.txt = txt; live.classList.toggle('idle', !say); live.lang = say ? 'en' : 'ko'; live.replaceChildren(h('span', { class: say ? null : 'dots' }, txt)); if (live.isConnected) live.classList.toggle('over', live.firstChild.offsetHeight + 9 > live.clientHeight); }   // 두 줄을 넘으면 끝쪽을 보인다
+    const ko = $('#bLiveKo', b), k = say ? DR.ko : '';
+    if (ko.txt !== k) { ko.txt = k; ko.replaceChildren(...rich(k)); }
   }
   // 번역 못 한 문장이 있으면 한꺼번에 다시
   const bad = aiOn() || mtOn() ? list.filter(it => !it.ko && !lineBusy(it)).length : 0, why = bad || LN.slow && list.some(lineBusy) ? LN.why : '', key = bad ? bad + why : why;

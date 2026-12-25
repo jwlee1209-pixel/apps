@@ -84,7 +84,7 @@ if (IN_CLAUDE) try {
   if (hot && hot.ready) hot.ready(d => { const m = d && d.make; if (m && m.text && MAKE_HEAD[m.kind] && !T.make && VIEW === 'talk') openMake(m.kind, String(m.text)); });
 } catch (e) { /* 없는 화면 */ }
 // 시험·디버깅용
-window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, LN, PLAY, VOX, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV, INST };
+window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV, INST };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

@@ -1,7 +1,7 @@
 // ───────────────────────── 통역 화면 ─────────────────────────
 // 위는 상대 자리(들린 영어와 우리말 번역), 그 아래는 내 자리(답 보기), 맨 아래는 한마디 단추와 마이크
 // 차례: 상대 말 듣기 → 번역 + 답 보기 → 하나를 누르면 영어로 말함 → (웹 판) 저절로 다시 듣기
-// 듣기는 두 가지: 계속 듣기(기본, 42-flow.js — 단추를 다시 누를 때까지 한 문장씩 번역) · 한마디씩(말이 멈추면 끝내고 한 번에 번역)
+// 듣기는 두 가지: 계속 듣기(기본, 42-flow.js — 단추를 다시 누를 때까지 들리는 대로 번역) · 한마디씩(말이 멈추면 끝내고 한 번에 번역)
 const T = {
   st: '',          // '' 쉬는 중 · 'hear' 상대 말 듣는 중 · 'ko' 내 우리말 듣는 중 · 'say' 영어로 말하는 중
   live: '', open: false, mic: null,   // 듣는 중인 글, 마이크가 열렸는지, 지금 듣는 것
@@ -80,7 +80,7 @@ function emptyBoard() {
   const mic = !!micKind('en') || (IN_CLAUDE && !CL.dictReady);
   return h('article', { class: 'board empty', id: 'board' },
     h('p', { class: 'ko' }, '상대가 영어로 말하면 여기에 우리말로 나와요'),
-    h('p', { class: 'en' }, mic ? '‘상대 말 듣기’를 누르고 상대에게 말해 달라고 하세요. ' + (store.settings.listen === 'flow' ? '다시 누를 때까지 들으면서 한 문장씩 바로 번역해요.' : '말이 멈추면 번역과 답 보기가 나와요.') + (IN_CLAUDE ? ' 처음에는 Claude가 허락을 물으니 미리 혼자 해 보세요.' : '')
+    h('p', { class: 'en' }, mic ? '‘상대 말 듣기’를 누르고 상대에게 말해 달라고 하세요. ' + (store.settings.listen === 'flow' ? '말하는 동안 들리는 대로 바로 번역하고, 다시 누르면 답 보기가 나와요.' : '말이 멈추면 번역과 답 보기가 나와요.') + (IN_CLAUDE ? ' 처음에는 Claude가 허락을 물으니 미리 혼자 해 보세요.' : '')
       : IN_CLAUDE ? ['이 화면에서는 마이크를 쓸 수 없어 상대 말을 글로 써 넣어야 해요. 휴대폰에서는 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '을 크롬에서 열면 마이크로 쓸 수 있어요.']
         : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열면 마이크로 쓸 수 있어요. 지금은 상대 말을 글로 써 넣으세요.'),
     h('div', { class: 'acts' }, h('button', { id: 'btnDemo', class: 'act', type: 'button', onclick: demo }, icEl('sound', 18), h('span', null, '혼자 해 보기'))));
@@ -174,7 +174,7 @@ function renderSide() {
   side.dataset.key = key;
   if (key === 'make') side.replaceChildren(...makeSide().flat().filter(Boolean));
   else if (key === 'live') side.replaceChildren(h('p', { class: 'hint' }, '말이 멈추면 번역과 답 보기가 나와요.'));
-  else if (key === 'flow') side.replaceChildren(...[h('p', { class: 'hint' }, '상대가 묻거나 말을 멈추면 여기에 답 보기가 나와요. 바로 답하려면 ‘듣는 중’ 단추를 누르세요.'), !aiOn() ? setupCard(true) : null].filter(Boolean));
+  else if (key === 'flow') side.replaceChildren(...[h('p', { class: 'hint' }, store.settings.flowAsk ? '상대가 묻거나 말을 멈추면 여기에 답 보기가 나와요. 바로 답하려면 ‘듣는 중’ 단추를 누르세요.' : '답하려면 ‘듣는 중’ 단추를 누르세요. 듣기를 끝내고 답 보기를 만들어요.'), !aiOn() ? setupCard(true) : null].filter(Boolean));
   else if (key === 'start') side.replaceChildren(...startSide().flat().filter(Boolean));
   else { side.replaceChildren(h('div', { class: 'shead', id: 'sHead' }), h('div', { id: 'sNote' }), h('div', { id: 'sDrill' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
 }
@@ -314,7 +314,7 @@ function renderDock() {
   const face = (icon, big, small) => b.replaceChildren(icEl(icon, 26), h('span', null, h('b', null, big), small ? h('small', null, small) : null));
   b.className = 'hearbtn' + (st === 'hear' ? ' on' + (T.open ? ' open' : '') : st === 'say' ? ' saying' : '');
   b.setAttribute('aria-pressed', String(st === 'hear'));
-  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.open ? '끝나면 누르세요' : '');
+  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.open ? '누르면 답 보기가 나와요' : '');
   else if (st === 'hear') face('stop', T.open ? '듣는 중' : '마이크 여는 중', T.open ? '누르면 바로 번역해요' : '');
   else if (st === 'say') face('stop', '영어로 말하는 중', '누르면 멈춰요');
   else face(mic ? 'mic' : 'kbd', mic ? '상대 말 듣기' : '상대 말 써 넣기', '');

@@ -7,8 +7,8 @@ const AI = {
   keep() { try { if (this.key) localStorage.setItem(KEY_STORE, JSON.stringify({ key: this.key, err: this.err })); else localStorage.removeItem(KEY_STORE); } catch (e) { /* 무시 */ } },
 };
 const aiOn = () => (IN_CLAUDE ? !!CL.sample && !CL.sampleOff : !!AI.key && !AI.err);
-// 번역 방식: fast 한 번에(가장 빠름), best 번역 먼저 + 답 보기는 더 나은 모델로. 고르지 않았으면 웹 판은 fast, 아티팩트 판은 best
-const aiMode = () => store.settings.mode || (IN_CLAUDE ? 'best' : 'fast');
+// 번역 방식: fast 한 번에(가장 빠름, 처음 값), best 번역 먼저 + 답 보기는 더 나은 모델로
+const aiMode = () => store.settings.mode || 'fast';
 const mainTier = () => (aiMode() === 'best' ? 'default' : 'quick');
 
 // q { system, user } → 답 글. o { tier, max, signal, onText(지금까지 글) }. 안 되면 { code, text 알릴 말, fatal 설정을 고쳐야 함 }

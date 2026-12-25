@@ -59,27 +59,15 @@ function parseTurn(text, max = 6, avoid = []) {
   out.opts = uniqOpts(list, max, avoid);
   return out;
 }
-// 계속 듣기의 답: {"n":토막 번호,"en":"…","ko":"…"} 한 줄이 한 문장. 같은 번호가 여럿이면 그 토막에 문장이 여럿 든 것
-// → [{ n, en, ko, enDone, koDone }]. 오고 있는 마지막 줄도 담는다. count 는 보낸 토막 수
-function parseLines(text, count = 1) {
-  const { objs, rest } = scanObjects(text), out = [];
-  let seq = 0;
-  const add = (o, enDone, koDone) => {
-    const en = squash(o.en), ko = squash(o.ko);
-    if (!en && !ko) return;
-    seq++;
-    const n = parseInt(o.n, 10) || (count === 1 ? 1 : seq), last = out[out.length - 1];
-    if (n < 1 || n > count || last && last.n === n && en && last.en === en) return;   // 없는 번호, 똑같은 줄을 두 번 준 것
-    out.push({ n, en: hasHangul(en) ? '' : en, ko: hasHangul(ko) ? ko : '', enDone, koDone });
-  };
-  const eat = o => {
-    if (!o || typeof o !== 'object') return;
-    const list = Array.isArray(o) ? o : ['lines', 'pieces', 'sentences', 'items'].map(k => o[k]).find(Array.isArray);
-    if (list) list.forEach(eat); else add(o, true, true);
-  };
-  for (const s of objs) eat(tryJson(s));
-  if (/"(en|ko)"\s*:/.test(rest)) add({ n: (/"n"\s*:\s*"?(\d+)/.exec(rest) || [])[1], en: partialField(rest, 'en'), ko: partialField(rest, 'ko') }, /"en"\s*:\s*"(?:[^"\\]|\\.)*"/.test(rest), false);
-  return out;
+// 계속 듣기의 답: ‘토막 번호|우리말’이 한 줄씩 → [{ n, ko, done }]. 오고 있는 마지막 줄도 담는다(done 아님). count 는 보낸 토막 수
+function parseLive(text, count = 1) {
+  const out = [], rows = String(text || '').replace(/```[a-z]*/gi, '').split('\n'), un = s => squash(s).replace(/^["“”']+|["“”']+$/g, '').trim();
+  rows.forEach((row, i) => {
+    const m = /^\s*[[(#]?(\d{1,2})\s*[|｜.:)\]]+\s*(.*)$/.exec(row), n = m ? +m[1] : 0, last = out[out.length - 1], done = i < rows.length - 1;
+    if (n >= 1 && n <= count && (!last || n >= last.n)) { if (last && last.n === n) { last.ko = squash(last.ko + ' ' + un(m[2])); last.done = done; } else { if (last) last.done = true; out.push({ n, ko: un(m[2]), done }); } }
+    else if (hasHangul(row)) { if (last) { last.ko = squash(last.ko + ' ' + un(row)); last.done = done; } else if (count === 1) out.push({ n: 1, ko: un(row), done }); }   // 번호를 빼먹었거나 줄을 바꿔 쓴 것
+  });
+  return out.filter(x => hasHangul(x.ko) || /\d/.test(x.ko) && !/[a-z]{3}/i.test(x.ko));   // 영어로 답한 줄은 버린다(다시 묻게)
 }
 // 번역만 달라고 한 답(글 한 줄): 감싼 따옴표·머리말을 뗀다
 function plainKo(text) {

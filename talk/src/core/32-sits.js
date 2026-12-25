@@ -113,6 +113,12 @@ function termsOf(id, mine) {
   return out.join(', ');
 }
 
+// 낱말 짝 가운데 이 글에 나온 것만(paddocks·covered 처럼 꼴이 바뀐 것도). 짝이 아닌 줄은 그대로 둔다
+function termsIn(terms, text) {
+  const t = ' ' + normEn(text);
+  return pairsOf(terms).filter(p => !p.includes('=') || wordsOf(p.split('=')[0]).every(w => t.includes(' ' + (w.length > 5 ? w.slice(0, -2) : w)))).join(', ');
+}
+
 // ── 그 자리에서만 보는 문장 은행(30-bank.js 의 BANK 보다 먼저). say: 물음이 아닐 때만 ──
 const ENTRY_BANK = [
   { id: 'cash', re: /\b(cash|currency)\b|more than \$ ?10[, ]?000|over \$ ?10[, ]?000|ten thousand dollars/, r: [

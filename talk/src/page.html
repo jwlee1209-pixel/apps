@@ -65,22 +65,24 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .board .dots{font-size:calc(19px*var(--z));font-weight:650;color:var(--board-en);letter-spacing:0}
 .board.live .en{font-size:calc(22px*var(--z));line-height:1.4;color:#fff;font-weight:600}
 .board.live{padding-bottom:16px}
-/* 계속 듣기: 문장마다 영어와 우리말을 이어 보여 주는 판. 맨 끝은 지금 말하는 중인 글(두 줄 자리를 늘 비워 둬 아래가 밀리지 않게) */
+/* 계속 듣기: 토막마다 영어와 우리말을 이어 보여 주는 판. 맨 끝은 지금 말하는 중인 글(두 줄 자리를 늘 비워 둬 아래가 밀리지 않게) */
 .board.run{display:block;padding:8px 18px 10px}
-.board.run:has(.liverow){padding-bottom:12px}
+.board.run:has(.livebox){padding-bottom:12px}
 .ln{padding:10px 0 11px}
 .ln+.ln{border-top:1px solid rgba(255,255,255,.17)}
 .board.run .ln .en{font-size:calc(15px*var(--z));line-height:1.42}
 .board.run .ln .ko{font-size:calc(20px*var(--z));line-height:1.42;font-weight:750;letter-spacing:-.01em;margin-top:2px;min-height:0;text-wrap:pretty}
 .ln .ko:empty{display:none}
+.ln .ko.soft,.liveko{color:var(--board-en)}
 .board.run .ln .dots,.board.run .ln .none{font-size:calc(15.5px*var(--z))}
 .board.run.solo .ln .en{font-size:calc(17px*var(--z))}
 .board.run.solo .ln .ko{font-size:calc(25px*var(--z));font-weight:800;line-height:1.36}
 .board.run.solo.long .ln .ko{font-size:calc(22px*var(--z))}
 .board.run.solo.xlong .ln .ko{font-size:calc(20px*var(--z))}
-.liverow{position:relative;display:flex;flex-direction:column;height:calc(2.8em + 9px);overflow:hidden;padding:9px 0 0 20px;font-size:calc(17px*var(--z));line-height:1.4;font-weight:600;color:#fff}
-.liverow.over{justify-content:flex-end;padding-top:0}
-.lines:not(:empty)+.liverow{border-top:1px solid rgba(255,255,255,.17)}
+.liverow{position:relative;display:flex;flex-direction:column;height:calc(2.8em + 9px);overflow:hidden;padding:9px 0 0 20px;font-size:calc(15px*var(--z));line-height:1.4;font-weight:500;color:var(--board-en)}
+.liveko{font-size:calc(20px*var(--z));line-height:1.42;font-weight:750;letter-spacing:-.01em;margin-top:2px;min-height:1.42em;text-wrap:pretty}
+.liverow.over{justify-content:flex-end;padding-top:0;margin-top:9px;height:2.8em}
+.lines:not(:empty)+.livebox{border-top:1px solid rgba(255,255,255,.17)}
 .liverow::before{content:"";position:absolute;left:3px;top:calc(.7em + 5px);width:9px;height:9px;border-radius:50%;background:var(--num);animation:beat 1.4s ease-in-out infinite}
 .board .liverow .dots{font-size:calc(15.5px*var(--z))}
 .board.run .acts{align-items:center}
@@ -294,7 +296,7 @@ label.srow>div:first-child{flex:1}
   .ln{padding:8px 0 9px}
   .board.run .ln .ko{font-size:calc(18.5px*var(--z))}
   .board.run.solo .ln .ko{font-size:calc(23px*var(--z))}.board.run.solo.long .ln .ko{font-size:calc(20.5px*var(--z))}.board.run.solo.xlong .ln .ko{font-size:calc(18.5px*var(--z))}
-  .liverow{font-size:calc(16px*var(--z))}
+  .liverow{font-size:calc(14.5px*var(--z))}.liveko{font-size:calc(18.5px*var(--z))}
   .board.run .acts{margin:0 0 0 -4px}
   #lineFoot .act span:last-child{position:static;width:auto;height:auto;clip-path:none}
   .board.empty .ko{font-size:calc(21px*var(--z))}
@@ -328,7 +330,7 @@ label.srow>div:first-child{flex:1}
   .ln{padding:13px 0 14px}
   .board.run .ln .en{font-size:calc(16.5px*var(--z))}.board.run .ln .ko{font-size:calc(23px*var(--z))}
   .board.run.solo .ln .en{font-size:calc(19px*var(--z))}.board.run.solo .ln .ko{font-size:calc(31px*var(--z))}.board.run.solo.long .ln .ko{font-size:calc(26px*var(--z))}.board.run.solo.xlong .ln .ko{font-size:calc(21.5px*var(--z))}
-  .liverow{font-size:calc(19px*var(--z))}
+  .liverow{font-size:calc(16.5px*var(--z))}.liveko{font-size:calc(23px*var(--z))}
   .mine{padding:18px 32px 8px}
   .side{padding:18px 28px 28px}
   .chips{justify-content:safe center;padding-bottom:11px}

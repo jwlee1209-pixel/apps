@@ -1,13 +1,14 @@
-// ───────────────────────── 계속 듣기: 들리는 말을 문장마다 끊기 ─────────────────────────
+// ───────────────────────── 계속 듣기: 들리는 말을 문장이나 마디마다 끊기 ─────────────────────────
 // 인식기는 말하는 동안 글을 늘려 가며 주고(아직 바뀔 수 있음), 말을 쉬면 굳혀서 준다. 크롬은 문장 부호를 주지 않으므로
 //  ① 부호가 있으면 부호에서  ② 인식기가 굳힌 곳(말을 쉰 곳)에서  ③ 쉬지 않고 길어지면 앞말이 더 바뀌지 않을 때 이음말(and he…, but…, so we…) 앞에서 끊는다
+//  ④ 뉴스·연설처럼 스무 낱말 넘게 쉬지 않고 달리면(fast) 문장이 끝나기를 기다리지 않고 열 낱말쯤마다 마디(쉼표, that·who·which, as·after, with·in…) 앞에서 끊는다. 번역이 말을 따라가는 것이 먼저다
 // “… and”, “… to the”처럼 말이 덜 끝난 토막은 잠깐 붙들었다가 다음 말에 이어 붙인다
 // 낱말을 빠뜨리거나 되풀이하지 않는 것이 먼저다(시험이 지킴)
 const setOf = s => new Set(s.split(' '));
 const nw = w => String(w).toLowerCase().replace(/[’‘`]/g, "'").replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, '');
 // 이 말로 끝나면 뒤가 더 있다(OPEN2 틀림없이, OPEN1 그럴 수도)
 const OPEN2 = setOf("and but or nor because cause the a an my your our their of if whether than i'm we're they're you're i've we've they've you've i'll we'll they'll you'll he'll she'll it'll gonna wanna um uh uhm er very");
-const OPEN1 = setOf("so that this these those is are was were am be been do does did have has had can could will would should may might must to in on at for with from by about into over as like just really he she they we i you it his her its he's she's it's that's there's what's then which who where when while what how not");
+const OPEN1 = setOf("so that this these those is are was were am be been do does did have has had can could will would should may might must to in on at for with from by about into over as like just really he she they we i you it his her its he's she's it's that's there's what's then which who where when while what how not let");
 const FILLER = setOf('um umm uh uhh uhm er erm hm hmm mm ah');
 const WHO = setOf("i we he she they i'm we're he's she's they're i've we've they've i'll we'll he'll she'll they'll i'd we'd he'd she'd they'd");
 const WHAT = setOf("you it that this there you're it's that's there's you've you'll it'll the my our your his her their its these those some");
@@ -18,6 +19,14 @@ const WH = setOf('what which how whose where when why who');
 // 이 말 뒤의 임자말은 새 문장이 아니라 이어지는 말이다(I think he…, the day we…, yes I…)
 const TIED = setOf("and but or nor so because cause if when while whether unless though although that what which who whom whose where why how than as the a an to of for with from in on at by about into over before after since until till once then now maybe also just even think thinks thought know knows knew guess hope say said says saying believe feel felt sure mean means meant wish bet see saw suppose imagine figured heard hear show shows showed glad afraid sorry tell tells told ask asks asked wonder remember bet promise whatever whenever wherever every each yes yeah no okay ok well i we he she they you it");
 const TIED_N = setOf('thing things way time day reason year week month moment place everything anything all much many');   // the way he moves
+// 빨리 달리는 말에서 보는 마디: 말하다류 동사, 이음 분사, 앞토막이 짧게 끝나도 되는 전치사
+const SAYS = setOf('say says said saying think thinks believe believes believed hope hopes warn warns warned warning report reports reported show shows showed mean means announce announced confirm confirms confirmed argue argues argued add adds added suggest suggests suggested tell tells told found reveal revealed');
+const PARTI = setOf('bringing leaving making causing forcing calling saying adding giving sending killing raising pushing putting including according depending meaning leading marking prompting allowing sparking triggering citing accusing');
+const PREP = setOf('in on at for from by across during through between against over under around near into toward towards without within despite along behind beyond');
+const VERBAL = new Set([...BEING, ...AUX, ...SAYS, 'may', 'might', 'must', 'had', 'did']);
+const OPENER = setOf('meanwhile however finally elsewhere additionally moreover therefore nevertheless otherwise instead');   // 새 이야기를 여는 말
+const DET = setOf('the a an this these those some his her their its our my your');
+const WHEN = setOf('monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december today tonight tomorrow yesterday noon midnight week weekend month year morning afternoon evening night time late early next last');   // by Friday, this week: 앞말에 붙여 둔다
 
 // 부호로 끝나는 첫 문장의 낱말 수(없으면 0). more 뒤에 말이 더 올 수 있는지(p.m. 뒤에서 섣불리 끊지 않게)
 function sentenceEnd(w, limit, more) {
@@ -49,7 +58,7 @@ function seamOf(w, k) {
   let s = 0;
   if (a === 'and') s = who || JOIN.has(b) ? 52 : what ? 30 : 0;
   else if (a === 'but') s = 50;
-  else if (a === 'so') s = be ? 0 : who || JOIN.has(b) ? 52 : what ? 46 : 8;
+  else if (a === 'so') s = be ? 0 : who || JOIN.has(b) || /^let('s)?$/.test(b) ? 52 : what ? 46 : 8;
   else if (a === 'because') s = who ? 50 : 46;
   else if (a === 'cause') s = who || what ? 44 : 0;
   else if (a === 'or') s = who || AUX.has(b) ? 40 : 0;
@@ -64,14 +73,39 @@ function seamOf(w, k) {
   else if (a === 'which') s = 14;
   return s ? s + comma : comma * 2;
 }
+// 빨리 달리는 말에서 w[k] 앞이 마디 사이일 법한 정도: 문장 사이(seamOf)에 절과 구의 머리를 더한다
+function clauseOf(w, k) {
+  const p = nw(w[k - 1]), a = nw(w[k]), b = nw(w[k + 1] || ''), c = nw(w[k + 2] || ''), comma = /[,;:—–]$/.test(w[k - 1]);
+  if (OPEN2.has(p)) return 0;
+  const shut = i => /[.,;:?!]$/.test(w[i] || '.');   // 이 낱말에서 말이 끊기는지: 그 뒤의 낱말은 보지 않는다
+  const ahead = [2, 3, 4].some(d => VERBAL.has(nw(w[k + d] || '')) && ![0, 1, 2, 3].slice(0, d).some(i => shut(k + i))), subj = WHO.has(b) || WHAT.has(b), plain = !PREP.has(a) && !DET.has(a) && !VERBAL.has(a) && !OPEN2.has(a) && !OPEN1.has(a);
+  let s = 0;
+  if (a === 'and') s = AUX.has(b) ? 26 : ahead ? 42 : 6;
+  else if (a === 'or') s = ahead ? 24 : 0;
+  else if (a === 'that') s = SAYS.has(p) ? 26 : TIED.has(p) ? 0 : 22;
+  else if (a === 'who' || a === 'which' || a === 'where') s = PREP.has(p) || TIED.has(p) ? 0 : 30;
+  else if (/^(if|when|while|although|though|unless|because|until|since|after|before)$/.test(a)) s = TIED.has(p) ? 0 : subj ? 36 : 26;
+  else if (a === 'as') s = c === 'as' || p === 'as' || b === 'well' || /^(same|such|soon|early|far|long|much|well)$/.test(p) ? 0 : subj || ahead ? 26 : 14;
+  else if (PARTI.has(a)) s = BEING.has(p) || PREP.has(p) ? 0 : 28;
+  else if (a === 'with') s = 20;
+  else if (a === 'to') s = /^(up|down|back|close|next|due|according|going|want|wants|wanted|need|needs|have|has|had|able|used|trying|got)$/.test(p) ? 0 : 9;
+  else if (OPENER.has(a)) s = 42;
+  else if (a === 'in' && (b === 'other' && c === 'news' || b === 'the' && c === 'meantime' || b === 'fact')) s = 44;
+  else if (PREP.has(a)) s = WHEN.has(b) ? 3 : 13;
+  else if (DET.has(a) && VERBAL.has(c) && !shut(k + 1)) s = WHEN.has(b) ? 0 : 34;                                // … the company says / her owners say
+  else if (plain && SAYS.has(b) && !shut(k) && !DET.has(p) && !PREP.has(p) && !VERBAL.has(p)) s = 36;   // … forecasters say
+  if (OPEN1.has(p) && !comma) s -= 14;
+  return Math.max(seamOf(w, k), s + (comma ? 25 : 0), 0);
+}
 // 끊을 자리(앞토막의 낱말 수): lo~hi 가운데 need 를 넘는 가장 그럴듯한 곳. 없으면 0
-function seamAt(w, lo, hi, need) {
-  let best = 0, top = -1;
+function seamAt(w, lo, hi, need, fast) {
+  let best = 0, top = -99;
   for (let k = lo; k <= hi; k++) {
-    const s = seamOf(w, k), v = s - Math.abs(k - 10) * 0.7;
+    const s = fast ? clauseOf(w, k) : seamOf(w, k), v = s - Math.abs(k - 10) * (fast ? 1.2 : 0.7);
     if (s >= need && v > top) { top = v; best = k; }
   }
-  if (!best && need <= 1) for (let k = Math.min(hi, 18); k >= lo; k--) { const p = nw(w[k - 1]); if (!OPEN2.has(p) && !OPEN1.has(p)) return k; }   // 끝내 이음말이 없으면 덜 어색한 곳에서
+  if (fast && best > 5 && lo > 3) { const k = 3, s = clauseOf(w, k); if (s >= 42 && s > top + 16) best = k; }   // 새 이야기가 바로 시작되면 앞의 짧은 끝말만 먼저
+  if (!best && need <= 1) for (let k = Math.min(hi, fast ? 14 : 18); k >= lo; k--) { const p = nw(w[k - 1]); if (!OPEN2.has(p) && !OPEN1.has(p)) return k; }   // 끝내 이음말이 없으면 덜 어색한 곳에서
   return best;
 }
 
@@ -96,13 +130,17 @@ function alignHead(a, b) {
   return cutI < n && cutBad < Math.floor(bad) ? { u: p + m, left: n - cutI, bad: cutBad } : { u: p + u, left: 0, bad: Math.floor(bad) };
 }
 
-const FIRM_MS = 500;   // 이만큼 바뀌지 않은 낱말은 굳은 것으로 본다
+const FIRM_MS = 500, FAST_FIRM = 350;   // 이만큼 바뀌지 않은 낱말은 굳은 것으로 본다(빨리 달릴 때는 조금 일찍)
+const FAST_RUN = 20, REST_MS = 900;     // 이만큼 쉬지 않고 이어지면 달리는 말로 본다. 이만큼 조용하면 쉰 것
+const calmNeed = n => (n >= 15 ? 28 : n >= 10 ? 50 : 0);
+const fastNeed = n => (n >= 19 ? 1 : n >= 16 ? 9 : n >= 14 ? 13 : n >= 12 ? 20 : n >= 10 ? 26 : n >= 8 ? 42 : 0);
 // onLine(글, 도중에 끊었는지)
-// opt.pieces 굳은 글이 문장 중간에서도 끊겨 오는 인식기(Claude 음성 입력) · opt.split 번역하는 쪽이 문장을 나눠 주지 못할 때(간이 번역)
+// opt.pieces 굳은 글이 문장 중간에서도 끊겨 오는 인식기(Claude 음성 입력)
 function lineCutter(onLine, opt = {}) {
   let carry = [], cur = [], at = [];        // 굳었지만 아직 내보내지 않은 낱말, 지금 바뀌는 중인 말과 낱말마다 마지막으로 바뀐 때
   let sent = [], guess = false;             // 지금 말에서 이미 내보낸 낱말, 다음 말 앞머리에 되풀이될지 모르는 것인지
   let last = 0, mid = false;                // 글이 마지막으로 바뀐 때, 말하는 도중에 인식기가 끊겼는지
+  let run = 0;                              // 쉬지 않고 내보낸 낱말 수(뉴스처럼 달리는지)
   let plain = opt.pieces ? 0 : 99;          // 굳은 글에서 문장 부호를 본 뒤로 지난 낱말 수. 부호를 주는 인식기면 이음말에서 서둘러 끊지 않는다
   const words = t => { const out = []; for (const x of squash(t).split(' ')) { if (!x) continue; if (nw(x) || !out.length) out.push(x); else out[out.length - 1] += ' ' + x; } return out; };
   // 이 말(w)의 앞머리에서 이미 내보낸 것. 앞말의 나머지가 되풀이될 줄 알았는데(guess) 다른 말이면 없던 것으로 한다
@@ -119,34 +157,37 @@ function lineCutter(onLine, opt = {}) {
     if (c > 0) { sent = cur.slice(0, u + c).map(nw); guess = false; }
     carry = carry.slice(k);
     if (!carry.length) mid = false;
+    run += out.length;
     if (out.some(x => nw(x) && !FILLER.has(nw(x)))) onLine(out.join(' '), !!open);
   };
   // 굳은 글에서 내보낼 것을 내보낸다. rested 말을 쉰 곳인지
   const settle = rested => {
     for (let k; (k = sentenceEnd(carry, carry.length, !rested));) take(k, false);
     if (!carry.length || !rested) return;
-    if (opt.split) for (let k; carry.length > 14 && (k = seamAt(carry, 5, carry.length - 4, 28));) take(k, true);
+    for (let k; carry.length > 14 && (k = seamAt(carry, 5, carry.length - 4, 28));) take(k, true);   // 한숨에 한 긴 말은 문장 사이에서 나눈다
     if (!openEnd(carry)) take(carry.length, false);
   };
   const close = rested => { carry.push(...cur.slice(doneIn(cur))); cur = []; at = []; sent = []; guess = false; settle(rested); };
   // 쉬지 않고 이어지는 말: 앞쪽이 굳었으면 끊는다
   const grow = now => {
     for (;;) {
-      const u = doneIn(cur), all = [...carry, ...cur.slice(u)], n = all.length;
+      const u = doneIn(cur), all = [...carry, ...cur.slice(u)], n = all.length, fast = run + n >= FAST_RUN;
       let firm = carry.length, k;
-      for (let i = u; i < cur.length && now - at[i] >= FIRM_MS; i++) firm++;
+      for (let i = u; i < cur.length && now - at[i] >= (fast ? FAST_FIRM : FIRM_MS); i++) firm++;
       if ((k = sentenceEnd(all, Math.min(firm, n - 1)))) { take(k, false); continue; }
-      const need = n >= 34 ? 1 : plain < 60 ? (n >= 22 ? 28 : 0) : n >= 24 ? 12 : n >= 15 ? 28 : n >= 10 ? 50 : 0;
-      if (!need || !(k = seamAt(all, 5, Math.min(firm, n - 3), need))) return;
+      const need = fast ? fastNeed(n) : plain < 60 ? 0 : calmNeed(n);
+      if (!need || !(k = seamAt(all, fast ? 4 : 5, Math.min(firm, n - (fast ? 2 : 3)), need, fast))) return;
       take(k, true);
     }
   };
+  const rests = now => { const q = now - last; if (q > REST_MS) run = q > REST_MS * 3 ? 0 : Math.min(run, FAST_RUN / 2); };   // 달리다가 잠깐 쉰 것이면 다음 말도 곧 달리는 것으로 본다
   return {
     // 아직 바뀌는 글(지금 말 전체)
     live(text, now) {
       const w = words(text);
       if (!w.length) return;   // 잠깐 비는 것은 넘긴다(곧 굳은 글이 온다)
       if (cur.length - sent.length > 2 && w.length <= 2 && now - last > 500 && nw(w[0]) !== nw(cur[0])) close(true);   // 굳히지 않고 새 말로 넘어간 인식기
+      rests(now);
       let same = w.length === cur.length;
       at = w.map((x, i) => { if (i < cur.length && nw(x) === nw(cur[i])) return at[i]; same = false; return now; });
       cur = w;
@@ -157,6 +198,7 @@ function lineCutter(onLine, opt = {}) {
     final(text, now, rested = true, glue = false) {
       const w = words(text);
       if (!w.length) return;
+      rests(now);
       if (w.length !== cur.length || w.some((x, i) => nw(x) !== nw(cur[i]))) last = now;
       const r = headOf(w);
       let rest = w.slice(r.u);
@@ -167,6 +209,7 @@ function lineCutter(onLine, opt = {}) {
       carry.push(...rest);
       cur = []; at = []; mid = false;
       settle(rested);
+      if (!rested) grow(now);
     },
     // 인식기가 끝났다(다시 켜는 사이). rested 가 없으면 방금까지 글이 바뀌고 있었는지로 본다
     end(now, rested) {
@@ -187,17 +230,4 @@ function lineCutter(onLine, opt = {}) {
     flush() { const all = pend(); if (all.length) take(all.length, openEnd(all) === 2); carry = []; cur = []; at = []; sent = []; guess = mid = false; },
     rest: () => pend().join(' '),
   };
-}
-
-// 토막 하나(raw)에 온 답 줄들 → 화면에 놓을 문장들 [{ en, ko }]. done 답이 다 왔는지
-//  · 오는 중이면 아직 나오지 않은 뒷말을 들린 그대로 한 줄로 붙여 둔다(글이 사라졌다 나타나지 않게)
-//  · 다 왔는데 뒷말을 빠뜨렸으면 번역 없는 줄로 남긴다(다시 묻게) · 영어가 들린 글과 너무 다르면 들린 글을 쓰고 우리말만 잇는다
-function fitLines(raw, rows, done) {
-  const w = squash(raw).split(' '), have = rows.filter(r => r.en && r.enDone), whole = () => [{ en: cleanEn(raw), ko: rows.map(r => r.ko).filter(Boolean).join(' ') }];
-  if (!have.length) return whole();
-  const said = have.flatMap(r => squash(r.en).split(' ').map(nw)), r = alignHead(said, w.map(nw)), rest = w.slice(r.u);
-  if (done && r.bad * 2 > Math.max(said.length, w.length, 6)) return whole();
-  const out = have.map(x => ({ en: cleanEn(x.en), ko: x.ko }));
-  if (rest.length && (done ? rest.length > 2 && r.bad < 3 : rest.length > 1)) out.push({ en: cleanEn(rest.join(' '), true), ko: '' });
-  return out;
 }

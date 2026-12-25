@@ -137,7 +137,7 @@ function hearClaude(o) {
 const CHROME_VER = +((/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
 const LONG_OK = !A2ENV.mobile || (A2ENV.android && CHROME_VER >= 157);
 function flowWeb(o) {
-  const cut = lineCutter(o.onLine, { split: o.split }), t0 = Date.now(), quiet = o.quiet || MIC.quiet;
+  const cut = lineCutter(o.onLine), t0 = Date.now(), quiet = o.quiet || MIC.quiet;
   let rec = null, over = false, stopping = 0, opened = 0, heard = Date.now(), away = 0, bad = 0, ever = false, timer = 0, endBy = 0, resolve;
   const done = new Promise(r => { resolve = r; });
   const wait = why => { if (o.onWait) o.onWait(why); };
@@ -217,7 +217,7 @@ function flowWeb(o) {
 }
 // ── 계속 듣기(Claude 음성 입력): 한 번에 한 시간까지. 화면을 벗어나면 끝나고, 다시 켜려면 직접 눌러야 한다
 function flowClaude(o) {
-  const d = CL.dict, lang = o.lang || 'en', cut = lineCutter(o.onLine, { pieces: true, split: o.split }), t0 = Date.now(), quiet = o.quiet || MIC.quiet;
+  const d = CL.dict, lang = o.lang || 'en', cut = lineCutter(o.onLine, { pieces: true }), t0 = Date.now(), quiet = o.quiet || MIC.quiet;
   let mine = false, over = false, openAt = 0, stopped = false, heard = Date.now(), resolve;
   const offs = [], done = new Promise(r => { resolve = r; });
   const finish = code => {

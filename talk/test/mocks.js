@@ -80,10 +80,9 @@ const NO_SR = `(() => { try { delete window.SpeechRecognition; delete window.web
 // Claude 가 줄 만한 답(지어낸 것). 물음 글로 네 가지를 가려 준다
 const BRAIN = `const brain = (prompt, better) => {
   const L = o => JSON.stringify(o);
-  // 계속 듣기: 번호 붙은 토막마다 문장으로 나눠 {n, en, ko}. 뜻에는 그 영어를 넣어 어느 문장의 번역인지 알 수 있게
-  const pc = prompt.split("PIECES OF PARTNER'S WORDS:\\n")[1];
-  if (pc) return pc.split('\\n').flatMap(row => { const m = /^(\\d+)\\. (.*)$/.exec(row); if (!m) return []; const fix = m[2].replace(/\\bmeat\\b/g, 'meet');
-    return fix.split(/ (?=his shins are|they need time|does that work)/).map(s => { const t = s.replace(/[.?!…]+$/, ''), en = t.charAt(0).toUpperCase() + t.slice(1) + (/^(does|do|how|what|where|are|is|can|would)\\b/i.test(t) ? '?' : '.'); return L({ n: +m[1], en, ko: (better ? '(꼼꼼) ' : '') + '뜻 ' + t + ' 이에요' + (/\\?$/.test(en) ? '?' : '.') }); }); }).join('\\n');
+  // 계속 듣기: ‘번호|영어’ 토막마다 ‘번호|우리말’ 한 줄. 뜻에는 그 영어를 넣어 어느 토막의 번역인지 알 수 있게
+  const pc = prompt.split('PIECES TO TRANSLATE NOW:\\n')[1];
+  if (pc) return pc.split('\\n').map(row => { const m = /^(\\d+)\\|(.*)$/.exec(row); if (!m) return ''; const t = m[2].replace(/[.,?!…]+$/, ''); return m[1] + '|뜻 ' + t + ' 이에요' + (/^(does|do|how|what|where|are|is|can|would)\\b/i.test(t) ? '?' : '.'); }).filter(Boolean).join('\\n');
   const m = /PARTNER'S LATEST WORDS: (.*)/.exec(prompt), en = m ? m[1].trim() : '';
   const PAIRS = {
     'how long are you planning to stay': { ko: '얼마나 머무르실 예정인가요?', en: 'How long are you planning to stay?', r: [['사흘', 'For three days.', '사흘 동안이요.'], ['일주일', 'For about a week.', '일주일쯤이요.'], ['미정', "I haven't decided yet.", '아직 정하지 않았어요.'], ['되묻기', 'Do I need to tell you the exact dates?', '정확한 날짜를 말씀드려야 하나요?'], ['보여 주기', "Here is my hotel booking.", '여기 호텔 예약이에요.']] },
@@ -136,7 +135,7 @@ const API_MOCK = `(() => { ${BRAIN}
 
 // claude.ai 아티팩트 안: sample(묻기)·tts(목소리)·dictation(음성 입력)·permissions
 const CLAUDE_MOCK = `(() => { ${BRAIN}
-  const log = window.__claude = { sample: [], tts: [], dict: [], manage: 0, off: window.__capsOff || [], sampleFail: null, ttsFail: null, slow: 0, ttsMs: 60 };
+  const log = window.__claude = { sample: [], tts: [], dict: [], manage: 0, off: window.__capsOff || [], sampleFail: null, ttsFail: null, slow: 0, ttsMs: 60, now: 0, peak: 0, cut: [] };   // now·peak 한꺼번에 돌고 있는 물음 수, cut 도중에 거둔 물음
   window.__dictQ = [];
   let dictState = 'idle', cur = null;
   const H = { p: new Set(), f: new Set(), s: new Set() };
@@ -147,11 +146,12 @@ const CLAUDE_MOCK = `(() => { ${BRAIN}
     return new Promise((res, rej) => {
       const fail = Array.isArray(log.sampleFail) ? log.sampleFail.shift() : log.sampleFail;
       if (fail) { setTimeout(() => rej(typeof fail === 'string' ? { code: fail, message: 'mock' } : fail), 10); return; }
-      const text = brain(String(input), opts.modelTier === 'default'), ts = [];
-      if (opts.signal) { if (opts.signal.aborted) { rej({ code: 'cancelled', message: '' }); return; } opts.signal.addEventListener('abort', () => { ts.forEach(clearTimeout); rej({ code: 'cancelled', message: '' }); }); }
-      const base = (opts.modelTier === 'quick' ? 20 : 60 + log.slow), step = 40;
+      const text = log.reply ? log.reply(String(input)) : brain(String(input), opts.modelTier === 'default'), ts = []; let on = true; const out = () => { if (on) { on = false; log.now--; } };
+      if (opts.signal) { if (opts.signal.aborted) { rej({ code: 'cancelled', message: '' }); return; } opts.signal.addEventListener('abort', () => { if (on) log.cut.push(opts.modelTier); out(); ts.forEach(clearTimeout); rej({ code: 'cancelled', message: '' }); }); }
+      log.now++; log.peak = Math.max(log.peak, log.now);
+      const base = (opts.modelTier === 'quick' ? 20 + (log.first || 0) : 60 + log.slow), step = 40;
       for (let i = 0, k = 0; i < text.length; i += 60, k++) { const upto = text.slice(0, i + 60); ts.push(setTimeout(() => opts.onText && opts.onText({ text: upto, delta: upto.slice(-60) }), base + k * step)); }
-      ts.push(setTimeout(() => res({ text, truncated: false, modelTierApplied: opts.modelTier }), base + Math.ceil(text.length / 60) * step + 5));
+      ts.push(setTimeout(() => { out(); res({ text, truncated: false, modelTierApplied: opts.modelTier }); }, base + Math.ceil(text.length / 60) * step + 5));
     });
   };
   const tts = { speak(lines, o) {

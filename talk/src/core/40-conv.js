@@ -1,6 +1,6 @@
 // ───────────────────────── 대화 저장(이 기기에만) ─────────────────────────
 // 대화 = { id, at 시작, sit 상황, items: [{ id, who 'you'(상대)·'me'(나), en, ko, raw 들린 그대로, at, src 번역한 곳, t 계속 듣기로 이어 들은 묶음 }] }
-const CONV_MAX = 40, ITEM_MAX = 2000, CONV_REST = 6 * 3600e3;   // 연설을 문장마다 남기면 한 시간에 천 마디쯤
+const CONV_MAX = 40, ITEM_MAX = 2000, CONV_REST = 6 * 3600e3;   // 연설을 토막마다 남기면 한 시간에 천 마디쯤
 const PAST_ITEMS = 5000;   // 지난 대화의 말을 모두 합쳐 이만큼까지(같은 주소의 다른 앱과 저장 공간을 나눠 쓴다)
 const newConv = (sit, now) => ({ id: 'c' + now.toString(36), at: now, sit: sit || 'daily', items: [] });
 function cleanConv(c) {

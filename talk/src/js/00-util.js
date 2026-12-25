@@ -53,10 +53,10 @@ const STORE_KEY = 'talk.v1';
 const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function freshStore(d) {
   d = obj(d);
-  // accent 상대 영어·읽는 목소리(us·gb), auto 말한 뒤 저절로 이어 듣기, listen 상대 말 듣기(flow 단추를 누를 때까지 문장마다·turn 한마디씩), nopt 답 보기 수, mode 번역 방식(''=판에 맞게·fast·best)
+  // accent 상대 영어·읽는 목소리(us·gb), auto 말한 뒤 저절로 이어 듣기, listen 상대 말 듣기(flow 단추를 누를 때까지 바로바로·turn 한마디씩), flowAsk 계속 듣는 중에도 답 보기를 만들지, nopt 답 보기 수, mode 번역 방식(''=fast·fast·best)
   // size 글자 크기, theme 밝기, rate 읽는 빠르기, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지, dvoice·cvoice·gvoice 고른 목소리
   // me 내 소개, terms 용어, keep 대화 기록 남기기, mt 키 없이 쓰는 번역을 켰는지
-  d.settings = Object.assign({ accent: 'us', auto: true, listen: 'flow', nopt: 4, mode: '', size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', vSet: false, dvoice: '', cvoice: 'buttery', gvoice: '',
+  d.settings = Object.assign({ accent: 'us', auto: true, listen: 'flow', flowAsk: false, nopt: 4, mode: '', size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', vSet: false, dvoice: '', cvoice: 'buttery', gvoice: '',
     me: null, terms: null, keep: true, mt: false }, obj(d.settings));
   const S = d.settings;
   if (!['us', 'gb'].includes(S.accent)) S.accent = 'us';
