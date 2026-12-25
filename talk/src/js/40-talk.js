@@ -137,12 +137,14 @@ function keepEnd() {
 }
 
 // ── 아래: 내 자리 ──
+// 연필이 없는 줄(whole)은 누르는 곳이 오른쪽 끝까지, 꼬리표가 없는 줄(plain)은 글이 왼쪽 끝부터
 function optRow(o, i, how) {
-  return h('div', { class: 'opt' + (o.tag ? '' : ' plain'), dataset: { i } },
+  const whole = how === 'start';
+  return h('div', { class: 'opt' + (o.tag ? '' : ' plain') + (whole ? ' whole' : ''), dataset: { i } },
     h('button', { class: 'say', type: 'button', onclick: () => tap(o) },
       o.tag ? h('span', { class: 'tag' }, o.tag) : null,
       h('span', { class: 'tx' }, h('span', { class: 'ko' }, rich(o.ko)), h('span', { class: 'en', lang: 'en' }, rich(o.en)))),
-    how === 'start' ? null : h('button', { class: 'iconbtn edit', type: 'button', 'aria-label': '고쳐서 말하기: ' + o.ko, title: '고쳐서 말하기', onclick: () => openMake('type', o.ko, o.en), html: ic('pen', 19) }));
+    whole ? null : h('button', { class: 'iconbtn edit', type: 'button', 'aria-label': '고쳐서 말하기: ' + o.ko, title: '고쳐서 말하기', onclick: () => openMake('type', o.ko, o.en), html: ic('pen', 19) }));
 }
 const ghosts = n => Array.from({ length: Math.max(0, n) }, () => h('div', { class: 'opt ghost', 'aria-hidden': 'true' }, h('span', { class: 'tag' }), h('span', { class: 'tx' }, h('i'), h('i'))));
 const textBtn = (id, label, icon, f) => h('button', { id, class: 'textbtn', type: 'button', onclick: f }, icon ? icEl(icon, 17) : null, h('span', null, label));
@@ -300,9 +302,9 @@ async function makeEnglish(ko) {
 
 // ── 맨 아래: 한마디와 마이크 ──
 function chipList() {
-  const said = store.introAt === cur().id;
-  const b = (o, cls) => h('button', { class: 'chip' + cls, type: 'button', onclick: () => { if (o === INTRO) store.introAt = cur().id; tap({ en: o.en, ko: o.ko }); if (o === INTRO) drawChips(); } }, o.label || o.tag);
-  return [said ? null : b(INTRO, ' intro'), QUICK.map(o => b(o, '')), said ? b(INTRO, '') : null];
+  const said = store.introAt === cur().id, intro = INTRO[store.settings.listen];
+  const b = (o, cls) => h('button', { class: 'chip' + cls, type: 'button', onclick: () => { if (o === intro) store.introAt = cur().id; tap({ en: o.en, ko: o.ko }); if (o === intro) drawChips(); } }, o.label || o.tag);
+  return [said ? null : b(intro, ' intro'), QUICK.map(o => b(o, '')), said ? b(intro, '') : null];
 }
 function drawChips() { const c = $('#chips'); if (c) c.replaceChildren(...chipList().flat().filter(Boolean)); }
 function renderDock() {

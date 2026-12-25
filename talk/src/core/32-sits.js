@@ -227,11 +227,17 @@ const HORSE_BANK = [
     ['다음 단계', 'What is the next step?', '다음 단계는 무엇인가요?'],
     ['영상', 'Could you send me a video?', '영상을 보내 주시겠어요?'],
     ['평가', 'What do you think of the horse so far?', '지금까지 이 말을 어떻게 보세요?']] },
-  { id: 'race', re: /\bpost (position|time)\b|\b(entered|entries|scratched|jockeys?|odds|paddock|purse|stakes|allowance|claiming|maiden|racetrack)\b|\b(the|a|next|first|last|this|his|her|\w+(st|nd|rd|th)) race\b|\braces?\b.*\b(saturday|sunday|today|tomorrow|week|month)\b|\bfinished (first|second|third|fourth|last|in)\b|\bran (well|good|great|a|second|third|fourth|last)\b|\brid(e|es|ing) (him|her|this horse|the horse|your horse)\b/, r: [
+  // paddock 은 경마장에서만 경주 이야기(예시장)이고, 목장에서는 방목지다(아래 turnout)
+  { id: 'race', at: { track: /\bpaddock\b/ }, re: /\bpost (position|time)\b|\b(entered|entries|scratched|jockeys?|odds|purse|stakes|allowance|claiming|maiden|racetrack)\b|\b(the|a|next|first|last|this|his|her|\w+(st|nd|rd|th)) race\b|\braces?\b.*\b(saturday|sunday|today|tomorrow|week|month)\b|\bfinished (first|second|third|fourth|last|in)\b|\bran (well|good|great|a|second|third|fourth|last)\b|\brid(e|es|ing) (him|her|this horse|the horse|your horse)\b/, r: [
     ['언제', 'When is the race?', '경주는 언제인가요?'],
     ['기수', 'Who is going to ride?', '어느 기수가 타나요?'],
     ['말 상태', 'How is the horse doing?', '말 상태는 어떤가요?'],
     ['승산', 'How do you like our chances?', '저희 말의 승산을 어떻게 보세요?']] },
+  { id: 'turnout', say: true, re: /\b(paddock|pasture)s?\b/, r: [
+    ['얼마나', 'How long does the horse stay out?', '말이 밖에 얼마나 나가 있나요?'],
+    ['다른 말과', 'Is the horse turned out alone or with others?', '혼자 방목하나요, 다른 말들과 함께 하나요?'],
+    ['보기', 'Could I see the horse in the paddock?', '방목지에 있는 모습을 볼 수 있을까요?'],
+    ['상태', 'How is the horse doing out there?', '나가 있을 때 상태는 어떤가요?']] },
 ];
 const siteBank = id => (id === 'entry' || id === 'air' ? ENTRY_BANK : isHorse(id) ? HORSE_BANK : []);
 

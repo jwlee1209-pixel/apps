@@ -1,9 +1,15 @@
 // ───────────────────────── 문장 은행: 인터넷·키가 없어도 되는 답 보기 ─────────────────────────
 // · BANK: 상대 말의 갈래(정규식) → 답 보기 네 개. Claude 가 답을 못 만들 때(키 없음·끊김·오류) 쓴다
-// · QUICK: 늘 화면 아래에 있는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말
+// · QUICK: 늘 화면 아래에 있는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말(듣는 방식에 따라 둘)
 // · 상황마다 다른 것(먼저 거는 말·낱말·연습 문장·그 자리의 답 보기)은 32-sits.js
 // 보기 하나 = [꼬리표, 영어, 우리말]
 const BANK = [
+  // 괜찮겠느냐고 동의를 묻는 말(Are you okay with that?). 아픈지 묻는 "Are you okay?"(hurt)와 다르다. first: 그 안에 어떤 낱말(경주·수술…)이 있어도 그 자리의 은행보다 먼저. 값과 내는 방법은 price·pay 로, "What time is it okay to…" 는 schedule 로
+  { id: 'consent', first: true, not: /\$ ?\d|\b\d[\d,.]* ?(dollars|bucks|grand|thousand|million)\b|\bpay(ing)? (by|with|in)\b|\b(what|which|when|where|how|why)\b.*\b(is|would|will) (that|this|it)\b/, re: /\byou (be )?(okay|ok|all right|alright|good|fine|comfortable|cool) (with|if)\b|\b(is|would|will) (that|this|it) (be )?(okay|ok|all right|alright|fine)\b|\b(okay|ok|all right|alright|fine|good|cool) (with|by) you\b/, r: [
+    ['좋아요', "Yes, that's fine with me.", '네, 저는 괜찮습니다.'],
+    ['어려워요', "I'm sorry, but that doesn't work for me.", '죄송하지만 그건 어렵습니다.'],
+    ['생각할 시간', 'I need some time to think about it.', '생각할 시간이 조금 필요합니다.'],
+    ['더 설명', 'Could you explain it a little more?', '조금 더 설명해 주시겠어요?']] },
   // ── 출입국·여행
   { id: 'purpose', re: /purpose of (your )?(visit|trip|travel)|why are you (visiting|here|in (the|this))|what brings you|what are you here for|business or pleasure|reason for (your )?(visit|trip)/, r: [
     ['업무', "I'm here on business.", '업무로 왔습니다.'],
@@ -174,7 +180,7 @@ const BANK = [
     ['큰 것', 'A large, please.', '큰 걸로 주세요.'],
     ['입어 보기', 'Could I try it on?', '입어 봐도 될까요?']] },
   // ── 병원·위급
-  { id: 'hurt', re: /what's (wrong|the (matter|problem))|what is (wrong|the (matter|problem))|where does it hurt|are you (ok|okay|alright|all right|hurt|sick)|what (are your )?symptoms|what seems to be|how do you feel/, r: [
+  { id: 'hurt', re: /what's (wrong|the (matter|problem))|what is (wrong|the (matter|problem))|where does it hurt|are you (hurt|sick|(ok|okay|alright|all right)\b(?! (with|if)\b))|what (are your )?symptoms|what seems to be|how do you feel/, r: [
     ['괜찮아요', "I'm okay, thank you.", '괜찮아요. 감사합니다.'],
     ['여기 아픔', 'It hurts here.', '여기가 아파요.'],
     ['열·두통', 'I have a fever and a headache.', '열이 나고 머리가 아파요.'],
@@ -201,7 +207,7 @@ const BANK = [
     ['생각해 보기', 'Let me think about it.', '생각해 보겠습니다.'],
     ['적어 달라기', 'Could you write the number down for me?', '숫자를 적어 주시겠어요?'],
     ['예산 초과', "That's a little over my budget.", '제 예산을 조금 넘네요.']] },
-  { id: 'opinion', re: /what do you think|how does (that|this|it) (sound|look)|(does|would) (that|this|it) (work|sound|be okay)|sound(s)? good|are you (okay|ok|good|fine) with|do you agree|what's your (opinion|take|view)|is that (okay|ok|all right|alright|fine)/, r: [
+  { id: 'opinion', re: /what do you think|how does (that|this|it) (sound|look)|(does|would) (that|this|it) (work|sound)|sound(s)? good|do you agree|what's your (opinion|take|view)/, r: [
     ['좋아요', 'That sounds good to me.', '저는 좋습니다.'],
     ['생각할 시간', 'I need some time to think about it.', '생각할 시간이 조금 필요합니다.'],
     ['더 설명', 'Could you explain it a little more?', '조금 더 설명해 주시겠어요?'],
@@ -260,15 +266,17 @@ const BANK_TYPE = {
 const toOpt = ([tag, en, ko]) => ({ tag, en, ko });
 // 상대 말의 갈래: 물음이 여럿이면 마지막 물음이 답해야 할 말이라 뒤 문장부터 본다
 function bankKind(en, sit) { return bankHit(en, sit).id; }
-// 그 자리의 은행(32-sits.js) → 모두의 은행 → 문장 모양 차례로 찾는다. { id, r 답 보기 }
+// 어디서나 먼저 보는 갈래(first) → 그 자리의 은행(32-sits.js) → 모두의 은행 → 문장 모양 차례로 찾는다. { id, r 답 보기 }
+// 갈래의 조건: say 물음이 아닐 때만, not 이 말이 있으면 아님, at 그 상황에서만 더 보는 말(물음이 아닐 때)
 function bankHit(en, sit) {
-  const banks = [siteBank(sit), BANK];
+  const banks = [BANK.filter(x => x.first), siteBank(sit), BANK];
   const parts = squash(en).split(/(?<=[.?!])\s+/).filter(Boolean);
   const order = [...parts].reverse().sort((a, b) => (isQuestion(b) ? 1 : 0) - (isQuestion(a) ? 1 : 0));
   const strip = s => normEn(s).replace(LEAD, '');
   for (const p of order) {
     const n = normEn(p), s = strip(p);
-    for (const b of banks) { const hit = b.find(x => (x.re.test(s) || x.re.test(n)) && !(x.say && isQuestion(p)) && !(x.not && x.not.test(n))); if (hit) return hit; }
+    const ask = isQuestion(p), is = x => (x.re.test(s) || x.re.test(n) || (!ask && x.at && x.at[sit] && x.at[sit].test(n))) && !(x.say && ask) && !(x.not && x.not.test(n));
+    for (const b of banks) { const hit = b.find(is); if (hit) return hit; }
   }
   const type = id => ({ id, r: BANK_TYPE[id], type: true });
   const s = strip(order[0] || '');
@@ -283,8 +291,11 @@ function bankReplies(en, max = 4, sit) {
   return uniqOpts(list, max);
 }
 
-// 통역 앱을 쓴다고 상대에게 알리는 말
-const INTRO = { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please say one or two sentences at a time.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 한두 문장씩 말씀해 주세요.' };
+// 통역 앱을 쓴다고 상대에게 알리는 말. 계속 듣기(flow)에서는 길게 말해도 되고, 한마디씩(turn)에서는 짧게 끊어 말해야 한다
+const INTRO = {
+  flow: { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please speak naturally, and give me a moment to answer.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 편하게 말씀하시고, 제가 답할 때 잠시만 기다려 주세요.' },
+  turn: { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please say one or two sentences at a time.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 한두 문장씩 말씀해 주세요.' },
+};
 // 늘 화면 아래에 두는 한마디(label 은 단추 글자)
 const QUICK = [
   { label: '다시 한번', en: 'Sorry, could you say that again?', ko: '죄송하지만 다시 말씀해 주시겠어요?' },

@@ -115,10 +115,11 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .textbtn:hover{background:var(--you-soft)}
 .opts:not(:empty){background:var(--surface);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
 .opt{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center}
-.opt.plain{grid-template-columns:minmax(0,1fr)}
+.opt.whole{grid-template-columns:minmax(0,1fr)}
 .opt+.opt{border-top:1px solid var(--line)}
 .opt .say{display:grid;grid-template-columns:59px minmax(0,1fr);gap:10px;align-items:start;text-align:left;border:0;background:transparent;padding:12px 2px 13px 14px;min-height:64px}
-.opt.plain .say{grid-template-columns:minmax(0,1fr);padding-right:14px}
+.opt.plain .say{grid-template-columns:minmax(0,1fr)}
+.opt.whole .say{padding-right:14px}
 .opt .say:active{background:var(--me-soft)}
 @media (hover:hover){.opt .say:hover{background:var(--me-soft)}}
 .opt .say:focus-visible{outline-offset:-3px}

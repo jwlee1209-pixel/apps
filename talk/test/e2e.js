@@ -274,6 +274,32 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
     const o = await open(), p = o.page; await p.click('#btnSit'); await p.click('[data-sit=horse]'); assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.sit), 'horse'); await p.fill('#sitNote', '두 살 말 두 마리를 봐요'); await p.click('#sitOk'); assert.strictEqual(await text(p, '#sitName'), '말·경주마'); assert.match(await text(p, '#starters'), /혈통을 설명해 주시겠어요/); assert.strictEqual(await p.evaluate(() => document.activeElement.id), 'btnSit');
     await heard(p, STAY); const u = await T(p, () => window.__api.log[0].body.messages[0].content); assert(u.includes('SITUATION: talking about racehorses') && u.includes('yearling=1세마') && u.includes('NOTES FOR TODAY: 두 살 말 두 마리를 봐요')); const s = await store(p); assert.strictEqual(s.sit, 'horse'); assert.strictEqual(s.cur.sit, 'horse'); await clean(o);
   });
+  await t('먼저 말 걸기: 꼬리표가 있든 없든 줄의 오른쪽 끝까지 눌린다(모든 상황, 네 가지 화면)', async () => {
+    const all = ['daily', 'air', 'entry', 'taxi', 'hotel', 'food', 'shop', 'health', 'work', 'stud', 'mare', 'sale', 'train', 'track', 'rehab', 'vet', 'horse'];
+    for (const [w, h] of [[320, 568], [390, 844], [800, 360], [1280, 800]]) {
+      const o = await open({ w, h }), p = o.page;
+      for (const id of w === 390 ? all : ['daily', 'train']) {
+        await p.click('#btnSit'); await p.click(`[data-sit=${id}]`); await p.click('#sitOk');
+        const miss = await T(p, () => [...document.querySelectorAll('#starters .opt')].flatMap((e, i) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + 3, (r.left + r.right) / 2, r.right - 40, r.right - 3].filter(x => { const q = document.elementFromPoint(x, (r.top + r.bottom) / 2), b = q && q.closest('.say'); return !b || !e.contains(b); }).map(x => `${i + 1}번째 줄, 오른쪽 끝에서 ${Math.round(r.right - x)}px`); }));
+        assert.deepStrictEqual(miss, [], `${w}x${h} ${id}`);
+      }
+      const row = p.locator('#starters .opt').nth(4); await row.scrollIntoViewIfNeeded(); const b = await row.boundingBox(), en = await row.locator('.en').textContent();
+      await p.mouse.click(b.x + b.width - 6, b.y + b.height / 2); await p.waitForFunction(x => window.__speech.length === 1 && window.__speech[0].text === x, en); assert(await overflow(p) <= 0); await clean(o);
+    }
+  });
+  await t('답 보기: Claude가 꼬리표를 빼고 줘도 연필이 문장 오른쪽에 그대로 있다', async () => {
+    const o = await open(), p = o.page; await T(p, () => { window.__api.reply = () => [{ ko: '예약하셨나요?' }, { en: 'Do you have a reservation?' }, { en: 'Yes, I do.', ko: '네, 했어요.' }, { tag: '아니요', en: "No, I don't.", ko: '아니요.' }].map(x => JSON.stringify(x)).join('\n'); }); await heard(p, ['do you have a reservation']);
+    const g = await p.$$eval('#opts .opt[data-i]', els => els.map(e => { const r = e.getBoundingClientRect(), a = e.querySelector('.say').getBoundingClientRect(), b = e.querySelector('.edit').getBoundingClientRect(); return { tag: !!e.querySelector('.tag'), side: b.left >= a.right - 1 && b.right <= r.right + 1, w: Math.round(a.width) }; }));
+    assert.deepStrictEqual(g.map(x => [x.tag, x.side]), [[false, true], [true, true]]); assert.strictEqual(g[0].w, g[1].w); await clean(o);
+  });
+  await t('통역 앱 안내: 계속 듣기면 편하게, 한마디씩이면 한두 문장씩 말해 달라고 한다', async () => {
+    const o = await open({ flow: true }), p = o.page, said = i => T(p, k => window.__speech[k].text, i); await p.click('#chips .intro'); await p.waitForFunction(() => window.__speech.length === 1); assert.match(await said(0), /interpreter app.*speak naturally/); assert(!/at a time/.test(await said(0))); assert.match(await text(p, '#feed .mine .ko'), /편하게 말씀하시고/); assert.strictEqual(await text(p, '#chips .chip:first-child'), '다시 한번'); await hushed(p);
+    await p.click('#btnSet'); await p.click('[aria-label="상대 말 듣기"] >> text=한마디씩'); await p.click('#btnBack'); await wait(500); await p.click('#chips .chip:last-child'); await p.waitForFunction(() => window.__speech.length === 2); assert.match(await said(1), /interpreter app.*one or two sentences at a time/); assert.strictEqual(await text(p, '#chips .chip:last-child'), '통역 앱 안내'); await clean(o);
+  });
+  await t('기본 답 보기(키 없음): 동의를 묻는 말에는 네·아니요, 목장의 paddock은 방목 이야기로', async () => {
+    const o = await open({ key: false, ls: { 'talk.v1': { settings: { auto: false }, sit: 'mare' } } }), p = o.page; assert.strictEqual(await text(p, '#sitName'), '생산목장'); const first = async s => { await heard(p, [s]); return (await rows(p)).map(r => r.tag); };
+    assert.deepStrictEqual(await first('we keep her in the small paddock'), ['얼마나', '다른 말과', '보기', '상태']); assert.deepStrictEqual(await first('are you okay with that'), ['좋아요', '어려워요', '생각할 시간', '더 설명']); assert.deepStrictEqual((await first('are you okay')).slice(0, 2), ['괜찮아요', '여기 아픔']); await clean(o);
+  });
   await t('바로 말하기 단추: 답 보기를 건드리지 않고 말한다. 통역 앱 안내는 한 번 쓰면 뒤로 간다', async () => {
     const o = await open(), p = o.page; assert.strictEqual(await text(p, '#chips .chip:first-child'), '통역 앱 안내'); await p.click('#chips .intro'); await p.waitForFunction(() => /interpreter app/.test((window.__speech[0] || {}).text || '')); assert.strictEqual(await text(p, '#chips .chip:first-child'), '다시 한번'); assert.strictEqual(await text(p, '#chips .chip:last-child'), '통역 앱 안내');
     await hushed(p); await heard(p, STAY); await p.click('#chips .chip:nth-child(3)'); await p.waitForFunction(() => window.__speech.length === 2); assert.strictEqual(await T(p, () => window.__speech[1].text), 'Just a moment, please.'); assert.strictEqual((await rows(p)).length, 4); await clean(o);
