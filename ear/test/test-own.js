@@ -129,7 +129,7 @@ eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳�
     ok(await until(async () => /시험이 끝났습니다/.test(await now(p)), 40000), '20초 뒤 저절로 끝남'); const end = await now(p), x = +(/빠르기의 ([\d.]+)배/.exec(end) || [])[1]; ok(x > 1.5, `이 기기가 얼마나 빠른지 알려 줌(${end})`);
     net.bps = 0; const w = await heard(p); ok(wer(TRUTH, w) <= 0.05, `빠른 뉴스를 받아 적음(틀린 낱말 ${(wer(TRUTH, w) * 100).toFixed(1)}%)`);
     ok(await until(async () => (await rows(p)).every(c => /[가-힣]/.test(c[1])), 30000), '문장마다 우리말이 붙음'); const R = await rows(p); for (const c of R) console.log(`      ${c[2]}초  ${c[0]}\n            ${c[1]}`);
-    ok(R.length >= 4 && R.length <= 6 && R.every(c => /^[A-Z].*[.?!]$/.test(c[0])), `문장마다 한 줄, 문장 부호까지(${R.length}줄. 소리가 묶음의 어디서 시작하느냐에 따라 짧은 앞 문장이 붙기도 함)`); ok(R.every((c, i) => !i || c[2] > R[i - 1][2]) && R[0][2] < 25, '들린 때를 차례대로 적음');
+    ok(R.length >= 4 && R.length <= 6 && R.every(c => /[.?!,]$/.test(c[0])) && /^[A-Z]/.test(R[0][0]), `문장마다 한 줄, 문장 부호까지(${R.length}줄. 소리가 묶음의 어디서 시작하느냐에 따라 앞뒤 문장이 붙거나, 서른 낱말이 넘으면 마디에서 나뉨)`); ok(R.every((c, i) => !i || c[2] > R[i - 1][2]) && R[0][2] < 25, '들린 때를 차례대로 적음');
     ok(await p.evaluate(() => { const b = document.querySelector('.caps'); return b.scrollHeight - b.scrollTop - b.clientHeight < 3; }), '맨 아랫줄까지 보임'); await shot(p, 'own-4-end');
     await p.click('.bar .x'); await p.waitForSelector('#lvGo'); eq(await p.evaluate(() => window.__ear.LV.list.length), 0, '시험한 것은 저장하지 않음');
     const h1 = await how(p); ok(!/처음 한 번/.test(h1) && /받아 둔 것 지우기\(약 143MB\)/.test(h1), '받아 둔 뒤에는 안내가 바뀜');
@@ -171,6 +171,10 @@ eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳�
     const get = p => p.evaluate(() => window.__ear.kitLoad('ear').then(r => [r, window.__ear.KIT.ear.st, window.__ear.KIT.ear.err])), tries = () => net.log.filter(u => u.startsWith('/hf/')).map(u => u.split('/')[2]).join('');
     for (const [mode, name] of [['fail', '첫 주소가 막히면 둘째 주소에서'], ['cut', '받다가 끊기면 둘째 주소에서 다시'], ['junk', '엉뚱한 내용이 오면(지문이 다름) 버리고 둘째 주소에서']]) {
       const { ctx, page: p } = await open({ name: '5' + mode }); net.log = []; net.bad = { a: mode }; const r = await get(p); eq([r.slice(0, 2), tries()], [[true, 'ok'], 'abababab'], name); ok(await p.evaluate(() => window.__ear.KIT.ear.got === window.__ear.KIT.ear.all), '받은 양 셈이 어긋나지 않음'); await ctx.close();
+    }
+    { // 디스크를 쓰는 방법이 막힌 브라우저: Response.blob()·Blob 저장이 안 돼도 받아서 켜지고, 바이트 그대로 저장해 다음에 다시 씀
+      const { ctx, page: p } = await open({ name: '5disk', pre: "Response.prototype.blob = () => Promise.reject(new TypeError('Failed to fetch')); { const o = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (v instanceof Blob) throw new DOMException('no blobs', 'DataCloneError'); return o.call(this, v, k); }; }" }); net.bad = {}; net.log = [];
+      const r = await get(p); eq(r.slice(0, 2), [true, 'ok'], '디스크를 쓰는 방법이 막혀 있어도 받아서 켜짐'); ok(await p.evaluate(() => window.__ear.kitLoad('ko')), '번역기도'); await p.reload(); await p.waitForSelector('.go'); await p.click('.mode:has-text("실시간 자막")'); net.log = []; ok(await until(async () => (await kst(p)).join() === 'ok,ok', 20000) && !net.log.length, '저장한 것으로 다시 켬(새로 받지 않음)'); await ctx.close();
     }
     { // 우리 주소의 실행기가 막히면 둘째 주소(저장소의 원본)에서
       const { ctx, page: p } = await open({ name: '5own' }); net.bad = {}; await p.evaluate(() => { for (const f of window.__ear.KIT.ear.files) if (f.id === 'ort' || f.id === 'wasm') f.at[0] = '/apps/ear/asr/nothing-here'; }); const r = await get(p); eq(r.slice(0, 2), [true, 'ok'], '실행기도 첫 주소가 막히면 둘째 주소에서'); await ctx.close();
