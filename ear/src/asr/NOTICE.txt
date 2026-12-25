@@ -1,0 +1,28 @@
+영어 귀 트기 — 실시간 자막의 앱 안 인식기·번역기에 쓰인 것
+
+ort.mjs, ort.bin    ONNX Runtime Web 1.31.1 (Microsoft Corporation, MIT License)
+                    https://github.com/microsoft/onnxruntime
+                    ort.bin = ort-wasm-simd-threaded.wasm (gzip)
+mt.mjs, mt.bin      Bergamot Translator, WebAssembly build @anylang/bergamot-wasm 1.0.0 (Mozilla Public License 2.0)
+                    source: https://github.com/browsermt/bergamot-translator , https://github.com/translate-tools/core
+                    license text: https://www.mozilla.org/en-US/MPL/2.0/
+                    mt.bin = bergamot-translator-worker.wasm (gzip). The files are unmodified.
+news.mp3            지어낸 뉴스 글을 Kokoro TTS(Apache License 2.0)로 합성한 시험용 소리
+
+처음 쓸 때 사용자의 브라우저가 허깅페이스에서 받는 것 (이 폴더에는 없음)
+  Kroko ASR Community, English streaming model — Banafo (CC BY-SA), converted for sherpa-onnx (k2-fsa)
+                    https://huggingface.co/Banafo/Kroko-ASR
+                    https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06
+  Firefox Translations, English to Korean model (base-memory) — Mozilla (Mozilla Public License 2.0)
+                    https://mozilla.github.io/translations/model-registry/
+
+받아 쓰는 모형은 고치지 않고 그대로 쓴다. Kroko 의 공개(Community) 모형은 만든 곳이 CC BY-SA 라고 밝혔다(판 번호는 적혀 있지 않음): https://creativecommons.org/licenses/by-sa/4.0/
+
+── MIT License (ONNX Runtime Web) ──
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

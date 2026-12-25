@@ -1,5 +1,6 @@
 // 빠른 말을 얼마나 따라가는지 재기: node test/bench.js [dev|key|art|mm|all] [분당 단어 수] [견줄 다른 판의 폴더(web.html·art.html)]
 //  · 지어낸 뉴스를 정해진 빠르기로 말하는 사람, 조금 늦게 듣는 인식기, 실제와 비슷하게 걸리는 번역을 흉내 낸다. 시험이 아니라 손볼 때 견주는 도구다
+//  · 브라우저 인식기와 아티팩트 판만 잰다(앱 안 인식기는 진짜 소리로 보는 test-own.js)
 //  · 낱말이 입에서 나온 때부터 그 말의 우리말이 화면에 나온 때까지를 잰다(초). 첫 우리말은 흐린 초벌까지, 제 번역은 토막이 끊긴 뒤의 것
 // 걸리는 시간의 어림: 크롬 번역기 0.1~0.35초, 무료 번역 서버 0.5~1.2초, 내 키 1.0~1.8초, 아티팩트 판 1.3~2.4초(한꺼번에 둘까지, 나머지는 줄을 섬)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
@@ -40,7 +41,7 @@ async function run(b, kind, file, tag) {
   const ctx = await b.newContext({ viewport: { width: 1000, height: 820 }, locale: 'ko-KR' }), p = await ctx.newPage(), bad = [];
   p.on('pageerror', e => bad.push(e.message));
   await ctx.route('https://ear.test/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(file, 'utf8') })); await ctx.route(/fonts\.|cdnjs|jsdelivr/, r => r.abort());
-  for (const s of [SPEECH_MOCK, SPEAK, ...KINDS[kind][1], `try{localStorage.setItem('gwi-teugi.live', JSON.stringify({ set: { src: 'mic', ko: '${kind === 'key' ? 'claude' : 'auto'}' }, list: [] }))}catch(e){}`]) await ctx.addInitScript(s);
+  for (const s of ['delete window.DecompressionStream;', SPEECH_MOCK, SPEAK, ...KINDS[kind][1], `try{localStorage.setItem('gwi-teugi.live', JSON.stringify({ set: { src: 'mic', ko: '${kind === 'key' ? 'claude' : 'auto'}' }, list: [] }))}catch(e){}`]) await ctx.addInitScript(s);
   await p.goto('https://ear.test/'); await p.waitForSelector('.go'); await p.click('.mode:has-text("실시간 자막")'); await p.waitForSelector('#lvGo'); await p.waitForTimeout(400); await p.click('#lvGo'); await p.waitForSelector('.caps'); await p.waitForTimeout(400); await p.evaluate(() => window.__news.start());
   await p.waitForTimeout(await p.evaluate(() => window.__news.end - Date.now()) + 9000);
   const r = await p.evaluate(() => { const N = window.__news, g = o => N.words.map((w, i) => (i in o ? o[i] - N.at[i] : null)), caps = [...document.querySelectorAll('.caps .cap .cen')].map(e => e.textContent); return { done: g(N.done), soon: g(N.soon), caps, calls: window.__calls, mins: (N.end - N.t0) / 60000 }; });

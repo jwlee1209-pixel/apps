@@ -1,4 +1,4 @@
-// 실시간 자막 시험(v1.13, v1.14 빠른 말). 웹 판·아티팩트 판. 먼저 node build.js
+// 실시간 자막 시험(v1.13, v1.14 빠른 말): 앱 안 인식기를 쓸 수 없는 브라우저와 아티팩트 판. 앱 안 인식기(v1.15)는 test-own.js. 먼저 node build.js
 //  · 끊기: 부호 있는 글·없는 글·마구 섞은 말에서 낱말이 빠지거나 겹치지 않음, 쉬지 않는 뉴스는 마디에서
 //  · 빠른 말: 말하는 도중의 초벌, 한 박자에 한 번 묶어 묻기, 막히면 뜸하게, 지난 자막에서 한 문장으로 묶기
 //  · 컴퓨터 크롬: 탭 고르기(취소·소리 없이·막힘·화면 전체) → 그 탭의 소리로 자막 → 우리말 → 작은 창 → 끝내면 저장, 공유를 끊거나 창을 닫아도 저장
@@ -32,6 +32,7 @@ const LONG = 'Forecasters say some towns could see more than two feet of snow by
     await routeFonts(ctx);
     await ctx.addInitScript(SPEECH_MOCK);
     if (o.pre) await ctx.addInitScript(o.pre);
+    if (!o.art) await ctx.addInitScript('delete window.DecompressionStream;');           // 앱 안 인식기를 못 쓰는 브라우저 → 브라우저 음성 인식(v1.13 의 길)
     if (o.art) await ctx.addInitScript(M.CLAUDE_LIVE);
     else { if (o.sr !== false) await ctx.addInitScript(M.SR_LIVE); await ctx.addInitScript(M.TAB_MOCK); await ctx.addInitScript(o.tr === false ? M.NO_TR : M.TR_MOCK); }
     await ctx.route('https://api.mymemory.translated.net/**', async r => {
@@ -358,7 +359,7 @@ const LONG = 'Forecasters say some towns could see more than two feet of snow by
   console.log('7. 휴대폰');
   {
     const { ctx, page: p } = await open({ w: 390, h: 844, ua: UA.android, touch: true, tr: false, name: '7a' });
-    await setup(p); eq([await p.$('.seg[aria-label="소리"]') === null, /소리 나는 쪽에 가까이/.test(await p.textContent('.card')), await p.evaluate(() => window.__packLog.length)], [true, true, 0], '휴대폰은 마이크로만'); await p.click('summary:has-text("이 휴대폰에서 튼 영상이라면")'); ok(/설정 → 접근성 → 청각 보조 → 실시간 자막/.test(await p.textContent('details.help')), '휴대폰에서 튼 영상은 갤럭시의 ‘실시간 자막’으로');
+    await setup(p); eq([await p.$('.seg[aria-label="소리"]') === null, /소리 나는 쪽에 두고/.test(await p.textContent('.card')), await p.evaluate(() => window.__packLog.length)], [true, true, 0], '휴대폰은 마이크로만'); await p.click('summary:has-text("이 휴대폰에서 튼 영상이라면")'); ok(/설정 → 접근성 → 청각 보조 → 실시간 자막/.test(await p.textContent('details.help')), '휴대폰에서 튼 영상은 갤럭시의 ‘실시간 자막’으로');
     ok(await wide(p) <= 0, '준비 화면이 가로로 넘치지 않음'); await shot(p, 'lv-4-phone-setup', true); await go(p); await sleep(100); await say(p, 0, 3); ok(await have(p, 3), '마이크로 자막'); eq([(await sr(p))[0].cont, await p.$('button:has-text("작은 창")') === null], [true, true], '이어서 듣기, 작은 창 단추 없음'); ok(await wide(p) <= 0, '자막 화면이 가로로 넘치지 않음'); await shot(p, 'lv-5-phone-run');
     // 화면을 벗어났다 돌아옴
     const vis = s => p.evaluate(s => { Object.defineProperty(document, 'visibilityState', { value: s, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, s);
@@ -374,8 +375,8 @@ const LONG = 'Forecasters say some towns could see more than two feet of snow by
   {
     const { ctx, page: p } = await open({ art: true, name: '8a' });
     await until(() => p.evaluate(() => !!window.__ear.A.dict && !!window.__ear.A.sample)); await setup(p);
-    ok(/Claude 음성 입력으로 알아듣습니다/.test(await p.textContent('#lvHow')) && /이 판은 마이크로만/.test(await p.textContent('.card')), 'Claude 음성 입력으로, 마이크로만 된다고 알림'); eq(await p.getAttribute('a:has-text("웹 주소 판에서 실시간 자막 열기")', 'href'), BASE + '?go=live', '다른 탭 소리는 웹 주소 판으로'); await shot(p, 'lv-6-artifact', true);
-    await go(p); await sleep(100); await say(p, 0, 5, 24, 420); await p.waitForFunction(() => Date.now() > window.__voice.at + 800, null, { timeout: 12000 }); ok(await until(async () => { const r = await rows(p); return r.length >= 5 && r.every(x => x[1]); }), 'Claude가 문장으로 나눠 우리말까지'); eq(await rows(p), NEWS.slice(0, 5), '문장과 우리말'); eq(await capText(p), NEWS.slice(0, 5), '화면의 줄도 같은 차례');
+    ok(/Claude 음성 입력으로 알아듣습니다/.test(await p.textContent('#lvHow')) && /빠른 뉴스는 웹 주소 판에서 보세요/.test(await p.textContent('#lvWeb')) && await p.evaluate(() => document.querySelector('#lvWeb a').classList.contains('pri') && !document.querySelector('#lvGo').classList.contains('pri')), '빠른 뉴스는 웹 주소 판에서 보라고 먼저 알리고, 이 창에서는 Claude 음성 입력으로'); eq(await p.getAttribute('a:has-text("웹 주소 판에서 실시간 자막 열기")', 'href'), BASE + '?go=live', '웹 주소 판으로 가는 단추'); await shot(p, 'lv-6-artifact', true);
+    await go(p); await sleep(100); await say(p, 0, 5, 24, 420); await p.waitForFunction(() => Date.now() > window.__voice.at + 800, null, { timeout: 12000 }); ok(await until(async () => { const r = await rows(p); return r.length >= 5 && r.every(x => x[1]); }), 'Claude가 우리말까지'); eq(await rows(p), NEWS.slice(0, 5), '문장과 우리말'); eq(await capText(p), NEWS.slice(0, 5), '화면의 줄도 같은 차례');
     const c = await p.evaluate(() => window.__claude); eq([c.dict[0], c.sample[0].tier], [{ lang: 'en-US', gesture: true }, 'quick'], '누른 자리에서 영어로 켬, 빠른 모델로 물음'); ok(/Claude 음성 입력 · Claude 번역/.test((await sleep(1000), await stat(p))), '상태 줄');
     // 한 시간이 지나 끝남 → 이어서
     await p.evaluate(() => window.__voice.end('time_limit')); ok(await until(async () => /한 번에 들을 수 있는 시간/.test(await toast(p))), '한 번에 들을 수 있는 시간이 지나면 알림'); await p.click('button:has-text("이어서 듣기")'); await sleep(100); await say(p, 6, 7); ok(await have(p, 6), '이어서 들음'); await p.click('.bar .x'); await p.waitForSelector('.plist'); eq((await store(p)).list[0].lines.length, 6, '저장'); await ctx.close();
