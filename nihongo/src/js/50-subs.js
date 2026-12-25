@@ -6,11 +6,11 @@
 //  · 읽기 사전(kuromoji·IPADIC, 약 18MB)은 처음 한 번 내려받는다(웹 판은 그 뒤 인터넷 없이도)
 // 자막 글은 이 브라우저에만 두고, 영상은 열 때마다 고른다. 파일은 어디에도 올리지 않는다.
 const SUBTXT_KEY = 'nihongo.sub';
-const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, media: null, url: '', mediaName: '', isVideo: false, err: '', seg: 0, tok: new Map() };
+const SUB = { key: '', name: '', cues: [], mt: {}, sample: false, live: false, media: null, url: '', mediaName: '', isVideo: false, err: '', seg: 0, tok: new Map() };
 let segTok = 0;
 const fmtT = t => { t = Math.max(0, Math.floor(t || 0)); const mm = Math.floor(t / 60), ss = t % 60; return `${mm}:${String(ss).padStart(2, '0')}`; };
 function storeSub() {
-  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '', c.who || '']) })); return true; }
+  try { localStorage.setItem(SUBTXT_KEY, JSON.stringify({ key: SUB.key, name: SUB.name, sample: SUB.sample, live: SUB.live, mt: SUB.mt, cues: SUB.cues.map(c => [Math.round(c.s * 1000) / 1000, Math.round(c.e * 1000) / 1000, c.ja, c.ko || '', c.song ? 1 : 0, c.mk || '', c.who || '']) })); return true; }
   catch (e) { return false; }
 }
 function loadStoredSub() {
@@ -18,7 +18,7 @@ function loadStoredSub() {
   try {
     const x = JSON.parse(localStorage.getItem(SUBTXT_KEY) || 'null');
     if (x && Array.isArray(x.cues) && x.cues.length) {
-      Object.assign(SUB, { key: x.key, name: x.name, sample: !!x.sample, mt: x.mt && typeof x.mt === 'object' ? x.mt : {} });
+      Object.assign(SUB, { key: x.key, name: x.name, sample: !!x.sample, live: !!x.live, mt: x.mt && typeof x.mt === 'object' ? x.mt : {} });
       SUB.cues = x.cues.map(a => ({ s: +a[0], e: +a[1], ja: String(a[2]), ko: String(a[3] || ''), song: !!a[4], mk: String(a[5] || ''), who: String(a[6] || '') }));
       seedWho();
     }
@@ -26,9 +26,10 @@ function loadStoredSub() {
 }
 // 말하는 사람 → 목소리: 자막에 처음 나온 차례대로(어느 줄부터 들어도 같은 사람은 같은 목소리)
 function seedWho() { TTS.who.clear(); for (const c of SUB.cues) if (c.who) whoSlot(TTS.who, c.who, 0); }
-function setSub(name, cues, sample = false) {
+// live 는 ‘실시간 자막’으로 들은 말
+function setSub(name, cues, sample = false, live = false) {
   stopMedia();
-  Object.assign(SUB, { key: subKeyOf(name, cues), name, cues, mt: {}, sample, err: '' });
+  Object.assign(SUB, { key: subKeyOf(name, cues), name, cues, mt: {}, sample, live, err: '' });
   SUB.tok.clear();
   seedWho();
   storeSub();
@@ -49,6 +50,7 @@ async function readFileText(file, lang) { return decodeSubBytes(new Uint8Array(a
 
 // ── 읽기 사전(kuromoji) ──
 const KURO_BASE = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/';
+const KURO_SRI = 'sha384-LCHxvFGxgpk9Bl+0+OaV6Rf24HQamJPrNHIo6VGkXkVgGWRvl68eqUwCW5PWqfwh';   // 파일이 바뀌면 열지 않는다(이 앱에는 사용자의 유료 키가 있을 수 있음)
 const KURO = { st: 'none', tk: null, err: '', p: null, watch: new Set() };
 function kuroNotify() { for (const f of [...KURO.watch]) f(); }
 // kuromoji 는 사전 주소를 path.join 으로 이어 'https://' 를 'https:/' 로 줄여 버린다(https 화면에서는 같은 사이트 주소가 됨) — 되돌린다
@@ -88,7 +90,7 @@ function loadKuro() {
     };
     if (window.kuromoji) { build(); return; }
     const s = document.createElement('script');
-    s.src = KURO_BASE + 'build/kuromoji.js'; s.crossOrigin = 'anonymous';
+    s.src = KURO_BASE + 'build/kuromoji.js'; s.crossOrigin = 'anonymous'; s.integrity = KURO_SRI;
     s.onload = build;
     s.onerror = () => { s.remove(); fail('읽기 사전을 내려받지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.'); };
     document.head.append(s);
@@ -237,9 +239,9 @@ async function playLineRep(c, n, gap = 900) {
 // 영상 칸. 영상이 없으면 무엇으로 읽는지 알리고, onOpen 이 있으면 그 자리에서 영상을 열게 한다
 function mediaBox(onOpen) {
   const v = SUB.media;
-  if (!v) return h('div', { class: 'novideo' }, h('p', { class: 'hint', style: 'margin:0 0 10px', text: (SUB.sample ? (store.settings.vMix ? '예시 자막은 두 사람의 목소리로 읽어 드립니다.' : '예시 자막은 목소리로 읽어 드립니다.') : '영상 없이 자막을 목소리로 읽어 드립니다' + (store.settings.vMix ? '(말하는 사람 표시가 있으면 사람마다 다른 목소리). ' : '. ') + '영상·소리 파일을 열면 그 장면을 들려줍니다.') + ` 지금 목소리: ${TTS.nowText()}` }),
+  if (!v) return h('div', { class: 'novideo' }, h('p', { class: 'hint', style: 'margin:0 0 10px', text: (SUB.sample ? (store.settings.vMix ? '예시 자막은 두 사람의 목소리로 읽어 드립니다.' : '예시 자막은 목소리로 읽어 드립니다.') : SUB.live ? '들은 말을 목소리로 읽어 드립니다.' : '영상 없이 자막을 목소리로 읽어 드립니다' + (store.settings.vMix ? '(말하는 사람 표시가 있으면 사람마다 다른 목소리). ' : '. ') + '영상·소리 파일을 열면 그 장면을 들려줍니다.') + ` 지금 목소리: ${TTS.nowText()}` }),
     SUB.err ? h('p', { class: 'note note--shu', style: 'margin:0 0 10px', text: SUB.err }) : null,
-    onOpen && !SUB.sample ? h('button', { class: 'btn btn--block', type: 'button', id: 'btnSegMedia', text: '영상·소리 열기', onclick: onOpen }) : null);
+    onOpen && !SUB.sample && !SUB.live ? h('button', { class: 'btn btn--block', type: 'button', id: 'btnSegMedia', text: '영상·소리 열기', onclick: onOpen }) : null);
   const rec = subRec(), val = h('b', { class: 'num', text: offTxt(rec.off) });
   const adj = d => { rec.off = Math.round(((rec.off || 0) + d) * 100) / 100; rec.ts = Date.now(); val.textContent = offTxt(rec.off); save(); };
   const row = h('div', { class: 'offrow' }, '자막 시간',
@@ -268,9 +270,9 @@ function knownChips(ids) {
   return h('div', { class: 'chips' }, h('span', { class: 'chips-k', text: '배운 낱말' }), ids.map(id => h('button', { class: 'chip', type: 'button', onclick: () => wordSheet(WORD[id]) },
     h('b', { lang: 'ja', text: furiText(WORD[id].ja) }), ' ', WORD[id].head)));
 }
-// ☆ 모으기(문장 화면 ‘애니에서 모은 문장’)
+// ☆ 모으기(문장 화면 ‘모은 문장’). from 어디서 모았는지
 const savedIdx = c => store.saved.findIndex(x => x.ja === c.ja);
-function saveBtn(c) {
+function saveBtn(c, from) {
   const b = h('button', { class: 'btn btn--ghost star', type: 'button' });
   const draw = () => { const on = savedIdx(c) >= 0; b.textContent = on ? '★ 모았습니다' : '☆ 문장 모으기'; b.setAttribute('aria-pressed', String(on)); };
   b.addEventListener('click', () => {
@@ -278,7 +280,7 @@ function saveBtn(c) {
     if (i >= 0) store.saved.splice(i, 1);
     else {
       const m = lineModel(c), k = koOf(c);
-      store.saved.unshift({ ja: c.ja, ch: m ? m.chunks.map(x => [x.ja, x.jp, x.tail || '', x.ko, x.pred ? 1 : 0]) : null, ko: k ? k[0] : '', from: SUB.sample ? '예시 자막' : SUB.name, t: Date.now() });
+      store.saved.unshift({ ja: c.ja, ch: m ? m.chunks.map(x => [x.ja, x.jp, x.tail || '', x.ko, x.pred ? 1 : 0]) : null, ko: k ? k[0] : '', from: from || (SUB.sample ? '예시 자막' : SUB.name), t: Date.now() });
       if (store.saved.length > 300) store.saved.length = 300;
     }
     save(); draw();
@@ -340,7 +342,7 @@ function showSubs() {
   hush();
   loadStoredSub();
   if (store.kuro && KURO.st === 'none') loadKuro();
-  const body = screen('subs', '애니 자막');
+  const body = screen('subs', SUB.live ? '들은 말 공부' : '애니 자막');
   const inSub = fileInput('.srt,.vtt,.smi,.sami,.ass,.ssa,.txt', openSubFile);
   const inKo = fileInput('.srt,.vtt,.smi,.sami,.ass,.ssa,.txt', openKoFile);
   const inMed = mediaInput(showSubs);
@@ -367,10 +369,10 @@ function showSubs() {
     h('p', { class: 'hint', style: 'margin:2px 0 10px', text: `일본어 ${SUB.cues.length}줄 · 공부할 줄 ${items.length} · 우리말 ${koN}줄` + (SUB.media ? ` · ${SUB.isVideo ? '영상' : '소리'}: ${SUB.mediaName}` : '') }),
     SUB.err ? h('p', { class: 'note note--shu', text: SUB.err }) : null,
     h('div', { class: 'row' },
-      SUB.sample ? null : h('button', { class: 'btn', type: 'button', id: 'btnMedia', text: SUB.media ? '영상 바꾸기' : '영상·소리 열기', onclick: () => inMed.click() }),
-      SUB.sample ? null : h('button', { class: 'btn', type: 'button', id: 'btnKo', text: '우리말 자막 더하기', onclick: () => inKo.click() }),
+      SUB.sample || SUB.live ? null : h('button', { class: 'btn', type: 'button', id: 'btnMedia', text: SUB.media ? '영상 바꾸기' : '영상·소리 열기', onclick: () => inMed.click() }),
+      SUB.sample || SUB.live ? null : h('button', { class: 'btn', type: 'button', id: 'btnKo', text: '우리말 자막 더하기', onclick: () => inKo.click() }),
       h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnSubOther', text: '다른 자막', onclick: () => inSub.click() })),
-    SUB.sample || SUB.media ? null : h('p', { class: 'hint', id: 'mediaHint', style: 'margin:10px 0 0', text: '영상·소리 파일을 열면 그 장면을 성우 목소리로 들려줍니다. 앱을 다시 열면 영상은 다시 골라야 합니다.' })));
+    SUB.sample || SUB.live || SUB.media ? null : h('p', { class: 'hint', id: 'mediaHint', style: 'margin:10px 0 0', text: '영상·소리 파일을 열면 그 장면을 성우 목소리로 들려줍니다. 앱을 다시 열면 영상은 다시 골라야 합니다.' })));
   if (KURO.st !== 'ready') body.append(h('div', { style: 'margin-top:12px' }, dictCard()));
   // 이어서 하기
   const at = items.findIndex(i => i > rec.at);
@@ -464,7 +466,7 @@ function showSubSeg(k) {
   body.append(h('div', { class: 'row', style: 'margin:4px 0 12px' }, allBtn, hideBtn), listBox);
   body.append(h('div', { class: 'nextbar' }, h('button', { class: 'btn btn--primary btn--block', type: 'button', id: 'btnSubStudy', onclick: () => {
     hush();
-    startPractice(`애니 자막 ${k * SUB_CHUNK + 1}–${k * SUB_CHUNK + its.length}줄`, its.map(i => ({ t: 'sub', i, k })));
+    startPractice(`${SUB.live ? '들은 말' : '애니 자막'} ${k * SUB_CHUNK + 1}–${k * SUB_CHUNK + its.length}줄`, its.map(i => ({ t: 'sub', i, k })));
   } }, '한 줄씩 공부하기', h('span', { html: ic('next', 20) })),
   h('div', { class: 'row', style: 'margin-top:8px' },
     k > 0 ? h('button', { class: 'btn', type: 'button', text: '앞 구간', onclick: () => go('subseg', k - 1, false) }) : null,
@@ -476,7 +478,7 @@ function stepSub(step, body) {
   const c = SUB.cues[step.i];
   if (!c) { nextStep(); return; }
   const rec = subRec(), m = lineModel(c), n = store.settings.subRep || 2;
-  body.append(kicker(h('span', { class: 'tag', text: '애니' }), `${fmtT(c.s)} · ${SUB.sample ? '예시 자막' : SUB.name}`));
+  body.append(kicker(h('span', { class: 'tag', text: SUB.live ? '들은 말' : '애니' }), `${fmtT(c.s)} · ${SUB.sample ? '예시 자막' : SUB.name}`));
   if (SUB.media) body.append(mediaBox());
   const ctl = h('div', { class: 'row', style: 'margin:0 0 12px' });
   const again = h('button', { class: 'btn', type: 'button', id: 'subAgain', onclick: () => playLineNow(c) }, h('span', { html: ic('sound', 20) }), '다시 듣기');

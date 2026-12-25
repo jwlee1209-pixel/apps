@@ -124,9 +124,9 @@ function showSents() {
     const pool = SENTS.filter(s => s.unit <= Math.max(upto, 1) && s.chunks.length >= 3 && s.chunks.length <= 6);
     startPractice('문장 만들기 연습', shuffle(pool).slice(0, 5).map(s => ({ t: 'build', s: s.i })));
   } }));
-  // 애니 자막에서 모은 문장
+  // 애니·실시간 자막에서 모은 문장
   if (store.saved.length) {
-    const box = h('details', { open: true, id: 'savedBox' }, h('summary', { class: 'unit-h', style: 'cursor:pointer' }, h('b', { text: '애니에서 모은 문장' }), h('small', { class: 'num', text: `${store.saved.length}개` })));
+    const box = h('details', { open: true, id: 'savedBox' }, h('summary', { class: 'unit-h', style: 'cursor:pointer' }, h('b', { text: '모은 문장' }), h('small', { class: 'num', text: `${store.saved.length}개` })));
     const card = h('div', { class: 'card' });
     const draw = () => {
       card.replaceChildren();

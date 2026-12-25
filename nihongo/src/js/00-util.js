@@ -36,8 +36,9 @@ const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 const STORE_KEY = 'nihongo.v1';
 function freshStore(d) {
   d = d && typeof d === 'object' ? d : {};
+  // lvSrc 실시간 자막의 듣는 곳('tab' 컴퓨터 소리·'mic' 마이크·'' 저절로), lvLocal 이 컴퓨터 안에서 알아듣기, lvView 보이는 글('both'·'ja'·'ko'), lvSize 글자 크기, lvTopic 듣는 주제(Claude 번역에만)
   // vSrc 소리 내는 곳('dev' 기기·'gc' 구글 클라우드), vMix 여러 목소리로 듣기, vDev·vGc 고른 목소리 차례(비면 자동)
-  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false, vSrc: 'dev', vMix: true, vDev: [], vGc: [] }, d.settings || {});
+  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false, lvSrc: '', lvLocal: false, lvView: 'both', lvSize: 1, lvTopic: '', vSrc: 'dev', vMix: true, vDev: [], vGc: [] }, d.settings || {});
   for (const k of ['vDev', 'vGc']) if (!Array.isArray(d.settings[k])) d.settings[k] = [];
   if (d.settings.vSrc !== 'gc') d.settings.vSrc = 'dev';
   d.cards = d.cards && typeof d.cards === 'object' ? d.cards : {};   // 낱말 → { b 상자, d 다음 날, n 푼 수, w 틀린 수, l 마지막 날 }
@@ -49,7 +50,7 @@ function freshStore(d) {
   d.streak = d.streak || { last: 0, n: 0 };
   d.ses = d.ses || null;                                              // 하던 학습(이어 하기)
   d.subs = d.subs && typeof d.subs === 'object' ? d.subs : {};       // 애니 자막별 기록 → { name, at 마지막 줄, mk 줄 → 1 들음·2 다시, off 자막 시간, ts }
-  d.saved = Array.isArray(d.saved) ? d.saved : [];                    // 애니에서 모은 문장
+  d.saved = Array.isArray(d.saved) ? d.saved : [];                    // 자막에서 모은 문장(애니·실시간)
   d.kuro = !!d.kuro;                                                  // 읽기 사전을 내려받은 적 있음
   return d;
 }

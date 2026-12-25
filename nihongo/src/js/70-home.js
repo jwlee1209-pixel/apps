@@ -20,6 +20,8 @@ function render(name, arg) {
   else if (name === 'kana') showKana();
   else if (name === 'subs') showSubs();
   else if (name === 'subseg') showSubSeg(arg | 0);
+  else if (name === 'live') showLive();
+  else if (name === 'livelog') showLiveLog(String(arg));
   else showHome();
   window.scrollTo(0, 0);
 }
@@ -34,6 +36,7 @@ window.addEventListener('popstate', e => {
     quitSession();
     return;
   }
+  if (LV.on && $('#live')) { try { history.pushState({ s: 'live' }, ''); depth++; } catch (er) { /* 무시 */ } leaveLive(); return; }
   const st = e.state || { s: 'home' };
   if (st.s === 'session' && !SS.ses) { go('home', false); return; }
   render(st.s, st.a);
@@ -90,7 +93,8 @@ function showHome() {
         tile('tConj', '書く', '활용', 'ます·ない·て·た', () => go('conj')),
         tile('tSents', '文', '문장', '덩이 차례대로 문장 만들기', () => go('sents')),
         tile('tKana', 'あア', '가나', `${kanaGot}/${KANA_LIST.length * 2}자`, () => go('kana'), kanaGot / (KANA_LIST.length * 2)),
-        tile('tSubs', '字幕', '애니 자막', '자막·영상으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs'))),
+        tile('tSubs', '字幕', '애니 자막', '자막·영상으로 장면 듣기' + (store.saved.length ? ` · 모은 문장 ${store.saved.length}` : ''), () => go('subs')),
+        tile('tLive', '聴', '실시간 자막', '뉴스·학술 발표를 들으며 자막 보기', () => go('live'), null, true)),
       h('p', { class: 'foot', text: `나란히 일본어 v${APP_VER} · 기록은 이 브라우저에만 저장됩니다. 소리는 ${GC.on() ? '구글 클라우드 목소리' : '기기의 일본어 목소리'}로 냅니다(설정 → 목소리).` }))));
 }
 

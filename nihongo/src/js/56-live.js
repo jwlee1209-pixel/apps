@@ -1,0 +1,368 @@
+// ───────────────────────── 실시간 자막: 뉴스·학술 발표를 들으며 일본어·우리말 자막 ─────────────────────────
+// 듣기 시작 → 말하는 대로 아래 줄에 뜨고, 한 문장이 되면 위로 쌓이며 우리말이 붙는다 → 멈추면 ‘들은 말’로 남아 다시 보고 한 줄씩 공부한다
+//  · 컴퓨터 크롬·엣지는 영상 탭·프로그램의 소리를 마이크 없이 바로 듣고, 영상 위에 자막 창을 띄울 수 있다. 휴대폰은 마이크로 듣는다
+//  · 소리는 남기지 않는다. 들은 글은 이 브라우저(nihongo.live)에만 최근 것부터 남긴다
+const LIVE_KEY = 'nihongo.live', LIVE_ROWS = 160;   // 듣는 동안 화면에 두는 줄 수
+const LV = { on: false, busy: false, T: null, h: null, cap: null, text: '', open: 0, any: false, lag: '', ending: false, leave: false, base: 0, t0: 0, stick: true, auto: 0, hold: 0, pip: null, note: '', off: null };
+let liveNo = 0;
+const LOGS = {
+  list: null, gone: new Set(), timer: 0, full: false,
+  read() { try { const a = JSON.parse(localStorage.getItem(LIVE_KEY) || '[]'); return (Array.isArray(a) ? a : []).map(unpackTalk).filter(Boolean); } catch (e) { return []; } },
+  load() { if (!this.list) this.list = this.read(); return this.list; },
+  keep() {
+    clearTimeout(this.timer); this.timer = 0;
+    const L = this.load();
+    for (const T of this.read()) if (!this.gone.has(T.id) && !L.some(x => x.id === T.id)) L.push(T);   // 다른 창에서 들은 것
+    L.sort((a, b) => (b.u || b.t) - (a.u || a.t));   // 마지막으로 들은 것이 앞으로(이어 듣는 옛것이 밀려나지 않게)
+    let keep = trimTalks(L.filter(T => T.lines.length));
+    for (;;) {
+      try { localStorage.setItem(LIVE_KEY, JSON.stringify(keep.map(packTalk))); this.full = false; break; } catch (e) {
+        if (keep.length < 2) { if (!this.full) toast('이 브라우저의 저장 칸이 꽉 차 들은 말을 남기지 못합니다. 멈춘 뒤 글을 복사해 두세요.', 6000); this.full = true; break; }
+        keep = keep.slice(0, -1);   // 꽉 차면 오래된 것부터 버린다
+      }
+    }
+    for (const T of L) if (!keep.includes(T) && T !== LV.T) this.gone.add(T.id);
+    this.list = L.filter(T => keep.includes(T) || T === LV.T);
+  },
+  soon() { if (!this.timer) this.timer = setTimeout(() => this.keep(), 1500); },
+  drop(T) { this.gone.add(T.id); this.list = this.load().filter(x => x !== T); this.keep(); },
+};
+window.addEventListener('pagehide', () => { if (LOGS.timer) LOGS.keep(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && LOGS.timer) LOGS.keep(); });
+
+const liveSrc = () => (canTab() && store.settings.lvSrc !== 'mic' ? 'tab' : 'mic');
+// 듣기 좋은 곳 [이름, 풀이, 주소]
+const LIVE_LINKS = [
+  ['뉴스', [
+    ['NHK やさしいことばニュース', '쉬운 말로 읽어 주는 뉴스. 처음 듣기에 좋습니다', 'https://news.web.nhk/news/easy/'],
+    ['テレ朝NEWS24', '24시간 뉴스 생방송(유튜브)', 'https://www.youtube.com/watch?v=coYw-eVU0Ks'],
+    ['日テレNEWS', '뉴스 생방송 목록(유튜브)', 'https://www.youtube.com/@ntv_news/streams'],
+    ['TBS NEWS DIG', '뉴스 생방송 목록(유튜브)', 'https://www.youtube.com/channel/UC6AG81pAkf6Lbi_1VC5NmPA/streams'],
+  ]],
+  ['학술 발표·강의', [
+    ['UTokyo Channel', '도쿄대 강의·강연·심포지엄 영상', 'https://ch.u-tokyo.ac.jp/'],
+    ['京都大学 動画サイト', '교토대 공개 강의·강연회 영상', 'https://www.channel.pr.kyoto-u.ac.jp/'],
+  ]],
+];
+
+// ── 준비 화면 ──
+function showLive() {
+  if (LV.on) { drawRun(); return; }
+  hush();
+  if (store.kuro && KURO.st === 'none') loadKuro();
+  const body = screen('live', '실시간 자막'), src = liveSrc(), past = LOGS.load();
+  body.append(h('h2', { class: 'h2', text: '들리는 일본어를 바로 자막으로' }),
+    h('p', { class: 'lead2', text: '뉴스나 학술 발표를 틀어 놓으면 한 문장씩 일본어와 우리말로 보여 줍니다. 들은 말은 남아서 나중에 한 줄씩 공부할 수 있습니다.' }),
+    LV.note ? h('p', { class: 'note note--shu', id: 'lvNote', role: 'alert', style: 'margin:0 0 12px', text: LV.note }) : '',
+    h('div', { class: 'card lvstart' },
+      canTab() ? h('div', { style: 'margin:0 0 10px' }, seg([['tab', '컴퓨터 소리'], ['mic', '마이크']], src, v => { store.settings.lvSrc = v; save(); LV.note = ''; showLive(); }, '무엇으로 듣나')) : null,
+      src === 'tab' ? h('ol', { class: 'lvhow', id: 'lvHow' },
+        h('li', { text: '다른 탭에서 뉴스나 강의 영상을 틀어 둡니다.' }),
+        h('li', null, '아래 단추를 누르고, 뜨는 창에서 그 탭을 고른 뒤 ', h('b', { text: '‘탭 오디오도 공유’' }), '를 켭니다.'),
+        DEV.win ? h('li', null, '줌이나 동영상 재생기의 소리는 ‘전체 화면’을 고르고 ', h('b', { text: '‘시스템 오디오도 공유’' }), '를 켜면 됩니다.') : null)
+        : h('p', { class: 'hint', id: 'lvHow', style: 'margin:0', text: DEV.mobile ? 'TV·컴퓨터·스피커나 발표장에서 나는 소리를 이 기기의 마이크로 듣습니다. 소리 나는 쪽에 가까이 두세요. 이 휴대폰에서 튼 영상은 잘 들리지 않을 수 있습니다.' : 'TV·스피커나 발표장에서 나는 소리를 마이크로 듣습니다. 소리 나는 쪽에 가까이 두세요.' }),
+      h('button', { class: 'btn btn--primary btn--block lvgo', type: 'button', id: 'btnLive', disabled: SR_CLASS ? null : true, onclick: () => startLive() }, h('span', { html: ic('sound', 22) }), '듣기 시작'),
+      h('div', { id: 'lvLocal' }),
+      SR_CLASS ? h('p', { class: 'hint lveng', id: 'lvEng' }) : h('p', { class: 'hint bad', id: 'lvNoSr', text: hearMsg('service-not-allowed') }),
+      canTab() ? null : h('p', { class: 'hint', text: DEV.mobile ? '컴퓨터의 크롬·엣지에서 이 앱을 열면 컴퓨터에서 나는 소리를 마이크 없이 바로 들을 수 있습니다.' : '크롬·엣지 135판부터는 컴퓨터에서 나는 소리를 마이크 없이 바로 들을 수 있습니다.' })));
+  paintEng(); paintLocal(); PACK.watch.add(paintLocal); packCheck();
+  if (KURO.st !== 'ready' && !store.kuro) body.append(h('div', { style: 'margin-top:12px' }, dictCard()));
+  if (past.length) {
+    const box = h('div', { class: 'list', id: 'lvPast' }), draw = n => {
+      box.replaceChildren(...past.slice(0, n).map(T => h('button', { class: 'lrow', type: 'button', dataset: { id: T.id }, onclick: () => go('livelog', T.id) },
+        h('span', null, h('b', { class: 'clip', text: T.name }), h('small', { class: 'num', text: talkMeta(T) })), h('span', { html: ic('next', 18) }))),
+      past.length > n ? h('button', { class: 'lrow', type: 'button', onclick: () => draw(LOG_MAX) }, h('span', { text: `앞서 들은 말 ${past.length - n}개 더 보기` })) : '');
+    };
+    draw(3);
+    body.append(h('div', { class: 'unit-h' }, h('b', { text: '들은 말' }), h('small', { text: '이 브라우저에 남긴 것' })), box);
+  }
+  for (const [name, rows] of LIVE_LINKS) {
+    body.append(h('div', { class: 'unit-h' }, h('b', { text: name }), h('small', { text: '새 창에서 열립니다' })),
+      h('div', { class: 'list' }, rows.map(([t, sub, url]) => h('a', { class: 'lrow', href: url, target: '_blank', rel: 'noopener noreferrer' }, h('span', null, h('b', { lang: 'ja', text: t }), h('small', { text: sub })), h('span', { html: ic('next', 18) })))));
+  }
+  body.append(h('div', { class: 'unit-h' }, h('b', { text: '우리말 번역' })), koCard(),
+    h('p', { class: 'foot', text: '소리는 저장하지 않습니다. 크롬·엣지는 소리를 구글·마이크로소프트의 음성 인식 서버로 보내 글로 바꿉니다(이 컴퓨터 안에서 알아듣기를 켜면 보내지 않습니다). 남이 들으면 안 되는 회의에는 쓰지 마세요. 들은 글은 이 브라우저에만 남습니다.' }));
+}
+// 이 컴퓨터 안에서 알아듣기(크롬에 일본어 꾸러미가 있을 때만 보인다)
+function paintLocal() {
+  const el = $('#lvLocal'), S = store.settings;
+  if (!el) return;
+  if ((!PACK.st || PACK.st === 'no') && !S.lvLocal) { el.replaceChildren(); return; }
+  el.replaceChildren(switchRow('이 컴퓨터 안에서 알아듣기', PACK.st === 'no' ? '이 브라우저에서는 쓸 수 없습니다. 끄면 서버로 알아듣습니다.' : PACK.st === 'load' ? '일본어 꾸러미를 받는 중입니다. 다 받으면 켜집니다.' : PACK.st === 'need' ? '켜면 크롬의 일본어 꾸러미를 한 번 받습니다. 소리를 서버로 보내지 않습니다. 알아듣는 정도는 다를 수 있습니다.' : '소리를 서버로 보내지 않습니다. 알아듣는 정도는 다를 수 있습니다.',
+    S.lvLocal, v => { S.lvLocal = v; save(); if (v) packGet(); }));
+}
+// 시작 단추 아래 한 줄: 지금 무엇으로 옮기는지
+function paintEng() {
+  const el = $('#lvEng'), g = koEngine();
+  if (!el) return;
+  el.replaceChildren(store.settings.lvView === 'ja' ? '지금은 ‘일본어만’ 보기입니다. 듣는 화면의 ‘가’에서 바꿉니다.' : { claude: '우리말은 Claude로 옮깁니다. 내 크레딧이 듭니다.', browser: '우리말은 브라우저 번역으로 옮깁니다. 무료이고 양에 제한이 없습니다.', mymemory: '우리말은 무료 번역으로 옮깁니다. 하루 15분쯤까지 쓸 수 있습니다.' }[g] || (KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다.' : '우리말 번역이 꺼져 있습니다.'), ' ',
+    h('button', { class: 'linkbtn', type: 'button', id: 'btnEng', text: '번역 고르기', onclick: () => { const c = $('#koCard'); if (c) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } }));
+}
+const minText = sec => (sec < 60 ? `${Math.max(1, Math.round(sec))}초` : sec < 3600 ? `${Math.round(sec / 60)}분` : `${Math.floor(sec / 3600)}시간 ${Math.round(sec % 3600 / 60)}분`);
+const talkMeta = T => `${T.lines.length}문장 · ${minText(T.sec)} · ${T.src === 'tab' ? '컴퓨터 소리' : '마이크'}`;
+
+// ── 듣기 ──
+const GRAB_MSG = {
+  cancel: '소리 고르기를 그만두었습니다. 다시 누르면 고르는 창이 뜹니다.',
+  nosound: '영상은 골랐는데 소리가 함께 오지 않았습니다. 다시 ‘듣기 시작’을 누르고, 영상이 있는 탭을 고른 뒤 고르는 창 아래쪽의 ‘탭 오디오도 공유’를 켜 주세요.',
+  fail: '컴퓨터 소리를 받지 못했습니다. 다시 누르거나 ‘마이크’로 들어 보세요.',
+};
+async function startLive(T0) {
+  if (LV.on || LV.busy) return;
+  const src = liveSrc(), local = store.settings.lvLocal && !DEV.mobile;
+  if (local) {   // 켜 두었는데 쓸 수 없으면 서버로 몰래 보내지 않고 멈춘다
+    await packCheck();
+    if (PACK.st === 'need' || PACK.st === 'load') { packGet(); toast('일본어 꾸러미를 받는 중입니다. 다 받은 뒤 다시 누르거나 ‘이 컴퓨터 안에서 알아듣기’를 끄세요.', 5000); return; }
+    if (PACK.st !== 'ok') { LV.note = hearMsg('local'); if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
+  }
+  hush();
+  LV.note = '';
+  if (wantKo()) { if (TR.st === 'need' && !DEV.mobile && !CA.ready()) trOpen(); else trCheck(); }   // 컴퓨터에서는 번역 자료를 이 누름에 함께 받는다(그동안은 무료 번역)
+  let cap = null;
+  if (src === 'tab') {
+    LV.busy = true;
+    cap = await grabSound();
+    LV.busy = false;
+    if (cap.err) { LV.note = GRAB_MSG[cap.err]; if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
+    if (!$('#live') && !$('#livelog')) { cap.stream.getTracks().forEach(t => t.stop()); return; }   // 고르는 사이에 화면을 떠났다
+  }
+  const now = Date.now(), T = T0 || { id: 't' + now.toString(36), t: now, sec: 0, src, name: talkName(now), lines: [] };
+  if (!LOGS.load().includes(T)) LOGS.list.unshift(T);
+  Object.assign(LV, { on: true, T, cap, text: '', open: 0, any: false, lag: '', ending: false, leave: false, base: T.sec || 0, t0: now, stick: true, auto: 0, hold: 0 });
+  keepAwake(true); nextDraft();
+  if (!T0) LV.from = 0; else { LV.from = Math.max(0, T.lines.length - 20); try { history.replaceState({ s: 'live' }, ''); } catch (e) { /* 무시 */ } }
+  drawRun();
+  const me = LV.h = hearJa({ track: cap && cap.track, local, onLine: addLive,
+    onOpen: () => { LV.open = Date.now(); paintNow(); },
+    onText: t => { if (t) LV.any = true; if (t !== LV.text) { LV.text = t; paintNow(); } },
+    onWait: why => { if (LV.lag !== why) { LV.lag = why; paintNow(); } } });
+  LV.off = ticker(() => { if (LV.on) { paintClock(); draftKo(); } }, 200);
+  me.done.then(endLive);
+}
+function addLive(o) {
+  const T = LV.T, at = t => Math.max(0, LV.base + (t - LV.t0) / 1000), x = { id: `x${++liveNo}`, s: at(o.t0), e: Math.max(at(o.t1), at(o.t0) + 0.5), ja: o.ja, ko: '', by: '', st: '' };
+  T.lines.push(x); T.sec = at(Date.now()); T.u = Date.now();
+  LV.any = true;
+  if (wantKo()) { sendKo(T, [x]); nextDraft(T, x); } else paintLine(T, x);
+  LOGS.soon();
+}
+function stopLive() { if (!LV.on || LV.ending) return; LV.ending = true; paintNow(); LV.h.stop(); }
+function endLive(r) {
+  const T = LV.T, leave = LV.leave;
+  if (LV.off) LV.off();
+  closePip(); keepAwake(false); nextDraft();
+  if (LV.cap) LV.cap.stream.getTracks().forEach(t => t.stop());
+  if (T.lines.length) T.sec = Math.max(T.sec, LV.base + (Date.now() - LV.t0) / 1000);
+  Object.assign(LV, { on: false, h: null, cap: null, off: null, T: null, text: '' });
+  if (T.lines.length) LOGS.keep(); else { LOGS.drop(T); LV.note = r.msg || (LV.any ? '' : T.src === 'tab' ? '들린 일본어가 없습니다. 고른 탭에서 영상이 재생되고 있는지, 소리가 켜져 있는지 확인해 주세요.' : '들린 일본어가 없습니다. 소리 나는 쪽에 기기를 가까이 두거나 소리를 키워 보세요.'); }
+  if (leave) { LV.note = ''; go('home'); return; }
+  if (r.msg && T.lines.length) toast(r.msg, 6000);
+  if (!T.lines.length) { showLive(); return; }
+  try { history.replaceState({ s: 'livelog', a: T.id }, ''); } catch (e) { /* 무시 */ }
+  render('livelog', T.id);
+}
+// 듣는 중에 뒤로 가려고 할 때
+function leaveLive() { ask('듣기를 마칠까요? 들은 말은 남겨 둡니다.', { ok: '마치기', cancel: '계속 듣기' }).then(y => { if (y && LV.on) { LV.leave = true; stopLive(); } }); }
+
+// ── 듣는 화면 ──
+const viewBtn = () => h('button', { class: 'iconbtn lvaa', type: 'button', id: 'btnView', 'aria-label': '보기 바꾸기', text: '가', onclick: viewSheet });
+function drawRun() {
+  const app = $('#app'), S = store.settings;
+  app.textContent = '';
+  const list = h('ol', { class: 'lvlist', id: 'lvList', role: 'log', 'aria-label': '들은 문장' });
+  const board = h('div', { class: 'lvboard', id: 'lvBoard' }, list, h('div', { class: 'lvnow' }, h('p', { id: 'lvNow' }), h('p', { id: 'lvNowKo' })), h('div', { id: 'lvFoot' }));
+  Object.assign(list, { T: LV.T, from: LV.from });
+  app.append(h('section', { class: 'screen lvrun', id: 'live', dataset: { view: S.lvView }, style: `--lv:${S.lvSize}` },
+    h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '뒤로', html: ic('back'), onclick: leaveLive }),
+      h('h1', null, h('span', { class: 'lvdot', 'aria-hidden': 'true' }), '듣는 중 ', h('span', { class: 'num', id: 'lvClock', text: clockOf(LV.base) })), viewBtn()),
+    board,
+    h('div', { class: 'lvdock' },
+      h('button', { class: 'btn lvdown', type: 'button', id: 'lvDown', hidden: true, text: '새 문장 보기', onclick: () => { LV.stick = true; LV.hold = 0; followLive(); } }),
+      canPip() ? h('button', { class: 'btn', type: 'button', id: 'btnPip', text: '영상 위에 띄우기', onclick: openPip }) : null,
+      h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStop', text: '멈추기', onclick: stopLive }))));
+  board.addEventListener('scroll', () => { if (Date.now() < LV.auto) return; LV.stick = board.scrollHeight - board.scrollTop - board.clientHeight < 60; if (LV.stick) $('#lvDown').hidden = true; }, { passive: true });
+  for (const ev of ['wheel', 'touchmove', 'keydown']) board.addEventListener(ev, () => { LV.auto = 0; }, { passive: true });
+  board.addEventListener('pointerdown', () => { LV.auto = 0; LV.hold = Date.now() + 700; }, { passive: true });   // 누르는 사이에 줄이 움직이지 않게
+  syncRows(list); paintNow(); paintFoot(); followLive();
+  watchDict(list);
+}
+// 읽기 사전이 뒤늦게 열리면 후리가나를 붙인다
+function watchDict(list) { const f = () => { if (!list.isConnected) { KURO.watch.delete(f); return; } if (KURO.st === 'ready') syncRows(list); }; KURO.watch.add(f); }
+function paintClock() {
+  const c = $('#lvClock'), t = clockOf(LV.base + (Date.now() - LV.t0) / 1000);
+  if (c && c.textContent !== t) c.textContent = t;
+  if (!LV.any && LV.open) paintNow();
+}
+function nowText() {
+  if (LV.text) return { t: LV.text, say: true };
+  if (LV.ending) return { t: '마치는 중입니다…' };
+  if (LV.lag) return { t: LV.lag === 'network' ? '인터넷을 기다리는 중입니다…' : '다시 듣는 중입니다…' };
+  if (!LV.open) return { t: LV.cap ? '소리를 받는 중입니다…' : '마이크를 여는 중입니다…' };
+  if (!LV.any && Date.now() - LV.open > 12000) return { t: LV.cap ? '아직 일본어가 들리지 않습니다. 고른 탭에서 영상이 재생되고 있는지, 소리가 켜져 있는지 확인해 주세요.' : '아직 일본어가 들리지 않습니다. 소리 나는 쪽에 기기를 가까이 두거나 소리를 키워 보세요.' };
+  return { t: '듣는 중입니다…' };
+}
+function paintNow() {
+  const el = $('#lvNow');
+  if (el) {
+    const { t, say } = nowText(), ko = say ? DF.ko : '', k = $('#lvNowKo');
+    if (el.t !== t) { el.t = t; el.classList.toggle('idle', !say); el.lang = say ? 'ja' : 'ko'; el.textContent = t; followLive(); }
+    if (k.t !== ko) { k.t = ko; k.textContent = ko; followLive(); }
+  }
+  paintPip();
+}
+// 한 줄: 일본어(후리가나·조사 색) 아래 우리말. 누르면 나란히 덩이·배운 낱말이 펴진다
+const lineJa = x => { const m = lineModel(x); return m ? m.chunks.map(c => h('span', null, jaEl(c.ja), c.jp ? h('b', { class: 'p', lang: 'ja', text: c.jp }) : null, c.tail || null)) : [x.ja]; };
+function rowOf(x) {
+  const el = h('li', { class: 'll' }, h('button', { class: 'll-b', type: 'button', 'aria-expanded': 'false', onclick: () => openRow(el, x) }, h('span', { class: 'll-ja', lang: 'ja' }), h('span', { class: 'll-ko' })));
+  el.x = x;
+  dressRow(el, x);
+  return el;
+}
+function dressRow(el, x) {
+  const [ja, ko] = el.firstElementChild.children, kj = `${x.ja}|${KURO.tk ? 1 : 0}|${store.settings.furi ? 1 : 0}`, kk = x.ko || (x.st === 'wait' ? x.hint || '…' : '');
+  if (el.kj !== kj) { el.kj = kj; ja.replaceChildren(...lineJa(x)); }
+  el.classList.toggle('hint', !x.ko && !!x.hint && x.st === 'wait');
+  if (el.kk !== kk) { el.kk = kk; ko.textContent = kk; el.classList.toggle('noko', kk.length < 2); }
+}
+function openRow(el, x) {
+  const more = $('.ll-more', el), b = el.firstElementChild;
+  b.setAttribute('aria-expanded', String(!more));
+  if (more) { more.remove(); return; }
+  if (LV.on) { LV.stick = false; $('#lvDown').hidden = false; }
+  const m = lineModel(x), T = el.parentNode.T;
+  el.append(h('div', { class: 'll-more' }, m ? lineEl(x, { model: m }) : null, knownChips(knownOf(x)),
+    h('div', { class: 'bar' }, LV.on ? null : sayBtn(() => TTS.speak(x.ja, { n: 0 }), { label: '이 문장 듣기' }), saveBtn(x, T.name))));
+}
+// 줄 목록을 지금 자료에 맞춘다(바뀐 글자만 고치고, 새 줄만 붙인다)
+function syncRows(box) {
+  const T = box.T;
+  if (box.id === 'lvList' && T.lines.length - box.from > LIVE_ROWS + 40 && LV.stick && Date.now() > LV.hold) {   // 오래 들으면 앞줄은 화면에서만 거둔다
+    box.from = LV.from = T.lines.length - LIVE_ROWS;
+    while (box.firstElementChild && box.firstElementChild.x !== T.lines[box.from]) box.firstElementChild.remove();
+  }
+  let el = box.firstElementChild;
+  for (const x of T.lines.slice(box.from, box.to)) {
+    if (el && el.x === x) { dressRow(el, x); el = el.nextElementSibling; } else box.insertBefore(rowOf(x), el);
+  }
+  while (el) { const n = el.nextElementSibling; el.remove(); el = n; }
+}
+function paintLine(T, x) {
+  const box = LV.on ? $('#lvList') : $('#logList');
+  if (box && box.T === T) { syncRows(box); paintFoot(); if (LV.on) followLive(); }
+  if (LV.on) paintPip();
+}
+// 옮기지 못한 줄이 있으면 까닭과 ‘다시’ 단추
+function paintFoot() {
+  const foot = $('#lvFoot') || $('#logFoot'), box = LV.on ? $('#lvList') : $('#logList');
+  if (!foot || !box) return;
+  const T = box.T, n = wantKo() ? noKo(T).length : 0, g = koEngine(), why = n ? (g ? KQ.why : KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다. 일본어 자막은 계속 나옵니다.' : '') : KQ.timer && T.lines.some(x => x.st === 'wait') ? KQ.why : '';
+  const key = `${n}|${why}|${g}`;
+  if (foot.key === key) return;
+  foot.key = key;
+  foot.replaceChildren(n || why ? h('div', { class: 'lvbad' }, h('p', { class: 'hint', style: 'margin:0', text: why || `번역이 없는 문장이 ${n}개 있습니다.` }),
+    n && g ? h('button', { class: 'btn', type: 'button', id: 'btnKoAgain', text: `번역 없는 문장 ${n}개 옮기기`, onclick: () => sendKo(T, noKo(T)) }) : null,
+    n && !g && !LV.on ? h('button', { class: 'btn', type: 'button', id: 'btnKoSet', text: '우리말 번역 고르기', onclick: koSheet }) : null) : '');
+}
+function koSheet() { sheet('우리말 번역', (box, close) => { box.append(koCard(), h('button', { class: 'btn btn--primary btn--block', type: 'button', style: 'margin-top:14px', text: '닫기', onclick: close })); }, { onClose: () => { const f = $('#logFoot'); if (f) f.key = ''; paintFoot(); } }); }
+// 새 줄이 늘 보이게 따라간다. 위로 올려 읽거나 줄을 펴 보는 동안에는 그대로 두고 ‘새 문장 보기’를 낸다
+function followLive() {
+  const b = $('#lvBoard');
+  if (!b) return;
+  if (!LV.stick) { $('#lvDown').hidden = false; return; }
+  if (Date.now() < LV.hold) { setTimeout(followLive, 300); return; }
+  $('#lvDown').hidden = true;
+  const over = b.scrollHeight - b.clientHeight - b.scrollTop;
+  if (over < 1) return;
+  LV.auto = Date.now() + 700;
+  try { b.scrollTo({ top: b.scrollHeight, behavior: over > 24 && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' }); } catch (e) { b.scrollTop = b.scrollHeight; }
+}
+// 보기: 보이는 글·글자 크기·후리가나
+function viewSheet() {
+  sheet('보기', (box, close) => {
+    const S = store.settings, put = () => { save(); const el = $('#live.lvrun') || $('#livelog'); if (el) { el.dataset.view = S.lvView; el.style.setProperty('--lv', S.lvSize); } const l = $('#lvList') || $('#logList'); if (l) syncRows(l); paintFoot(); if (LV.on) { followLive(); paintPip(); } };
+    box.append(h('div', { class: 'field' }, h('span', { class: 'lab', text: '보이는 글' }), seg([['both', '둘 다'], ['ja', '일본어만'], ['ko', '우리말만']], S.lvView, v => { S.lvView = v; put(); }, '보이는 글'), h('p', { class: 'hint', text: '‘일본어만’이면 우리말로 옮기지 않습니다.' })),
+      h('div', { class: 'field' }, h('span', { class: 'lab', text: '글자 크기' }), seg([[0.85, '작게'], [1, '보통'], [1.25, '크게'], [1.55, '더 크게']], S.lvSize, v => { S.lvSize = v; put(); }, '글자 크기')),
+      switchRow('후리가나 보이기', KURO.st === 'ready' ? '한자 위에 작은 가나 읽기' : '읽기 사전을 내려받으면 보입니다', S.furi, v => { S.furi = v; put(); }),
+      h('button', { class: 'btn btn--primary btn--block', type: 'button', style: 'margin-top:16px', text: '닫기', onclick: close }));
+  });
+}
+
+// ── 영상 위에 띄우는 자막 창(컴퓨터 크롬·엣지) ── 다른 탭·전체 화면 영상을 보면서도 늘 위에 있다
+const canPip = () => !DEV.mobile && !!window.documentPictureInPicture;
+const PIP_CSS = `:root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;justify-content:flex-end;gap:.55em;overflow:hidden;padding:.6em 1em .7em;background:#10141C;color:#E7EAF1;font:600 calc(clamp(14px,2.9vw,34px)*var(--lv,1))/1.45 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.j{font-family:"Hiragino Sans","Yu Gothic",YuGothic,"Noto Sans JP",Meiryo,sans-serif;word-break:normal;line-height:1.75}.j .p{color:#FF9A6E}.k{color:#FFE3A6}.k.hint{opacity:.62}rt{font-size:.45em;font-weight:500;color:#A9B1C2}.old{opacity:.5}.now{min-height:1.5em;color:#9DB4EF;font-weight:500}.now.idle{color:#808A9E;font-size:.8em}`;
+async function openPip() {
+  if (LV.pip) { closePip(); return; }
+  let w;
+  try { w = await documentPictureInPicture.requestWindow({ width: 860, height: 230 }); } catch (e) { toast('자막 창을 열지 못했습니다. 다시 눌러 주세요.'); return; }
+  if (!LV.on) { w.close(); return; }
+  const d = w.document, st = d.createElement('style');
+  st.textContent = PIP_CSS; d.head.append(st);
+  d.documentElement.lang = 'ko'; d.title = '실시간 자막';
+  LV.pip = w; LV.pipKey = '';
+  w.addEventListener('pagehide', () => { if (LV.pip === w) LV.pip = null; pipBtn(); });
+  pipBtn(); paintPip();
+}
+function closePip() { const w = LV.pip; LV.pip = null; if (w) try { w.close(); } catch (e) { /* 이미 닫힘 */ } pipBtn(); }
+function pipBtn() { const b = $('#btnPip'); if (b) b.textContent = LV.pip ? '자막 창 닫기' : '영상 위에 띄우기'; }
+function paintPip() {
+  const w = LV.pip;
+  if (!w || !LV.T) return;
+  const S = store.settings, L = LV.T.lines.slice(-3), now = nowText(), key = JSON.stringify([L.map(x => [x.ja, x.ko, x.hint, x.st]), now, DF.ko, S.lvView, S.lvSize, S.furi, !!KURO.tk]);
+  if (key === LV.pipKey) return;
+  LV.pipKey = key;
+  const b = w.document.body;
+  b.style.setProperty('--lv', S.lvSize);
+  b.replaceChildren(...L.map((x, i) => h('div', { class: i < L.length - 1 ? 'old' : null }, S.lvView !== 'ko' || !(x.ko || x.hint) ? h('div', { class: 'j', lang: 'ja' }, lineJa(x)) : null, S.lvView !== 'ja' && (x.ko || x.st === 'wait') ? h('div', { class: 'k' + (x.ko ? '' : ' hint'), text: x.ko || x.hint || '…' }) : null)),
+    S.lvView === 'ko' && now.say ? '' : h('div', { class: 'now' + (now.say ? ' j' : ' idle'), lang: now.say ? 'ja' : null, text: now.t }),
+    now.say && DF.ko && S.lvView !== 'ja' ? h('div', { class: 'k hint', text: DF.ko }) : '');
+}
+
+// ── 들은 말 다시 보기 ──
+function showLiveLog(id) {
+  hush();
+  const T = LOGS.load().find(x => x.id === id), S = store.settings;
+  if (!T) { go('live', false); return; }
+  if (store.kuro && KURO.st === 'none') loadKuro();
+  const body = screen('livelog', '들은 말', viewBtn()), sec = $('#livelog');
+  sec.dataset.view = S.lvView; sec.style.setProperty('--lv', S.lvSize);
+  const list = h('ol', { class: 'lvlist', id: 'logList' }), more = h('button', { class: 'btn btn--block', type: 'button', id: 'btnMoreLines', style: 'margin-top:12px' });
+  Object.assign(list, { T, from: 0, to: 60 });
+  const draw = () => { syncRows(list); more.hidden = T.lines.length <= list.to; more.textContent = `아래 문장 더 보기 (${T.lines.length - list.to})`; };
+  more.addEventListener('click', () => { list.to += 100; draw(); });
+  const name = h('b', { class: 'subname', id: 'logName', text: T.name });
+  body.append(h('div', { class: 'card subhead' }, name, h('p', { class: 'hint num', style: 'margin:2px 0 12px', text: talkMeta(T) }),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStudy', text: '한 줄씩 공부', onclick: () => studyTalk(T) }),
+      h('button', { class: 'btn', type: 'button', id: 'btnMoreLive', text: '이어서 듣기', onclick: () => startLive(T) })),
+    h('div', { class: 'row lvacts' },
+      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnCopy', text: '글 복사', onclick: async () => { try { await navigator.clipboard.writeText(talkText(T)); toast('일본어와 우리말을 복사했습니다.'); } catch (e) { toast('복사하지 못했습니다. ‘자막 파일’로 저장해 보세요.'); } } }),
+      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnSrt', text: '자막 파일(.srt)', onclick: () => saveText(`${T.name.replace(/[^\p{L}\p{N}._ -]+/gu, '-')}.srt`, talkSrt(T)) }),
+      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnName', text: '이름 바꾸기', onclick: () => nameSheet(T, () => { name.textContent = T.name; }) }),
+      h('button', { class: 'btn btn--ghost', type: 'button', id: 'btnDrop', style: 'color:var(--bad)', text: '지우기', onclick: async () => { if (await ask('들은 말을 지울까요? 되돌릴 수 없습니다.', { ok: '지우기', danger: true })) { LOGS.drop(T); goBack(); } } }))),
+    KURO.st === 'ready' ? '' : h('div', { style: 'margin-top:12px' }, dictCard()),
+    h('p', { class: 'hint', style: 'margin:14px 2px 4px', text: '문장을 누르면 덩이마다 풀어 보이고, 목소리로 듣거나 모아 둘 수 있습니다.' }), list, h('div', { id: 'logFoot' }), more);
+  draw(); paintFoot(); watchDict(list);
+}
+function nameSheet(T, done) {
+  sheet('이름 바꾸기', (box, close) => {
+    const inp = h('input', { class: 'inp', id: 'logNameIn', type: 'text', maxlength: '60', style: 'width:100%', 'aria-label': '이름' });
+    inp.value = T.name;
+    const ok = () => { T.name = inp.value.trim() || talkName(T.t); LOGS.keep(); done(); close(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    box.append(inp, h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'btn', type: 'button', text: '취소', onclick: close }), h('button', { class: 'btn btn--primary', type: 'button', id: 'logNameOk', text: '바꾸기', onclick: ok })));
+  });
+}
+function saveText(name, text) {
+  const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+// 들은 말을 ‘한 줄씩 공부’(자막 화면)로 연다
+async function studyTalk(T) {
+  loadStoredSub();
+  if (SUB.cues.length && !SUB.sample && !SUB.live && !(await ask(`지금 열려 있는 자막 ‘${SUB.name}’ 대신 이 말을 열까요? 그 자막은 파일로 다시 열 수 있고 공부한 기록도 남습니다.`, { ok: '열기' }))) return;
+  if (SUB.media) { stopMedia(); SUB.media = null; }
+  setSub(T.name, talkCues(T), false, true);
+  go('subs');
+}
