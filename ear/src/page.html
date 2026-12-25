@@ -3029,7 +3029,7 @@ const KIT_SRC = '@KIT@';                                // build.js 가 채운�
 const HF = 'https://huggingface.co/', at2 = (a, b, f) => [HF + a + f, HF + b + f];
 const krokoAt = f => at2('csukuangfj/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06/resolve/572aaf4e2e0c603c3fc2a574d096e755a178faa1/', 'woodlg/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06/resolve/d919669d3f497937c9cda5ea6b6dd67479c262a7/', f);
 const mozAt = f => [HF + 'mukowaty/firefox-translations/resolve/e43e74a227e023469fb1d1c0e560dd69c0408410/en-ko/' + f + '.gz', HF + 'midudev/firefox-translations/resolve/6f6acd72c26975a06a8e61b72d1fbacbd184c23f/en-ko/' + f];
-const ownFile = (id, f) => ({ id, dl: ((KIT_SRC.files || {})[f] || {}).n || 0, sha: ((KIT_SRC.files || {})[f] || {}).sha || f, at: [(location.protocol === 'file:' ? WEB_URL : '') + 'asr/' + f + '?' + (((KIT_SRC.files || {})[f] || {}).sha || '').slice(0, 8)] });
+const ownFile = (id, f) => { const x = (KIT_SRC.files || {})[f] || { n: 0, sha: '' }; return { id, dl: x.n, sha: x.sha || f, at: [(location.protocol === 'file:' ? WEB_URL : '') + 'asr/' + f + '?' + x.sha.slice(0, 8), 'https://raw.githubusercontent.com/jwlee1209-pixel/apps/claude/apps/docs/ear/asr/' + f] }; };
 // st '' 모름 · 'no' 이 브라우저에서는 안 됨 · 'need' 아직 안 받음 · 'have' 받아 둠 · 'load' 받는 중 · 'boot' 켜는 중 · 'ok' · 'bad' 실패(err)
 const KIT = {
   ear: { name: '인식기', st: '', got: 0, all: 0, miss: 0, err: '', p: null, w: null, on: null, files: [
@@ -3069,10 +3069,10 @@ const hexOf = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0
 async function pull(f, count) {
   let last = null;
   for (let t = 0; t < 4; t++) {
-    const ctl = new AbortController();
+    const ctl = new AbortController(), url = f.at[t % f.at.length], far = /^https?:/.test(url);
     let got = 0, timer = setTimeout(() => ctl.abort(), 20000);
     try {
-      const r = await fetch(f.at[t % f.at.length], { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const r = await fetch(url, far ? { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' } : { signal: ctl.signal });
       if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
       const parts = [], rd = r.body.getReader();
       for (;;) { const { done, value } = await rd.read(); if (done) break; clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 20000); parts.push(value); got += value.length; count(value.length); }
@@ -3083,7 +3083,7 @@ async function pull(f, count) {
       const buf = await b.arrayBuffer();
       if (hexOf(await crypto.subtle.digest('SHA-256', buf)) !== f.sha) throw new Error('지문이 다름');
       return buf;
-    } catch (e) { clearTimeout(timer); last = e; count(-got); if (t < 3) await new Promise(r => setTimeout(r, [400, 1500, 4000][t])); }
+    } catch (e) { clearTimeout(timer); last = new Error(`${url.replace(/[?].*/, '').split('/').pop()}: ${e && e.name === 'AbortError' ? '20초 동안 오지 않음' : (e && e.message) || e}`); count(-got); if (t < 3) await new Promise(r => setTimeout(r, [400, 1500, 4000][t])); }
   }
   throw last;
 }
@@ -3741,8 +3741,9 @@ function paintNow(R) {
   if (idle) {
     const quiet = Date.now() - (R.sound || R.on || Date.now()), deaf = R.cap ? R.cap.deaf() : 0, own = R.kind === 'own', kit = own ? kitText(KIT.ear) : '';
     t = R.over ? R.over : R.ending ? (R.cap && R.cap.own && R.cap.lag() > 3 ? '담아 둔 소리를 마저 적는 중…' : '마치는 중…') : !R.on ? '잠깐 멈췄습니다' : R.why ? (R.why === 'nap' ? '소리가 나면 저절로 이어 듣습니다' : R.why === 'network' ? '인터넷을 기다리는 중…' : '듣기를 다시 켜는 중…') : !R.open ? (R.rec.src === 'mic' ? '마이크를 여는 중…' : '준비하는 중…')
-      : R.volEl && quiet > 7000 ? (R.rec.src === 'mic' ? '소리가 거의 들리지 않습니다. 소리 나는 쪽에 더 가까이 두거나 소리를 키워 주세요.' : '고른 탭에서 소리가 나지 않습니다. 재생하고 있는지, 음소거가 아닌지 봐 주세요.')
-        : kit ? `${kit}${KIT.ear.st === 'load' && KIT.ear.all ? '(처음 한 번)' : ''} — ${R.rec.src === 'demo' ? '다 되면 지어낸 뉴스를 틀어 드립니다' : '지금 나는 소리도 담아 두었다가 자막으로 보여 드립니다'}` : deaf > 9000 ? '소리는 나는데 영어를 알아듣지 못하고 있습니다. 음악이거나 다른 말일 수 있습니다.' : '듣는 중…';
+      : kit ? `${kit}${KIT.ear.st === 'load' && KIT.ear.all ? '(처음 한 번)' : ''} — ${R.rec.src === 'demo' ? '다 되면 지어낸 뉴스를 틀어 드립니다' : '지금 나는 소리도 담아 두었다가 자막으로 보여 드립니다'}`
+        : R.volEl && quiet > 7000 && R.rec.src !== 'demo' ? (R.rec.src === 'mic' ? '소리가 거의 들리지 않습니다. 소리 나는 쪽에 더 가까이 두거나 소리를 키워 주세요.' : '고른 탭에서 소리가 나지 않습니다. 재생하고 있는지, 음소거가 아닌지 봐 주세요.')
+          : deaf > 9000 ? '소리는 나는데 영어를 알아듣지 못하고 있습니다. 음악이거나 다른 말일 수 있습니다.' : '듣는 중…';
   }
   const same = R.now.textContent === t;
   if (!same) R.now.textContent = t;
@@ -4157,6 +4158,6 @@ if (IN_CLAUDE) {
     } catch (e) { DOC = null; }
   });
 }
-window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub, viewPreview, nameStats, properIdx, LINKS, viewLinks, viewLink, a2hsEnv, a2hsSteps, a2hsOut, a2hsNote, GC, CLIPS, AUD, engine, voicePool, voicesFor, LINES, LV, KO, TR, PACK, KIT, KIT_SRC, kitCheck, kitLoad, kitDrop, kitErase, flowCutter, koTidy, koClump, mtOwn, get RUN() { return RUN; }, get SUBHOLD() { return SUBHOLD; }, koEngine, DR, PACE, CUT, sentencesOf, viewLive, get a2hsWent() { return a2hsWent; } };
+window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub, viewPreview, nameStats, properIdx, LINKS, viewLinks, viewLink, a2hsEnv, a2hsSteps, a2hsOut, a2hsNote, GC, CLIPS, AUD, engine, voicePool, voicesFor, LINES, LV, KO, TR, PACK, KIT, KIT_SRC, kitCheck, kitLoad, kitDrop, kitErase, flowCutter, koTidy, koClump, mtOwn, get RUN() { return RUN; }, get SUBHOLD() { return SUBHOLD; }, koEngine, DR, PACE, CUT, sentencesOf, viewLive, lvPaint, get a2hsWent() { return a2hsWent; } };
 }
 </script>

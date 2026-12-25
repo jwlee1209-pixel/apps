@@ -50,7 +50,7 @@ const all = [];
   const wav = path.join(os.tmpdir(), 'gwi-news.wav');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(ROOT, 'src/asr/news.mp3'), '-ar', '48000', '-ac', '1', '-af', 'adelay=1200,apad=pad_dur=12', wav]);
   const browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`, '--autoplay-policy=no-user-gesture-required'] });
-  const HOOK = base => { const { ear, ko } = window.__ear.KIT; for (const K of [ear, ko]) for (const f of K.files) if (/^https:\/\/huggingface/.test(f.at[0])) f.at = [`${base}/hf/a/${f.sha}`, `${base}/hf/b/${f.sha}`]; };
+  const HOOK = base => { const { ear, ko } = window.__ear.KIT; for (const K of [ear, ko]) for (const f of K.files) if (/^https:\/\/huggingface/.test(f.at[0])) f.at = [`${base}/hf/a/${f.sha}`, `${base}/hf/b/${f.sha}`]; else f.at[1] = `${base}/apps/ear/asr/${f.at[1].split('/').pop()}?second`; };
   const open = async (o = {}) => {
     const ctx = o.ctx || await browser.newContext({ viewport: { width: o.w || 420, height: o.h || 860 }, colorScheme: o.dark ? 'dark' : 'light', locale: 'ko-KR', userAgent: o.ua, hasTouch: !!o.touch, isMobile: !!o.touch });
     if (!o.ctx) { await routeFonts(ctx); await ctx.addInitScript(SPEECH_MOCK); if (o.sr) await ctx.addInitScript(M.SR_LIVE); if (o.sr === false) await ctx.addInitScript('window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;'); if (o.pre) await ctx.addInitScript(o.pre); }
@@ -154,7 +154,7 @@ eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳�
     window.__play = () => { const s = cx.createBufferSource(); s.buffer = b; s.connect(d); s.start(); window.__t0 = Date.now(); return new Promise(r => { s.onended = r; }); }; window.__unshare = () => { for (const t of out.getTracks()) { t.stop(); t.dispatchEvent(new Event('ended')); } }; return out; }; })();`;
   await Promise.all([(async () => {
     const { ctx, page: p } = await open({ name: '4a' }); await mic(p); net.bps = 9e6;                                    // 약 9초 걸려 받는다 → 뉴스의 앞 절반은 받는 동안 나온다
-    await p.click('#lvGo'); await p.waitForSelector('.caps'); await sleep(6000); eq([(await rows(p)).length, /인식기를 받는 중/.test(await now(p)), /인식기를 받는 중/.test(await stat(p))], [0, true, true], '받는 동안에는 받는 중이라고 알림');
+    await p.click('#lvGo'); await p.waitForSelector('.caps'); await sleep(6000); eq([(await rows(p)).length, /인식기를 받는 중/.test(await now(p)), /인식기를 받는 중/.test(await stat(p))], [0, true, true], '받는 동안에는 받는 중이라고 알림'); const q0 = await p.evaluate(() => { const R = window.__ear.RUN, s = R.sound; R.sound = Date.now() - 20000; const t = window.__ear.lvPaint && (window.__ear.lvPaint(), document.querySelector('.cnow').textContent); R.sound = s; return t; }); ok(/인식기를 받는 중/.test(q0), '조용해도 받는 동안에는 얼마나 받았는지가 먼저');
     ok(await until(async () => (await rows(p)).length >= 2, 30000), '받고 나면 밀린 소리부터 적음'); net.bps = 0; ok(await until(async () => (await heard(p)).slice(-3).join(' ') === 'your coat close', 30000), '끝까지 따라잡음'); const w = await heard(p); ok(wer(TRUTH, w) <= 0.06, `받는 동안의 말도 빠짐없이(틀린 낱말 ${(wer(TRUTH, w) * 100).toFixed(1)}%)`);
     ok(await until(async () => (await rows(p)).every(c => c[1]), 30000), '번역기는 그다음에 받아 밀린 문장까지 번역'); ok(await until(async () => /소리가 거의 들리지 않습니다/.test(await now(p)), 14000), '조용해지면 알림'); await ctx.close();
   })(), (async () => {
@@ -172,7 +172,11 @@ eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳�
     for (const [mode, name] of [['fail', '첫 주소가 막히면 둘째 주소에서'], ['cut', '받다가 끊기면 둘째 주소에서 다시'], ['junk', '엉뚱한 내용이 오면(지문이 다름) 버리고 둘째 주소에서']]) {
       const { ctx, page: p } = await open({ name: '5' + mode }); net.log = []; net.bad = { a: mode }; const r = await get(p); eq([r.slice(0, 2), tries()], [[true, 'ok'], 'abababab'], name); ok(await p.evaluate(() => window.__ear.KIT.ear.got === window.__ear.KIT.ear.all), '받은 양 셈이 어긋나지 않음'); await ctx.close();
     }
+    { // 우리 주소의 실행기가 막히면 둘째 주소(저장소의 원본)에서
+      const { ctx, page: p } = await open({ name: '5own' }); net.bad = {}; await p.evaluate(() => { for (const f of window.__ear.KIT.ear.files) if (f.id === 'ort' || f.id === 'wasm') f.at[0] = '/apps/ear/asr/nothing-here'; }); const r = await get(p); eq(r.slice(0, 2), [true, 'ok'], '실행기도 첫 주소가 막히면 둘째 주소에서'); await ctx.close();
+    }
     net.bad = { a: 'fail', b: 'fail' };
+    { const { ctx, page: p } = await open({ name: '5why' }); const r = await get(p); ok(r[0] === false && /^[0-9a-f]{64}: HTTP 503$/.test(r[2]), `어느 파일이 왜 안 됐는지 남김(${r[2].slice(0, 12)}…${r[2].slice(-10)})`); await ctx.close(); }
     const { ctx, page: p } = await open({ sr: true, name: '5x' }); await mic(p); await p.click('#lvGo'); await p.waitForSelector('.caps'); ok(await until(async () => /앱 인식기를 쓸 수 없어 브라우저 인식기로 듣습니다/.test(await toast(p)), 15000), '두 주소가 모두 막히면 브라우저 인식기로 이어 듣는다고 알림');
     await sleep(200); await p.evaluate(() => window.__voice.say('Construction is expected to begin in March.', 30, 400)); ok(await until(async () => (await rows(p)).length === 1), '브라우저 인식기로 자막이 나옴'); ok(/서버로 알아듣는 중/.test((await sleep(1100), await stat(p))), '상태 줄도 바뀜');
     await p.click('.bar .x'); await p.waitForSelector('.plist'); net.bad = {}; await p.click('.bar .x'); await p.waitForSelector('#lvGo'); ok(await until(async () => /앱이 소리를 직접 받아/.test(await how(p))), '다시 열면 앱 인식기로 다시 해 봄'); await ctx.close();
