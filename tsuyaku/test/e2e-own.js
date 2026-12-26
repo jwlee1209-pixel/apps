@@ -64,11 +64,13 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
 
   await t('키 없이: 앱 번역기가 초벌부터 마무리까지 하고 바깥으로 아무것도 보내지 않으며, 기계 번역이라고 알린다. 흔한 말은 정해 둔 우리말로', async () => {
     const out = [], o = await open({ key: false, out }), p = o.page; await p.waitForFunction(() => /지금은 앱 번역기로 옮겨요.*기계 번역이라 틀릴 수 있어요/.test((document.querySelector('#setup') || {}).textContent || '')); assert.strictEqual(await p.locator('#btnMt').count(), 0);
-    await listen(p); await say(p, '大きな 車が 今日は 少し 遅れて いて', false, 120); await p.waitForFunction(() => /^앱뜻 大きな車が/.test((document.querySelector('#bLiveKo') || {}).textContent || '')); await say(p, '大きな 車が 今日は 少し 遅れて います'); await say(p, '少々 お待ちください'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 2 && window.__tsuyaku.cur().items.every(x => x.ko));
-    const s = await T(p, () => window.__tsuyaku.cur().items.map(x => [x.ko, x.src])); assert.match(s[0][0], /^앱뜻 大きな車が今日は少し遅れています 입니다/); assert.strictEqual(s[0][1], 'own'); assert.strictEqual(s[1][1], 'set'); assert.match(s[1][0], /기다려 주세요/); assert.match(await text(p, '#lineFoot'), /기계 번역이라 틀릴 수 있어요/);
+    await listen(p); await say(p, '大きな 荷車が 今日は 少し 遅れて いて', false, 120); await p.waitForFunction(() => /^앱뜻 大きな荷車が/.test((document.querySelector('#bLiveKo') || {}).textContent || '')); await say(p, '大きな 荷車が 今日は 少し 遅れて います'); await say(p, '少々 お待ちください'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 2 && window.__tsuyaku.cur().items.every(x => x.ko));
+    const s = await T(p, () => window.__tsuyaku.cur().items.map(x => [x.ko, x.src])); assert.match(s[0][0], /^앱뜻 大きな荷車が今日は少し遅れています 입니다/); assert.strictEqual(s[0][1], 'own'); assert.strictEqual(s[1][1], 'set'); assert.match(s[1][0], /기다려 주세요/); assert.match(await text(p, '#lineFoot'), /기계 번역이라 틀릴 수 있어요/);
     await p.click('#btnHear'); await done(p); assert(await p.locator('#opts .opt[data-i]').count() >= 3, '기본 답 보기'); assert.deepStrictEqual([await T(p, () => window.__api.log.length), out.length], [0, 0], out.join());
     // 써 넣은 말도 앱 번역기로
     await T(p, () => window.__tsuyaku.partnerSaid('馬小屋は今日は閉まっています')); await p.waitForFunction(() => /^앱뜻 馬小屋は/.test((document.querySelector('#bKo') || {}).textContent || '')); assert.match(await text(p, '#bVia'), /기계 번역이라 틀릴 수 있어요/);
+    // 땅 이름: 번역기에는 그것이 아는 이름을 주고, 나온 말에 이름이 없으면 제 이름을 끝에 붙인다
+    await T(p, () => window.__tsuyaku.partnerSaid('新大阪の馬小屋は今日は閉まっています')); await p.waitForFunction(() => /^앱뜻 東京の馬小屋は.*\(신오사카\)/.test((document.querySelector('#bKo') || {}).textContent || ''));
     // 깨진 글자가 섞여 와도 화면에는 나오지 않는다
     await T(p, () => window.__tsuyaku.partnerSaid('この文は文字が化けています')); await p.waitForFunction(() => /化けて/.test((document.querySelector('#bKo') || {}).textContent || '')); assert.match(await text(p, '#bKo'), /^깨진 글자 この文は/); await clean(o);
     // 간이 번역을 켜 두었던 사람도: 앱 번역기가 준비되면 첫 화면의 알림이 그에 맞게 바뀐다
@@ -77,7 +79,7 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
 
   await t('키 없이: 초벌은 제 번역이 올 때까지 그 줄에 흐리게 남았다가 바뀐다. 보이던 우리말이 사라지지 않는다', async () => {
     const o = await open({ key: false, ko: { ms: 350 } }), p = o.page; await T(p, () => window.__tsuyaku.kitLoad('ko')); await listen(p); await T(p, () => { window.__seq = []; setInterval(() => { const e = document.querySelector('#lines .ln .ko'); if (!e) return; const s = !e.textContent || e.querySelector('.dots,.none') ? '-' : e.classList.contains('soft') ? 's' : 'F'; if (window.__seq[window.__seq.length - 1] !== s) window.__seq.push(s); }, 10); });
-    await say(p, '今夜は 牧場の 小さな 家に 泊まる ことが できますよ', true, 160); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 1 && window.__tsuyaku.cur().items[0].ko); assert.match((await T(p, () => window.__seq)).join(''), /^-?sF$/); await clean(o);
+    await say(p, '今夜は 牧場の 小さな 小屋に 泊まる ことが できますよ', true, 160); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 1 && window.__tsuyaku.cur().items[0].ko); await p.waitForFunction(() => window.__seq[window.__seq.length - 1] === 'F'); assert.match((await T(p, () => window.__seq)).join(''), /^-?sF$/); await clean(o);
   });
 
   await t('단추를 눌러 끝내면: 아직 적지 못한 마지막 소리까지 적은 뒤에 답 보기를 만든다', async () => {
@@ -108,7 +110,7 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
   });
   await t('인식기가 켜지지 않으면 그 자리에서 브라우저 인식기로 듣고, 알린다', async () => {
     const o = await open({ ear: { fail: true } }), p = o.page; await T(p, () => { window.__voice.on = true; });
-    await p.click('#btnHear'); await p.waitForFunction(() => window.__srLog.length === 1 && window.__tsuyaku.T.open); assert.match(await text(p, '#toast'), /브라우저 인식기로 들어요/); await T(p, () => window.__voice.say('今朝は 少し 霧が 出ていました')); await count_(p, 1);
+    await p.click('#btnHear'); await p.waitForFunction(() => window.__srLog.length === 1 && window.__tsuyaku.T.open); assert.match(await text(p, '#toast'), /브라우저 인식기로 들어요/); await T(p, () => window.__voice.say('今朝は 少し 靄が 出ていました')); await count_(p, 1);
     assert.match(await text(p, '#kitBar'), /앱 인식기를 받지 못했어요.*다시 받기/); await p.click('#btnHear'); await done(p); await clean(o);
   });
 
@@ -140,7 +142,7 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
   });
 
   await t('인터넷이 끊겨 Claude 에 닿지 않아도: 받아 둔 앱 번역기가 있으면 그것으로 마무리하고 기계 번역이라고 알린다', async () => {
-    const o = await open(), p = o.page; await T(p, () => { window.__api.dead = true; }); await listen(p); await say(p, '車が もう 着いて います'); await say(p, '今すぐ 馬を 乗せる ことが できます'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 2 && window.__tsuyaku.cur().items.every(x => /^앱뜻/.test(x.ko)), null, { timeout: 15000 }); assert.strictEqual(await p.locator('#btnLines').count(), 0); assert.match(await text(p, '#lineFoot'), /기계 번역이라/); await clean(o);
+    const o = await open(), p = o.page; await T(p, () => { window.__api.dead = true; }); await listen(p); await say(p, '荷車が もう 着いて います'); await say(p, '今すぐ 荷車を 乗せる ことが できます'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 2 && window.__tsuyaku.cur().items.every(x => /^앱뜻/.test(x.ko)), null, { timeout: 15000 }); assert.strictEqual(await p.locator('#btnLines').count(), 0); assert.match(await text(p, '#lineFoot'), /기계 번역이라/); await clean(o);
   });
 
   await t('키 없이: 앱 번역기가 멎으면 다시 켜고, 세 번째면 그만 쓴다. 듣기는 그대로다', async () => {
@@ -173,7 +175,7 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
   });
 
   await t('음성 인식이 없는 브라우저(파이어폭스 등): 앱 인식기를 받으라고 알리고, 받은 뒤에는 그것으로 듣는다', async () => {
-    const o = await open({ sr: false, key: false }), p = o.page; await T(p, () => { window.__tsuyaku.KIT.ear.st = 'need'; window.__tsuyaku.KIT.ko.st = 'need'; window.__tsuyaku.KIT.ko.miss = 1; }); await p.click('#btnHear'); await p.waitForSelector('#freeGo'); assert.match(await text(p, '#freeT'), /앱 인식기 받기/); assert.strictEqual(await p.locator('#freeMt').count(), 0); await p.click('#freeGo'); await p.waitForFunction(() => window.__tsuyaku.KIT.ko.st === 'ok'); await listen(p); await say(p, '今朝は 少し 霧が 出ていました'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 1 && window.__tsuyaku.cur().items[0].ko); await clean(o);
+    const o = await open({ sr: false, key: false }), p = o.page; await T(p, () => { window.__tsuyaku.KIT.ear.st = 'need'; window.__tsuyaku.KIT.ko.st = 'need'; window.__tsuyaku.KIT.ko.miss = 1; }); await p.click('#btnHear'); await p.waitForSelector('#freeGo'); assert.match(await text(p, '#freeT'), /앱 인식기 받기/); assert.strictEqual(await p.locator('#freeMt').count(), 0); await p.click('#freeGo'); await p.waitForFunction(() => window.__tsuyaku.KIT.ko.st === 'ok'); await listen(p); await say(p, '今朝は 少し 靄が 出ていました'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 1 && window.__tsuyaku.cur().items[0].ko); await clean(o);
   });
 
   await t('마이크를 막으면 까닭을 알리고, 인식기가 고장 난 것으로 보지 않는다', async () => {
@@ -181,7 +183,7 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
   });
 
   await t('오래 조용하면 끝내고, 그 뒤에 쓰지 않으면 기억 자리를 비운다. 키를 넣으면 앱 번역기도 비운다', async () => {
-    const o = await open({ key: false }), p = o.page; await T(p, () => window.__tsuyaku.kitLoad('ko')); await T(p, () => { window.__tsuyaku.MIC.quiet = 900; }); await listen(p); await say(p, '今朝は 少し 霧が 出ていました'); await p.waitForFunction(() => window.__tsuyaku.T.st === '', null, { timeout: 6000 }); assert.match(await text(p, '#toast'), /오랫동안 말소리가 없어/); await T(p, () => window.__tsuyaku.kitRest(50)); await p.waitForFunction(() => !window.__tsuyaku.KIT.ear.w && !window.__tsuyaku.KIT.ko.w && window.__tsuyaku.KIT.ear.st === 'have'); await listen(p); await say(p, 'もう 一度 こんにちは と 言います'); await count_(p, 2);
+    const o = await open({ key: false }), p = o.page; await T(p, () => window.__tsuyaku.kitLoad('ko')); await T(p, () => { window.__tsuyaku.MIC.quiet = 900; }); await listen(p); await say(p, '今朝は 少し 靄が 出ていました'); await p.waitForFunction(() => window.__tsuyaku.T.st === '', null, { timeout: 6000 }); assert.match(await text(p, '#toast'), /오랫동안 말소리가 없어/); await T(p, () => window.__tsuyaku.kitRest(50)); await p.waitForFunction(() => !window.__tsuyaku.KIT.ear.w && !window.__tsuyaku.KIT.ko.w && window.__tsuyaku.KIT.ear.st === 'have'); await listen(p); await say(p, 'もう 一度 こんにちは と 言います'); await count_(p, 2);
     await p.click('#btnHear'); await done(p); await T(p, () => window.__tsuyaku.kitLoad('ko')); await setting(p, 'ai'); await p.fill('#aiKey', KEY); await p.click('#aiCheck'); await p.waitForFunction(() => window.__tsuyaku.AI.key); assert.deepStrictEqual(await T(p, () => [!!window.__tsuyaku.KIT.ko.w, window.__tsuyaku.KIT.ear.st]), [false, 'ok']); await clean(o);
   });
 

@@ -10,8 +10,8 @@ const { M, openMt, said } = require('./lab.js');
     for (const s of L.partsJa(L.digitsJa(r.ja))) {
       const h = L.phraseOf(s, r.sit);
       if (h && !raw) { out.push(h.ko); continue; }
-      const x = await mt(L.forMt(L.plainJa(s, r.sit))); own = true; n++; en.push(x.en);
-      out.push(L.koHigh(L.horseKo(L.tidyOwnKo(x.ko, s), r.sit)));
+      const p = L.placeOut(L.plainJa(s, r.sit)), x = await mt(L.forMt(p.t)); own = true; n++; en.push(x.en);
+      out.push(L.koHigh(L.placeIn(L.horseKo(L.tidyOwnKo(x.ko, p.t), r.sit), p.got)));
     }
     console.log(`${own ? '번역' : '사전'} ${r.kind} ${r.sit} | ${r.ja}\n     ${out.join(' ')}${en.length ? `\n     (${en.join(' ')})` : ''}\n     = ${r.ko}`);
   }

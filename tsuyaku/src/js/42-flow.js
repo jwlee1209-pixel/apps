@@ -176,7 +176,7 @@ const PACK = 8, LINE_ROOM = 3;   // 한 번에 묶어 물을 토막 수, 한꺼�
 const lineBusy = it => LN.st.get(it.id) === 'wait', lineBad = it => LN.st.get(it.id) === 'bad';
 function sendLine(it) {
   const set = setOf(it);
-  if (set) { it.ko = set.ko; it.src = 'set'; LN.st.delete(it.id); LN.hint.delete(it.id); saveSoon(); paintTalk(it); return; }
+  if (set) { it.ko = set.ko; it.src = set.made ? 'made' : 'set'; LN.st.delete(it.id); LN.hint.delete(it.id); saveSoon(); paintTalk(it); return; }
   it.src = '';
   LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.ja, tries: 0 }); clearTimeout(LN.pump); LN.pump = setTimeout(pumpLines, 0);   // 함께 끊긴 토막과 남은 말까지 보고 한 번에 묻는다
 }

@@ -60,7 +60,7 @@ t('번역만 받은 글: 따옴표·머리말을 떼고, 우리말이 없으면 
 // ── 수
 const DIGITS = [['搭乗は十時二十分からです', '搭乗は10時20分からです'], ['二十分かかります', '20分かかります'], ['この便は二十分遅れております', 'この便は20分遅れております'], ['十時四十分の新幹線です', '10時40分の新幹線です'], ['歩いて十分です', '歩いて10分です'], ['もう十分です', 'もう十分です'], ['三分の一です', '三分の一です'], ['二、三分お待ちください', '2〜3分お待ちください'], ['二三分かかります', '2〜3分かかります'], ['二十三分です', '23分です'], ['十二、三人います', '12〜13人います'], ['二、三万円です', '2万〜3万円です'], ['二〇二三年', '2023年'], ['次は第五レースです', '次は第5レースです'], ['十時四十分までにお越しください。', '10時40分までにお越しください。'], ['朝食は六時半からです', '朝食は6時半からです'], ['三千二百万円で落札されました', '3200万円で落札されました'], ['お部屋は八階の八百十二号室です', 'お部屋は8階の812号室です'], ['上がり三ハロンは三十三秒八でした', '上がり3ハロンは33.8秒でした'], ['八枠十六番を引きました', '8枠16番を引きました'], ['昨日の追い切りは五ハロン六十八秒でした', '昨日の追い切りは5ハロン68秒でした'], ['体重が十kg減りました', '体重が10kg減りました'], ['牡馬三頭牝馬二頭です', '牡馬3頭牝馬2頭です'], ['一人で来ました', '一人で来ました'], ['もう一度お願いします', 'もう一度お願いします'], ['一番近い駅', '一番近い駅'], ['一緒に行きましょう', '一緒に行きましょう'], ['二階にあります', '2階にあります'], ['十分です', '十分です'], ['重賞を三勝しています', '重賞を3勝しています'], ['勝手に入らないでください', '勝手に入らないでください'], ['', '']];
 t(`수를 숫자로(${DIGITS.length}문장): 두 번 돌려도 같다`, () => { const bad = DIGITS.filter(([a, b]) => C.digitsJa(a) !== b).map(([a, b]) => `${a} → ${C.digitsJa(a)}(바람 ${b})`); eq(bad, []); for (const [, b] of DIGITS) assert.strictEqual(C.digitsJa(b), b, b); });
-const CHIP = [['二、三分お待ちください。', ['2~3분']], ['二、三万円ぐらいです。', ['2만~3만 엔']], ['十二、三人います。', ['12~13명']], ['搭乗は十時二十分からです。', ['10시 20분']], ['搭乗口は二十三番です。十時四十分までにお越しください。', ['23번', '10시 40분']], ['朝食は六時半から九時半まで、一階のレストランです。', ['6시 30분', '9시 30분', '1층']], ['三千二百万円で落札されました。', ['3,200만 엔']], ['お部屋は八階の八百十二号室でございます。', ['8층', '812호실']], ['上がり三ハロンは三十三秒八でした。', ['3펄롱', '33.8초']], ['八枠十六番を引きました。', ['8번 틀', '16번']], ['宿泊税を別途二百円いただいております。', ['200엔']], ['午後三時にお待ちしております。', ['오후 3시']], ['この繁殖牝馬は三月十日が分娩予定日です。', ['3월 10일']], ['去年は百四十頭に種付けしました。', ['140두']], ['一日二十分、引き運動をしています。', ['하루 20분']], ['馬体重は四百八十キロで、プラス四キロです。', ['480킬로', '4킬로']], ['二泊三日で一億二千万円です。', ['2박 3일', '1억 2,000만 엔']], ['三番線から出ます。', ['3번 승강장']], ['二割引きです。', ['20% 할인']], ['もう一度お願いします。', []], ['一番いい馬です。', []]];
+const CHIP = [['一番線に電車がまいります。', ['1번 승강장']], ['地下一階です。', ['지하 1층']], ['A三番出口です。', ['A3번 출구']], ['大人二枚です。', ['2장']], ['十二番のE席です。', ['12번 E석']], ['三両目に乗ってください。', ['3번째 칸']], ['四駅です。', ['4정거장']], ['震度五弱です。', ['진도 5약']], ['一泊二食付きです。', ['1박 2식']], ['三十八度五分です。', ['38.5도']], ['二、三分お待ちください。', ['2~3분']], ['二、三万円ぐらいです。', ['2만~3만 엔']], ['十二、三人います。', ['12~13명']], ['搭乗は十時二十分からです。', ['10시 20분']], ['搭乗口は二十三番です。十時四十分までにお越しください。', ['23번', '10시 40분']], ['朝食は六時半から九時半まで、一階のレストランです。', ['6시 30분', '9시 30분', '1층']], ['三千二百万円で落札されました。', ['3,200만 엔']], ['お部屋は八階の八百十二号室でございます。', ['8층', '812호실']], ['上がり三ハロンは三十三秒八でした。', ['3펄롱', '33.8초']], ['八枠十六番を引きました。', ['8번 틀', '16번']], ['宿泊税を別途二百円いただいております。', ['200엔']], ['午後三時にお待ちしております。', ['오후 3시']], ['この繁殖牝馬は三月十日が分娩予定日です。', ['3월 10일']], ['去年は百四十頭に種付けしました。', ['140두']], ['一日二十分、引き運動をしています。', ['하루 20분']], ['馬体重は四百八十キロで、プラス四キロです。', ['480킬로', '4킬로']], ['二泊三日で一億二千万円です。', ['2박 3일', '1억 2,000만 엔']], ['三番線から出ます。', ['3번 승강장']], ['二割引きです。', ['20% 할인']], ['もう一度お願いします。', []], ['一番いい馬です。', []]];
 t(`수 칩(${CHIP.length}문장): 번역을 거치지 않고 들린 일본어에서 바로 뽑는다`, () => { const bad = CHIP.filter(([a, b]) => J(C.numChips(C.digitsJa(a)).map(x => x.ko)) !== J(b)).map(([a, b]) => `${a} → ${J(C.numChips(C.digitsJa(a)).map(x => x.ko))}(바람 ${J(b)})`); eq(bad, []); });
 t('수 칩: 번역의 수와 다르면 알리고, 다르게 적었을 뿐 같은 수면 알리지 않는다', () => {
   const bad = (ja, ko) => C.checkNums(C.digitsJa(ja), ko).filter(x => x.bad).map(x => x.ko);
@@ -97,22 +97,22 @@ const EXACT = [['この1週間以内に家畜に触れましたか', 'entry', '�
 t(`흔한 말 사전: 비슷한 말을 뭉뚱그리지 않는다 — 때·곳·까닭·할 일이 다르면 우리말도 다르게(${EXACT.length}문장)`, () => { const bad = EXACT.filter(([a, sit, ko]) => { const h = C.phrasesOf(C.cleanJa(C.digitsJa(a), /、$/.test(a)), sit); return ko ? !h || h.ko !== ko : h; }).map(([a, sit]) => `${a} → ${J(C.phrasesOf(C.cleanJa(C.digitsJa(a), /、$/.test(a)), sit))}`); eq(bad, []); });
 t('흔한 말 사전: 우리말에 넣는 낱말은 모두 우리말 표에 있고, 옮길 수 없는 낱말이면 일본어를 섞어 내지 않고 맞지 않은 것으로 친다', () => {
   const dead = [];
-  for (const p of C.PHRASES) {
+  for (const p of C.ALL_PHRASES()) {
     const s = p.re.source;
     for (let i = 0; i < s.length; i++) {
       if (s[i] !== '(' || s[i + 1] === '?' || s[i - 1] === '\\') continue;
       let d = 0, j = i, w = ''; const ws = [];
       for (; j < s.length; j++) { if (s[j] === '(') d++; if (s[j] === ')' && !--d) break; if (j === i) continue; if (s[j] === '|' && d === 1) { ws.push(w); w = ''; } else w += s[j]; }
       ws.push(w);
-      for (const x of ws) if (!/\\d|\(/.test(x) && C.phCap(x.replace(/\?/g, '')) === null) dead.push(x + ' ← ' + p.ko);
+      for (const x of ws) if (!/\\d|\(|^\.\{1,1[68]\}\?$|^\[a-[eh]\]$/.test(x) && C.phCap(x.replace(/\?/g, '')) === null) dead.push(x + ' ← ' + p.ko);
     }
   }
-  eq(dead, []); assert.strictEqual(C.phFill('$1[은] 좋습니다', ['', 'なにか']), null); assert.strictEqual(C.phFill('$1?좋습니다', ['', undefined]), '좋습니다');
+  eq(dead, []); assert.strictEqual(C.phFill('$1[은] 좋습니다', ['', 'なにか'], {}), null); assert.strictEqual(C.phFill('$1?좋습니다', ['', undefined], {}), '좋습니다');
   for (const [a, sit] of [...EXACT, ...PHR]) { const h = C.phrasesOf(C.cleanJa(C.digitsJa(a)), sit); assert(!h || !C.hasJa(h.ko), a + ' → ' + (h && h.ko)); }
 });
 t('흔한 말 사전: 한 문장이라도 모르면 맞지 않은 것으로 치고, 여러 문장이면 이어서, 갈래는 마지막 물음의 것', () => {
   assert.strictEqual(C.phrasesOf('ご注文はお決まりでしょうか。今日は珍しい魚が入っています。', 'food'), null); const h = C.phrasesOf('お待たせしました。ご注文はお決まりでしょうか。', 'food'); assert(h && /기다리셨/.test(h.ko) && /주문/.test(h.ko) && h.kind === 'order', J(h));
-  for (const x of C.PHRASES) { assert(C.hasHangul(x.ko) || /^\$1\.$/.test(x.ko), x.ko); assert(!x.kind || C.bankById(x.kind, (x.at || ['daily'])[0]), `${x.ko} #${x.kind}`); for (const id of x.at || []) assert(C.SITS.some(s => s.id === id), id); }
+  for (const x of C.ALL_PHRASES()) { assert(C.hasHangul(x.ko) || /^\$1\??(?: ?\$2)?\.$/.test(x.ko), x.ko); assert(!x.kind || C.bankById(x.kind, (x.at || ['daily'])[0]), `${x.ko} #${x.kind}`); for (const id of x.at || []) assert(C.SITS.some(s => s.id === id), id); }
 });
 t('흔한 말 사전: 結構です·大丈夫です 는 뜻이 갈리니 Claude 를 쓸 수 있으면 Claude 에게 맡긴다', () => { for (const s of ['結構です。', '大丈夫です。', 'いいです。']) { const h = C.phrasesOf(s, 'food'); assert(h && h.soft && /뜻일 수 있어요/.test(h.ko), s); } assert(!C.phrasesOf('ありがとうございます。', 'food').soft); });
 
@@ -124,7 +124,7 @@ const KIND = [['purpose', '日本に来た目的は何ですか'], ['purpose', '
   ['questions', '何かご質問はありますか'], ['schedule', '来週の水曜日はいかがですか'], ['contact', 'ご連絡先を教えてください'], ['card', '名刺をいただけますか'], ['replylater', '後ほどご連絡いたします'], ['sitdown', 'どうぞおかけください'], ['goway', 'こちらへどうぞ'], ['wait', '少々お待ちください'], ['thanks', 'ありがとうございます'], ['sorry', '申し訳ございません'], ['bye', 'お気をつけて'], ['ok', 'かしこまりました'], ['hello', 'こんにちは'], ['consent', '少し遅れてもいいですか'], ['yesno', '昨日の会議に出ましたか'], ['wh', 'どうしてこの会社を選んだのですか'], ['say', '最近は雨が多くて大変です']];
 t(`문장 은행: 상대 말 ${KIND.length}가지를 알맞은 갈래로`, () => { const bad = KIND.filter(([k, s]) => C.bankKind(s) !== k).map(([k, s]) => `${s} → ${C.bankKind(s)}(바람 ${k})`); eq(bad, []); });
 t('문장 은행: 물음이 여럿이면 마지막 물음에 답한다', () => { assert.strictEqual(C.bankKind('ようこそ。どちらからいらっしゃいましたか。何日間滞在しますか。'), 'stay'); assert.strictEqual(C.bankKind('ご予約はされていますか。私は佐藤と申します。'), 'reserve'); });
-const REPLIES = () => { const site = [...C.ENTRY_BANK, ...C.HORSE_BANK]; return [...[...C.BANK, ...site].map(b => [b.id, b.r]), ...Object.entries(C.BANK_TYPE)]; };
+const REPLIES = () => { const site = [...C.ENTRY_BANK, ...C.HORSE_BANK]; return [...[...C.BANK, ...C.TRIP_BANK, ...site].map(b => [b.id, b.r]), ...Object.entries(C.BANK_TYPE)]; };
 t('문장 은행: 모든 문장에 꼬리표·일본어·읽는 소리·우리말이 있고, 짧고, 갈래 안에서 겹치지 않는다', () => {
   const all = REPLIES(), site = [...C.ENTRY_BANK, ...C.HORSE_BANK]; let k = 0;
   for (const [id, r] of all) { assert(r.length >= 2, id); assert.strictEqual(C.uniqOpts(r, 20).length, r.length, id); for (const o of r) { k++; assert(o.tag && o.tag.length <= 8, `${id} ${o.tag}`); assert(C.sizeJa(o.ja) <= 48, o.ja); assert(/[。？]$/.test(o.ja), o.ja); assert(C.cleanYomi(o.yomi) && C.hasHangul(C.readKo(o.yomi)), o.ja + ' ' + o.yomi); assert(C.hasHangul(o.ko) && /[.?!]$/.test(o.ko), o.ko); } }
@@ -159,7 +159,7 @@ t('한마디·상황·연습 문장', () => {
   for (const k of ['flow', 'turn']) { const x = C.INTRO[k]; assert.strictEqual(x.tag, '통역 앱 안내'); assert(/アプリ/.test(x.ja) && C.sizeJa(x.ja) <= 60 && C.hasHangul(x.ko), k); }
   assert(!/短く/.test(C.INTRO.flow.ja) && !/짧게/.test(C.INTRO.flow.ko), '계속 듣기에서는 짧게 말해 달라고 하지 않는다'); assert(/短く/.test(C.INTRO.turn.ja) && /짧게/.test(C.INTRO.turn.ko));
   const ids = C.SITS.map(s => s.id), of = g => C.SITS.filter(s => s.g === g).map(s => s.id);
-  eq(of('life'), ['daily', 'air', 'entry', 'taxi', 'hotel', 'food', 'shop', 'health', 'work']); eq(of('horse'), ['stud', 'mare', 'sale', 'train', 'track', 'rehab', 'vet', 'horse']); assert.strictEqual(new Set(ids).size, C.SITS.length); assert.strictEqual(new Set(C.SITS.map(s => s.ko)).size, C.SITS.length);
+  eq(of('life'), ['daily', 'air', 'entry', 'rail', 'taxi', 'car', 'hotel', 'onsen', 'food', 'shop', 'sight', 'health', 'help', 'work']); eq(of('horse'), ['stud', 'mare', 'sale', 'train', 'track', 'rehab', 'vet', 'horse']); assert.strictEqual(new Set(ids).size, C.SITS.length); assert.strictEqual(new Set(C.SITS.map(s => s.ko)).size, C.SITS.length);
   for (const s of C.SITS) {
     const drill = C.drillOf(s.id); assert(s.en && s.ko && s.sub && C.SIT_GROUPS.some(([g]) => g === s.g), s.id);
     assert(drill.length >= 3, s.id); for (const d of drill) { assert.strictEqual(C.knownKo(d.ja), d.ko, d.ja); assert(!C.bankHit(d.ja, s.id).type, `연습 문장에 맞는 기본 답이 없음(${s.id}): ${d.ja}`); }
@@ -169,7 +169,7 @@ t('한마디·상황·연습 문장', () => {
 t('예시 문구: 모든 상황에 묶음마다 여섯 문장, 일본어·읽는 소리·우리말이 짝이 맞고 겹치지 않으며, 묶음 이름이 휴대폰 한 줄에 든다', () => {
   eq(Object.keys(C.LINES), plain(C.SITS.map(s => s.id))); let n = 0; const NUM = { 一: '1', 二: '2', 三: '3', 六: '6', 七: '7' };
   for (const s of C.SITS) {
-    const gs = C.linesOf(s.id), names = gs.map(g => g.name), ja1 = new Set(), ko1 = new Set(); assert(gs.length >= 4 && gs.length <= 5, s.id); assert.strictEqual(new Set(names).size, names.length, s.id); assert(!names.includes('기본'), s.id);
+    const gs = C.linesOf(s.id), names = gs.map(g => g.name), ja1 = new Set(), ko1 = new Set(); assert(gs.length >= 4 && gs.length <= 6, s.id); assert.strictEqual(new Set(names).size, names.length, s.id); assert(!names.includes('기본'), s.id);
     const w = [...names, '기본'].reduce((a, x) => a + [...x].reduce((b, c) => b + (/[가-힣]/.test(c) ? 15.5 : c === ' ' ? 4.5 : 9), 0) + 20, 0); assert(w <= 358, `${s.id} 묶음 이름의 너비 ${Math.round(w)}`);
     for (const { name, list } of gs) {
       assert.strictEqual(list.length, 6, `${s.id} ${name}`);
@@ -180,7 +180,36 @@ t('예시 문구: 모든 상황에 묶음마다 여섯 문장, 일본어·읽는
       }
     }
   }
-  assert(n >= 480, String(n)); assert.strictEqual(C.linesOf('entry')[0].list[0].ja, 'パスポートです。どうぞ。'); eq(C.linesOf('없음'), plain(C.linesOf('daily'))); assert(C.LINES.health[0].name === '급할 때' && /救急車/.test(C.LINES.health[0].list[0].ja), '급할 때 쓸 말이 맨 앞에'); assert(C.linesOf('entry').some(g => g.name === '목장' && g.list.some(o => /日本でも馬の牧場/.test(o.ja))), '입국심사에 목장 이야기를 스스로 밝히는 말');
+  assert(n >= 640, String(n)); assert(C.LINES.help[0].name === '급할 때' && /助けて/.test(C.LINES.help[0].list[0].ja) && C.LINES.help.some(g => g.name === '지진')); assert.strictEqual(C.linesOf('entry')[0].list[0].ja, 'パスポートです。どうぞ。'); eq(C.linesOf('없음'), plain(C.linesOf('daily'))); assert(C.LINES.health[0].name === '급할 때' && /救急車/.test(C.LINES.health[0].list[0].ja), '급할 때 쓸 말이 맨 앞에'); assert(C.linesOf('entry').some(g => g.name === '목장' && g.list.some(o => /日本でも馬の牧場/.test(o.ja))), '입국심사에 목장 이야기를 스스로 밝히는 말');
+});
+const TRIP = (() => { const [a, b] = fs.readFileSync(path.join(__dirname, 'trip.txt'), 'utf8').split('\n@짜맞춤\n').map(x => x.split('\n').filter(l => l && l[0] !== '#').map(l => { const [sit, ja, ko] = l.split('|'); return { sit, ja, ko }; })); return { set: a, made: b }; })();
+t(`여행 자리에서 듣는 말 ${TRIP.set.length}문장(정해 둔 말)과 ${TRIP.made.length}문장(낱말을 짜 맞춘 것)의 우리말. 짜 맞춘 것은 Claude 를 쓸 수 있으면 쓰지 않는다(soft)`, () => {
+  assert(TRIP.set.length > 600 && TRIP.made.length > 250); const bad = [];
+  for (const [k, soft] of [['set', false], ['made', true]]) for (const { sit, ja, ko } of TRIP[k]) { const h = C.phrasesOf(C.cleanJa(C.digitsJa(ja)), sit); if (!h || h.ko !== ko || !!h.soft !== soft) bad.push(`${sit} ${ja} → ${h && h.ko}${h && h.soft ? '(soft)' : ''}(바람 ${ko})`); else assert(!C.hasJa(h.ko), ja + ' → ' + h.ko); }
+  eq(bad, []);
+});
+t('여행의 답 보기: 사전의 갈래마다 답이 있고, 갈래 이름은 모두의 은행과 겹치지 않으며, 묻는 말에는 답이, 알리는 말에는 되묻는 말이 먼저다', () => {
+  const ids = C.TRIP_BANK.map(b => b.id); assert.strictEqual(new Set(ids).size, ids.length); eq(ids.filter(id => C.BANK.some(b => b.id === id)), []); assert(ids.length > 110, String(ids.length));
+  const first = (ja, sit) => C.bankReplies(ja, 4, sit)[0].ko; const T1 = [['いつなくしましたか', 'help', '조금 전입니다.'], ['反対側のホームです', 'rail', '그곳이 어디인가요?'], ['人身事故のため、電車が遅れております', 'rail', '언제쯤 움직이나요?'], ['麺の硬さはいかがなさいますか', 'food', '보통으로 부탁드립니다.'], ['タトゥーはございますか', 'onsen', '아니요, 없습니다.'], ['カードが通りません', 'shop', '다른 카드로 내겠습니다.'], ['満席です', 'food', '네, 기다리겠습니다.'], ['ただいま満車です', 'car', '근처에 다른 주차장이 있나요?'], ['消費税は後日返金されます', 'shop', '네, 알겠습니다.'], ['地震です', 'help', '어디로 대피하면 되나요?'], ['お怪我はありませんか', 'car', '다치지 않았습니다.'], ['カードがどうしても通りません', 'shop', '다른 카드로 내겠습니다.'], ['どこかで財布を落とされたんですか', 'help', '전철 안입니다.']];
+  eq(T1.map(([ja, sit]) => first(ja, sit)), T1.map(x => x[2])); assert.strictEqual(C.bankHit('いつなくしましたか', 'stud').id === 'lostwhen', false, '말 이야기 자리에서는 여행의 은행을 보지 않는다');
+});
+const KRT = [['払ってください', '내 주세요.'], ['お座りください', '앉으세요.'], ['選んでください', '골라 주세요.'], ['お召し上がりください', '드세요.'], ['開けないでください', '열지 마세요.'], ['飲まないでください', '드시지 마세요.'], ['歩けますか', '걸을 수 있나요?'], ['撮ってもいいですか', '찍어도 될까요?'], ['払わなければなりません', '내셔야 합니다.'], ['ドアが開いています', '문이 열려 있습니다.'], ['ドアは閉まっていません', '문은 닫혀 있지 않습니다.'], ['ここから塗ってください', '여기서 발라 주세요.'], ['荷物をお運びしましょうか', '짐을 옮겨 드릴까요?'], ['靴を脱がなくても大丈夫です', '신발을 벗지 않으셔도 됩니다.'], ['バスに乗って駅で降りてください', '버스를 타고 역에서 내리세요.'], ['右に曲がると見えます', '오른쪽으로 돌면 보입니다.'], ['薬を飲む前に食べてください', '약을 드시기 전에 드세요.'], ['係員に渡してください', '직원에게 건네 주세요.'], ['山道は暗いので注意してください', '산길은 어두우니 주의해 주세요.'], ['写真は撮れません', '사진은 찍으실 수 없습니다.'], ['知らない言葉があります', '모르는 말이 있습니다.'], ['謎の言葉があります', null], ['お寺では帽子を取ってください', '절에서는 모자를 벗어 주세요.'], ['整理券を取ってください', '번호표를 뽑아 주세요.'], ['写真を取っておきます', '사진을 찍어 두겠습니다.'], ['口を大きく開けてください', null], ['口を開けてください', '입을 벌려 주세요.'], ['目を閉じてください', '눈을 감아 주세요.'], ['電話を切らないでください', '전화를 끊지 마세요.'], ['エンジンを切ってください', '엔진을 꺼 주세요.'], ['熱いので気をつけてください', '뜨거우니 조심하세요.'], ['寒くないですか', '춥지 않으세요?'], ['遠くありません', '멀지 않습니다.'], ['次に降りる駅は大阪です', '다음에 내리는 역은 오사카입니다.'], ['日本語が話せる方はいますか', '일본어를 할 수 있는 분은 계세요?'], ['バスが止まるまで席を立たないでください', '버스가 설 때까지 자리에서 일어서지 마세요.'], ['予約しないと入れません', '예약하지 않으면 들어가실 수 없습니다.'], ['馬体重は増えています', null]];
+t(`낱말 차례대로 옮기기(${KRT.length}문장): 우리말의 꼴(내 주세요·앉으세요·골라·걸을·열려 있다)이 맞고, 모르는 낱말이 하나라도 있으면 옮기지 않는다`, () => { eq(KRT.map(([a]) => [a, C.wordKo(C.phraseKey(a))]), KRT); });
+t('사전을 미리 풀어 두는 일: 잘게 나뉘어 있고, 다 한 뒤에는 첫 문장도 바로 나온다', () => {
+  const jobs = C.phraseWarm(); assert(jobs.length >= 10, String(jobs.length)); for (const j of jobs) j(); const t0 = Date.now(); assert(C.phrasesOf('この電車は特急料金がかかりますよ', 'rail')); assert(Date.now() - t0 < 120, String(Date.now() - t0));
+});
+// 앱 인식기는 쉬운 말을 자주 가나로 적는다. 사람은 줄여 말하기도 한다
+const KANA = [['rail', 'かいだんを上がってみぎです', '계단을 올라가서 오른쪽입니다.'], ['rail', 'つぎの駅でお降りください', '次の駅でお降りください'], ['hotel', 'おにもつをお預かりします', 'お荷物をお預かりします'], ['onsen', 'くつをぬいでください', '靴を脱いでください'], ['food', 'おさらが熱いのできをつけてください', 'お皿が熱いので気をつけてください'], ['taxi', 'どこにとめますか', 'どこに止めますか'], ['rail', 'ドアの前で立ち止まってください', '문 앞에서 멈춰 서 주세요.'], ['hotel', 'もうしばらくまってください', 'もうしばらく待ってください'], ['food', '混んでます', '混んでいます'], ['shop', '売り切れちゃいました', '売り切れてしまいました'], ['daily', 'どちらから来られたんですか', 'どちらから来ましたか'], ['taxi', 'その道は入れないんです', 'その道は入れません'], ['daily', '気をつけてね', '気をつけてください'], ['daily', '駅はすぐそこだよ', '駅はすぐそこです'], ['help', '捨てます', '捨てます'], ['daily', 'それはなんですか', 'それは何ですか']];
+t(`가나로 적힌 말(앱 인식기)과 줄여 한 말 ${KANA.length}문장도 바르게 적은 말과 같은 우리말. 捨てます·立ち止まって 처럼 다른 말의 한 토막은 건드리지 않는다`, () => {
+  const ko = (sit, ja) => { const h = C.phrasesOf(ja, sit); return h ? h.ko : ja + ' 모름'; }; eq(KANA.map(([s, a, b]) => [a, ko(s, a)]), KANA.map(([s, a, b]) => [a, /[가-힣]/.test(b) ? b : ko(s, b)])); eq(KANA.filter(([s, a]) => /모름$/.test(ko(s, a))), []);
+  assert.strictEqual(C.phraseKey('ごみを捨てます'), 'ごみを捨てます'); assert.strictEqual(C.phraseKey('ここに立てます'), 'ここに立てます');
+});
+t('땅 이름: 앱 번역기에 넣기 앞에 그 번역기가 아는 이름으로 바꾸고, 나온 우리말에서 제 이름과 조사로 되돌린다', () => {
+  const go = (ja, ko) => { const o = C.placeOut(ja); return [o.t, C.placeIn(ko, o.got)]; };
+  eq(go('この電車は新大阪に行きます', '이 열차는 도쿄로 갑니다.'), ['この電車は東京に行きます', '이 열차는 신오사카로 갑니다.']); eq(go('天神から博多まで歩けますか', '도쿄에서 삿포로까지 걸을 수 있나요?'), ['東京から札幌まで歩けますか', '덴진에서 하카타까지 걸을 수 있나요?']);
+  eq(go('難波は次の駅です', '도쿄는 다음 역입니다.'), ['東京は次の駅です', '난바는 다음 역입니다.']); eq(go('関西空港に着きました', '나리타 공항(Narita Airport)에 도착했습니다.'), ['成田空港に着きました', '간사이 공항에 도착했습니다.']); eq(go('御堂筋線に乗ってください', '오다큐 선을 타세요.')[1], '미도스지선을 타세요.');
+  eq(go('梅田が好きです', '저는 그곳이 좋아요.')[1], '저는 그곳이 좋아요. (우메다)', '번역기가 이름을 빠뜨리면 끝에 붙여 알린다'); eq(go('東京都の天気です', '도쿄도의 날씨입니다.')[0], '東京都の天気です', '다른 낱말의 한 토막은 건드리지 않는다'); eq(go('さくらがきれいです', '벚꽃이 예뻐요.'), ['さくらがきれいです', '벚꽃이 예뻐요.']); eq(C.placeOut('空港に行きます').t, '空港に行きます');
+  assert.strictEqual(C.placeKo('新大阪駅', () => null), '신오사카역'); assert(C.PLACE_ALL.size > 450); for (const v of C.PLACE_ALL.values()) assert(C.hasHangul(v) && !C.hasJa(v), v); for (const m of [C.TOWNS, C.SIGHTS]) assert(!m.has('日本橋'));
 });
 t('경매장: 내 예산이나 상한을 스스로 말하는 답이 없고, 세금 포함인지 되묻는 답이 있다', () => { const r = C.HORSE_BANK.filter(b => ['bid', 'biddo', 'price', 'fee'].includes(b.id)).flatMap(b => b.r); assert(r.some(o => /税/.test(o.ja)), J(r.map(o => o.ja))); for (const s of ['ご予算はおいくらですか', 'いくらまで出せますか', 'お台は二千万円です']) for (const o of C.bankReplies(s, 5, 'sale')) assert(!/万円まで|\d+万|상한은|예산은 \d/.test(o.ja + o.ko), o.ja); assert(/budget or bidding limit/.test(C.sitOf('sale').tip)); });
 

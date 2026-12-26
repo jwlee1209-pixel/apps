@@ -67,7 +67,7 @@ function numRow(it) {
   return h('p', { class: 'nums' + (bad ? ' bad' : ''), 'aria-label': '들린 수' }, ns.map(n => h('span', { class: 'num' + (n.bad ? ' off' : '') }, n.ko)), bad ? h('span', { class: 'numnote' }, '번역과 달라요. 노란 수가 들린 그대로예요') : null);
 }
 // 기계 번역이면 늘 알린다
-const viaNote = it => (it.ko && (it.src === 'own' || it.src === 'mt') ? h('span', { class: 'via' }, MT_NOTE) : null);
+const viaNote = it => (it.ko && /^(own|mt|made)$/.test(it.src) ? h('span', { class: 'via' }, MT_NOTE) : null);
 function koLine(it) {
   if (it.ko) return rich(it.ko);
   if (it.t ? lineBusy(it) : T.busy || T.wait) return h('span', { class: 'dots' }, '번역하는 중');
@@ -427,7 +427,7 @@ async function runTurn(it) {
   it.ko = ''; it.src = '';
   const set = setOf(it), bank = () => { if (!T.opts.length) { T.basic = true; T.opts = bankReplies(it.ja, n, sit); } };
   if (set) {
-    it.ko = set.ko; it.src = 'set';
+    it.ko = set.ko; it.src = set.made ? 'made' : 'set';
     if (!(set.ai && aiOn())) { T.busy = false; T.set = true; bank(); save(); renderAll(); focusNow(); warmVoices(T.opts); return; }
   }
   // 번역이 준비되지 않았을 때: 앱 번역기나 간이 번역(켰으면) + 문장 은행의 답 보기
@@ -561,17 +561,20 @@ function openSit() {
   const note = h('textarea', { id: 'sitNote', rows: 3, maxlength: ME_MAX, placeholder: '예: 오늘 만나는 사람, 만나는 까닭, 알려 줄 조건' });
   note.value = store.note;
   note.addEventListener('input', () => { store.note = note.value; save(); });
-  const chips = h('div', { class: 'sitbox', role: 'radiogroup', 'aria-label': '상황' }), sub = h('p', { id: 'sitSub', class: 'sitsub', 'aria-live': 'polite' });
+  let shown = sitOf(cur().sit).g;      // 상황이 많아 두 묶음 가운데 하나만 보인다. 지금 고른 상황이 든 묶음으로 연다
+  const groups = h('div', { class: 'sitseg' }), pickGroup = g => { shown = g; draw(); $(`[data-v=${g}]`, groups).focus({ preventScroll: true }); };
+  const chips = h('div', { class: 'sitbox' }), sub = h('p', { id: 'sitSub', class: 'sitsub', 'aria-live': 'polite' });
   const pick = s => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; const sd = $('#side'); if (sd && !T.make && (!T.item || T.tab)) { sd.dataset.key = ''; renderSide(); } };
   const chip = s => { const on = cur().sit === s.id; return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), role: 'radio', 'aria-checked': String(on), dataset: { sit: s.id }, onclick: () => pick(s) }, s.ko); };
   const draw = () => {
-    chips.replaceChildren(...SIT_GROUPS.flatMap(([g, name]) => [h('h3', { class: 'sithead' }, name), h('div', { class: 'sits' }, SITS.filter(s => s.g === g).map(chip))]));
+    groups.replaceChildren(seg('상황 묶음', SIT_GROUPS, shown, pickGroup));
+    chips.replaceChildren(h('div', { class: 'sits', role: 'radiogroup', 'aria-label': '상황' }, SITS.filter(s => s.g === shown).map(chip)));
     const s = sitOf(cur().sit);
     sub.replaceChildren(h('b', null, s.ko), ' ' + s.sub);
   };
   draw();
   openDialog(h('div', { class: 'dlgbox pick', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sitT' },
-    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 예시 문구와 답 보기가 나와요.'), chips, sub,
+    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 예시 문구와 답 보기가 나와요.'), groups, chips, sub,
     h('label', { class: 'lbl', for: 'sitNote' }, '오늘 메모(쓰지 않아도 돼요)'), note, h('p', { class: 'fine' }, '적어 두면 답 보기를 만들 때 참고해요.'),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'sitOk', class: 'btn primary', type: 'button', onclick: closeDialog }, '이대로 하기'))));
 }

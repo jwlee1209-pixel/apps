@@ -57,6 +57,8 @@ if (store.settings.mt) warmMt();
 try { history.replaceState({ s: 'talk' }, ''); } catch (e) { /* 무시 */ }
 go('talk', false);
 initA2hs();
+// 흔한 말 사전을 한가할 때 조금씩 풀어 둔다(34-phrase.js 의 phraseWarm)
+setTimeout(() => { const jobs = phraseWarm(), idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 60), next = () => { const j = jobs.shift(); if (!j) return; try { j(); } catch (e) { return; } idle(next); }; idle(next); }, 700);
 // 시험·디버깅용
 window.__tsuyaku = { get store() { return store; }, T, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, OWN, KOWN, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, addLine, sendLine, retryLines, replyTalk, numChips, phrasesOf, readKo, sayText, A2ENV, INST };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {

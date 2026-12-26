@@ -55,7 +55,7 @@ const BANK = bankOf(String.raw`
 미정|まだ決めていません。|まだ きめて いません|아직 정하지 않았습니다.
 
 # lodging
-? (?:どこ|どちら)(?:に|の)(?:お?泊|ご?滞在|ご?宿泊|ホテル)|(?:宿泊|滞在|泊まる)(?:先|場所|ところ|所|ホテル)
+? (?:どこ|どちら)(?:に|の)(?:お?泊|ご?滞在|ご?宿泊|ホテル|旅館|宿|民宿)|(?:宿泊|滞在|泊まる)(?:先|場所|ところ|所|ホテル)
 시내 호텔|市内のホテルです。|しないの ホテルです|시내 호텔입니다.
 공항 근처|空港の近くのホテルです。|くうこうの ちかくの ホテルです|공항 근처 호텔입니다.
 주소|住所をお見せします。|じゅうしょお おみせ します|주소를 보여 드리겠습니다.
@@ -104,6 +104,7 @@ const BANK = bankOf(String.raw`
 
 # papers
 ? パスポート|旅券|身分証|搭乗券|免許証|診察券
+! 入って|なくし|落と|盗
 여기요|はい、どうぞ。|はい、 どうぞ|네, 여기 있습니다.
 잠깐만|少々お待ちください。|しょうしょう おまち ください|잠깐만 기다려 주세요.
 두고 옴|ホテルに置いてきました。|ホテルに おいて きました|호텔에 두고 왔습니다.
@@ -362,6 +363,7 @@ const BANK = bankOf(String.raw`
 
 # key
 ? 鍵|カードキー|号室
+! なく(?:し|さ)|失くし|落と|忘れ|見つか|開か
 감사|ありがとうございます。|ありがとう ございます|감사합니다.
 승강기|エレベーターはどこですか。|エレベーターわ どこですか|엘리베이터는 어디인가요?
 아침 식사|朝食は何時からですか。|ちょうしょくわ なんじからですか|아침 식사는 몇 시부터인가요?
@@ -481,7 +483,7 @@ const BANK = bankOf(String.raw`
 추천|おすすめの場所はありますか。|おすすめの ばしょわ ありますか|추천할 만한 곳이 있나요?
 
 # room ask in:hotel
-? (?:問題|不都合|不便|困った|困り)(?:な?こと|な?点)?(?:は|が)?(?:あり|ござ)|部屋は(?:いかが|どう|気に入)|快適|(?:よく)?眠れました
+? (?:問題|不都合|不便|困った|困り)(?:な?こと|な?点)?(?:は|が)?(?:あり|ござ)|部屋(?:の(?:温度|広さ|様子))?は(?:いかが|どう|気に入)|快適|(?:よく)?眠れました
 좋아요|はい、とても快適です。ありがとうございます。|はい、 とても かいてきです。 ありがとう ございます|네, 아주 편안합니다. 감사합니다.
 냉난방|エアコンが動きません。|エアコンが うごきません|에어컨이 작동하지 않습니다.
 인터넷|Wi-Fiがつながりません。|わいふぁいが つながりません|와이파이가 연결되지 않습니다.
@@ -662,7 +664,7 @@ const BANK = bankOf(String.raw`
 그러면|では、どうすればいいですか。|でわ、 どう すれば いいですか|그럼 어떻게 하면 되나요?
 
 # price
-! どう思|感想|意見
+! どう思|感想|意見|(?:お金|現金)(?:は|を)?いくら(?:持|お持)
 ? いくら|値段|価格|予算|金額|見積|割引|値引
 깎기|もう少し安くなりますか。|もうすこし やすく なりますか|조금 더 싸게 될까요?
 생각해 보기|少し考えさせてください。|すこし かんがえさせて ください|조금 생각해 보겠습니다.
@@ -840,9 +842,9 @@ const BANK_TYPE = Object.fromEntries(bankOf(String.raw`
 const AGAIN = BANK_TYPE.say[3];
 // 상대 말의 갈래: 물음이 여럿이면 마지막 물음이 답해야 할 말이라 뒤 문장부터 본다
 const bankKind = (ja, sit) => bankHit(ja, sit).id;
-// 그 자리의 은행(32-sits.js) → 모두의 은행 → 문장 모양 차례로 찾는다. { id, r 답 보기, type 문장 모양으로 고른 것인지 }
+// 그 자리의 은행(32-sits.js) → 여행의 은행(31-bank-trip.js, 말 이야기 자리에서는 빼고) → 모두의 은행 → 문장 모양 차례로 찾는다. { id, r 답 보기, type 문장 모양으로 고른 것인지 }
 function bankHit(ja, sit) {
-  const banks = [siteBank(sit), BANK], parts = sentencesJa(ja), order = [...parts].reverse().sort((a, b) => (isAsk(b) ? 1 : 0) - (isAsk(a) ? 1 : 0)), asked = order.some(isAsk);
+  const banks = [siteBank(sit), sit && !isHorse(sit) ? TRIP_BANK : [], BANK], parts = sentencesJa(ja), order = [...parts].reverse().sort((a, b) => (isAsk(b) ? 1 : 0) - (isAsk(a) ? 1 : 0)), asked = order.some(isAsk);
   for (const p of order) {
     const n = bareJa(p), k = phraseKey(p), ask = isAsk(p);
     const here = x => !(x.in && !x.in.includes(sit)) && !(x.out && x.out.includes(sit)) && !(x.say && asked) && !(x.ask && !ask);
@@ -855,7 +857,7 @@ function bankHit(ja, sit) {
   if (isAsk(order[0] || '') && /誰|何|どこ|どちら|どなた|いつ|どう|どの|どんな|なぜ|どうして|いくら|いくつ|どれ/.test(k)) return type('wh');
   return type(isAsk(order[0] || '') ? 'yesno' : 'say');
 }
-const bankById = (id, sit) => siteBank(sit).find(x => x.id === id) || BANK.find(x => x.id === id) || HORSE_BANK.find(x => x.id === id) || ENTRY_BANK.find(x => x.id === id) || (BANK_TYPE[id] ? { id, r: BANK_TYPE[id], type: true } : null);
+const bankById = (id, sit) => siteBank(sit).find(x => x.id === id) || BANK.find(x => x.id === id) || TRIP_BANK.find(x => x.id === id) || HORSE_BANK.find(x => x.id === id) || ENTRY_BANK.find(x => x.id === id) || (BANK_TYPE[id] ? { id, r: BANK_TYPE[id], type: true } : null);
 function bankReplies(ja, max = 4, sit) {
   const said = phrasesOf(ja, sit), hit = said && said.kind && bankById(said.kind, sit) || bankHit(ja, sit), list = hit.r.slice();      // 흔한 말 사전에 맞은 말이면 거기 적힌 갈래로
   if (!hit.type && list.length < max) list.push(AGAIN);

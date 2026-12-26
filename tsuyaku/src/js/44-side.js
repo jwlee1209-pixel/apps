@@ -59,12 +59,14 @@ function paintDrill() {
 // 답이 늦을 때: 번역은 계속 기다리고, 답은 문장 은행에서 바로
 function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T.item.ko; T.opts = bankReplies(T.item.ja, store.settings.nopt, cur().sit); renderSide(); }
 
+// 알림 글 속의 전화번호(tel)는 누르면 전화 앱이 열리게. 거는 것은 사람이 한다
+const withTels = (text, tels) => (tels ? text.split(new RegExp(`(${tels.join('|')})`)).map(x => (tels.includes(x) ? h('a', { class: 'tel', href: 'tel:' + x.replace(/-/g, '') }, x) : x)) : [text]);
 // ── 첫 화면: 권하는 카드 하나(있으면)와 그 상황의 예시 문구 ──
 function startSide(offer) {
   const sit = sitOf(cur().sit);
   return [
     offer === 'install' ? installCard() : /^(setup|own|mt)$/.test(offer) ? setupCard(false) : null,
-    sit.note ? h('p', { class: 'sitsub', id: 'sitNoteLine' }, sit.note) : null,
+    sit.note ? h('p', { class: 'sitsub', id: 'sitNoteLine' }, ...withTels(sit.note, sit.tel)) : null,
     h('div', { class: 'shead' }, h('h2', { id: 'exHead' }, `${sit.ko} 예시 문구`)),
     ...exList(true),
     h('p', { class: 'fine' }, '기계 통역이라 틀릴 수 있어요. 돈·약·계약 이야기는 숫자를 화면으로 보여 주며 한 번 더 확인하세요.')];

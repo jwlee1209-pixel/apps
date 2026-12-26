@@ -6,7 +6,7 @@ const { SPEECH_MOCK, SR_MOCK, API_MOCK } = require('../test/mocks');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'src', 'web');
 const FILE = 'file://' + path.join(ROOT, 'dist', `일본어통역_v${JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).appVersion}.html`);
 const ask = async (p, t) => { await p.evaluate(x => window.__tsuyaku.partnerSaid(x), t); await p.waitForFunction(() => !window.__tsuyaku.T.busy && window.__tsuyaku.T.opts.length >= 3); };
-const at = async (p, id) => { await p.click('#btnSit'); await p.click(`[data-sit=${id}]`); await p.click('#sitOk'); };
+const at = async (p, id) => { await p.click('#btnSit'); if (!await p.$(`[data-sit=${id}]`)) await p.click('.sitseg [data-v]:not(.on)'); await p.click(`[data-sit=${id}]`); await p.click('#sitOk'); };
 const LIST = [
   { file: 'shot-1.jpg', label: '상대 말을 우리말로 보고, 답을 골라 누르면 일본어로 말해요', run: p => ask(p, '今日はどの辺りを回る予定ですか') },
   { file: 'shot-2.jpg', label: '상황을 고르면 그 자리에서 쓸 말이 나와요', run: async p => { await p.click('#btnSit'); await p.click('[data-sit=hotel]'); await p.click('#sitOk'); } },
