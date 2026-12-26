@@ -286,7 +286,7 @@ function resetSection() {
   const n = allTalks().length, now = !!store.cur && store.cur.items.length > 0, keep = store.settings.keep;
   const row = (id, name, sub, f, off, cls = '') => h('button', { id, class: 'rsrow ' + cls, type: 'button', disabled: off, onclick: f }, h('b', null, name), h('small', null, sub));
   return [h('p', { class: 'muted' }, '무엇을 처음으로 돌릴지 고르세요. 지우기 전에 한 번 더 물어요.'),
-    row('rsTalk', '지금 대화 비우기', !now ? '지금은 비울 대화가 없어요.' : keep ? '화면을 비우고 새 대화를 시작해요. 하던 대화는 ‘지난 대화’에 남아요.' : '화면을 비우고 새 대화를 시작해요. 기록을 남기지 않으므로 하던 대화는 사라져요.', newTalk, !now),
+    row('rsTalk', '지금 대화 비우기', !now ? '지금은 비울 대화가 없어요.' : keep ? '화면을 비우고 새 대화를 시작해요. 하던 대화는 ‘지난 대화’에 남아요.' : '화면을 비우고 새 대화를 시작해요. 기록을 남기지 않으므로 하던 대화는 사라져요.', keep ? newTalk : () => askFirst('지금 대화를 비울까요?', ['기록을 남기지 않으므로 하던 대화는 사라져요. 되돌릴 수 없어요.'], '비우기', newTalk), !now),
     row('rsLogs', '대화 기록 모두 지우기', n ? `지금 대화와 지난 대화, 모두 ${n}개를 지워요.` : '지울 대화가 없어요.', askWipe, !n),
     row('rsSet', '설정을 처음 값으로', `번역 방식, 듣기, 목소리, 화면이 처음 값으로 돌아가요. ${KEPT}`, askSettings),
     row('rsAll', '모두 지우고 처음부터', '대화, 설정, 내 소개와 용어, 오늘 메모를 모두 지워요.', askAll, false, 'danger'),
