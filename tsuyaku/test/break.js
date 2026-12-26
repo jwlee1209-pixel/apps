@@ -9,6 +9,10 @@ const UNIT = 'unit.js', WEB = 'e2e.js', OWN = 'e2e-own.js';
 const BREAKS = [
   ['한글 발음: 조사 お 를 앞말에 붙여 읽기', 'src/core/05-text.js', "'+お')", "'お')", UNIT, '한글 발음'],
   ['수: 三十三秒八 을 33초로', 'src/core/12-nums.js', '`${a}.${KNUM[b]}${u}`', 'm', UNIT, '수를 숫자로'],
+  ['수: 二、三分 을 23분으로', 'src/core/12-nums.js', 'return `${f(x)}〜${f(y)}`;', 'return `${x}${y}`;', UNIT, '수를 숫자로'],
+  ['수: 二十分から 를 한자 그대로', 'src/core/12-nums.js', 'numJa(MIN_JA.reduce(', 'numJa([].reduce(', UNIT, '수를 숫자로'],
+  ['흔한 말 사전: いたしました 를 모르기', 'src/core/34-phrase.js', "[/いたしま(?=す|し|せん)/g, 'しま'], ", '', UNIT, '존댓말의 꼴'],
+  ['흔한 말 사전: 2〜3分 을 23분으로', 'src/core/34-phrase.js', ".replace(/(?<=[\\d万])[〜～~](?=\\d)/g, '至')", '', UNIT, '자주 듣는 말'],
   ['수 칩: 억·만을 세지 않기', 'src/core/12-nums.js', "[['兆', 1e12], ['億', 1e8], ['万', 1e4]]", '[]', UNIT, '수 칩: 번역의 수와'],
   ['수 칩: 번역의 수와 달라도 알리지 않기', 'src/core/12-nums.js', 'bad: !c.v.every(', 'bad: false && !c.v.every(', UNIT, '수 칩: 번역의 수와'],
   ['흔한 말 사전: 모르는 문장은 빼고 옮기기', 'src/core/34-phrase.js', 'if (!h) return null; hits.push', 'if (!h) continue; hits.push', UNIT, '한 문장이라도 모르면'],

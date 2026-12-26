@@ -7,11 +7,11 @@ const { M, openMt, said } = require('./lab.js');
     r.sit = r.sit || 'horse';                              // 자리를 적지 않은 묶음은 말 이야기로
     const out = [], en = [];
     let own = false;
-    for (const s of L.sentencesJa(L.digitsJa(r.ja))) {
+    for (const s of L.partsJa(L.digitsJa(r.ja))) {
       const h = L.phraseOf(s, r.sit);
       if (h && !raw) { out.push(h.ko); continue; }
       const x = await mt(L.forMt(L.plainJa(s, r.sit))); own = true; n++; en.push(x.en);
-      out.push(L.horseKo(L.tidyOwnKo(x.ko, s), r.sit));
+      out.push(L.koHigh(L.horseKo(L.tidyOwnKo(x.ko, s), r.sit)));
     }
     console.log(`${own ? '번역' : '사전'} ${r.kind} ${r.sit} | ${r.ja}\n     ${out.join(' ')}${en.length ? `\n     (${en.join(' ')})` : ''}\n     = ${r.ko}`);
   }

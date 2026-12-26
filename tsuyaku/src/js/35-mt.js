@@ -15,12 +15,12 @@ function mtAsk(t) {
 }
 // 앱 번역기로 한 번 → { ko, by 'set' 모두 흔한 말 사전에서 · 'own' 앱 번역기 }. 문장마다 사전에 있으면 그것을, 없으면 쉬운 일본어로 풀어 번역기에 넣는다. draft 말하는 도중의 글
 async function mtOwn(ja, sit, draft) {
-  const t0 = Date.now(), ss = draft ? [ja] : sentencesJa(ja), out = ss.map(s => { const h = draft ? null : phraseOf(s, sit); return h ? h.ko : ''; }), todo = ss.map((s, i) => (out[i] ? -1 : i)).filter(i => i >= 0);
+  const t0 = Date.now(), ss = draft ? [ja] : partsJa(ja), out = ss.map(s => { const h = draft ? null : phraseOf(s, sit); return h ? h.ko : ''; }), todo = ss.map((s, i) => (out[i] ? -1 : i)).filter(i => i >= 0);
   if (todo.length) {
     try {
       const k = await mtAsk(todo.map(i => forMt(plainJa(clip(ss[i], 400), sit))));
       KOWN.ms = KOWN.ms ? KOWN.ms * 0.7 + (Date.now() - t0) * 0.3 : Date.now() - t0;
-      todo.forEach((i, j) => { out[i] = horseKo(tidyOwnKo(String(k[j] || '').replace(/\ufffd+/g, ' '), ss[i], draft), sit); });      // \ufffd 깨진 글자
+      todo.forEach((i, j) => { const t = horseKo(tidyOwnKo(String(k[j] || '').replace(/\ufffd+/g, ' '), ss[i], draft), sit); out[i] = draft ? t : koHigh(t); });      // \ufffd 깨진 글자
       if (++KOWN.good > 40) KOWN.bad = 0;
     } catch (e) {                                         // 일꾼이 죽거나 멎었으면 다시 켜고, 세 번째면 그만 쓴다
       kitDrop('ko'); MTQ.clear(); KOWN.good = 0;
