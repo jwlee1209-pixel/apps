@@ -1,9 +1,9 @@
 // 빌드: node build.js [버전] [--pages 폴더] [--id 경로]
 //  · dist/나란히일본어_v버전.html : 파일 하나로 여는 판(기록은 그 브라우저)
-//  · dist/web/nihongo/            : 웹 주소에 올리는 판(설치형 앱: manifest·서비스 워커·아이콘)
+//  · dist/web/nihongo/            : 웹 주소에 올리는 판(설치형 앱: manifest·서비스 워커·아이콘, asr/ 실시간 자막의 앱 안 인식기·번역기 실행기)
 //  · --pages 폴더                 : dist/web/nihongo/ 를 그 폴더로 복사(GitHub Pages: apps 저장소 docs/nihongo)
-// 코드: src/core/*.js(가나·활용·내용·복습 일정) + src/js/*.js(화면)를 한 스크립트로
-const fs = require('fs'), path = require('path');
+// 코드: src/core/*.js(가나·활용·내용·복습 일정) + src/js/*.js(화면)를 한 스크립트로. src/asr/ 의 일꾼 코드는 글로 넣는다
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const root = __dirname;
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const args = process.argv.slice(2);
@@ -18,7 +18,11 @@ const THEME = '#2B4A8C';
 
 const read = dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => `// ── ${dir}/${f}\n` + fs.readFileSync(path.join(root, dir, f), 'utf8'));
 const esc = s => s.replace(/<\/(script)/gi, '<\\/$1');
-const code = `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...read('src/core'), ...read('src/js')].join('\n;\n'))}\n})();`;
+// 앱 안 인식기·번역기: 일꾼 코드는 화면에 글로 넣고, 실행기 파일은 웹 판의 asr/ 에 둔다(지문은 푼 것으로 견준다)
+const KIT = "'@KIT@'", asrDir = path.join(root, 'src', 'asr'), asrFiles = ['ort.mjs', 'ort.bin', 'vad.bin', 'news.mp3'], asrText = f => fs.readFileSync(path.join(asrDir, f), 'utf8');
+const kit = { ear: asrText('ear-worker.js'), mt: asrText('mt-worker.js'), pcm: asrText('pcm-worklet.js'), files: Object.fromEntries(asrFiles.map(f => { const b = fs.readFileSync(path.join(asrDir, f)); return [f, { n: b.length, sha: crypto.createHash('sha256').update(b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).digest('hex') }]; })) };
+const code = `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...read('src/core'), ...read('src/js')].join('\n;\n'))}\n})();`.replace(KIT, () => JSON.stringify(kit).replace(/</g, '\\u003c'));
+if (code.includes(KIT)) throw new Error('자리 없음 ' + KIT);
 try { new Function(code); } catch (e) { console.error('문법 오류:', e.message); process.exit(1); }
 let page = fs.readFileSync(path.join(root, 'src', 'page.html'), 'utf8');
 if (!page.includes('/*@CODE@*/')) throw new Error('자리 없음 /*@CODE@*/');
@@ -50,10 +54,12 @@ const manifest = {
 fs.writeFileSync(path.join(web, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 fs.writeFileSync(path.join(web, 'sw.js'), fs.readFileSync(path.join(root, 'src', 'web', 'sw.js.tpl'), 'utf8').replace('__VER__', ver));
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
+fs.mkdirSync(path.join(web, 'asr'));
+for (const f of [...asrFiles, 'NOTICE.txt']) fs.copyFileSync(path.join(asrDir, f), path.join(web, 'asr', f));
 console.log(`빌드 v${ver}: ${name} ${(Buffer.byteLength(single) / 1024).toFixed(0)}KB, 웹 판 dist/web/nihongo (${fs.readdirSync(web).length}개 파일, 앱 id ${appId})`);
 if (pagesDir) {
   fs.rmSync(pagesDir, { recursive: true, force: true });
   fs.mkdirSync(pagesDir, { recursive: true });
-  for (const f of fs.readdirSync(web)) fs.copyFileSync(path.join(web, f), path.join(pagesDir, f));
+  fs.cpSync(web, pagesDir, { recursive: true });
   console.log('Pages 폴더로 복사:', pagesDir);
 }

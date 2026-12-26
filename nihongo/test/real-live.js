@@ -34,6 +34,7 @@ const sound = up => { const f = path.join(TMP, `${up.pair}.flac`), w = f + '.pcm
   await new Promise(f => app.listen(0, f)); await new Promise(f => google.listen(0, '127.0.0.1', f));
   const b = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--mute-audio'], args: ['--auto-accept-this-tab-capture', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP www.google.com 127.0.0.1:${google.address().port}`] });
   const ctx = await b.newContext({ viewport: { width: 1100, height: 850 }, locale: 'ko-KR' });
+  await ctx.addInitScript(() => { window.AudioWorkletNode = undefined; });      // 앱 안 인식기를 못 쓰는 브라우저로: 여기서는 브라우저 인식기의 소리 길을 본다(앱 안 인식기는 e2e-own.js)
   await ctx.route('https://www.youtube.com/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<body style="background:#123"><audio id=a loop src="data:audio/webm;base64,${CLIP}"></audio><script>document.getElementById('a').play()</script>` }));
   await ctx.route('https://api.mymemory.translated.net/**', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ responseStatus: 200, responseData: { translatedText: '번역' } }) }));
   const P = await ctx.newPage(), errors = []; P.on('pageerror', e => errors.push(e.message));

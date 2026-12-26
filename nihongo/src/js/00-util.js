@@ -36,9 +36,9 @@ const ic = (n, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="$
 const STORE_KEY = 'nihongo.v1';
 function freshStore(d) {
   d = d && typeof d === 'object' ? d : {};
-  // lvPick 실시간 자막의 듣는 곳('tube' 앱 안의 유튜브·'tab' 컴퓨터 소리·'mic' 마이크·'' 저절로. v1.4의 lvSrc 는 유튜브가 없을 때 고른 것이라 쓰지 않는다), lvTube 고른 방송(영상 번호, 'url' 이면 lvUrl 의 주소), lvLocal 이 컴퓨터 안에서 알아듣기, lvView 보이는 글('both'·'ja'·'ko'), lvSize 글자 크기, lvTopic 듣는 주제(Claude 번역에만)
+  // lvPick 실시간 자막의 듣는 곳('tube' 앱 안의 유튜브·'tab' 컴퓨터 소리·'mic' 마이크·'' 저절로. v1.4의 lvSrc 는 유튜브가 없을 때 고른 것이라 쓰지 않는다), lvTube 고른 방송(영상 번호, 'url' 이면 lvUrl 의 주소), lvEar 무엇으로 알아듣나('' 앱 안 인식기·'web' 브라우저), lvKoOwn 앱 안 번역기를 쓸지, lvLocal 브라우저 인식기로 들을 때 이 컴퓨터 안에서 알아듣기, lvView 보이는 글('both'·'ja'·'ko'), lvSize 글자 크기, lvTopic 듣는 주제(Claude 번역에만)
   // vSrc 소리 내는 곳('dev' 기기·'gc' 구글 클라우드), vMix 여러 목소리로 듣기, vDev·vGc 고른 목소리 차례(비면 자동)
-  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false, lvPick: '', lvTube: '', lvUrl: '', lvLocal: false, lvView: 'both', lvSize: 1, lvTopic: '', vSrc: 'dev', vMix: true, vDev: [], vGc: [] }, d.settings || {});
+  d.settings = Object.assign({ yomi: true, furi: true, auto: true, rate: 0.9, kana: true, theme: 'auto', subMT: true, subRep: 2, subSong: false, subHide: false, subHideJa: false, lvPick: '', lvTube: '', lvUrl: '', lvEar: '', lvKoOwn: true, lvLocal: false, lvView: 'both', lvSize: 1, lvTopic: '', vSrc: 'dev', vMix: true, vDev: [], vGc: [] }, d.settings || {});
   for (const k of ['vDev', 'vGc']) if (!Array.isArray(d.settings[k])) d.settings[k] = [];
   if (d.settings.vSrc !== 'gc') d.settings.vSrc = 'dev';
   d.cards = d.cards && typeof d.cards === 'object' ? d.cards : {};   // 낱말 → { b 상자, d 다음 날, n 푼 수, w 틀린 수, l 마지막 날 }

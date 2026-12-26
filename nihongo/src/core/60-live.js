@@ -158,14 +158,17 @@ function dotJa(t, open, run) {
 
 // 쉬지 않고 이어질 때 얼마나 뚜렷한 마디에서 끊을지(길어질수록 너그럽게). 문장이 끝나기를 기다리면 뉴스를 못 따라간다: 60자 문장은 읽는 데만 10초가 걸린다
 const needJa = n => (n >= 62 ? 1 : n >= 40 ? 12 : n >= 30 ? 18 : n >= 20 ? 28 : 44);
+// 앱 안 인식기는 말을 쉴 때마다 곧바로 굳은 글을 주므로 조금 더 기다린다(…歩いて / 渡りました 처럼 끝말만 남는 일을 줄인다. 번역도 길게 이어진 쪽이 낫다)
+const needOwn = n => (n >= 70 ? 1 : n >= 54 ? 12 : n >= 44 ? 18 : n >= 34 ? 28 : 44);
 const FIRM_JA = 500;   // 이만큼 바뀌지 않은 글자는 굳은 것으로 본다(ms)
 // onLine({ ja 문장, open 도중에 끊었는지, t0 첫 글자가 들린 때, t1 마지막 글자가 들린 때 })
-function jaCutter(onLine) {
+// tm 글자마다 들린 때(아는 인식기에서만. 없으면 글이 온 때로 친다)
+function jaCutter(onLine, need = needJa) {
   let carry = [], cur = [];                 // 굳었지만 아직 내보내지 않은 토막, 지금 바뀌는 중인 말 — { x 글자, n 견줄 꼴, at 마지막으로 바뀐 때, t0 처음 들린 때 }
   let sent = [], guess = false;             // 지금 말에서 이미 내보낸 토막(견줄 꼴), 다음 말 앞머리에 되풀이될지 모르는 것인지
   let last = 0, mid = false, held = false;  // 글이 마지막으로 바뀐 때, 말하는 도중에 인식기가 끊겼는지, 말을 쉰 뒤 붙들고 있는지
   const ns = U => U.map(u => u.n);
-  const make = (t, now) => unitsJa(t).map((x, i) => { const n = x.toLowerCase(), o = cur[i]; return { x, n, at: o && o.n === n ? o.at : now, t0: o ? o.t0 : now }; });
+  const make = (t, now, tm) => { let p = 0; return unitsJa(t).map((x, i) => { const n = x.toLowerCase(), o = cur[i], u = { x, n, at: o && o.n === n ? o.at : now, t0: o ? o.t0 : now }; if (tm) { p = t.indexOf(x, p); u.t0 = tm[p]; p += x.length; u.t1 = tm[p - 1]; } return u; }); };
   // 이 말(w)의 앞머리에서 이미 내보낸 것. 앞말의 나머지가 되풀이될 줄 알았는데(guess) 다른 말이면 없던 것으로 한다
   const headOf = w => {
     if (!sent.length || !w.length) return { u: 0, left: 0 };
@@ -181,13 +184,13 @@ function jaCutter(onLine) {
     carry = carry.slice(k);
     if (!carry.length) mid = held = false;
     const t = dropHum(joinUnits(out.map(x => x.x)));
-    if (/[ぁ-ヺ㐀-䶿一-鿿々A-Za-z0-9]/.test(t)) onLine({ ja: dotJa(t, open, run), open: !!open, t0: out[0].t0, t1: Math.max(...out.map(x => x.at)) });
+    if (/[ぁ-ヺ㐀-䶿一-鿿々A-Za-z0-9]/.test(t)) onLine({ ja: dotJa(t, open, run), open: !!open, t0: out[0].t0, t1: Math.max(...out.map(x => (x.t1 === undefined ? x.at : x.t1))) });
   };
   const seam = (N, k) => { const done = shutJa(N, k); take(k, !done, !done); };
   // 굳은 글에서 내보낼 것을 내보낸다. rested 말을 쉰 곳인지
   const settle = rested => {
     for (let k; (k = endJa(ns(carry), carry.length, !rested));) take(k, false);
-    for (let k; carry.length > 30 && (k = seamJa(ns(carry), 11, carry.length - 5, needJa(carry.length)));) seam(ns(carry), k);
+    for (let k; carry.length > 30 && (k = seamJa(ns(carry), 11, carry.length - 5, need(carry.length)));) seam(ns(carry), k);
     if (!carry.length || !rested) return;
     if (!openJa(ns(carry))) take(carry.length, false); else held = true;
   };
@@ -200,23 +203,24 @@ function jaCutter(onLine) {
       for (let i = u; i < cur.length && now - cur[i].at >= FIRM_JA; i++) firm++;
       if ((k = endJa(N, firm, true)) && (k < firm || n > k + 4)) { take(k, false); continue; }   // 바로 뒤 글자도 굳었거나 말이 더 이어졌을 때
       if (held && carry.length && firm > carry.length + 1 && CONJ_JA.test(N.slice(carry.length, carry.length + 6).join('')) && openJa(N.slice(0, carry.length)) < 2) { take(carry.length, false); continue; }   // …150円台(쉼) 続いて…
-      if (n < 14 || !(k = seamJa(N, 11, Math.min(firm, n - 3), needJa(n)))) return;
+      if (n < 60 && endJa(N, n, true)) return;      // 문장 끝이 벌써 보이면 마디에서 끊지 않고 그 끝이 굳기를 기다린다
+      if (n < 14 || !(k = seamJa(N, 11, Math.min(firm, n - 3), need(n)))) return;
       seam(N, k);
     }
   };
   return {
     // 아직 바뀌는 글(지금 말 전체)
-    live(text, now) {
-      let w = make(text, now);
+    live(text, now, tm) {
+      let w = make(text, now, tm);
       if (!w.length) return;   // 잠깐 비는 것은 넘긴다(곧 굳은 글이 온다)
-      if (cur.length - sent.length > 4 && w.length <= 3 && now - last > 500 && w[0].n !== cur[0].n) { close(true); w = make(text, now); }   // 굳히지 않고 새 말로 넘어간 인식기
+      if (cur.length - sent.length > 4 && w.length <= 3 && now - last > 500 && w[0].n !== cur[0].n) { close(true); w = make(text, now, tm); }   // 굳히지 않고 새 말로 넘어간 인식기
       if (w.length !== cur.length || w.some((x, i) => x.n !== cur[i].n)) last = now;
       cur = w;
       grow(now);
     },
     // 굳은 글. rested 말을 쉰 곳에서 굳었는지
-    final(text, now, rested = true) {
-      const w = make(text, now);
+    final(text, now, rested = true, tm) {
+      const w = make(text, now, tm);
       if (!w.length) return;
       if (w.length !== cur.length || w.some((x, i) => x.n !== cur[i].n)) last = now;
       const r = headOf(w);
@@ -225,6 +229,8 @@ function jaCutter(onLine) {
       cur = []; mid = false;
       settle(rested);
     },
+    // 지금 바뀌던 말은 잡음이었다
+    drop() { cur = []; sent = []; guess = false; },
     // 인식기가 끝났다(다시 켜는 사이). rested 가 없으면 방금까지 글이 바뀌고 있었는지로 본다
     end(now, rested) {
       const r = rested === undefined ? now - last >= 700 : rested;

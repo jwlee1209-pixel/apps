@@ -1,4 +1,5 @@
 // 실시간 자막 화면 시험(Playwright): node test/e2e-live.js — 음성 인식·화면 공유·Claude API 는 흉내(mocks-live.js)
+// 여기서는 앱 안 인식기를 쓸 수 없는 브라우저로 꾸며(AudioWorklet 없음) 브라우저 인식기로 듣는 길을 본다. 앱 안 인식기는 e2e-own.js
 //  · 준비 화면(듣는 곳·링크·번역 고르기), 소리 고르기(취소·소리 없음·성공), 문장마다 쌓이고 우리말이 붙음, 인식기가 저절로 끊겨도 이어짐
 //  · 보기(둘 다·일본어만·우리말만·크기), 위로 올려 읽기, 줄 펴 보기, 영상 위에 띄우는 창, 멈추기 → 들은 말(저장·이름·복사·자막 파일·모으기·한 줄씩 공부·이어서 듣기·지우기), 듣다가 뒤로 가기
 //  · Claude: 누르기 전에는 묻지 않음, ‘영어 통역’에 넣은 키로 켜기, 잘못 들은 말 고침·두 문장 나눔, 키 틀림 → 무료 번역, 요청 몰림·도중 끊김 → 다시, 쓴 값, 기록 옮기기에 키가 없음
@@ -27,6 +28,7 @@ async function open(browser, { width = 1000, height = 800, url = FILE, ua, mobil
   const mm = { log: [], mode: 'ok' };
   await ctx.addInitScript(() => { try { delete self.Translator; } catch (e) { self.Translator = undefined; } });
   await ctx.addInitScript(b => Object.defineProperty(navigator, 'userAgentData', { value: { brands: [{ brand: b, version: '160' }] }, configurable: true }), brand);
+  await ctx.addInitScript(() => { try { delete window.AudioWorkletNode; } catch (e) { /* 무시 */ } if (window.AudioWorkletNode) window.AudioWorkletNode = undefined; });
   await ctx.addInitScript(sr ? M.SR_JA : M.NO_SR);
   if (cap) await ctx.addInitScript(M.CAP_MOCK);
   await ctx.addInitScript(M.CLAUDE_JA);

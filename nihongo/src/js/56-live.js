@@ -1,11 +1,13 @@
 // ───────────────────────── 실시간 자막: 뉴스·학술 발표를 들으며 일본어·우리말 자막 ─────────────────────────
 // 듣기 시작 → 말하는 대로 아래 줄에 뜨고, 한 문장이 되면 위로 쌓이며 우리말이 붙는다 → 멈추면 ‘들은 말’로 남아 다시 보고 한 줄씩 공부한다
+//  · 알아듣기는 앱 안 인식기가 처음 값이다(v1.7). 못 쓰거나 켜지 못하면 브라우저의 음성 인식으로 잇는다. 일본어가 먼저고, 우리말은 틈나는 대로 붙는다
 //  · 컴퓨터 크롬은 앱 안에서 튼 유튜브나 다른 탭·프로그램의 소리를 마이크 없이 바로 듣고, 영상 위에 자막 창을 띄울 수 있다. 휴대폰은 마이크로 듣는다
 //  · 들어오는 소리의 크기를 막대로 보이고, 자막이 안 나오면 까닭(소리가 안 들어옴·말로 알아듣지 못함·인식이 답하지 않음)을 갈라 알린다
 //  · 소리는 남기지 않는다. 들은 글은 이 브라우저(nihongo.live)에만 최근 것부터 남긴다
 const LIVE_KEY = 'nihongo.live', LIVE_ROWS = 160;   // 듣는 동안 화면에 두는 줄 수
+// demo 시험해 보기({ ac 소리 장치, buf 지어낸 뉴스, out 넣는 곳, played 튼 때 })
 const LV = { on: false, busy: false, T: null, h: null, cap: null, text: '', open: 0, any: false, lag: '', ending: false, leave: false, base: 0, t0: 0, stick: true, auto: 0, hold: 0, pip: null, note: '', off: null,
-  src: '', tube: null, gg: null, meter: false, loud: 0, heard: 0, ear: false, snd: false, deaf: '', lev: -1, swap: '' };   // src 듣는 곳, tube 트는 영상, gg 소리 크기 재는 것, loud·heard 마지막으로 소리·글이 온 때, ear·snd 인식기가 마이크를 열었는지·소리를 들었는지, deaf 안 들리는 까닭, swap 멈춘 뒤 바꿀 듣는 곳('ears' 면 알아듣기 시험)
+  src: '', demo: null, tube: null, gg: null, meter: false, loud: 0, heard: 0, ear: false, snd: false, deaf: '', lev: -1, swap: '' };   // src 듣는 곳, tube 트는 영상, gg 소리 크기 재는 것, loud·heard 마지막으로 소리·글이 온 때, ear·snd 인식기가 마이크를 열었는지·소리를 들었는지, deaf 안 들리는 까닭, swap 멈춘 뒤 바꿀 듣는 곳('ears' 면 알아듣기 시험)
 let liveNo = 0;
 const LOGS = {
   list: null, gone: new Set(), timer: 0, full: false,
@@ -37,7 +39,8 @@ const srcOk = v => (v === 'tube' ? canTube() : v === 'tab' ? canTab() : v === 'm
 // 듣는 곳: 고른 것 → 컴퓨터는 유튜브(파일로 연 화면이면 컴퓨터 소리) → 마이크. 휴대폰은 고르기 전에는 마이크
 const liveSrc = () => { const p = store.settings.lvPick; return srcOk(p) ? p : DEV.mobile ? 'mic' : ['tube', 'tab', 'mic'].find(srcOk); };
 const tubeNow = () => { const S = store.settings; return S.lvTube === 'url' ? tubeOf(S.lvUrl) : { id: (TUBES.find(x => x[2] === S.lvTube) || TUBES[0])[2], at: 0 }; };
-const hintFor = () => ({ src: LV.src, mobile: DEV.mobile, android: DEV.android, stops: muffles(), tab: canTab(), other: DEV.other });
+const byOwn = () => (LV.on ? !!(LV.h && LV.h.own) : hearEng() === 'own');      // 지금 앱 안 인식기로 듣는지
+const hintFor = () => ({ src: LV.src, mobile: DEV.mobile, android: DEV.android && !byOwn(), stops: muffles(), tab: canTab(), other: DEV.other && !byOwn() });
 // 듣기 좋은 곳 [이름, 풀이, 주소]
 const LIVE_LINKS = [
   ['뉴스', [
@@ -57,12 +60,12 @@ function showLive() {
   if (LV.on) { drawRun(); return; }
   hush();
   if (store.kuro && KURO.st === 'none') loadKuro();
-  const body = screen('live', '실시간 자막'), src = liveSrc(), past = LOGS.load(), srcs = (DEV.mobile ? ['mic', 'tube', 'tab'] : ['tube', 'tab', 'mic']).filter(srcOk);
+  const eng = hearEng(), body = screen('live', '실시간 자막'), src = liveSrc(), past = LOGS.load(), srcs = (DEV.mobile ? ['mic', 'tube', 'tab'] : ['tube', 'tab', 'mic']).filter(srcOk);
   body.append(h('h2', { class: 'h2', text: '들리는 일본어를 바로 자막으로' }),
     h('p', { class: 'lead2', text: '뉴스나 학술 발표를 틀어 놓으면 한 문장씩 일본어와 우리말로 보여 줍니다. 들은 말은 남아서 나중에 한 줄씩 공부할 수 있습니다.' }),
     LV.note ? h('p', { class: 'note note--shu', id: 'lvNote', role: 'alert', style: 'margin:0 0 12px', text: LV.note }) : '',
     h('div', { class: 'card lvstart' },
-      SR_CLASS && DEV.other && !DEV.ios ? otherNote('자막이 나오지 않으면') : null,
+      eng === 'sr' && DEV.other && !DEV.ios ? otherNote('자막이 나오지 않으면') : null,
       srcs.length > 1 ? h('div', { style: 'margin:0 0 12px' }, seg(srcs.map(v => [v, SRC_NAME[v]]), src, v => { store.settings.lvPick = v; save(); LV.note = ''; showLive(); }, '무엇으로 듣나')) : null,
       src === 'tube' ? tubeBox() : null,
       src === 'tube' ? h('p', { class: 'hint', id: 'lvHow', style: 'margin:0' }, DEV.mobile ? '영상 소리를 이 휴대폰의 마이크로 다시 듣습니다. 이어폰을 빼고 소리를 키우세요.' : ['뜨는 창에서 ', h('b', { text: '‘탭 오디오도 허용’' }), '을 켜 둔 채 ', h('b', { text: '‘허용’' }), '을 누르세요. 스피커나 마이크를 거치지 않으니 볼륨이 작아도 됩니다.'])
@@ -72,12 +75,15 @@ function showLive() {
           DEV.win ? h('li', null, '줌이나 동영상 재생기의 소리는 ‘전체 화면’을 고르고 ', h('b', { text: '‘시스템 오디오도 공유’' }), '를 켜면 됩니다.') : null)
         : h('p', { class: 'hint', id: 'lvHow', style: 'margin:0', text: !DEV.mobile ? `TV·스피커나 발표장에서 나는 소리를 마이크로 듣습니다. ${canTab() ? `이 컴퓨터에서 튼 영상은 ${canTube() ? '‘유튜브’나 ‘컴퓨터 소리’' : '‘컴퓨터 소리’'}로 들어야 잘 들립니다.` : '소리 나는 쪽에 가까이 두세요.'}`
           : `TV·컴퓨터·스피커나 발표장에서 나는 소리를 이 기기의 마이크로 듣습니다. 소리 나는 쪽에 가까이 두세요. ${muffles() ? '이 휴대폰에서 튼 영상은 들을 수 없습니다. 듣기를 시작하면 크롬이 그 소리를 멈춥니다(크롬 160판부터는 멈추지 않습니다).' : canTube() ? '이 휴대폰에서 볼 유튜브는 위에서 ‘유튜브’를 고르세요.' : '이 휴대폰에서 튼 영상은 잘 들리지 않을 수 있습니다.'}` }),
-      h('button', { class: 'btn btn--primary btn--block lvgo', type: 'button', id: 'btnLive', disabled: SR_CLASS ? null : true, onclick: () => startLive() }, h('span', { html: ic(src === 'tube' ? 'play' : 'sound', 22) }), src === 'tube' ? '틀고 듣기 시작' : '듣기 시작'),
-      canTab() || DEV.android && SR_CLASS ? h('p', { class: 'hint lveng', id: 'lvTest', role: 'status' }, '자막이 나오지 않으면 ', testBtn('알아듣기 시험')) : null,
-      h('div', { id: 'lvLocal' }),
-      SR_CLASS ? h('p', { class: 'hint lveng', id: 'lvEng' }) : h('p', { class: 'hint bad', id: 'lvNoSr', text: hearMsg('service-not-allowed') }),
+      h('div', { id: 'lvKit' }),
+      h('button', { class: 'btn btn--primary btn--block lvgo', type: 'button', id: 'btnLive', disabled: eng ? null : true, onclick: () => startLive() }, h('span', { html: ic(src === 'tube' ? 'play' : 'sound', 22) }), src === 'tube' ? '틀고 듣기 시작' : '듣기 시작'),
+      eng === 'sr' && (canTab() || DEV.android) ? h('p', { class: 'hint lveng', id: 'lvTest', role: 'status' }, '자막이 나오지 않으면 ', testBtn('알아듣기 시험')) : null,
+      eng === 'sr' ? h('div', { id: 'lvLocal' }) : null,
+      eng ? h('p', { class: 'hint lveng', id: 'lvEng' }) : h('p', { class: 'hint bad', id: 'lvNoSr', text: hearMsg('service-not-allowed') }),
       canTab() ? null : h('p', { class: 'hint', text: DEV.mobile ? '컴퓨터 크롬에서 이 앱을 열면 유튜브나 컴퓨터에서 나는 소리를 마이크 없이 바로 들을 수 있습니다.' : '크롬 135판부터는 유튜브나 컴퓨터에서 나는 소리를 마이크 없이 바로 들을 수 있습니다.' })));
-  paintEng(); paintLocal(); PACK.watch.add(paintLocal); packCheck();
+  paintEng(); paintKit(); kitWatch.add(paintKit);
+  if (eng === 'sr') { paintLocal(); PACK.watch.add(paintLocal); packCheck(); }
+  if (KIT.ear.st) kitWarm(); else kitCheck().then(() => { if ($('#live') && !LV.on) { if (hearEng() !== eng) showLive(); else kitWarm(); } });
   if (KURO.st !== 'ready' && !store.kuro) body.append(h('div', { style: 'margin-top:12px' }, dictCard()));
   if (past.length) {
     const box = h('div', { class: 'list', id: 'lvPast' }), draw = n => {
@@ -94,7 +100,28 @@ function showLive() {
       h('div', { class: 'list' }, rows.map(([t, sub, url]) => h('a', { class: 'lrow', href: url, target: '_blank', rel: 'noopener noreferrer' }, h('span', null, h('b', { lang: 'ja', text: t }), h('small', { text: sub })), h('span', { html: ic('next', 18) })))));
   }
   body.append(h('div', { class: 'unit-h' }, h('b', { text: '우리말 번역' })), koCard(),
-    h('p', { class: 'foot', text: '소리는 저장하지 않습니다. 크롬·엣지는 소리를 구글·마이크로소프트의 음성 인식 서버로 보내 글로 바꿉니다(이 컴퓨터 안에서 알아듣기를 켜면 보내지 않습니다). 남이 들으면 안 되는 회의에는 쓰지 마세요. 들은 글은 이 브라우저에만 남습니다.' }));
+    h('p', { class: 'foot', text: eng === 'own' ? '소리는 저장하지도, 밖으로 보내지도 않습니다. 들은 글은 이 브라우저에만 남습니다(무료 번역 서버나 Claude로 옮길 때는 그 글이 거기로 갑니다). 알아듣기는 ReazonSpeech, 번역은 모질라 파이어폭스 번역의 모형을 씁니다.' : '소리는 저장하지 않습니다. 크롬·엣지는 소리를 구글·마이크로소프트의 음성 인식 서버로 보내 글로 바꿉니다(이 컴퓨터 안에서 알아듣기를 켜면 보내지 않습니다). 남이 들으면 안 되는 회의에는 쓰지 마세요. 들은 글은 이 브라우저에만 남습니다.' }));
+}
+// 시작 단추 위의 칸: 앱 안 인식기를 받았는지, 받는 중이면 얼마나, 못 쓰면 까닭. 시험해 보기·지우기·브라우저 인식기로 바꾸기
+function paintKit() {
+  const el = $('#lvKit'), E = KIT.ear, T = KIT.ko, eng = hearEng(), died = store.kitDied && store.kitDied.ear, web = store.settings.lvEar === 'web' && !!SR_CLASS;
+  if (!el || LV.on) return;
+  const ko = wantOwnKo() || !TR.st && ownKoCan() && store.settings.lvKoOwn && DEV.mobile, need = E.miss + (ko ? T.miss : 0), busy = E.p ? E : T.p ? T : null;
+  const key = [eng, E.st, E.miss, T.st, T.miss, ko, died, web, busy && kitPct(busy)].join('|');
+  if (el.key === key) return;
+  el.key = key;
+  const link = (id, text, f) => h('button', { class: 'linkbtn', type: 'button', id, text, onclick: f }), again = () => { delete store.kitDied; store.settings.lvEar = ''; save(); if (E.st === 'bad') E.st = E.miss ? 'need' : 'have'; showLive(); };
+  const bar = busy && busy.st === 'load' && busy.all ? h('div', { class: 'kitbar', role: 'progressbar', 'aria-valuenow': String(kitPct(busy)), 'aria-label': kitText(busy) }, h('i', { style: `width:${kitPct(busy)}%` })) : '';
+  if (!ownCan()) { el.replaceChildren(); return; }
+  if (eng !== 'own') {
+    el.replaceChildren(h('p', { class: 'hint', id: 'kitWhy' }, web ? '브라우저 인식기로 듣도록 골라 두었습니다. ' : died ? '지난번에 앱 인식기를 켜다 화면이 멎었습니다. 이 기기에는 버거운 것 같아 브라우저 인식기로 듣습니다. ' : `앱 인식기를 쓰지 못해(${E.err}) 브라우저 인식기로 듣습니다. `, link('btnOwn', web ? '앱 인식기로 바꾸기' : '다시 해 보기', again)));
+    return;
+  }
+  el.replaceChildren(h('p', { class: 'hint', id: 'kitNote', role: 'status' }, !E.st ? '이 기기 안에서 알아듣습니다.' : busy ? `${kitText(busy)}입니다${busy === E ? '. 지금 듣기를 시작해도 됩니다. 받는 동안 나는 소리도 담아 두었다가 자막으로 보여 드립니다.' : '. 그동안에도 들을 수 있습니다.'}`
+    : need ? `처음 한 번 ${E.miss ? `인식기${ko && T.miss ? '와 번역기' : ''}` : '번역기'}를 받습니다(약 ${mb(need)}MB, 와이파이에서 하세요). 받는 동안 나는 소리도 담아 두었다가 자막으로 보여 드립니다.`
+      : '이 기기 안에서 알아듣습니다. 소리가 밖으로 나가지 않고, 휴대폰의 일본어 자료도 필요 없습니다.'),
+  bar, !E.st ? '' : h('p', { class: 'hint kitacts' }, link('btnDemo', '지어낸 뉴스로 시험해 보기', () => startLive(null, true)), !busy && (E.st === 'have' || E.st === 'ok' || T.st === 'have' || T.st === 'ok') ? link('btnErase', '받아 둔 것 지우기', async () => { if (await ask('받아 둔 인식기와 번역기를 지울까요? 다음에 들을 때 다시 받습니다.', { ok: '지우기', danger: true })) { await kitErase(); el.key = ''; paintKit(); toast('지웠습니다.'); } }) : null,
+    SR_CLASS && !busy ? link('btnWeb', '브라우저 인식기로 바꾸기', () => { store.settings.lvEar = 'web'; save(); showLive(); }) : null));
 }
 // 크롬이 아닌 브라우저로 열렸다고 알린다(안드로이드는 크롬으로 여는 단추까지)
 function otherNote(when) {
@@ -181,7 +208,7 @@ function paintLocal() {
 function paintEng() {
   const el = $('#lvEng'), g = koEngine();
   if (!el) return;
-  el.replaceChildren(store.settings.lvView === 'ja' ? '지금은 ‘일본어만’ 보기입니다. 듣는 화면의 ‘가’에서 바꿉니다.' : { claude: '우리말은 Claude로 옮깁니다. 내 크레딧이 듭니다.', browser: '우리말은 브라우저 번역으로 옮깁니다. 무료이고 양에 제한이 없습니다.', mymemory: '우리말은 무료 번역으로 옮깁니다. 하루 15분쯤까지 쓸 수 있습니다.' }[g] || (KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다.' : '우리말 번역이 꺼져 있습니다.'), ' ',
+  el.replaceChildren(store.settings.lvView === 'ja' ? '지금은 ‘일본어만’ 보기입니다. 듣는 화면의 ‘가’에서 바꿉니다.' : { claude: '우리말은 Claude로 옮깁니다. 내 크레딧이 듭니다.', browser: '우리말은 브라우저 번역으로 옮깁니다. 무료이고 양에 제한이 없습니다.', own: '우리말은 앱 번역기로 옮깁니다. 무료이고 양에 제한이 없습니다.', mymemory: wantOwnKo() && hearEng() === 'own' ? '우리말은 앱 번역기로 옮깁니다. 켜질 때까지는 무료 번역 서버로 옮깁니다.' : '우리말은 무료 번역으로 옮깁니다. 하루 15분쯤까지 쓸 수 있습니다.' }[g] || (KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다.' : '우리말 번역이 꺼져 있습니다.'), ' ',
     h('button', { class: 'linkbtn', type: 'button', id: 'btnEng', text: '번역 고르기', onclick: () => { const c = $('#koCard'); if (c) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } }));
 }
 const minText = sec => (sec < 60 ? `${Math.max(1, Math.round(sec))}초` : sec < 3600 ? `${Math.round(sec / 60)}분` : `${Math.floor(sec / 3600)}시간 ${Math.round(sec % 3600 / 60)}분`);
@@ -195,15 +222,18 @@ const GRAB_MSG = {
   deny: '‘허용’을 누르지 않아 틀지 않았습니다. 다시 누르고, 뜨는 창에서 ‘허용’을 눌러 주세요. 창이 뜨지 않으면 이 컴퓨터가 화면 공유를 막아 둔 것이니 ‘마이크’로 들어 보세요.',
   muted: '‘탭 오디오도 허용’이 꺼져 있어 소리가 오지 않았습니다. 다시 누르고, 그것을 켜 둔 채 ‘허용’을 눌러 주세요.',
 };
-async function startLive(T0) {
+// demo 지어낸 뉴스를 이 기기에 틀어 알아듣는지, 얼마나 빨리 적는지 본다. 마이크를 쓰지 않고 남기지도 않는다
+async function startLive(T0, demo) {
   if (LV.on || LV.busy) return;
-  const src = liveSrc(), local = store.settings.lvLocal && !DEV.mobile, tube = src === 'tube' ? tubeNow() : null;
+  if (hearEng() === 'own' && !KIT.ear.st) { LV.busy = true; await kitCheck(); LV.busy = false; }      // 들은 말 화면에서 바로 이어 들을 때
+  const own = hearEng() === 'own', src = demo ? 'demo' : liveSrc(), local = store.settings.lvLocal && !DEV.mobile, tube = src === 'tube' ? tubeNow() : null;
   if (src === 'tube' && !tube) {
     if (!$('#lvUrl')) { go('live'); if (!$('#lvUrl')) return; }
     $('#lvUrl').focus(); $('#lvUrlBad').hidden = false;   // 칸에 들어가면 안내가 걷히므로 그 뒤에 띄운다
     return;
   }
-  if (local) {   // 켜 두었는데 쓸 수 없으면 서버로 몰래 보내지 않고 멈춘다
+  if (own && KIT.ear.miss && cellNow() && !CELL.ok) { cellSheet(() => startLive(T0, demo)); return; }
+  if (!own && local) {   // 켜 두었는데 쓸 수 없으면 서버로 몰래 보내지 않고 멈춘다
     await packCheck();
     if (PACK.st === 'need' || PACK.st === 'load') { packGet(); toast('일본어 꾸러미를 받는 중입니다. 다 받은 뒤 다시 누르거나 ‘이 컴퓨터 안에서 알아듣기’를 끄세요.', 5000); return; }
     if (PACK.st !== 'ok') { LV.note = hearMsg('local'); if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
@@ -212,46 +242,100 @@ async function startLive(T0) {
   LV.note = '';
   if (wantKo()) { if (TR.st === 'need' && !DEV.mobile && !CA.ready()) trOpen(); else trCheck(); }   // 컴퓨터에서는 번역 자료를 이 누름에 함께 받는다(그동안은 무료 번역)
   let cap = null;
-  if (canTab()) {   // 휴대폰은 인식기가 마이크를 스스로 연다
+  if (demo) {
+    const ac = new AC();                                 // 누른 자리에서 만들어야 소리가 난다
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
     LV.busy = true;
-    cap = src === 'mic' ? await grabMic() : await grabSound(src === 'tube');
+    try { cap = await demoSound(ac); } catch (e) { ac.close().catch(() => {}); toast('시험할 소리를 받지 못했습니다. 인터넷 연결을 확인해 주세요.', 4000); }
     LV.busy = false;
-    if (src === 'mic' && cap.err === 'fail') cap = null;   // 뜻밖의 오류면 인식기가 여는 보통 마이크로
-    if (cap && cap.err) { LV.note = src === 'mic' ? hearMsg(cap.err) : GRAB_MSG[src === 'tube' ? { nosound: 'muted', cancel: 'deny' }[cap.err] || cap.err : cap.err]; if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
+    if (!cap) return;
+  } else if (own || canTab()) {   // 휴대폰의 브라우저 인식기만 마이크를 스스로 연다
+    LV.busy = true;
+    cap = src === 'mic' ? await grabMic() : src === 'tube' && DEV.mobile ? await grabMic() : await grabSound(src === 'tube');
+    LV.busy = false;
+    if (cap && cap.err === 'fail' && (src === 'mic' || DEV.mobile)) cap = null;   // 뜻밖의 오류면 브라우저 인식기가 여는 보통 마이크로
+    if (cap && cap.err) { LV.note = src === 'mic' || DEV.mobile ? hearMsg(cap.err) : GRAB_MSG[src === 'tube' ? { nosound: 'muted', cancel: 'deny' }[cap.err] || cap.err : cap.err]; if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
     if (!$('#live') && !$('#livelog')) { if (cap) cap.stream.getTracks().forEach(t => t.stop()); return; }   // 고르는 사이에 화면을 떠났다
   }
+  if (own && !cap && !SR_CLASS) { LV.note = '마이크를 열지 못했습니다. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.'; showLive(); return; }
   const now = Date.now(), T = T0 || { id: 't' + now.toString(36), t: now, sec: 0, src, name: talkName(now), lines: [] };
-  if (!LOGS.load().includes(T)) LOGS.list.unshift(T);
+  if (!demo && !LOGS.load().includes(T)) LOGS.list.unshift(T);
   Object.assign(LV, { on: true, T, cap, text: '', open: 0, any: false, lag: '', ending: false, leave: false, base: T.sec || 0, t0: now, stick: true, auto: 0, hold: 0,
-    src, tube, gg: cap ? gauge(cap.track) : null, meter: false, loud: 0, heard: 0, ear: false, snd: false, deaf: '', lev: -1, swap: '' });
+    src, demo: demo ? cap.demo : null, tube, gg: cap ? gauge(cap.track) : null, meter: false, loud: 0, heard: 0, ear: false, snd: false, deaf: '', lev: -1, swap: '' });
   keepAwake(true); nextDraft();
   if (!T0) LV.from = 0; else { LV.from = Math.max(0, T.lines.length - 20); try { history.replaceState({ s: 'live' }, ''); } catch (e) { /* 무시 */ } }
+  LV.h = own && cap ? hearOwn(hearOpt()) : hearJa(hearOpt());
+  kitWatch.add(paintNow);
   drawRun();
-  const me = LV.h = hearJa({ track: cap && cap.track, gone: src === 'mic' ? 'unplug' : 'ended', loud: LV.gg ? () => LV.loud : null, local, onLine: addLive,
-    onOpen: () => { LV.open = Date.now(); paintNow(); },
-    onEar: () => { LV.ear = true; },
-    onSound: () => { LV.snd = true; },
-    onText: t => { if (t) LV.any = true; if (t !== LV.text) { LV.text = t; if (t) LV.heard = Date.now(); paintNow(); } },
-    onWait: why => { if (LV.lag !== why) { LV.lag = why; paintNow(); } } });
-  LV.off = ticker(() => { if (LV.on) { paintClock(); feel(); draftKo(); } }, 200);
-  me.done.then(endLive);
+  LV.off = ticker(() => { if (LV.on) { paintClock(); feel(); draftKo(); if (LV.demo) demoStep(); } }, 200);
+  waitLive();
+}
+const hearOpt = () => ({ track: LV.cap && LV.cap.track, gone: ['mic', 'demo'].includes(LV.src) || DEV.mobile ? 'unplug' : 'ended', loud: LV.gg ? () => LV.loud : null, local: store.settings.lvLocal && !DEV.mobile, onLine: addLive,
+  onOpen: () => { LV.open = Date.now(); paintNow(); },
+  onEar: () => { LV.ear = true; },
+  onSound: () => { LV.snd = true; },
+  onText: t => { if (t) LV.any = true; if (t !== LV.text) { LV.text = t; if (t) LV.heard = Date.now(); paintNow(); } },
+  onWait: why => { if (LV.lag !== why) { LV.lag = why; paintNow(); } } });
+function waitLive() { const h = LV.h; h.done.then(r => { if (LV.h !== h) return; if (r.err === 'own') toWeb(); else endLive(r); }); }
+// 앱 안 인식기를 켜지 못했거나 도중에 죽었다 → 브라우저 인식기로 잇는다. ‘이 컴퓨터 안에서 알아듣기’를 켜 두었으면 서버로 보내지 않는다
+function toWeb() {
+  const why = KIT.ear.err, bad = `앱 인식기를 켜지 못했습니다(${why}).`, track = !DEV.mobile && DEV.chrome >= 135, local = store.settings.lvLocal && !DEV.mobile;
+  if (LV.leave || LV.ending || LV.demo || !SR_CLASS || !track && LV.src !== 'mic' || local && PACK.st !== 'ok') { endLive({ err: 'own', msg: LV.leave || LV.ending ? '' : bad + (local && SR_CLASS && !LV.demo ? ' ‘이 컴퓨터 안에서 알아듣기’를 켜 두셔서 서버로 보내지 않고 멈췄습니다.' : '') }); return; }
+  if (!track) { if (LV.gg) LV.gg.stop(); LV.cap.stream.getTracks().forEach(t => t.stop()); Object.assign(LV, { cap: null, gg: null, meter: false }); }      // 브라우저 인식기가 마이크를 열 수 있게 놓아준다
+  LV.open = 0; LV.h = hearJa(hearOpt());
+  toast(bad + ' 브라우저 인식기로 이어 듣습니다.', 5000);
+  paintNow(); waitLive();
+}
+// 휴대폰 데이터로 이어져 있을 때
+function cellSheet(go) {
+  sheet('휴대폰 데이터로 받을까요?', (box, close) => {
+    box.append(h('p', { style: 'margin:0 0 14px', text: `지금 휴대폰 데이터로 이어져 있습니다. 인식기는 처음 한 번 약 ${mb(KIT.ear.miss)}MB입니다. 와이파이에서 받는 편이 좋습니다.` }),
+      h('button', { class: 'btn btn--primary btn--block', type: 'button', id: 'cellGo', text: '받고 시작하기', onclick: () => { CELL.ok = true; close(); go(); } }),
+      SR_CLASS ? h('button', { class: 'btn btn--block', type: 'button', id: 'cellWeb', style: 'margin-top:8px', text: '이번에는 브라우저 인식기로 듣기', onclick: () => { close(); KIT.ear.st = 'bad'; KIT.ear.err = '휴대폰 데이터라 받지 않음'; go(); } }) : '',
+      h('button', { class: 'btn btn--block', type: 'button', style: 'margin-top:8px', text: '취소', onclick: close }));
+  });
+}
+// ── 시험해 보기 ──
+async function demoSound(ac) {
+  let b = null;
+  for (const url of ownFile('news', 'news.mp3').at) try { const r = await fetch(url); if (r.ok) { b = await r.arrayBuffer(); break; } } catch (e) { /* 다음 주소로 */ }
+  if (!b) throw new Error('news');
+  const buf = await ac.decodeAudioData(b), out = ac.createMediaStreamDestination(), hum = ac.createConstantSource();
+  hum.offset.value = 0; hum.connect(out); hum.start();
+  return { track: out.stream.getAudioTracks()[0], stream: out.stream, kind: 'demo', demo: { ac, buf, out, played: 0 } };
+}
+// 인식기가 켜지면 틀고, 다 들었으면 끝낸다
+function demoStep() {
+  const D = LV.demo, now = Date.now();
+  if (!D.played) { if (KIT.ear.st === 'ok' && LV.open) { D.played = now; const s = D.ac.createBufferSource(); s.buffer = D.buf; s.connect(D.out); s.connect(D.ac.destination); s.start(D.ac.currentTime + 0.3); } } else if (!LV.ending && now - D.played > D.buf.duration * 1000 + 1500) stopLive();
+}
+function demoEnd(T, r, rtf) {
+  const x = rtf ? 1 / rtf : 0, list = h('ol', { class: 'demolines' }), draw = () => list.replaceChildren(...T.lines.map(l => h('li', null, h('span', { lang: 'ja', text: l.ja }), l.ko ? h('small', { text: l.ko }) : ''))), iv = setInterval(draw, 500);      // 마지막 줄의 번역은 조금 뒤에 온다
+  draw(); showLive();
+  sheet('시험해 보기', (box, close) => {
+    box.append(h('p', { id: 'demoOut', role: 'status', style: 'margin:0 0 12px;font-weight:700', text: r.msg || (!T.lines.length ? '글이 나오지 않았습니다. 다시 해 보세요.' : `잘 됩니다. 이 기기는 말하는 빠르기의 ${x < 10 ? x.toFixed(1) : Math.round(x)}배로 알아듣습니다.${x < 1.6 ? ' 느린 편이라 자막이 밀릴 수 있습니다.' : ''}`) }),
+      T.lines.length ? h('p', { class: 'hint', style: 'margin:0 0 8px', text: '지어낸 뉴스를 이렇게 적었습니다. 이것이 되는데 뉴스 자막이 안 나오면 소리가 작게 들어오는 것이니 기기를 스피커에 더 가까이 두세요.' }) : '',
+      list, h('button', { class: 'btn btn--primary btn--block', type: 'button', style: 'margin-top:14px', text: '닫기', onclick: close }));
+  }, { onClose: () => clearInterval(iv) });
 }
 function addLive(o) {
   const T = LV.T, at = t => Math.max(0, LV.base + (t - LV.t0) / 1000), x = { id: `x${++liveNo}`, s: at(o.t0), e: Math.max(at(o.t1), at(o.t0) + 0.5), ja: o.ja, ko: '', by: '', st: '' };
   T.lines.push(x); T.sec = at(Date.now()); T.u = Date.now();
   LV.any = true; LV.heard = Date.now();
   if (wantKo()) { sendKo(T, [x]); nextDraft(T, x); } else paintLine(T, x);
-  LOGS.soon();
+  if (!LV.demo) LOGS.soon();
 }
 function stopLive() { if (!LV.on || LV.ending) return; LV.ending = true; paintNow(); LV.h.stop(); }
 function endLive(r) {
-  const T = LV.T, leave = LV.leave, swap = LV.swap, why = LV.deaf ? hintText(LV.deaf, hintFor()) : '말소리가 나온 뒤 몇 초 기다려 보세요.';
+  const T = LV.T, leave = LV.leave, swap = LV.swap, demo = LV.demo, rtf = LV.h && LV.h.own ? LV.h.rtf() : 0, why = LV.deaf ? hintText(LV.deaf, hintFor()) : '말소리가 나온 뒤 몇 초 기다려 보세요.';
   if (LV.off) LV.off();
+  kitWatch.delete(paintNow);
   closePip(); keepAwake(false); nextDraft();
   if (LV.gg) LV.gg.stop();
   if (LV.cap) LV.cap.stream.getTracks().forEach(t => t.stop());
   if (T.lines.length) T.sec = Math.max(T.sec, LV.base + (Date.now() - LV.t0) / 1000);
-  Object.assign(LV, { on: false, h: null, cap: null, gg: null, tube: null, off: null, T: null, text: '', swap: '' });
+  Object.assign(LV, { on: false, h: null, cap: null, gg: null, tube: null, off: null, T: null, text: '', swap: '', demo: null });
+  if (demo) { demo.ac.close().catch(() => {}); if (leave) go('home'); else demoEnd(T, r, rtf); return; }
   if (T.lines.length) LOGS.keep(); else { LOGS.drop(T); LV.note = r.msg || (LV.any ? '' : /^아직/.test(why) ? why.replace(/^[^.]*\./, '들린 일본어가 없습니다.') : `들린 일본어가 없습니다. ${why}`); }
   if (leave) { LV.note = ''; go('home'); return; }
   if (swap === 'ears') { LV.note = ''; try { history.replaceState({ s: 'live' }, ''); } catch (e) { /* 무시 */ } render('live'); earSheet(); return; }
@@ -281,6 +365,7 @@ function drawRun() {
   app.append(h('section', { class: 'screen lvrun', id: 'live', dataset: { view: S.lvView }, style: `--lv:${S.lvSize}` },
     h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '뒤로', html: ic('back'), onclick: leaveLive }),
       h('h1', null, h('span', { class: 'lvdot', 'aria-hidden': 'true' }), '듣는 중 ', h('span', { class: 'num', id: 'lvClock', text: clockOf(LV.base) }), h('span', { class: 'lvlev', id: 'lvLev', title: '들어오는 소리', 'aria-hidden': 'true', hidden: true }, ...[1, 2, 3, 4, 5].map(() => h('i')))), viewBtn()),
+    h('p', { class: 'lvstat num', id: 'lvStat', role: 'status' }),
     LV.tube ? h('div', { class: 'lvtube', id: 'lvTube' }, h('iframe', { src: tubeSrc(LV.tube), title: '유튜브 영상', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: 'true', referrerpolicy: 'strict-origin-when-cross-origin' })) : null,
     board,
     h('div', { class: 'lvdock' },
@@ -299,22 +384,25 @@ function watchDict(list) { const f = () => { if (!list.isConnected) { KURO.watch
 function paintClock() {
   const c = $('#lvClock'), t = clockOf(LV.base + (Date.now() - LV.t0) / 1000);
   if (c && c.textContent !== t) c.textContent = t;
+  const st = $('#lvStat'), s = statText();
+  if (st && st.textContent !== s) st.textContent = s;
 }
 // 들어오는 소리의 크기를 재어 막대로 보이고, 자막이 안 나오면 까닭을 가른다
 function feel() {
-  const now = Date.now(), d = LV.gg ? LV.gg.db() : null;
+  const now = Date.now(), own = byOwn(), d = LV.gg ? LV.gg.db() : null;
   if (d != null) {
     LV.meter = true;
-    if (d > (LV.src === 'mic' ? -52 : -60)) LV.loud = now;
+    if (d > (LV.src === 'mic' ? own ? -62 : -52 : -60)) LV.loud = now;
     const n = Math.max(0, Math.min(5, Math.ceil((d + 58) / 9))), el = $('#lvLev');   // -58dB 아래는 빈칸, -22dB 위는 가득
     if (el && LV.lev !== n) { LV.lev = n; el.hidden = false; [...el.children].forEach((x, i) => x.classList.toggle('on', i < n)); }
   }
-  const c = LV.text || LV.lag || LV.ending ? '' : earHint({ now, open: LV.open, meter: LV.meter, loud: LV.loud, heard: LV.heard, android: DEV.android, ear: LV.ear, sound: LV.snd });
+  let c = LV.text || LV.lag || LV.ending || LV.demo || own && KIT.ear.st !== 'ok' ? '' : earHint({ now, open: LV.open, meter: LV.meter, loud: LV.loud, heard: LV.heard, android: DEV.android && !own, ear: LV.ear, sound: LV.snd });
+  if (own && c === 'stuck') c = 'words';      // 앱 안 인식기는 답을 안 하는 일이 없다
   if (c !== LV.deaf) { LV.deaf = c; paintNow(); paintFix(); }
 }
 // 안 들릴 때의 단추: 컴퓨터의 마이크면 마이크 없이 듣는 쪽으로 바꾸기, 안드로이드면 알아듣기 시험(일본어 자료가 있는지)
 function paintFix() {
-  const el = $('#lvFix'), to = !LV.deaf ? [] : DEV.android ? ['ears'] : LV.src === 'mic' && !DEV.mobile ? ['tube', 'tab'].filter(srcOk) : [], key = to.join();
+  const el = $('#lvFix'), to = !LV.deaf ? [] : DEV.android && !byOwn() ? ['ears'] : LV.src === 'mic' && !DEV.mobile ? ['tube', 'tab'].filter(srcOk) : [], key = to.join();
   if (!el || el.key === key) return;
   el.key = key;
   el.replaceChildren(...to.map(v => h('button', { class: 'btn', type: 'button', dataset: { to: v }, text: { ears: '일본어 자료가 있는지 보기', tube: '유튜브를 앱 안에서 틀기', tab: '컴퓨터 소리로 바꾸기' }[v], onclick: () => { LV.swap = v; stopLive(); } })));
@@ -322,14 +410,23 @@ function paintFix() {
 }
 function nowText() {
   if (LV.text) return { t: LV.text, say: true };
+  const kit = !LV.ending && byOwn() ? kitText(KIT.ear) : '';
+  if (kit) return { t: `${kit}입니다${KIT.ear.all ? '(처음 한 번)' : ''}. ${LV.demo ? '다 되면 지어낸 뉴스를 틀어 드립니다.' : '지금 나는 소리도 담아 두었다가 자막으로 보여 드립니다.'}` };
   if (LV.ending) return { t: '마치는 중입니다…' };
   if (LV.lag) return { t: LV.lag === 'network' ? '인터넷을 기다리는 중입니다…' : '다시 듣는 중입니다…' };
   if (!LV.open) return { t: LV.src === 'mic' ? '마이크를 여는 중입니다…' : '소리를 받는 중입니다…' };
   if (LV.deaf) return { t: hintText(LV.deaf, hintFor()) };
   return { t: '듣는 중입니다…' };
 }
+// 머리글 아래 한 줄: 무엇으로 알아듣고 옮기는지, 밀렸으면 얼마나
+function statText() {
+  if (!LV.h) return '';
+  const lag = LV.h.own ? LV.h.lag() : 0, g = koEngine();
+  return [LV.h.own ? '앱 인식기' + (lag > 3 ? `(${Math.round(lag)}초 늦음)` : '') : '브라우저 인식기', !wantKo() ? '' : koSoon() ? kitText(KIT.ko) : { claude: 'Claude 번역', browser: '브라우저 번역', own: '앱 번역기', mymemory: '무료 번역 서버' }[g] || '번역 없음'].filter(Boolean).join(' · ');
+}
 function paintNow() {
-  const el = $('#lvNow');
+  const el = $('#lvNow'), st = $('#lvStat');
+  if (st) { const s = statText(); if (st.textContent !== s) st.textContent = s; }
   if (el) {
     const { t, say } = nowText(), ko = say ? DF.ko : '', k = $('#lvNowKo');
     if (el.t !== t) { el.t = t; el.classList.toggle('idle', !say); el.lang = say ? 'ja' : 'ko'; el.textContent = t; followLive(); }
@@ -382,12 +479,12 @@ function paintLine(T, x) {
 function paintFoot() {
   const foot = $('#lvFoot') || $('#logFoot'), box = LV.on ? $('#lvList') : $('#logList');
   if (!foot || !box) return;
-  const T = box.T, n = wantKo() ? noKo(T).length : 0, g = koEngine(), why = n ? (g ? KQ.why : KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다. 일본어 자막은 계속 나옵니다.' : '') : KQ.timer && T.lines.some(x => x.st === 'wait') ? KQ.why : '';
+  const T = box.T, n = wantKo() ? noKo(T).length : 0, g = koEngine() || (wantOwnKo() && KIT.ko.st === 'have' ? 'own' : ''), why = n ? (g ? KQ.why : KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다. 일본어 자막은 계속 나옵니다.' : '') : KQ.timer && T.lines.some(x => x.st === 'wait') ? KQ.why : '';
   const key = `${n}|${why}|${g}`;
   if (foot.key === key) return;
   foot.key = key;
   foot.replaceChildren(n || why ? h('div', { class: 'lvbad' }, h('p', { class: 'hint', style: 'margin:0', text: why || `번역이 없는 문장이 ${n}개 있습니다.` }),
-    n && g ? h('button', { class: 'btn', type: 'button', id: 'btnKoAgain', text: `번역 없는 문장 ${n}개 옮기기`, onclick: () => sendKo(T, noKo(T)) }) : null,
+    n && g ? h('button', { class: 'btn', type: 'button', id: 'btnKoAgain', text: `번역 없는 문장 ${n}개 옮기기`, onclick: () => { if (wantOwnKo() && KIT.ko.st === 'have') kitLoad('ko'); sendKo(T, noKo(T)); } }) : null,
     n && !g && !LV.on ? h('button', { class: 'btn', type: 'button', id: 'btnKoSet', text: '우리말 번역 고르기', onclick: koSheet }) : null) : '');
 }
 function koSheet() { sheet('우리말 번역', (box, close) => { box.append(koCard(), h('button', { class: 'btn btn--primary btn--block', type: 'button', style: 'margin-top:14px', text: '닫기', onclick: close })); }, { onClose: () => { const f = $('#logFoot'); if (f) f.key = ''; paintFoot(); } }); }
@@ -470,6 +567,7 @@ function showLiveLog(id) {
     KURO.st === 'ready' ? '' : h('div', { style: 'margin-top:12px' }, dictCard()),
     h('p', { class: 'hint', style: 'margin:14px 2px 4px', text: '문장을 누르면 덩이마다 풀어 보이고, 목소리로 듣거나 모아 둘 수 있습니다.' }), list, h('div', { id: 'logFoot' }), more);
   draw(); paintFoot(); watchDict(list);
+  if (noKo(T).length) Promise.all([trCheck(), KIT.ko.st ? null : kitCheck()]).then(() => { if (list.isConnected) paintFoot(); });
 }
 function nameSheet(T, done) {
   sheet('이름 바꾸기', (box, close) => {

@@ -1,5 +1,5 @@
 // ───────────────────────── 실시간 자막: 우리말로 옮기는 줄 ─────────────────────────
-// 차례: Claude(내 키로 켰을 때만, 쓴 만큼 돈이 든다) → 브라우저 번역(기기 안, 무료) → MyMemory(무료, 하루에 쓸 수 있는 양이 있다)
+// 차례: Claude(내 키로 켰을 때만, 쓴 만큼 돈이 든다) → 브라우저 번역(기기 안, 무료) → 앱 안 번역기(v1.7, 기기 안, 무료. 브라우저 번역이 없는 휴대폰에서) → MyMemory(무료, 하루에 쓸 수 있는 양이 있다. 앱 번역기를 받는 동안과 못 쓸 때)
 // 키는 이 브라우저(nihongo.ai)에만 두고 기록 옮기기에도 넣지 않는다. 사용자가 단추로 켜기 전에는 Claude 에 묻지 않는다.
 const CA_STORE = 'nihongo.ai', CA_URL = 'https://api.anthropic.com/v1/messages';
 const CA = {
@@ -82,6 +82,10 @@ async function trCheck() {
   TR.st = /download/.test(av) ? 'need' : 'no';
   trNotify();
 }
+// 앱 안 번역기를 쓸지: 브라우저에 번역기가 없고, 끄지 않았고, 켤 수 있을 때
+const ownKoCan = () => ownCan() && KIT.ko.st !== 'bad' && !(store.kitDied && store.kitDied.ko);
+const wantOwnKo = () => ownKoCan() && store.settings.lvKoOwn && wantKo() && !CA.ready() && !MT.tr && TR.st === 'no';
+const koSoon = () => wantOwnKo() && ['load', 'boot'].includes(KIT.ko.st);      // 받거나 켜는 중
 
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ slow: true }), ms))]);   // 답이 영영 오지 않는 일을 막는다
 
@@ -102,14 +106,14 @@ async function mmAsk(text) {
   return smiText(t).replace(/\s+/g, ' ').trim();
 }
 
-// ── 줄 세우기 ── 한 줄 x 의 상태: x.st 'wait' 옮기는 중 · 'bad' 못 함. 옮긴 곳 x.by 'claude'·'browser'·'mymemory'
+// ── 줄 세우기 ── 한 줄 x 의 상태: x.st 'wait' 옮기는 중 · 'bad' 못 함. 옮긴 곳 x.by 'claude'·'browser'·'own'·'mymemory'
 const KQ = { wait: [], busy: 0, timer: 0, why: '', dry: 0 };   // dry 무료 번역을 다 쓴 날
-const koEngine = () => (CA.ready() ? 'claude' : MT.tr ? 'browser' : store.settings.subMT && KQ.dry !== dayNo() ? 'mymemory' : '');
-const KO_BY = { claude: 'Claude 번역(내 키)', browser: '브라우저 번역(무료)', mymemory: '무료 번역(MyMemory)' };
+const koEngine = () => (CA.ready() ? 'claude' : MT.tr ? 'browser' : KIT.ko.st === 'ok' && ownKoCan() && store.settings.lvKoOwn ? 'own' : store.settings.subMT && KQ.dry !== dayNo() ? 'mymemory' : '');
+const KO_BY = { claude: 'Claude 번역(내 키)', browser: '브라우저 번역(무료)', own: '앱 번역기(무료)', mymemory: '무료 번역(MyMemory)' };
 const wantKo = () => store.settings.lvView !== 'ja';
 const noKo = T => T.lines.filter(x => !x.ko && x.st !== 'wait');
 function sendKo(T, xs) {
-  if (!koEngine()) { xs.forEach(x => { x.st = 'bad'; paintLine(T, x); }); return; }
+  if (!koEngine() && !koSoon()) { xs.forEach(x => { x.st = 'bad'; paintLine(T, x); }); return; }
   for (const x of xs) { x.st = 'wait'; KQ.wait.push({ T, x, tries: 0 }); paintLine(T, x); }
   pumpKo();
 }
@@ -117,7 +121,7 @@ function holdKo(ms) { clearTimeout(KQ.timer); KQ.timer = setTimeout(() => { KQ.t
 function pumpKo() {
   if (KQ.timer || !KQ.wait.length) return;
   const g = koEngine();
-  if (!g) { dropKo(KQ.wait.splice(0)); return; }
+  if (!g) { if (!koSoon()) dropKo(KQ.wait.splice(0)); return; }      // 앱 번역기를 받는 중이면 기다린다
   if (g !== 'claude') { if (!KQ.busy) oneKo(); return; }
   while (KQ.busy < 2 && KQ.wait.length) {   // 밀리면 묶어서(다섯까지, 같은 이야기끼리)
     const a = KQ.wait[0];
@@ -179,14 +183,16 @@ async function oneKo() {
   while (KQ.wait.length && !KQ.timer) {
     const g = koEngine();
     if (!g || g === 'claude') break;
+    if (g === 'own' && lagging(2.5)) { holdKo(600); break; }      // 일본어 자막이 밀려 있으면 번역은 틈이 날 때까지 쉰다
     const c = KQ.wait.shift();
     try {
-      const ko = String((g === 'browser' ? await within(MT.tr.translate(c.x.ja), 15000) : await mmAsk(c.x.ja)) || '').replace(/\s+/g, ' ').trim();
+      const ko = String((g === 'browser' ? await within(MT.tr.translate(c.x.ja), 15000) : g === 'own' ? await within(mtOwn(c.x.ja), 20000) : await mmAsk(c.x.ja)) || '').replace(/\s+/g, ' ').trim();
       if (!ko) throw { text: '번역이 비어 있습니다.' };
-      Object.assign(c.x, { ko, by: g, st: '' }); KQ.why = '';
+      Object.assign(c.x, { ko, by: g, st: '' }); KQ.why = ''; if (g === 'own') MTQ.bad = 0;
       paintLine(c.T, c.x);
     } catch (e) {
-      if (g === 'browser' && !(e && e.text)) { if (c.tries++ > 1) { MT.tr = null; TR.st = 'no'; } KQ.wait.unshift(c); } else againKo([c], e && e.text ? e : { text: '번역하지 못했습니다.' });
+      if (g === 'own' && !(e && e.text)) { if (e && e.slow) mtFell('대답이 없음'); KQ.wait.unshift(c); }      // 다시 켜지면 마저 옮긴다
+      else if (g === 'browser' && !(e && e.text)) { if (c.tries++ > 1) { MT.tr = null; TR.st = 'no'; } KQ.wait.unshift(c); } else againKo([c], e && e.text ? e : { text: '번역하지 못했습니다.' });
     }
   }
   KQ.busy--;
@@ -194,20 +200,21 @@ async function oneKo() {
 }
 
 // ── 말하는 중인 글의 초벌 ── 줄이 끊기기 전에도 우리말을 흐리게 먼저 보인다. 어순이 같아 앞에서부터 옮겨도 거의 바뀌지 않는다
-// 양에 제한이 없는 브라우저 번역과 Claude 로 옮길 때만 한다. 줄이 끊기면 그 줄에 올려 두었다가 제 번역이 오면 바꾼다
+// 양에 제한이 없는 브라우저 번역·앱 번역기와 Claude 로 옮길 때만 한다. 줄이 끊기면 그 줄에 올려 두었다가 제 번역이 오면 바꾼다
 // no 지금 말의 번호(줄이 끊길 때마다 바뀜), of·at 마지막으로 옮긴 글의 토막 수와 때, ko·kof 초벌과 거기 든 토막 수, last 바로 앞에 끊긴 줄, off 이때까지 쉰다
 const DF = { no: 0, of: 0, at: 0, busy: false, ko: '', kof: 0, last: null, off: 0 };
-const DF_PACE = { browser: { min: 6, more: 4, beat: 600 }, claude: { min: 9, more: 8, beat: 2600 } };   // 이만큼 들렸을 때부터, 이만큼 늘 때마다, 이 사이를 두고(Claude 는 내 키로 분당 50번쯤부터 막힐 수 있다)
+const lagging = s => !!(LV.on && LV.h && LV.h.own && LV.h.lag() > s);      // 앱 인식기가 이만큼(초) 밀려 있는지
+const DF_PACE = { browser: { min: 6, more: 4, beat: 600 }, own: { min: 6, more: 4, beat: 700 }, claude: { min: 9, more: 8, beat: 2600 } };   // 이만큼 들렸을 때부터, 이만큼 늘 때마다, 이 사이를 두고(Claude 는 내 키로 분당 50번쯤부터 막힐 수 있다)
 function draftKo() {
   const g = koEngine(), r = DF_PACE[g], T = LV.T, text = LV.text;
-  if (!r || !T || LV.ending || !wantKo() || DF.busy || KQ.timer || KQ.wait.length || Date.now() < DF.off || Date.now() - DF.at < r.beat) return;
+  if (!r || !T || LV.ending || !wantKo() || DF.busy || KQ.timer || KQ.wait.length || Date.now() < DF.off || Date.now() - DF.at < (g === 'own' ? Math.max(r.beat, MTQ.ms * 2.5) : r.beat) || g === 'own' && lagging(1)) return;
   const n = unitsJa(text).length, no = DF.no;
   if (n < Math.max(r.min, DF.of + r.more)) return;
   Object.assign(DF, { of: n, at: Date.now(), busy: true });
   const put = (ko, done) => {
     if (no === DF.no) { if (ko && (done || ko.length > DF.ko.length)) { Object.assign(DF, { ko, kof: n }); paintNow(); } } else if (done && DF.last && DF.last.no === no) hintKo(DF.last.T, DF.last.x, ko, n);
   };
-  (g === 'browser' ? within(MT.tr.translate(text), 8000).then(t => oneLine(t, 500)) : CA.ask(askDraft(text, T.lines[T.lines.length - 1], store.settings.lvTopic), { max: 400, onText: t => put(plainKo(t), false) }).then(plainKo))
+  (g === 'browser' ? within(MT.tr.translate(text), 8000).then(t => oneLine(t, 500)) : g === 'own' ? within(mtOwn(text, true), 8000).then(t => oneLine(t, 500)) : CA.ask(askDraft(text, T.lines[T.lines.length - 1], store.settings.lvTopic), { max: 400, onText: t => put(plainKo(t), false) }).then(plainKo))
     .then(ko => { DF.busy = false; put(ko, true); }, e => { DF.busy = false; DF.off = Date.now() + (e && (e.wait || e.fatal) ? 60000 : 10000); });   // 막히면 쉰다. 까닭은 줄 번역이 알린다
 }
 // 끊긴 줄 x 에 초벌을 올린다. n 초벌에 든 토막 수(그 줄의 절반도 안 되면 두지 않는다)
@@ -224,24 +231,28 @@ function koCard() {
   const box = h('div', { class: 'card', id: 'koCard' });
   let open = !!CA.err;   // ‘Claude로’ 칸을 펴 두었는지(다시 그려도 그대로)
   const draw = () => {
-    if (!box.isConnected && box.dataset.on) { TR.watch.delete(draw); return; }
+    if (!box.isConnected && box.dataset.on) { TR.watch.delete(draw); kitWatch.delete(kitDraw); return; }
     box.dataset.on = '1';
     const g = koEngine(), S = store.settings;
     paintEng();
     const now = g === 'claude' ? '들은 말을 다듬어 가장 자연스럽게 옮깁니다. 쓴 만큼 내 Claude API 크레딧이 듭니다.'
       : g === 'browser' ? '이 기기 안에서 옮깁니다. 양에 제한이 없습니다.'
+        : g === 'own' ? '이 기기 안에서 옮깁니다. 양에 제한이 없고 글이 밖으로 나가지 않습니다. 영어를 거쳐 옮기므로 어색하거나 틀린 곳이 있습니다.'
         : g === 'mymemory' ? `하루 ${fmtN(MM_DAY)}자, 쉬지 않고 들으면 15분쯤까지입니다. 이 앱이 오늘 쓴 글자 ${fmtN(mmUsed())}자.`
           : KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다. 일본어 자막은 그대로 나옵니다.' : '번역을 꺼 두었습니다. 일본어 자막만 나옵니다.';
     box.replaceChildren(h('p', { class: 'vnow', id: 'koNow', style: 'margin:0', text: g ? `지금: ${KO_BY[g]}` : '지금: 번역 없음' }), h('p', { class: 'hint', style: 'margin:2px 0 0', text: now }),
       TR.st === 'need' || TR.st === 'load' ? h('div', { class: 'kopick' }, h('b', { text: '브라우저 번역(무료)' }),
         h('p', { class: 'hint', text: TR.st === 'load' ? `번역 자료를 내려받는 중입니다${TR.pct ? ` · ${TR.pct}%` : ''}` : '이 브라우저에 든 번역기입니다. 번역 자료를 한 번 내려받으면 양에 제한 없이 옮깁니다.' }),
         TR.st === 'need' ? h('button', { class: 'btn', type: 'button', id: 'btnTr', text: '번역 자료 내려받기', onclick: trOpen }) : null) : '',
+      TR.st === 'no' && ownCan() ? switchRow('앱 번역기 쓰기', KIT.ko.st === 'bad' ? `켜지 못했습니다(${KIT.ko.err}). 껐다 켜면 다시 해 봅니다.` : ownKoCan() ? kitText(KIT.ko) && KIT.ko.p ? kitText(KIT.ko) : `이 기기 안에서 옮깁니다. 양에 제한이 없습니다${KIT.ko.miss ? `(처음 한 번 ${mb(KIT.ko.miss)}MB, 듣기 시작할 때 받습니다)` : ''}` : '지난번에 켜다 화면이 멎어 쉬고 있습니다. 껐다 켜면 다시 해 봅니다.', S.lvKoOwn && ownKoCan(), v => { S.lvKoOwn = v; if (v) { if (KIT.ko.st === 'bad') KIT.ko.st = KIT.ko.miss ? 'need' : 'have'; MTQ.bad = 0; if (store.kitDied) delete store.kitDied.ko; } save(); draw(); if (v && LV.on && !cellNow()) kitLoad('ko'); }) : '',
       claudeBox(draw, open, v => { open = v; }),
       switchRow('무료 번역 서버 쓰기', '들은 일본어 글을 MyMemory 번역 서버로 보냅니다', S.subMT, v => { S.subMT = v; save(); draw(); }));
   };
-  TR.watch.add(draw);
+  const kitDraw = () => { const s = `${KIT.ko.st}|${KIT.ko.miss}|${kitPct(KIT.ko)}`; if (s === seen) return; seen = s; const a = document.activeElement; if (!(a && box.contains(a) && /^(?:INPUT|TEXTAREA)$/.test(a.tagName))) draw(); };      // 글을 넣는 중이면 다시 그리지 않는다
+  let seen = '';
+  TR.watch.add(draw); kitWatch.add(kitDraw);
   draw();
-  trCheck();
+  Promise.resolve().then(trCheck);      // 이 칸이 화면에 붙은 뒤에(번역기가 없는 브라우저에서는 그 자리에서 답이 난다)
   return box;
 }
 function claudeBox(draw, open, onOpen) {
