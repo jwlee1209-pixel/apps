@@ -1,0 +1,37 @@
+{
+  "id": "/apps/hanasu/",
+  "name": "일본어 입 트기",
+  "short_name": "일본어 입 트기",
+  "description": "우리말과 같은 어순을 살려 덩이째 소리 내어 말하는 하루 15분 일본어 말하기 훈련 — 따라 말하기, 우리말 보고 말하기, 명사 갈아 끼우기, 긴소리·っ 같은 발음 채점",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EFF3EF",
+  "theme_color": "#17614B",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
