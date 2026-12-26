@@ -1,0 +1,74 @@
+{
+  "id": "/apps/tsuyaku/",
+  "name": "일본어 통역",
+  "short_name": "일본어 통역",
+  "description": "상대가 일본어로 말하면 일본어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 일본어로 말해 주는 통역 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F4F8",
+  "theme_color": "#3A2463",
+  "categories": [
+    "productivity",
+    "travel"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shot-1.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "상대 말을 우리말로 보고, 답을 골라 누르면 일본어로 말해요"
+    },
+    {
+      "src": "shot-2.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "상황을 고르면 그 자리에서 쓸 말이 나와요"
+    },
+    {
+      "src": "shot-3.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "들린 금액과 시각은 노랗게 따로 보여 줘요"
+    },
+    {
+      "src": "shot-wide.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "넓은 화면에서는 왼쪽에 상대 말, 오른쪽에 내 답이 나와요"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jwlee1209-pixel.github.io/apps/tsuyaku/manifest.json"
+    }
+  ]
+}

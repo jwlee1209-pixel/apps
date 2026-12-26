@@ -1,0 +1,137 @@
+// ───────────────────────── 듣기: 앱 인식기(이 기기 안) ─────────────────────────
+// 마이크 소리를 그대로 일꾼에게 흘려보낸다. 일꾼은 말하는 동안 고칠 수 있는 초벌을, 말을 쉬면 굳은 글을 준다. 인식기를 켜는 동안의 소리도 담아 두었다가 몰아서 적는다(말하는 것보다 몇 배 빠르다)
+// 듣기를 끊어도(답을 누름, 글로 쓰기, 새 대화) 그때까지 난 소리는 끝까지 적는다: cancel() 뒤에도 onLine 이 잠깐 더 온다
+const OWN = new Map();                                    // 일꾼이 적고 있는 듣기: 번호 → 받는 함수(끊긴 것도 다 적을 때까지)
+let ownGen = 0;
+async function pcmInto(cx) { const u = URL.createObjectURL(new Blob([KIT_SRC.pcm], { type: 'text/javascript' })); try { await cx.audioWorklet.addModule(u); } finally { URL.revokeObjectURL(u); } }
+// o { words 귀 기울일 용어, track 마이크 대신 들을 소리, onOpen, onVol(크기), onHeard({ w 글자들, fin 굳은 글인지, rest 쉬어서 굳었는지, on 말이 이어지는지 }), onTalk(말소리가 시작됨), onTick(때때로), onEnd(까닭) }
+function ownMic(o) {
+  const K = KIT.ear, gen = ++ownGen, t0 = Date.now();
+  let over = false, stopping = 0, how = '', ctx = null, mic = null, src = null, node = null, an = null, buf = null, opened = 0, fresh = t0, lag = 0, rtf = 0, sec = 0;
+  const hush1 = () => { try { if (src) src.disconnect(); if (node) node.disconnect(); } catch (e) { /* 무시 */ } an = null; if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; MIC.freeAt = Date.now() + 250; } if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
+  const finish = code => {
+    if (over) return;
+    over = true;
+    clearInterval(iv); clearInterval(vv); hush1(); OWN.delete(gen);
+    document.removeEventListener('visibilitychange', wake);
+    if (K.w) K.w.postMessage({ drop: gen });
+    o.onEnd(code);
+  };
+  OWN.set(gen, m => {
+    if (m.fail) { finish('own-fail'); return; }
+    fresh = Date.now();
+    if (m.w) { lag = m.lag; rtf = m.rtf; if (m.w.length) sec = m.w[m.w.length - 1][1]; o.onHeard(m); } else if (m.on && o.onTalk) o.onTalk();
+    if (m.over) finish(how);
+  });
+  K.hear = m => { if (m.fail) { K.st = 'bad'; K.err = m.fail; kitDrop('ear'); K.st = 'bad'; for (const f of [...OWN.values()]) f(m); kitPaint(); } else { const f = OWN.get(m.gen); if (f) f(m); } };
+  const stop = code => {                                  // 소리는 그만 받고, 받아 둔 소리는 끝까지 적는다
+    if (code === 'aborted') how = code;
+    if (over || stopping) return;
+    stopping = Date.now(); how = code;
+    hush1();
+    if (opened && K.w && (K.st === 'ok' || K.st === 'boot' || K.st === 'load' && !K.all)) K.w.postMessage({ end: gen }); else finish(how);     // 넘어가는 중인 마지막 소리는 일꾼이 0.25초 기다려 받는다
+  };
+  const eta = () => (K.st === 'ok' ? (lag + 12) * Math.max(rtf, 0.1) * 1500 + 2500 : 30000);
+  try { ctx = new AC({ sampleRate: 16000, latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }     // 누른 자리에서 만들어야 소리가 돈다(아이폰)
+  if (ctx.resume) ctx.resume().catch(() => {});
+  const wake = () => { if (!over && !stopping && ctx && ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') ctx.resume().catch(() => {}); };      // 전화를 받거나 화면을 벗어났다 오면 소리 장치가 멎어 있기도 하다
+  document.addEventListener('visibilitychange', wake);
+  const iv = setInterval(() => {
+    const now = Date.now();
+    if (stopping) { if (now - stopping > eta() && now - fresh > 4000) finish(how); }      // 일꾼이 답하지 않으면 여기까지 적은 것으로
+    else if (!opened) { if (now - t0 > 60000) finish('busy'); } else if (o.onTick) o.onTick(now);
+  }, 200);
+  const vv = setInterval(() => { if (!an || !o.onVol) return; an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; o.onVol(Math.sqrt(s / buf.length)); }, 100);      // 들어오는 소리의 크기(단추 둘레, 마이크가 막혔는지)
+  (async () => {
+    let st;
+    try { st = o.track ? new MediaStream([o.track]) : mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); }      // 먼 말소리를 잡음으로 보고 지우지 않게. 크기는 일꾼이 맞춘다
+    catch (e) { finish({ NotAllowedError: 'not-allowed', SecurityError: 'not-allowed', NotFoundError: 'audio-capture', OverconstrainedError: 'audio-capture', NotReadableError: 'audio-capture' }[e && e.name] || 'busy'); return; }
+    if (over || stopping) { hush1(); return; }
+    try {
+      await pcmInto(ctx);
+      try { src = ctx.createMediaStreamSource(st); } catch (e) { ctx.close().catch(() => {}); ctx = new AC(); await pcmInto(ctx); src = ctx.createMediaStreamSource(st); }      // 표본율이 다르면 못 잇는 브라우저(파이어폭스): 일꾼이 맞춘다
+      if (over || stopping) { hush1(); return; }
+      node = new AudioWorkletNode(ctx, 'nihongo-pcm', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+      const ch = new MessageChannel();
+      kitWorker('ear').postMessage({ open: { gen, rate: ctx.sampleRate, port: ch.port1, words: o.words || [] } }, [ch.port1]);
+      node.port.postMessage(ch.port2, [ch.port2]);
+      src.connect(node); node.connect(ctx.destination);
+      an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(2048); src.connect(an);
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (mic) { MIC.granted = true; mic.getAudioTracks()[0].addEventListener('ended', () => stop('audio-capture')); }
+      opened = Date.now();
+      if (o.onOpen) o.onOpen();
+    } catch (e) { K.err = String((e && e.message) || e); finish('own-fail'); return; }
+    if (!(await kitLoad('ear'))) finish('own-fail');
+  })();
+  return { stop, lag: () => lag, rtf: () => rtf, sec: () => sec };
+}
+const earList = sit => earWords(sit, store.settings.terms, store.note);
+const endMsg = code => (QUIET.includes(code) ? '' : micMsg(code));
+const LOW_VOL = 0.0004;                                   // 이보다 작으면 소리가 오지 않는 것으로 본다(마이크가 막힘·꺼짐)
+
+// ── 계속 듣기
+function flowOwn(o) {
+  const sit = cur().sit, cut = jaCutter(x => o.onLine(neatHeard(x.ja, sit), x.open), needOwn), quiet = o.quiet || MIC.quiet;
+  let heard = Date.now(), shown = '', talk = false, resolve;   // talk 말이 이어지는 중인지(그동안은 줄을 서둘러 끊지 않는다)
+  const done = new Promise(r => { resolve = r; }), show = () => { const t = neatHeard(cut.rest(), sit); if (t !== shown) { shown = t; o.onText(t); } };
+  const m = ownMic({ words: earList(sit), onOpen: () => { heard = Date.now(); if (o.onOpen) o.onOpen(); }, onVol: o.onVol, onTalk: () => { talk = true; heard = Date.now(); if (o.onTalk) o.onTalk(); },
+    onTick: now => { if (KIT.ear.st !== 'ok') heard = now; if (now - heard > quiet) m.stop('idle'); else if (!talk && cut.tick(now)) show(); },
+    onHeard: x => {
+      const now = Date.now(), { s } = penJa(x.w);
+      talk = !!x.on;
+      if (s) heard = now;
+      if (x.fin) { if (s) cut.final(s, now, x.rest); else cut.drop(); } else if (s) cut.live(s, now);
+      show();
+      if (!KIT.slow && SR_CLASS && m.sec() > 20 && m.rtf() > 0.95 && m.lag() > 10) { KIT.slow = true; toast('이 기기에서는 앱 인식기가 말을 따라가지 못해요. 다음 듣기부터 브라우저 인식기로 들을게요.', 7000); kitPaint(); }
+    },
+    onEnd: code => { cut.flush(); o.onText(''); resolve({ text: '', err: code, msg: endMsg(code) }); } });
+  return { own: true, done, stop: () => m.stop('stopped'), cancel: () => m.stop('aborted'), lag: m.lag };
+}
+// ── 한마디씩: 말이 멈추면 끝낸다. 말소리를 가리는 일꾼이 0.5초 쉰 것을 알려 주면 1초 더 기다려 본다
+function hearOwn(o) {
+  const sit = cur().sit, lines = [], cut = jaCutter(x => lines.push(x.ja), needOwn), t0 = Date.now();
+  let opened = 0, ready = 0, talk = false, restAt = 0, off = false, resolve;
+  const done = new Promise(r => { resolve = r; }), text = () => neatHeard(lines.join('') + cut.rest(), sit);
+  const m = ownMic({ words: earList(sit), onOpen: () => { opened = Date.now(); if (o.onOpen) o.onOpen(); }, onVol: o.onVol, onTalk: () => { talk = true; },
+    onTick: now => {
+      if (off) return;
+      if (!ready) { if (KIT.ear.st === 'ok') ready = now; else return; }      // 켜는 동안에는 기다린다
+      if (text() ? !talk && restAt && now - restAt > 1000 : !talk && now - Math.max(opened, ready) > WAIT_MS) { off = true; m.stop(text() ? 'stopped' : 'no-speech'); } else if (now - Math.max(t0, ready) > 90000) { off = true; m.stop('stopped'); }
+    },
+    onHeard: x => {
+      const now = Date.now(), { s } = penJa(x.w);
+      talk = !!x.on;
+      if (x.fin) { if (s) cut.final(s, now, x.rest); else cut.drop(); if (!x.on) restAt = now; } else if (s) cut.live(s, now);
+      if (o.onText && text()) o.onText(text());
+    },
+    onEnd: code => { cut.flush(); const t = code === 'aborted' ? '' : text(), c = t ? '' : code === 'stopped' ? 'stopped' : code || 'no-speech'; resolve({ text: t, err: c, msg: endMsg(c) }); } });
+  return { own: true, done, stop: () => { off = true; m.stop('stopped'); }, cancel: () => { off = true; m.stop('aborted'); }, lag: m.lag };
+}
+// ── 무엇으로 들을지 고르고, 듣는 중에도 옮긴다
+//  · 받아 두었으면 앱 인식기. 아직이면 브라우저 인식기로 듣다가, 다 받아 켜지면 말이 쉴 때(쉬지 않으면 15초 뒤) 앱 인식기로
+//  · 앱 인식기가 켜지지 않거나 도중에 죽으면 그 자리에서 브라우저 인식기로
+function anyFlow(o, own, web, switchable) {
+  let c = null, off = '', since = 0, resolve;
+  const done = new Promise(r => { resolve = r; }), end = r => { clearInterval(iv); resolve(r); };
+  const use = f => {
+    const me = c = f(o);
+    me.done.then(r => {
+      if (me !== c) return;
+      if (!off && r.err === 'own-fail' && SR_CLASS) { toast('앱 인식기를 켜지 못해 브라우저 인식기로 들어요.', 5000); use(web); return; }
+      end(r);
+    });
+  };
+  const iv = switchable ? setInterval(() => {
+    if (off || !c || c.own || KIT.ear.st !== 'ok' || !ownOk()) { since = 0; return; }
+    since = since || Date.now();
+    if (!c.calm() && Date.now() - since < 15000) return;
+    const old = c;
+    c = null;
+    old.stop();
+    old.done.then(r => { if (off) end(Object.assign({}, r, { err: off, msg: '' })); else use(own); });
+  }, 250) : 0;
+  use(micKind(o.lang) === 'own' ? own : web);
+  return { done, get own() { return !!(c && c.own); }, lag: () => (c && c.lag ? c.lag() : 0),
+    stop: () => { off = off || 'stopped'; if (c) c.stop(); }, cancel: () => { off = 'aborted'; if (c) c.cancel(); } };
+}

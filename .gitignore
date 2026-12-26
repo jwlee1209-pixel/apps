@@ -23,3 +23,6 @@ talk/test/out/
 talk/private/
 hanasu/dist/
 hanasu/test/out/
+tsuyaku/dist/
+tsuyaku/test/out/
+tsuyaku/tools/__pycache__/

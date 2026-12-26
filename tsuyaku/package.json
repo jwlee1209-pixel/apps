@@ -1,0 +1,6 @@
+{
+  "name": "tsuyaku",
+  "private": true,
+  "appVersion": "1.0",
+  "description": "일본어 통역: 상대가 일본어로 말하면 일본어 문장과 우리말 번역을 보여 주고, 답 보기 가운데 하나를 누르면 일본어로 말해 주는 앱"
+}
