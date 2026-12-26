@@ -42,7 +42,12 @@ const PLAIN_HORSE = [
   [/\bweanlings?\b/gi, 'weaned foal'], [/\bgeldings?\b/gi, 'castrated horse'], [/\bhocks\b/gi, 'hind leg joints'], [/\bhock\b/gi, 'hind leg joint'], [/\bfarrier\b/gi, 'person who shoes horses'], [/\bconsignors?\b/gi, 'seller'], [/\bjogging\b/gi, 'trotting'], [/\bfilling\b/gi, 'swelling'],
 ];
 const JOSA_MA = { 은: '는', 이: '가', 을: '를', 과: '와', 으로: '로' };   // 말은 → 마는
-const KO_HORSE = [[/(?:젊은 |어린 )?(?:수컷|남성) 말/g, '수말'], [/(?:젊은 |어린 )?(?:암컷|여성) 말/g, '암말'], [/번식(?:용)? 암말/g, '씨암말'], [/이복 ?(?:자매|누이|여동생|언니)/g, '반자매'], [/이복 ?(?:형제|동생|형)/g, '반형제'], [/펄[롱론]/g, '펄롱'], [/말 번호 (\d[\d,]*)(은|는|이|가|을|를|과|와|으로|로)?(?=[\s.,?!]|에|의|$)/g, (m, n, x) => `${n}번 말${{ 는: '은', 가: '이', 를: '을', 와: '과', 으로: '로' }[x] || x || ''}`], [/(우승|출전|임신|합격|통과|건강|완치|출산|낙찰|훈련) (한|된)(?= [가-힣])/g, '$1$2'], [/(돌아|들어|나아|다가|걸어|뛰어|내려|올라) (왔|갔|오[는고면]|가[는고면]|온 |간 )/g, '$1$2'],
+const KO_HORSE = [[/조깅(은|이(?!었|에|다)|을|과|으로)?/g, (m, x) => '속보' + (JOSA_MA[x] || '')], [/트로[트팅]/g, '속보'], [/(?:젊은 |어린 )?(?:수컷|남성) 말/g, '수말'], [/(?:젊은 |어린 )?(?:암컷|여성) 말/g, '암말'], [/번식(?:용)? 암말/g, '씨암말'], [/이복 ?(?:자매|누이|여동생|언니)/g, '반자매'], [/이복 ?(?:형제|동생|형)/g, '반형제'], [/펄[롱론]/g, '펄롱'], [/말 번호 (\d[\d,]*)(은|는|이|가|을|를|과|와|으로|로)?(?=[\s.,?!]|에|의|$)/g, (m, n, x) => `${n}번 말${{ 는: '은', 가: '이', 를: '을', 와: '과', 으로: '로' }[x] || x || ''}`], [/(우승|출전|임신|합격|통과|건강|완치|출산|낙찰|훈련) (한|된)(?= [가-힣])/g, '$1$2'], [/(돌아|들어|나아|다가|걸어|뛰어|내려|올라) (왔|갔|오[는고면]|가[는고면]|온 |간 )/g, '$1$2'],
   ...[['거세된', '거세마'], ['(?:1 ?|한 )(?:살|년)(?: 난| 된|짜리|배기)?', '1세마'], ['(?:2 ?|두 )(?:살|년)(?: 난| 된|짜리|배기)?', '2세마']].map(([a, b]) => [new RegExp(a + ' 말(은|이|을|과|으로)?(?=[\\s.,?!]|들|의|에|도|만|입|이|$)', 'g'), (m, x) => b + (JOSA_MA[x] || '')])];
 const plainHorse = (en, id) => (isHorse(id) ? PLAIN_HORSE.reduce((s, [re, to]) => s.replace(re, to), en) : en);
-const horseKo = (ko, id, en) => (isHorse(id) ? KO_HORSE.reduce((s, [re, to]) => s.replace(re, to), /\b(father|mother|dad|mom)\b/i.test(en || '') ? ko : ko.replace(/아버지/g, '부마').replace(/어머니/g, '모마')) : ko);      // 풀어 넣은 father·mother 는 말의 부모
+const horseKo = (ko, id, en) => {
+  if (!isHorse(id)) return ko;
+  if (!/\b(father|mother|dad|mom)\b/i.test(en || '')) ko = ko.replace(/아버지/g, '부마').replace(/어머니/g, '모마');   // 풀어 넣은 father·mother 는 말의 부모
+  if (/\bgallop/i.test(en || '')) ko = ko.replace(/질주/g, '구보');
+  return KO_HORSE.reduce((s, [re, to]) => s.replace(re, to), ko);
+};

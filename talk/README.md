@@ -104,7 +104,7 @@
 
 ```
 export NODE_PATH=/opt/npm-tools/node_modules      # playwright·acorn 이 있는 곳
-node build.js 1.6 --pages ../docs/talk            # dist/영어통역_v1.6.html, dist/web/talk, dist/artifact
+node build.js 1.6.1 --pages ../docs/talk          # dist/영어통역_v1.6.1.html, dist/web/talk, dist/artifact
 node test/unit.js            # 핵심 코드 49
 node test/lint.js
 node test/e2e.js             # 웹·파일 판 93(약 9분)

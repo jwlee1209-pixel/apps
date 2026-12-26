@@ -519,7 +519,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
   // ── 계속 듣기 ── 말하는 사람이 따로 있고(mocks 의 window.__voice), 인식기는 켜져 있는 동안 들린 낱말만 받는다
   const PH = UA.android.replace('Chrome/143', 'Chrome/159');   // 연속 듣기가 되는 안드로이드 크롬(157부터)
   const say = (p, text, gap = 60, pause = 420) => T(p, a => window.__voice.say(...a), [text, gap, pause]);
-  const listen = async (p, set = {}) => { await T(p, x => { Object.assign(window.__voice, { on: true }, x); }, set); await p.click('#btnHear'); await p.waitForFunction(() => window.__talk.T.open); return p; };
+  const listen = async (p, set = {}) => { await T(p, x => { Object.assign(window.__voice, { on: true }, x); }, set); await p.click('#btnHear'); await p.waitForFunction(() => window.__talk.T.open); await T(p, () => { window.__talk.T.onAt = 0; }); return p; };   // onAt: 시험의 말은 사람보다 빨라, 0.35초 안의 두 번째 누름(잇달아 눌린 것)으로 보이지 않게
   const lines = p => p.$$eval('#lines .ln', els => els.map(e => [e.querySelector('.en').textContent, e.querySelector('.ko').textContent]));
   const done = (p, n) => p.waitForFunction(n => { const xs = window.__talk.cur().items.filter(x => x.who === 'you'); return xs.length >= n && xs.every(x => x.ko) && ![...window.__talk.LN.st.values()].includes('wait') && !window.__talk.T.live && [...document.querySelectorAll('#lines .ko')].every(e => e.textContent && !e.querySelector('.dots')); }, n, { timeout: 15000 });
   const flat = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();

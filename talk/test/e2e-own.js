@@ -50,7 +50,7 @@ async function fake(p, ear, ko, st) {
 }
 const T = (p, f, a) => p.evaluate(f, a), items = p => T(p, () => window.__talk.cur().items.map(x => [x.who, x.en, x.ko]));
 const heard = async p => { await p.waitForFunction(() => window.__own.gen() && window.__sound.includes(window.__own.gen()) && window.__talk.KIT.ear.st === 'ok'); await T(p, () => { window.__own.till = 0; }); };      // 소리가 일꾼에게 닿고 있는지
-const listen = async p => { await p.click('#btnHear'); await p.waitForFunction(() => window.__talk.T.open); await heard(p); };
+const listen = async p => { await p.click('#btnHear'); await p.waitForFunction(() => window.__talk.T.open); await T(p, () => { window.__talk.T.onAt = 0; }); await heard(p); };   // onAt: 시험의 말은 사람보다 빨라, 0.35초 안의 두 번째 누름(잇달아 눌린 것)으로 보이지 않게
 const say = (p, s, rest = true) => T(p, async ([s, rest]) => { await window.__own.say(s); if (rest) window.__own.rest(); }, [s, rest]), done = p => p.waitForFunction(() => window.__talk.T.st === '' && !window.__talk.T.busy);
 const setting = async (p, id) => { await p.click('#btnMenu'); await p.click('#btnSet'); await p.click(`[data-set=${id}]`); };
 const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close(); };
@@ -84,7 +84,11 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     await listen(p); await say(p, 'The big truck is late today. How long are you planning to stay?'); await p.waitForFunction(() => window.__talk.cur().items.length === 2 && window.__talk.cur().items.every(x => x.ko)); assert.deepStrictEqual((await items(p)).map(x => x[2]), ['앱뜻 The big truck is late today.', '얼마나 머무르실 예정인가요?'], '앱이 아는 문장은 적어 둔 우리말로');
     await p.click('#btnHear'); await done(p); assert(await p.locator('#opts .opt[data-i]').count() >= 3, '기본 답 보기'); assert.deepStrictEqual([await T(p, () => window.__api.log.length), mm.length], [0, 0]);
     // 써 넣은 말도 앱 번역기로
-    await T(p, () => window.__talk.partnerSaid('The barn is closed today')); await p.waitForFunction(() => /^앱뜻 The barn/.test((document.querySelector('#bKo') || {}).textContent || '')); await clean(o);
+    await T(p, () => window.__talk.partnerSaid('The barn is closed today')); await p.waitForFunction(() => /^앱뜻 The barn/.test((document.querySelector('#bKo') || {}).textContent || ''));
+    // 깨진 글자가 섞여 오면 한 번 더 옮긴다
+    await T(p, () => window.__talk.partnerSaid('We need the garbled one')); await p.waitForFunction(() => /앱뜻 .*garbled/.test((document.querySelector('#bKo') || {}).textContent || '')); assert(!/\ufffd|깨진/.test(await text(p, '#bKo'))); await clean(o);
+    // 간이 번역을 켜 두었던 사람도: 앱 번역기가 준비되면 첫 화면의 알림이 그에 맞게 바뀐다
+    const q = await open({ key: false, set: { mt: true } }); await q.page.waitForFunction(() => /지금은 앱 번역기로 옮겨요/.test((document.querySelector('#setup') || {}).textContent || '')); await clean(q);
   });
 
   await t('단추를 눌러 끝내면: 아직 적지 못한 마지막 소리까지 적은 뒤에 답 보기를 만든다', async () => {

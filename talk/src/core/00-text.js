@@ -25,7 +25,7 @@ function cleanEn(en, open) {
   return s;
 }
 // 숫자·금액·시각은 통역에서 가장 틀리면 안 되는 것 → 화면에서 도드라지게. [{ t 글, n 숫자인지 }]
-const NUM_RE = /[$€£₩]?\d[\d,.:/]*\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|분|개|마리|두|살|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*(?![\d])|[$€£₩]?\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|개|마리|두|살|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*/gi;
+const NUM_RE = /[$€£₩]?\d[\d,.:/]*\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|분|개|마리|두|살|세마|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*(?![\d])|[$€£₩]?\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|개|마리|두|살|세마|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*/gi;
 function numSegs(text) {
   const s = String(text || ''), out = [];
   let i = 0;

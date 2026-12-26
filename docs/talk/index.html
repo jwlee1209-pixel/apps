@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WLRav7JvEGeWoJlu1/2KC6mXUiUmWh99Kq95ik5d/rk=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OFJZ9buJfmD0DzvR5n4XsdTQAZEmXWVz6UOySFksncQ=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱">
@@ -419,7 +419,7 @@ label.srow>div:first-child{flex:1}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.6";
+const APP_VER = "1.6.1";
 // ── src/core/00-text.js
 // ───────────────────────── 글 다듬기: 인식된 영어, 숫자 강조, 견주기 ─────────────────────────
 const hasHangul = s => /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(String(s || ''));
@@ -448,7 +448,7 @@ function cleanEn(en, open) {
   return s;
 }
 // 숫자·금액·시각은 통역에서 가장 틀리면 안 되는 것 → 화면에서 도드라지게. [{ t 글, n 숫자인지 }]
-const NUM_RE = /[$€£₩]?\d[\d,.:/]*\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|분|개|마리|두|살|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*(?![\d])|[$€£₩]?\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|개|마리|두|살|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*/gi;
+const NUM_RE = /[$€£₩]?\d[\d,.:/]*\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|분|개|마리|두|살|세마|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*(?![\d])|[$€£₩]?\d(?:\s?(?:%|퍼센트|달러|유로|원|만|천|억|시간|시|분|초|일|월|년|주|박|명|개|마리|두|살|세마|세|번|호|층|마일|킬로미터|킬로그램|킬로|미터|피트|파운드|percent|dollars?|bucks?|grand|hundred|thousand|million|billion|a\.?m\.?|p\.?m\.?|hours?|minutes?|days?|nights?|weeks?|months?|years?|miles?|feet|foot|pounds?|hands?|furlongs?|people|times?))*/gi;
 function numSegs(text) {
   const s = String(text || ''), out = [];
   let i = 0;
@@ -2047,10 +2047,15 @@ const PLAIN_HORSE = [
   [/\bweanlings?\b/gi, 'weaned foal'], [/\bgeldings?\b/gi, 'castrated horse'], [/\bhocks\b/gi, 'hind leg joints'], [/\bhock\b/gi, 'hind leg joint'], [/\bfarrier\b/gi, 'person who shoes horses'], [/\bconsignors?\b/gi, 'seller'], [/\bjogging\b/gi, 'trotting'], [/\bfilling\b/gi, 'swelling'],
 ];
 const JOSA_MA = { 은: '는', 이: '가', 을: '를', 과: '와', 으로: '로' };   // 말은 → 마는
-const KO_HORSE = [[/(?:젊은 |어린 )?(?:수컷|남성) 말/g, '수말'], [/(?:젊은 |어린 )?(?:암컷|여성) 말/g, '암말'], [/번식(?:용)? 암말/g, '씨암말'], [/이복 ?(?:자매|누이|여동생|언니)/g, '반자매'], [/이복 ?(?:형제|동생|형)/g, '반형제'], [/펄[롱론]/g, '펄롱'], [/말 번호 (\d[\d,]*)(은|는|이|가|을|를|과|와|으로|로)?(?=[\s.,?!]|에|의|$)/g, (m, n, x) => `${n}번 말${{ 는: '은', 가: '이', 를: '을', 와: '과', 으로: '로' }[x] || x || ''}`], [/(우승|출전|임신|합격|통과|건강|완치|출산|낙찰|훈련) (한|된)(?= [가-힣])/g, '$1$2'], [/(돌아|들어|나아|다가|걸어|뛰어|내려|올라) (왔|갔|오[는고면]|가[는고면]|온 |간 )/g, '$1$2'],
+const KO_HORSE = [[/조깅(은|이(?!었|에|다)|을|과|으로)?/g, (m, x) => '속보' + (JOSA_MA[x] || '')], [/트로[트팅]/g, '속보'], [/(?:젊은 |어린 )?(?:수컷|남성) 말/g, '수말'], [/(?:젊은 |어린 )?(?:암컷|여성) 말/g, '암말'], [/번식(?:용)? 암말/g, '씨암말'], [/이복 ?(?:자매|누이|여동생|언니)/g, '반자매'], [/이복 ?(?:형제|동생|형)/g, '반형제'], [/펄[롱론]/g, '펄롱'], [/말 번호 (\d[\d,]*)(은|는|이|가|을|를|과|와|으로|로)?(?=[\s.,?!]|에|의|$)/g, (m, n, x) => `${n}번 말${{ 는: '은', 가: '이', 를: '을', 와: '과', 으로: '로' }[x] || x || ''}`], [/(우승|출전|임신|합격|통과|건강|완치|출산|낙찰|훈련) (한|된)(?= [가-힣])/g, '$1$2'], [/(돌아|들어|나아|다가|걸어|뛰어|내려|올라) (왔|갔|오[는고면]|가[는고면]|온 |간 )/g, '$1$2'],
   ...[['거세된', '거세마'], ['(?:1 ?|한 )(?:살|년)(?: 난| 된|짜리|배기)?', '1세마'], ['(?:2 ?|두 )(?:살|년)(?: 난| 된|짜리|배기)?', '2세마']].map(([a, b]) => [new RegExp(a + ' 말(은|이|을|과|으로)?(?=[\\s.,?!]|들|의|에|도|만|입|이|$)', 'g'), (m, x) => b + (JOSA_MA[x] || '')])];
 const plainHorse = (en, id) => (isHorse(id) ? PLAIN_HORSE.reduce((s, [re, to]) => s.replace(re, to), en) : en);
-const horseKo = (ko, id, en) => (isHorse(id) ? KO_HORSE.reduce((s, [re, to]) => s.replace(re, to), /\b(father|mother|dad|mom)\b/i.test(en || '') ? ko : ko.replace(/아버지/g, '부마').replace(/어머니/g, '모마')) : ko);      // 풀어 넣은 father·mother 는 말의 부모
+const horseKo = (ko, id, en) => {
+  if (!isHorse(id)) return ko;
+  if (!/\b(father|mother|dad|mom)\b/i.test(en || '')) ko = ko.replace(/아버지/g, '부마').replace(/어머니/g, '모마');   // 풀어 넣은 father·mother 는 말의 부모
+  if (/\bgallop/i.test(en || '')) ko = ko.replace(/질주/g, '구보');
+  return KO_HORSE.reduce((s, [re, to]) => s.replace(re, to), ko);
+};
 
 ;
 // ── src/core/60-cost.js
@@ -3231,9 +3236,10 @@ async function mtOwn(en, sit, draft) {
   try {
     let k = await mtAsk(t);
     KOWN.ms = KOWN.ms ? KOWN.ms * 0.7 + (Date.now() - t0) * 0.3 : Date.now() - t0;
-    if (koClump(k)) { const b = (await mtAsk('- ' + t)).replace(/^\s*[-–—]\s*/, ''); if (b && !koClump(b)) k = b; else if (draft) return ''; }      // 띄어쓰기를 통째로 빼먹으면 한 번 더
+    const odd = s => koClump(s) || s.includes('\ufffd');    // 띄어쓰기를 통째로 빼먹거나 깨진 글자(�)가 섞이면 한 번 더
+    if (odd(k)) { const b = (await mtAsk('- ' + t)).replace(/^\s*[-–—]\s*/, ''); if (b && !odd(b)) k = b; else if (draft) return ''; }
     if (++KOWN.good > 40) KOWN.bad = 0;
-    return horseKo(koTidy(k), sit, en).replace(/\s*(\.{2,}|…)$/, ' …');
+    return horseKo(koTidy(k.replace(/\ufffd+/g, ' ')), sit, en).replace(/\s*(\.{2,}|…)$/, ' …');
   } catch (e) {                                           // 일꾼이 죽거나 멎었으면 다시 켜고, 세 번째면 그만 쓴다
     kitDrop('ko'); MTQ.clear(); KOWN.good = 0;
     if (++KOWN.bad > 2) { KIT.ko.st = 'bad'; KIT.ko.err = String((e && e.message) || e); kitPaint(); } else kitLoad('ko');
@@ -3481,14 +3487,14 @@ function paintKit() {
   // 쓸 수 있게 되었거나 고장 났으면 단추와 권하는 카드도 새로
   if (VIEW === 'talk' && bar && bar.was !== E.st + O.st) { bar.was = E.st + O.st; if (T.st === '') renderDock(); if (!T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') { if (sd.offer !== offerNow()) sd.dataset.key = ''; else return; } else if (aiOn()) return; renderSide(); }); }
 }
-// ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'free' 키 없이 쓰는 중이라는 알림 · '' 없음
+// ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'own'·'mt' 키 없이 앱 번역기·간이 번역으로 쓰는 중이라는 알림 · '' 없음
 // 아이폰은 홈 화면 앱이 저장을 따로 하므로(키도 앱 인식기도 다시 넣어야 한다) 설치가 먼저다
 function offerNow() {
-  const first = !cur().items.length, inst = first && a2hsCardOn(), E = KIT.ear, O = KIT.ko, S = store.settings, free = koNow() || koSoon() || mtOn();
+  const first = !cur().items.length, inst = first && a2hsCardOn(), E = KIT.ear, O = KIT.ko, S = store.settings, own = koNow() || koSoon(), free = own || mtOn();
   if (inst && A2ENV.ios) return 'install';
   if (!aiOn() && (IN_CLAUDE ? CL.sampleReady : !!(AI.key && AI.err) || !free)) return 'setup';
   if (S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web') && (E.st === 'need' || E.st === 'have' && O.st === 'need' && !aiOn())) return 'kit';
-  return inst ? 'install' : !aiOn() && !IN_CLAUDE ? 'free' : '';
+  return inst ? 'install' : !aiOn() && !IN_CLAUDE ? (own ? 'own' : 'mt') : '';
 }
 // 번역이 준비되지 않았을 때: 웹 판은 키 넣기, 아티팩트 판은 까닭과 웹 판
 function setupCard(small) {
@@ -4356,7 +4362,7 @@ function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T
 function startSide(offer) {
   const sit = sitOf(cur().sit);
   return [
-    offer === 'install' ? installCard() : offer === 'setup' || offer === 'free' ? setupCard(false) : null,
+    offer === 'install' ? installCard() : /^(setup|own|mt)$/.test(offer) ? setupCard(false) : null,
     sit.note ? h('p', { class: 'sitsub', id: 'sitNoteLine' }, sit.note) : null,
     h('div', { class: 'shead' }, h('h2', { id: 'exHead' }, `${sit.ko} 예시 문구`)),
     ...exList(true),
@@ -4850,7 +4856,7 @@ function whereSection() {
   return h('ul', { class: 'where' },
     IN_CLAUDE ? [h('li', null, '소리는 Claude의 음성 입력이 글로 바꿔요. 이 화면은 소리를 받지 않아요.'), h('li', null, '글과 최근 여덟 마디, 내 소개·메모는 번역과 답 보기를 만들려고 Claude로 보내요.')]
       : [h('li', null, '상대 말: 앱 인식기를 받아 두었으면 소리가 이 기기 밖으로 나가지 않아요. 브라우저 인식기로 들을 때는 브라우저가 소리를 구글 같은 회사의 서버로 보내 글로 바꿔요.'), h('li', null, '내 우리말: 늘 브라우저 인식기가 맡아요.'), h('li', null, 'Claude 키를 넣었으면 글과 최근 여덟 마디, 내 소개·메모를 번역과 답 보기를 만들려고 Claude로 보내요. 앱 번역기는 이 기기 안에서 옮겨요.'), h('li', null, '간이 번역을 켰을 때만 문장이 MyMemory로, 구글 목소리를 켰을 때만 말할 영어가 구글로 가요.')],
-    h('li', null, '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. 첫 화면의 ‘통역 앱을 쓴다고 알리기’를 누르면 앱이 대신 말해요.'));
+    h('li', null, IN_CLAUDE ? '대화 기록과 설정은 이 브라우저에만 있어요.' : '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. 첫 화면의 ‘통역 앱을 쓴다고 알리기’를 누르면 앱이 대신 말해요.'));
 }
 
 // ── 초기화 ── 무엇을 지우고 무엇을 남기는지 적어 두고, 지우는 것은 한 번 더 묻는다
@@ -4861,16 +4867,16 @@ function askFirst(title, lines, yes, f, more) {
 }
 // 대화를 모두 버리고 빈 대화로. 뒤늦게 적힌 말이 되살리지 않게 표시해 둔다(GONE)
 function dropTalks() { for (const c of [store.cur, ...store.past]) if (c) GONE.add(c); resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); }
-const askWipe = () => askFirst('대화를 모두 지울까요?', [`지금 대화와 지난 대화, 모두 ${allTalks().length}개를 이 브라우저에서 지워요. 되돌릴 수 없어요.`, '설정과 키는 그대로예요.'], '모두 지우기', () => { dropTalks(); save(); toast('대화를 모두 지웠어요.'); redraw(); });
+const askWipe = () => askFirst('대화를 모두 지울까요?', [`지금 대화와 지난 대화, 모두 ${allTalks().length}개를 이 브라우저에서 지워요. 되돌릴 수 없어요.`, IN_CLAUDE ? '설정은 그대로예요.' : '설정과 키는 그대로예요.'], '모두 지우기', () => { dropTalks(); save(); toast('대화를 모두 지웠어요.'); redraw(); });
 // 처음 값과 다른 설정의 이름들
 const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
-const firstSet = () => freshStore({}).settings;
+const firstSet = () => freshStore({}).settings, KEPT = IN_CLAUDE ? '대화, 내 소개와 용어는 그대로예요.' : '대화, 내 소개와 용어, 키는 그대로예요.';
 const setDiff = () => { const d = firstSet(); return [...new Set(Object.keys(SET_NAME).filter(k => store.settings[k] !== d[k]).map(k => SET_NAME[k]).filter(Boolean))]; };
 function afterReset() { T.autoOff = false; KIT.slow = false; applyLook(); loadVoices(); save(); }
 function askSettings() {
   const names = setDiff();
   if (!names.length) { toast('설정이 이미 모두 처음 값이에요.'); return; }
-  askFirst('설정을 처음 값으로 돌릴까요?', [`돌아가는 것: ${names.join(', ')}`, '대화, 내 소개와 용어, 키는 그대로예요.'], '처음 값으로', () => { const { me, terms } = store.settings; Object.assign(store.settings, firstSet(), { me, terms }); afterReset(); toast('설정을 처음 값으로 돌렸어요.'); redraw(); });
+  askFirst('설정을 처음 값으로 돌릴까요?', [`돌아가는 것: ${names.join(', ')}`, KEPT], '처음 값으로', () => { const { me, terms } = store.settings; Object.assign(store.settings, firstSet(), { me, terms }); afterReset(); toast('설정을 처음 값으로 돌렸어요.'); redraw(); });
 }
 function askAll() {
   const has = [AI.key ? 'Claude' : '', !IN_CLAUDE && GC.key ? '구글' : ''].filter(Boolean), box = h('input', { type: 'checkbox', id: 'cfKeys' });
@@ -4894,7 +4900,7 @@ function resetSection() {
   return [h('p', { class: 'muted' }, '무엇을 처음으로 돌릴지 고르세요. 지우기 전에 한 번 더 물어요.'),
     row('rsTalk', '지금 대화 비우기', !now ? '지금은 비울 대화가 없어요.' : keep ? '화면을 비우고 새 대화를 시작해요. 하던 대화는 ‘지난 대화’에 남아요.' : '화면을 비우고 새 대화를 시작해요. 기록을 남기지 않으므로 하던 대화는 사라져요.', newTalk, !now),
     row('rsLogs', '대화 기록 모두 지우기', n ? `지금 대화와 지난 대화, 모두 ${n}개를 지워요.` : '지울 대화가 없어요.', askWipe, !n),
-    row('rsSet', '설정을 처음 값으로', '번역 방식, 듣기, 목소리, 화면이 처음 값으로 돌아가요. 대화, 내 소개와 용어, 키는 그대로예요.', askSettings),
+    row('rsSet', '설정을 처음 값으로', `번역 방식, 듣기, 목소리, 화면이 처음 값으로 돌아가요. ${KEPT}`, askSettings),
     row('rsAll', '모두 지우고 처음부터', '대화, 설정, 내 소개와 용어, 오늘 메모를 모두 지워요.', askAll, false, 'danger'),
     ownCan() && KIT.ear.st !== 'need' ? h('p', { class: 'fine' }, `받아 둔 앱 인식기(${KIT_DISK}MB)는 지우지 않아요. 지우려면 설정의 ‘듣기’에서 ‘받아 둔 것 지우기’를 누르세요.`) : null];
 }

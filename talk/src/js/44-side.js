@@ -62,7 +62,7 @@ function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T
 function startSide(offer) {
   const sit = sitOf(cur().sit);
   return [
-    offer === 'install' ? installCard() : offer === 'setup' || offer === 'free' ? setupCard(false) : null,
+    offer === 'install' ? installCard() : /^(setup|own|mt)$/.test(offer) ? setupCard(false) : null,
     sit.note ? h('p', { class: 'sitsub', id: 'sitNoteLine' }, sit.note) : null,
     h('div', { class: 'shead' }, h('h2', { id: 'exHead' }, `${sit.ko} 예시 문구`)),
     ...exList(true),

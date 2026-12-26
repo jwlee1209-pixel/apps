@@ -192,14 +192,14 @@ function paintKit() {
   // 쓸 수 있게 되었거나 고장 났으면 단추와 권하는 카드도 새로
   if (VIEW === 'talk' && bar && bar.was !== E.st + O.st) { bar.was = E.st + O.st; if (T.st === '') renderDock(); if (!T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') { if (sd.offer !== offerNow()) sd.dataset.key = ''; else return; } else if (aiOn()) return; renderSide(); }); }
 }
-// ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'free' 키 없이 쓰는 중이라는 알림 · '' 없음
+// ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'own'·'mt' 키 없이 앱 번역기·간이 번역으로 쓰는 중이라는 알림 · '' 없음
 // 아이폰은 홈 화면 앱이 저장을 따로 하므로(키도 앱 인식기도 다시 넣어야 한다) 설치가 먼저다
 function offerNow() {
-  const first = !cur().items.length, inst = first && a2hsCardOn(), E = KIT.ear, O = KIT.ko, S = store.settings, free = koNow() || koSoon() || mtOn();
+  const first = !cur().items.length, inst = first && a2hsCardOn(), E = KIT.ear, O = KIT.ko, S = store.settings, own = koNow() || koSoon(), free = own || mtOn();
   if (inst && A2ENV.ios) return 'install';
   if (!aiOn() && (IN_CLAUDE ? CL.sampleReady : !!(AI.key && AI.err) || !free)) return 'setup';
   if (S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web') && (E.st === 'need' || E.st === 'have' && O.st === 'need' && !aiOn())) return 'kit';
-  return inst ? 'install' : !aiOn() && !IN_CLAUDE ? 'free' : '';
+  return inst ? 'install' : !aiOn() && !IN_CLAUDE ? (own ? 'own' : 'mt') : '';
 }
 // 번역이 준비되지 않았을 때: 웹 판은 키 넣기, 아티팩트 판은 까닭과 웹 판
 function setupCard(small) {

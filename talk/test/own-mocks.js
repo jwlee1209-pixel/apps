@@ -14,7 +14,7 @@ self.onmessage = e => { const m = e.data;
 function begin(r) { r.iv = setInterval(() => { if (C.v != null) postMessage({ gen: r.gen, v: C.v }); }, 100); }`;
 //  mt { boot, fail, ms 문장 하나에 걸리는 ms, die 이만큼 옮긴 뒤 멎음 }
 const FAKE_MT = (cfg = {}) => `const C = ${JSON.stringify(Object.assign({ boot: 20, fail: false, ms: 15, die: 0 }, cfg))}; let n = 0;
-self.onmessage = e => { const m = e.data; if (m.kit) setTimeout(() => postMessage(C.fail ? { fail: '흉내 고장' } : { ready: true, ms: 1 }), C.boot); if (m.t) { n++; if (C.die && n > C.die) { postMessage({ fail: '번역기 멎음' }); return; } setTimeout(() => postMessage({ id: m.id, k: m.t.map(t => '앱뜻 ' + t) }), C.ms); } };`;
+self.onmessage = e => { const m = e.data; if (m.kit) setTimeout(() => postMessage(C.fail ? { fail: '흉내 고장' } : { ready: true, ms: 1 }), C.boot); if (m.t) { n++; if (C.die && n > C.die) { postMessage({ fail: '번역기 멎음' }); return; } setTimeout(() => postMessage({ id: m.id, k: m.t.map(t => (/garbled/.test(t) && !/^- /.test(t) ? '깨진 \\ufffd지 뜻' : '앱뜻 ' + t)) }), C.ms); } };`;
 // 화면 쪽 도우미: window.__own.say(글, 낱말마다 초, 묶음마다 ms) 말하는 사람. 0.3초에 한 낱말, 1.28초 묶음으로 글조각이 온다
 const OWN_PAGE = `(() => { window.__own = { opened: [], till: 0, gen: () => [...window.__talk.OWN.keys()].pop(),
   put(w, till, more) { window.__talk.KIT.ear.w.postMessage({ fake: Object.assign({ gen: this.gen(), w, till, lag: 0, rtf: 0.1 }, more) }); this.till = till; },
