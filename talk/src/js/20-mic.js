@@ -1,15 +1,16 @@
 // ───────────────────────── 듣기: 상대의 영어, 내 우리말을 글로 ─────────────────────────
-// 웹 판은 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다), 아티팩트 판은 Claude 음성 입력
+// 웹 판에서 상대의 영어는 앱 인식기(24-own.js, 이 기기 안)가 맡고, 아직 받지 않았거나 안 되면 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다). 내 우리말은 늘 브라우저 음성 인식. 아티팩트 판은 Claude 음성 입력
 // 한마디씩: hear({ lang 'en'·'ko', onText(지금까지 글), onOpen() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
 // 계속 듣기: hear({ lang, flow: true, onLine(문장이 된 글, 도중에 끊었는지), onText(아직 말하는 중인 글), onWait(잠깐 못 듣는 까닭, 다시 들리면 ''), quiet 이만큼 조용하면 끝, split }) — stop()·cancel() 할 때까지
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
 const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
-const MIC = { h: null, granted: false, quiet: 600000 };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간
+const MIC = { h: null, granted: false, quiet: 600000, freeAt: 0 };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간, freeAt 앱 인식기가 놓은 마이크를 브라우저 인식기가 잡을 수 있는 때
 const srLang = l => (l === 'ko' ? 'ko-KR' : store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
-// 듣기 방식: 'dict' Claude 음성 입력, 'sr' 브라우저, '' 없음
+// 듣기 방식: 'dict' Claude 음성 입력, 'own' 앱 인식기(영어만), 'sr' 브라우저, '' 없음
 function micKind(lang) {
   if (IN_CLAUDE) return CL.dict && !CL.dictOff && !CL.dictBad[lang || 'en'] ? 'dict' : '';
-  return SR_CLASS ? 'sr' : '';
+  if (lang !== 'ko' && ownReady()) return 'own';
+  return SR_CLASS ? 'sr' : lang !== 'ko' && ownOk() ? 'own' : '';
 }
 const MIC_MSG = {
   'not-allowed': '마이크가 꺼져 있어요. 주소창 왼쪽 단추(사이트 설정)에서 마이크를 ‘허용’으로 바꿔 주세요.',
@@ -27,13 +28,14 @@ const MIC_MSG = {
   no_gesture: '마이크 단추를 직접 눌러 주세요.',
   time_limit: '너무 오래 들어서 멈췄어요. 다시 눌러 주세요.',
   idle: '오랫동안 말소리가 없어 듣기를 멈췄어요.',
+  'own-fail': '앱 인식기를 받거나 켜지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',
 };
 const micMsg = c => MIC_MSG[c] || '알아듣지 못했어요. 다시 눌러 보세요.';
 const QUIET = ['', 'aborted', 'stopped', 'viewer_stopped', 'hidden'];   // 알리지 않는 까닭
 
 function hear(o) {
   if (MIC.h) MIC.h.cancel();
-  const dict = micKind(o.lang) === 'dict', c = o.flow ? (dict ? flowClaude(o) : flowWeb(o)) : dict ? hearClaude(o) : hearWeb(o);
+  const kind = micKind(o.lang), c = kind === 'dict' ? (o.flow ? flowClaude(o) : hearClaude(o)) : o.lang === 'ko' ? hearWeb(o) : o.flow ? anyFlow(o, flowOwn, flowWeb, true) : anyFlow(o, hearOwn, hearWeb, false);
   MIC.h = c;
   c.done.then(() => { if (MIC.h === c) MIC.h = null; });
   return c;
@@ -77,7 +79,7 @@ function hearWeb(o) {
     };
     try { rec.start(); } catch (e) { finish('busy'); }
   };
-  const stop = () => { if (over || stopping) return; stopping = Date.now(); try { rec.stop(); } catch (e) { finish('stopped'); } };
+  const stop = () => { if (over || stopping) return; stopping = Date.now(); if (rec) try { rec.stop(); } catch (e) { finish('stopped'); } };
   const iv = setInterval(() => {
     const now = Date.now(), t = text();
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
@@ -86,9 +88,11 @@ function hearWeb(o) {
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
     if (now - t0 > 90000) stop();
   }, 200);
-  if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else start();
+  if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else whenFree(() => { if (stopping) finish('stopped'); else if (!over) start(); });
   return { done, stop, cancel: () => finish('aborted') };
 }
+// 앱 인식기가 마이크를 막 놓았으면 잠깐 기다렸다가(휴대폰은 두 곳에서 함께 쓰지 못한다)
+function whenFree(f) { const ms = MIC.freeAt - Date.now(); if (ms > 0) setTimeout(f, ms); else f(); }
 // ── Claude 음성 입력: 누른 그 자리에서만 시작할 수 있다. 말이 1.3초 멈추면 저절로 끝낸다
 function hearClaude(o) {
   const d = CL.dict, lang = o.lang || 'en';
@@ -212,8 +216,8 @@ function flowWeb(o) {
     if (rec && (endBy && now > endBy || A2ENV.ios && ever && now - heard > 8000)) { const r = rec; heard = now; r.onend(); try { r.abort(); } catch (e) { /* 무시 */ } }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
     if (!opened) { if (now - t0 > 60000) finish('no-speech'); } else if (!away && now - heard > quiet) finish('idle');
   }, 150);
-  if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else start();
-  return { done, stop, cancel: () => finish('aborted') };
+  if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else whenFree(start);
+  return { done, stop, cancel: () => finish('aborted'), calm: () => Date.now() - heard > 700 };
 }
 // ── 계속 듣기(Claude 음성 입력): 한 번에 한 시간까지. 화면을 벗어나면 끝나고, 다시 켜려면 직접 눌러야 한다
 function flowClaude(o) {

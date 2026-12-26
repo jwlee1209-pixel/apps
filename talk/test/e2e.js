@@ -30,6 +30,7 @@ async function open({ w = 390, h = 844, dark = false, key = true, url = FILE, ua
   const seed = Object.assign({ 'talk.v1': { settings: { auto } } }, key ? { 'talk.key': { key: KEY, err: '' } } : {}, ls), S = (seed['talk.v1'] || {}).settings;
   if (S && !S.listen) S.listen = flow ? 'flow' : 'turn';   // 처음 값은 계속 듣기(flow). 한마디씩의 시험은 turn 으로
   if (S && ask) S.flowAsk = true;
+  if (S && S.kit === undefined) S.kit = 'no';               // 앱 인식기는 test/e2e-own.js 에서 본다. 여기서는 받지 않는다
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light', locale: 'ko-KR', userAgent: ua, isMobile: !!ua, hasTouch: !!ua });
   await ctx.addInitScript(SPEECH_MOCK);
   await ctx.addInitScript(sr ? SR_MOCK : NO_SR);
@@ -38,6 +39,7 @@ async function open({ w = 390, h = 844, dark = false, key = true, url = FILE, ua
   // 저장해 둔 것은 처음 열 때 한 번만 넣는다(다시 열기 시험에서 덮어쓰지 않게)
   await ctx.addInitScript(o => { if (location.protocol === 'about:' || localStorage.getItem('test.seeded')) return; localStorage.setItem('test.seeded', '1'); for (const k in o) localStorage.setItem(k, JSON.stringify(o[k])); }, seed);
   if (pre) await ctx.addInitScript(pre);
+  await ctx.route('https://huggingface.co/**', r => r.abort());
   if (url.startsWith('https:')) await ctx.route(BASE + '**', r => {
     const f = new URL(r.request().url()).pathname.replace('/apps/talk/', '') || 'index.html', fp = path.join(WEB, f);
     if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: 'nf' });

@@ -65,7 +65,7 @@ function parseLive(text, count = 1) {
   rows.forEach((row, i) => {
     const m = /^\s*[[(#]?(\d{1,2})\s*[|｜.:)\]]+\s*(.*)$/.exec(row), n = m ? +m[1] : 0, last = out[out.length - 1], done = i < rows.length - 1;
     if (n >= 1 && n <= count && (!last || n >= last.n)) { if (last && last.n === n) { last.ko = squash(last.ko + ' ' + un(m[2])); last.done = done; } else { if (last) last.done = true; out.push({ n, ko: un(m[2]), done }); } }
-    else if (hasHangul(row)) { if (last) { last.ko = squash(last.ko + ' ' + un(row)); last.done = done; } else if (count === 1) out.push({ n: 1, ko: un(row), done }); }   // 번호를 빼먹었거나 줄을 바꿔 쓴 것
+    else if (hasHangul(row) && !/^\s*[[(#]?\d{1,2}\s*[|｜]/.test(row)) { if (last) { last.ko = squash(last.ko + ' ' + un(row)); last.done = done; } else if (count === 1) out.push({ n: 1, ko: un(row), done }); }   // 번호를 빼먹었거나 줄을 바꿔 쓴 것(없는 번호를 단 줄은 버린다 — 앞줄에 붙이면 엉뚱한 번역이 된다)
   });
   return out.filter(x => hasHangul(x.ko) || /\d/.test(x.ko) && !/[a-z]{3}/i.test(x.ko));   // 영어로 답한 줄은 버린다(다시 묻게)
 }

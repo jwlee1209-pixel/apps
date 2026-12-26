@@ -175,6 +175,7 @@ function lineCutter(onLine, opt = {}) {
       let firm = carry.length, k;
       for (let i = u; i < cur.length && now - at[i] >= (fast ? FAST_FIRM : FIRM_MS); i++) firm++;
       if ((k = sentenceEnd(all, Math.min(firm, n - 1)))) { take(k, false); continue; }
+      if ((k = sentenceEnd(all, n, false)) && k < 19) return;      // 문장 끝이 벌써 보인다: 짧은 끝말만 남게 마디에서 끊지 않고, 곧 굳기를 기다린다
       const need = fast ? fastNeed(n) : plain < 60 ? 0 : calmNeed(n);
       if (!need || !(k = seamAt(all, fast ? 4 : 5, Math.min(firm, n - (fast ? 2 : 3)), need, fast))) return;
       take(k, true);

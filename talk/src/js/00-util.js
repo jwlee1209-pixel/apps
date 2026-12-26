@@ -55,9 +55,10 @@ function freshStore(d) {
   d = obj(d);
   // accent 상대 영어·읽는 목소리(us·gb), auto 말한 뒤 저절로 이어 듣기, listen 상대 말 듣기(flow 단추를 누를 때까지 바로바로·turn 한마디씩), flowAsk 계속 듣는 중에도 답 보기를 만들지, nopt 답 보기 수, mode 번역 방식(''=fast·fast·best)
   // size 글자 크기, theme 밝기, rate 읽는 빠르기, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지, dvoice·cvoice·gvoice 고른 목소리
-  // me 내 소개, terms 용어, keep 대화 기록 남기기, mt 키 없이 쓰는 번역을 켰는지
+  // me 내 소개, terms 용어, keep 대화 기록 남기기, mt 간이 번역(무료 번역 서버)을 켰는지
+  // eng 상대 말 알아듣기(''=앱 인식기·web 브라우저 인식기), kit 앱 인식기 받기(''=권하고 저절로 받음·no 권하지 않음)
   d.settings = Object.assign({ accent: 'us', auto: true, listen: 'flow', flowAsk: false, nopt: 4, mode: '', size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', vSet: false, dvoice: '', cvoice: 'buttery', gvoice: '',
-    me: null, terms: null, keep: true, mt: false }, obj(d.settings));
+    me: null, terms: null, keep: true, mt: false, eng: '', kit: '' }, obj(d.settings));
   const S = d.settings;
   if (!['us', 'gb'].includes(S.accent)) S.accent = 'us';
   if (!['flow', 'turn'].includes(S.listen)) S.listen = 'flow';
@@ -65,6 +66,8 @@ function freshStore(d) {
   if (![3, 4, 5].includes(S.nopt)) S.nopt = 4;
   if (!['m', 'l', 'xl'].includes(S.size)) S.size = 'm';
   if (!['', 'fast', 'best'].includes(S.mode)) S.mode = '';
+  if (S.eng !== 'web') S.eng = '';
+  if (S.kit !== 'no') S.kit = '';
   // 내 소개·용어: 한 번도 고치지 않았으면 기본값(아티팩트 판에만 개인 설정이 들어 있음)
   if (typeof S.me !== 'string') S.me = MY_ME;
   if (typeof S.terms !== 'string') S.terms = MY_TERMS;

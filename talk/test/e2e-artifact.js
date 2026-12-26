@@ -34,8 +34,8 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); assert.deepStrictEqua
 
 (async () => {
   browser = await chromium.launch();
-  await t('첫 화면: 키 넣기 안내가 없고, 설정에도 키 칸이 없다', async () => {
-    const o = await open(), p = o.page; assert.strictEqual(await p.locator('#setup, .setup').count(), 0); assert.strictEqual(await text(p, '#btnHear b'), '상대 말 듣기'); await p.click('#btnSet'); assert.strictEqual(await p.locator('#aiKey, #gcKey, #optMt, #optAuto').count(), 0); assert.match(await text(p, '#aiSet'), /내 Claude 계정으로/); assert.strictEqual(await p.locator('[aria-label="번역 방식"] .on').getAttribute('data-v'), 'fast');
+  await t('첫 화면: 키 넣기 안내가 없고, 설정에도 키 칸이 없다. 빠르거나 먼 말은 웹 판에서 들으라고 알리고, 여기서 앱 인식기를 받으라고 하지 않는다', async () => {
+    const o = await open(), p = o.page; assert.strictEqual(await p.locator('#setup').count(), 0); assert.strictEqual(await p.getAttribute('#webCard a', 'href'), 'https://jwlee1209-pixel.github.io/apps/talk/'); assert(await p.$eval('#kitBar', e => e.hidden)); assert.strictEqual(await T(p, () => window.__talk.KIT.ear.st), 'no'); await p.screenshot({ path: path.join(OUT, 'art-first.png') }); assert.strictEqual(await text(p, '#btnHear b'), '상대 말 듣기'); await p.click('#btnSet'); assert.strictEqual(await p.locator('#aiKey, #gcKey, #optMt, #optAuto, #kitSet').count(), 0); assert.strictEqual(await p.locator('#webCard').count(), 1); assert.match(await text(p, '#aiSet'), /내 Claude 계정으로/); assert.strictEqual(await p.locator('[aria-label="번역 방식"] .on').getAttribute('data-v'), 'fast');
     const priv = path.join(ROOT, 'private', 'personal.json'); if (fs.existsSync(priv)) assert.strictEqual(await p.inputValue('#setMe'), JSON.parse(fs.readFileSync(priv, 'utf8')).intro); await p.click('#permBtn'); assert.strictEqual(await T(p, () => window.__claude.manage), 1); await clean(o);
   });
   await t('꼼꼼하게: 듣기 → 빠른 번역 → 나은 번역과 답 보기', async () => {

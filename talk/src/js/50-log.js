@@ -19,6 +19,7 @@ function viewOne(c) {
   let armed = false;
   const del = h('button', { id: 'logDel', class: 'btn ghost danger', type: 'button', onclick: () => {
     if (!armed) { armed = true; del.lastChild.textContent = '한 번 더 누르면 지워요'; setTimeout(() => { if (del.isConnected) { armed = false; del.lastChild.textContent = '지우기'; } }, 4000); return; }
+    GONE.add(c);
     if (c === store.cur) { resetTurn(); store.cur = newConv(store.sit, Date.now()); } else store.past = store.past.filter(x => x.id !== c.id);
     save(); toast('대화를 지웠어요.'); history.back();
   } }, icEl('trash', 18), h('span', null, '지우기'));
