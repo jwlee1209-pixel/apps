@@ -1,10 +1,11 @@
-// 잰 숫자로 문장별 기준 만들기: node tools/gate.js 폴더 [--dry] → src/data/gate.js, 그리고 얼마나 잘 가리는지 적어 준다
+// 잰 숫자로 문장별 기준 만들기: node tools/gate.js [폴더] [--dry] → src/data/gate.js, 그리고 얼마나 잘 가리는지 적어 준다. 폴더를 주지 않으면 묶어 둔 tools/cal.br 로, --pack 이면 폴더의 것을 cal.br 로 묶는다
 //  폴더/raw/ 의 rightJ·rightK(맞는 말), slipJ·slipK(소리를 틀린 말), pairJ(짝) 를 읽고, partJ·partK·missJ·missK·subJ·subK 로는 지금 규칙(56-judge.js)이 잡아내는지 센다
 //  GATE[글] = { w: { 덩이: [인식기가 그 소리를 적는 다른 표기] }, d: { 덩이: 너그럽게 볼 값 }, s: { 소리 열쇠: 기준 } } · PAIR_GATE[짝+쪽] = 기준
 //  GATE1[덩이 글] = { 소리: 기준 } 덩이 하나만 말했을 때(oneJ·oneK·oneSlipJ·oneSlipK 로 잰다)
 //   소리의 기준: 맞는 말들의 아래쪽(lo)과 틀린 말들의 가운데(hi) 사이. 둘이 가려지지 않는 소리는 살피지 않는다(헛알림보다 놓치는 편이 낫다)
-const fs = require('fs'), path = require('path'), H = require('../test/load.js')(), root = process.argv[2], RAW = path.join(root, 'raw'), dry = process.argv.includes('--dry');
-const rows = p => (fs.existsSync(RAW) ? fs.readdirSync(RAW).filter(f => f.startsWith(p + '_')).flatMap(f => JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8'))) : []), mean = a => a.reduce((x, y) => x + y, 0) / a.length, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const fs = require('fs'), path = require('path'), H = require('../test/load.js')(), CAL = require('./cal.js'), IS = CAL.IS, root = process.argv.slice(2).find(x => !x.startsWith('--')), dry = process.argv.includes('--dry'), RAWS = CAL.load(root);
+if (process.argv.includes('--pack')) console.log('tools/cal.br', Math.round(CAL.pack(RAWS) / 1024), 'KB');
+const rows = p => CAL.pick(RAWS, p), mean = a => a.reduce((x, y) => x + y, 0) / a.length, med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 const kindOf = k => k.replace(/\d/g, ''), RJ = rows('rightJ').filter(x => H.SENT_BY.has(x.t)), RK = rows('rightK').filter(x => H.SENT_BY.has(x.t)), SJ = rows('slipJ'), SK = rows('slipK'), GATE = {}, at = t => (GATE[t] = GATE[t] || {});
 const FRAC = { long: 0.5, soku: 0.5, za: 0.55, tsu: 0.55, n: 0.45, dak: 0.35 };      // lo 와 hi 사이의 어디에 둘지(높을수록 엄하다). 첫소리 탁음은 뜻을 가르는 일이 적어 너그럽게
 const by = (L, f) => { const m = new Map(); for (const x of L) { const k = f(x); if (k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
@@ -46,10 +47,12 @@ for (const [id, L] of by(PJ, x => x.pr)) { const a = L.filter(x => x.s === 'a').
 console.log(`짝 ${Object.keys(PG).length / 2}개 · 틀림 ${f2(pe, PJ.length)}`);
 if (!dry) { const G = Object.fromEntries(Object.entries(GATE).filter(([, g]) => g.w || g.d || g.s).sort()); fs.writeFileSync(path.join(__dirname, '..', 'src', 'data', 'gate.js'), `// tools/gate.js 가 만든다(손으로 고치지 않는다). 문장별 기준: w 인식기가 그 소리를 적는 다른 표기, d 너그럽게 볼 값, s 자주 틀리는 소리의 기준(이보다 낮으면 틀린 소리)\nconst GATE = ${JSON.stringify(G)};\n// 덩이 하나만 말했을 때의 소리 기준: 덩이 글 → { 소리: 기준 }\nconst GATE1 = ${JSON.stringify(G1)};\n// 짝 낱말의 기준(짝 + 말한 쪽)\nconst PAIR_GATE = ${JSON.stringify(PG)};\n`); console.log('src/data/gate.js', Object.keys(G).length, '문장'); }
 // ⑤ 새 기준으로 다시 채점해 본다(앱의 규칙 그대로)
-const N = require('../test/load.js')(), back = (x, T) => ({ heard: x.h, d: x.d, form: x.form, parts: x.parts.map(p => ({ d: p[0], del: p[1], heard: p[2], gone: !!p[3] })), jps: x.jps.map(j => ({ c: j[0], m: j[1], by: j[2] })), slips: x.slips.map(([key, m]) => { for (let c = 0; c < T.meta.length; c++) { const k = T.meta[c].slips.findIndex(z => z.key === key); if (k >= 0) return { c, k, m }; } return null; }).filter(Boolean) });
-const grade = (set, f, strict = 1) => { let n = 0, k = 0; for (const x of rows(set)) { const s = N.SENT_BY.get(x.t); if (!s) continue; const T = N.taskOf(s, x.a != null ? { a: x.a, b: x.a, all: true } : { all: true }), v = x.none || !x.parts ? null : N.judgeOf(T, back(x, T), strict); n++; if (v && f(v, x)) k++; } return n ? f2(k, n) : '-'; };
-const core = v => v.chunks.every(c => c.st === 'ok');      // 소리 실수를 빼고 본 것
-console.log(`맞는 말(일본어 목소리)   잘 말함 ${grade('rightJ', v => v.good)} · 통과(75점) ${grade('rightJ', v => v.score >= 75)}`);
-console.log(`맞는 말(한국 억양)       잘 말함 ${grade('rightK', v => v.good)} · 덩이·조사는 모두 맞음 ${grade('rightK', core)} · 통과(75점) ${grade('rightK', v => v.score >= 75)}`);
-for (const [k, name] of [['J', '일본어 목소리'], ['K', '한국 억양']]) console.log(`${name}: 조사를 바꿈 → 짚음 ${grade('part' + k, (v, x) => !!(v.chunks[x.c] && (v.chunks[x.c].jp || v.chunks[x.c].st !== 'ok')))} · 덩이를 뺌 → 빠짐 ${grade('miss' + k, (v, x) => v.chunks[x.c].st === 'miss')} · 다른 말 → 짚음 ${grade('sub' + k, (v, x) => v.chunks[x.c].st !== 'ok')} · 셋 가운데 통과해 버린 것 ${grade('part' + k, v => v.score >= 75)}, ${grade('miss' + k, v => v.score >= 75)}, ${grade('sub' + k, v => v.score >= 75)}`);
-console.log(`덩이 하나만: 맞게 말함 → 덩이·조사가 맞음 일본어 목소리 ${grade('oneJ', core)}, 한국 억양 ${grade('oneK', core)} · 잘 말함 ${grade('oneJ', v => v.good)}, ${grade('oneK', v => v.good)}`);
+const N = require('../test/load.js')(), show = held => {
+  const g = (set, f) => { const [k, n] = CAL.rate(N, CAL.pick(RAWS, set, held), f); return n ? f2(k, n) : '-'; }, p = f => f2(...CAL.pairRate(N, CAL.pick(RAWS, 'pairJ', held), f));
+  for (const [k, name] of [['J', held ? '쓰지 않은 목소리' : '일본어 목소리'], ...(held ? [] : [['K', '한국 억양']])]) {
+    console.log(`${name}: 맞게 말함 → 잘 말함 ${g('right' + k, IS.good)} · 덩이·조사는 모두 맞음 ${g('right' + k, IS.core)} · 통과(75점) ${g('right' + k, IS.pass)} · 덩이 하나만 맞게 → 넘어감 ${g('one' + k, IS.core)}`);
+    console.log(`  조사를 바꿈 → 짚음 ${g('part' + k, IS.sub)}(조사라고 ${g('part' + k, IS.jp)}) · 덩이를 뺌 → 빠짐 ${g('miss' + k, IS.miss)} · 다른 말 → 짚음 ${g('sub' + k, IS.sub)} · 통과해 버린 것 ${['part', 'miss', 'sub'].map(q => g(q + k, IS.pass)).join(', ')} · 소리를 틀림 → 그 소리로 짚음 ${g('slip' + k, IS.told)}`);
+  }
+  console.log(`  짝 낱말을 맞게 → 다른 쪽이라고 ${p(v => v.other)} · 헷갈린다고 ${p(v => v.close)}`);
+};
+show(false); show(true);

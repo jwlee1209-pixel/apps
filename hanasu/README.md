@@ -37,7 +37,7 @@ GitHub Pages: **https://jwlee1209-pixel.github.io/apps/hanasu/** (설치형 앱)
 | 덩이 하나만 맞게 말함 → 넘어감 | 99.4% | 93.2% |
 | 덩이 하나를 다른 말로·다른 조사로 → 넘어가 버림 | 1.1%·0% | 1.3%·0.6% |
 
-기준을 정할 때 쓰지 않은 목소리(Open JTalk)로 다시 재면: 맞는 문장 709개 가운데 잘 말함 97.9%, 덩이·조사 맞음 99.7%, 다른 말 짚음 98.0%, 바꾼 조사 짚음 82.6%, 덩이 하나 95.9%.
+기준을 정할 때 쓰지 않은 목소리(Open JTalk)로 다시 재면: 맞는 문장 709개 가운데 잘 말함 97.9%, 덩이·조사 맞음 99.7%, 다른 말 짚음 98.0%, 바꾼 조사 짚음 90.3%(조사라고 짚은 것은 82.6%), 덩이 하나 95.9%.
 
 | 소리 실수 | 살피는 곳 | 맞는 말에 헛알림 | 틀린 말을 잡음 | 한국 억양에 알림 |
 |---|---|---|---|---|
@@ -52,20 +52,24 @@ GitHub Pages: **https://jwlee1209-pixel.github.io/apps/hanasu/** (설치형 앱)
 
 숫자는 모두 지어낸 목소리(Supertonic 3 의 일본어 여덟, 한글로 적어 한국말로 읽힌 여섯)에서 잰 것이라 실제 사람보다 좋게 나왔을 것이다. 기준값은 `src/core/56-judge.js` 의 `BAR` 한 곳에 있고, 앱의 채점 기록(설정 → 채점 기록 → 기록 복사)에 날 숫자가 남는다.
 
-### 기준값 다시 재기(내용이나 인식기가 바뀌었을 때)
-`python3`(supertonic·pyopenjtalk-plus·scipy)·`ffmpeg`·`node` 필요. 한 번에 두세 시간.
+### 기준값만 고칠 때
+잰 숫자(1만 8천 마디)를 `tools/cal.br` 에 묶어 두었다. `BAR` 나 규칙을 고친 뒤 `node tools/gate.js --dry` 를 돌리면 몇 초 만에 위 표가 다시 나온다(`--dry` 를 빼면 `src/data/gate.js` 도 다시 쓴다). `test/unit.js` 도 이것으로 성적이 떨어지지 않았는지 본다.
+
+### 소리부터 다시 잴 때(문장·낱말 표기나 인식기 모형이 바뀌었을 때)
+`python3`(supertonic·pyopenjtalk-plus·scipy)·`ffmpeg`·`node` 필요. 한 번에 서너 시간.
 ```
 node tools/export.js /tmp/all.json && python3 tools/accent.py /tmp/all.json      # 높낮이
 node tools/lists.js CAL                                                            # 읽힐 글 목록
-python3 tools/say.py CAL rightJ F1,M1,F2,M3,F3,M2     (rightK·slipJ·slipK·partJ·missJ·subJ·pairJ·oneJ·oneK·oneSlipJ·oneSlipK …)
+python3 tools/say.py CAL rightJ F1,M1,F2,M3,F3,M2     (rightK·slipJ·slipK·partJ·partK·missJ·missK·subJ·subK·pairJ·pairK·oneJ·oneK·oneSlipJ·oneSlipK)
 ORT_NODE=<onnxruntime-node> node tools/measure.js CAL rightJ F1,M1,F2,M3,F3,M2     (묶음마다)
-node tools/gate.js CAL                                                             # src/data/gate.js 와 표
+node tools/gate.js CAL --pack                                                      # src/data/gate.js·tools/cal.br 와 표
 ```
+목소리 이름이 `mei` 인 것(`tools/jtalk.py` 로 만든 소리)은 기준을 정할 때 빼고 성적만 본다.
 
 ## 시험
 `node build.js`(나란히 일본어도 `../nihongo` 에서) 다음에:
 - `node test/lint.js` 없는 이름·화면에 null 이 나올 곳(acorn)
-- `node test/unit.js` 내용·박·채점 규칙·하루 짜기
+- `node test/unit.js` 내용·박·채점 규칙·하루 짜기, 재어 둔 소리로 다시 채점
 - `node test/worker.js` 일꾼의 진행(진짜 모형, 화면 없이)
 - `node test/e2e.js [묶음]` 화면 전부(흉내 인식기, playwright)
 - `node test/e2e-own.js [묶음]` 진짜 모형으로 받기·말하기·채점, 나란히 일본어와 창고 함께 쓰기

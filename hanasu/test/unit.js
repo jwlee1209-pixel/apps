@@ -53,6 +53,11 @@ t('덩이만 떼어 낸 문장도 채점한다', () => { const T = H.taskOf(s4, 
 t('짝 낱말', () => { const j = (m, bar) => H.judgePair({ heard: 'x', m, top: -1 }, bar || 0); assert(j(5).ok && !j(-5).ok && j(-5).other); assert(j(-1).close && !j(-1).other && !j(-1).ok && !j(0.5).close); assert(!j(5, 7).ok); assert(H.judgePair({ heard: '' }).unsure); const z = H.judgePair({ heard: 'x', m: 3, top: -30 }); assert(!z.ok && !z.other); });
 t('들린 글과 덩이 맞추기', () => { const f = (a, b) => H.matchText(a, b).map(x => (x.same ? '=' : '') + x.heard); eq(f(['父も', '母も', '先生です'], '父も母も休みます'), ['=父も', '=母も', '休みます']); eq(f(['私は', '学校に'], 'ええと私は学校に'), ['=私は', '=学校に']); eq(f(['私は', '学校に'], '学校に'), ['', '=学校に']); });
 
+t('재어 둔 소리로 다시 채점해도 성적이 떨어지지 않는다', () => {
+  const C = require('../tools/cal.js'), all = C.load(), out = [], low = []; let n = 0; const is = (name, set, f, min, held) => { const [k, m] = C.rate(H, C.pick(all, set, held), f); n += m; const p = k / m * 100; out.push(`${name} ${p.toFixed(1)}`); if (!(p >= min)) low.push(`${name} ${p.toFixed(1)}% (${min}% 넘어야 함)`); }, { good, pass, core, jp, miss, sub } = C.IS;
+  is('맞는 말', 'rightJ', good, 99.5); is('쓰지 않은 목소리', 'rightJ', good, 97.5, true); is('한국 억양 덩이·조사', 'rightK', core, 96.5); is('한국 억양 통과', 'rightK', pass, 87); is('덩이 하나', 'oneJ', core, 99); is('덩이 하나 한국 억양', 'oneK', core, 92.5);
+  is('바꾼 조사', 'partJ', jp, 98.5); is('바꾼 조사 한국 억양', 'partK', jp, 94); is('빠진 덩이', 'missJ', miss, 98.5); is('빠진 덩이 한국 억양', 'missK', miss, 95); is('다른 말', 'subJ', sub, 97); is('다른 말 한국 억양', 'subK', sub, 98);
+  console.log(`      (${n}마디: ${out.join(' · ')})`); assert(!low.length, low.join(' / ')); });
 console.log('채점(글만)');
 t('제 글은 모두 100점(한자로도, 가나로도)', () => { const bad = []; for (const [k, s] of ALL) { const T = H.taskOf(s); if (H.judgeText(T, k).score !== 100) bad.push(k); if (H.judgeText(T, s.chunks.map(c => H.furiKana(c.ja) + c.jp).join('')).score !== 100) bad.push('가나 ' + k); } eq(bad, []); });
 t('조사·긴소리·빠진 덩이를 짚는다', () => { const f = x => { const v = H.judgeText(T4, x); return [v.score >= 75, v.chunks.map(c => c.st + (c.jp ? c.jp : '') + (c.slips[0] ? '/' + c.slips[0].kind : '')).join(' ')]; }; eq(f('スーパーで野菜や果物が買いました'), [false, 'ok ok subが ok']); eq(f('スーパーで果物を買いました'), [false, 'ok miss ok ok']); assert(/long/.test(f('スパーで野菜や果物を買いました')[1])); });
