@@ -13,7 +13,7 @@ const lagText = why => (why === 'network' ? '인터넷을 기다리는 중' : '�
 function hearLong(auto) {
   quitMic(); hush(); dropMake(); leaveAsk();
   const F = T.flow = { t: '', n: 0, heard: Date.now(), fresh: false, lag: '', open: false, err: null, ending: false, iv: 0, conv: cur(), cut: -1, sound: Date.now(), vol: 0 }, me = {}, on = () => T.flow === F;
-  Object.assign(T, { st: 'hear', live: '', open: false, stick: true });
+  Object.assign(T, { st: 'hear', live: '', open: false, stick: true, onAt: Date.now() });
   newDraft(true);
   showDown(false);
   keepAwake();
@@ -103,7 +103,7 @@ async function replyTalk() {
   const my = T.gen, ctl = T.ctl = new AbortController(), best = mainTier() === 'default', live = () => my === T.gen && !ctl.signal.aborted;
   const paint = () => calm(() => { renderSide(); if (T.flow || T.stick) followTalk(); });
   const bank = () => { T.busy = false; if (!T.opts.length) { T.basic = true; T.opts = bankReplies(it.en, n, sit); } };
-  Object.assign(T, { opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
+  Object.assign(T, { tab: '', opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
   if (!aiOn()) { bank(); paint(); return; }
   paint();
   const eat = text => { if (!live() || T.skip) return; const list = parseTurn(text, n).opts; if (list.length > T.opts.length) { T.opts = list; paint(); } };
@@ -295,12 +295,14 @@ function dressLine(el, it) {
   ko.classList.toggle('soft', !!hint);
 }
 function talkBoard(list) {
-  const F = flowOn(), last = list[list.length - 1], act = (icon, label, f, id) => h('button', { id, class: 'act', type: 'button', onclick: f }, icEl(icon, 18), h('span', null, label));
+  const F = flowOn(), last = list[list.length - 1];
+  // 다 들은 뒤에는 어느 문장이든 누르면 소리로 듣기·고치기·크게 보기. ‘…’ 단추는 마지막 문장
+  const pick = e => { const r = !flowOn() && e.target.closest('.ln'), it = r && cur().items.find(x => x.id === r.dataset.id); if (it) openAct(it); };
   const b = h('article', { class: 'board run', id: 'board', 'aria-label': '상대가 한 말' },
-    h('div', { id: 'lines', class: 'lines', role: 'log', 'aria-live': 'polite', 'aria-label': '들은 문장' }, list.map(lineRow)),
+    h('div', { id: 'lines', class: 'lines', role: 'log', 'aria-live': 'polite', 'aria-label': '들은 문장', onclick: pick }, list.map(lineRow)),
     F ? h('div', { id: 'liveBox', class: 'livebox' }, h('p', { id: 'bLive', class: 'liverow' }), h('p', { id: 'bLiveKo', class: 'liveko' })) : null,
     h('div', { id: 'lineFoot' }),
-    F ? null : h('div', { class: 'acts' }, h('span', { class: 'lastof' }, '마지막 문장'), act('sound', '듣기', () => replay(T.item), 'bPlay'), act('pen', '고치기', () => openMake('fix', T.item.en), 'bFix'), act('big', '크게', () => openBig(T.item), 'bBig')));
+    F ? null : moreBtn(() => openAct(T.item)));
   b.flow = F; b.dataset.t = last ? last.t : '';
   dressTalk(b, list);
   return b;
@@ -359,8 +361,8 @@ function followTalk() {
     if (Date.now() - SCROLL.user < 400) { clearTimeout(SCROLL.timer); SCROLL.timer = setTimeout(followTalk, 420); return; }   // 손으로 올리는 중이면 어디로 가는지 보고 나서
     if (!T.stick) { showDown(!!T.flow); return; }
     showDown(false);
-    const side = !g.wide && (T.busy || T.opts.length > 0 || !!T.err), row = $$('.ln', g.b).pop();
-    let over = g.end - (side ? g.B.top + g.B.height * 0.5 : g.B.bottom);   // 한 줄 화면에서 답 보기가 있으면 아래 절반을 비워 준다
+    const side = !g.wide && (T.tab === 'ex' || T.busy || T.opts.length > 0 || !!T.err), row = $$('.ln', g.b).pop();
+    let over = g.end - (side ? g.B.top + g.B.height * 0.5 : g.B.bottom);   // 한 줄 화면에서 답 보기가 있거나 예시 문구를 고르는 중이면 아래 절반을 비워 준다
     if (side && row) over = Math.min(over, row.getBoundingClientRect().top - g.B.top - 6);
     if (over < 1) return;
     SCROLL.until = Date.now() + 600;

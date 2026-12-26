@@ -37,6 +37,9 @@ const IC = {
   big: '<path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5"/>',
   flip: '<path d="M4 9h14M14.5 5.5 18 9l-3.5 3.5M20 15.5H6M9.5 12 6 15.5 9.5 19"/>',
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M12 6.8v6.4M9.4 10.7 12 13.3l2.6-2.6M10.6 17.9h2.8"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  dots: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  next: '<path d="M9.5 5.5l6.5 6.5-6.5 6.5"/>',
   fresh: '<path d="M20 12.5V17a2.5 2.5 0 0 1-2.5 2.5H8.5L4 22V7a2.5 2.5 0 0 1 2.5-2.5H12"/><path d="M17.8 2.8v7M14.3 6.3h7"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -84,11 +87,11 @@ function freshStore(d) {
 let store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();
 let saveWarned = false;
 function save() {
-  const out = store.settings.keep ? store : Object.assign({}, store, { cur: null, past: [] });   // 기록 남기기를 끄면 대화는 화면에만
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); }
+  const put = () => localStorage.setItem(STORE_KEY, JSON.stringify(store.settings.keep ? store : Object.assign({}, store, { cur: null, past: [] })));   // 기록 남기기를 끄면 대화는 화면에만
+  try { put(); }
   catch (e) {
     // 저장 공간이 꽉 찼으면 오래된 대화부터 버리고 한 번 더
-    if (store.past.length > 3) { store.past = store.past.slice(0, Math.ceil(store.past.length / 2)); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return; } catch (e2) { /* 아래 */ } }
+    if (store.past.length > 3) { store.past = store.past.slice(0, Math.ceil(store.past.length / 2)); try { put(); return; } catch (e2) { /* 아래 */ } }
     if (!saveWarned) { saveWarned = true; toast('대화를 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 창을 닫으면 사라져요.', 6000); }
   }
 }
@@ -135,13 +138,14 @@ function armBack(k, close) {
   try { const w = new CloseWatcher(); BACK[k] = w; w.onclose = () => { if (BACK[k] === w) delete BACK[k]; close(); }; } catch (e) { /* 무시 */ }
 }
 
-// ── 화면 가운데 창 하나(상황 고르기·홈 화면 추가 안내). 닫으면 누른 단추로 돌아가고 Tab 은 창 안에서만 돈다
+// ── 창 하나(메뉴·상황 고르기·한 번 더 묻기·설치 안내). 닫으면 누른 단추로 돌아가고 Tab 은 창 안에서만 돈다. at 'drop' 이면 오른쪽 위(메뉴)
 const DLG = { from: null, onClose: null };
-function openDialog(box, onClose) {
+function openDialog(box, onClose, at = '') {
   let host = $('#dialog');
   if (!host) { host = h('div', { id: 'dialog', class: 'dlg', hidden: true }); document.body.append(host); }
   if (host.hidden) DLG.from = document.activeElement;
   DLG.onClose = onClose || null;
+  host.className = 'dlg' + (at ? ' ' + at : '');
   host.replaceChildren(box);
   host.hidden = false;
   host.onclick = e => { if (e.target === host) closeDialog(); };

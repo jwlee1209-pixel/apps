@@ -130,21 +130,39 @@ t('문장 은행: 농장 인사·지난 성적·방 안부·말이 든 물음에
   assert.strictEqual(C.bankReplies('Welcome to our farm!', 4, 'mare')[1].en, 'Thank you for having me.'); assert.strictEqual(C.bankReplies('Is everything okay with your room?', 4, 'hotel')[0].en, 'Everything is great, thank you.'); assert.strictEqual(C.bankReplies('What is your plan for this mare?', 4, 'mare')[1].en, 'We plan to use the horse for breeding.');
 });
 t('한마디·상황·연습 문장', () => {
-  assert(C.QUICK.length >= 8); for (const q of C.QUICK) assert(q.label && q.en && C.hasHangul(q.ko));
+  assert(C.QUICK.length >= 8); for (const q of C.QUICK) assert(q.label && q.en && C.hasHangul(q.ko)); eq(C.QUICK.filter(q => q.dock).map(q => q.label), ['다시 한번', '천천히', '잠깐만요', '감사합니다']);
   for (const k of ['flow', 'turn']) { const x = C.INTRO[k]; assert.strictEqual(x.tag, '통역 앱 안내'); assert(/interpreter app/.test(x.en) && C.wordsOf(x.en).length <= 24 && C.hasHangul(x.ko), k); }
   assert(!/sentences? at a time/.test(C.INTRO.flow.en) && !/한두 문장/.test(C.INTRO.flow.ko), '계속 듣기에서는 짧게 말해 달라고 하지 않는다'); assert(/one or two sentences at a time/.test(C.INTRO.turn.en) && /한두 문장/.test(C.INTRO.turn.ko));
   const ids = C.SITS.map(s => s.id), of = g => C.SITS.filter(s => s.g === g).map(s => s.id);
   eq(of('life'), ['daily', 'air', 'entry', 'taxi', 'hotel', 'food', 'shop', 'health', 'work']); eq(of('horse'), ['stud', 'mare', 'sale', 'train', 'track', 'rehab', 'vet', 'horse']); assert.strictEqual(new Set(ids).size, C.SITS.length); assert.strictEqual(new Set(C.SITS.map(s => s.ko)).size, C.SITS.length);
   for (const old of ['daily', 'food', 'hotel', 'air', 'taxi', 'shop', 'health', 'work', 'horse']) assert(ids.includes(old), '저장된 대화의 상황이 없어짐: ' + old);
   for (const s of C.SITS) {
-    assert(s.say.length >= 6 && s.say.length % 3 === 0, s.id); assert(s.en && s.ko && s.sub && C.SIT_GROUPS.some(([g]) => g === s.g), s.id);
-    for (const [en, ko] of [...s.say, ...(s.drill || [])]) { assert(/^[A-Z].*[.?!]$/.test(en), en); assert(C.hasHangul(ko) && /[.?!]$/.test(ko), ko); assert(C.wordsOf(en).length <= 16, en); }
+    assert(s.en && s.ko && s.sub && C.SIT_GROUPS.some(([g]) => g === s.g), s.id);
+    for (const [en, ko] of s.drill || []) { assert(/^[A-Z].*[.?!]$/.test(en), en); assert(C.hasHangul(ko) && /[.?!]$/.test(ko), ko); assert(C.wordsOf(en).length <= 16, en); }
     if (s.g === 'horse' || s.id === 'entry') { assert(s.drill.length >= 3, s.id); for (const [en] of s.drill) assert(!C.bankHit(en, s.id).type, `연습 문장에 맞는 기본 답이 없음(${s.id}): ${en}`); }
     for (const d of C.drillOf(s.id)) assert.strictEqual(C.knownKo(d.en), d.ko, d.en);
   }
-  eq(C.startersOf('train').map(o => o.tag), ['1세마', '1세마', '1세마', '신마', '신마', '신마', '경주마', '경주마', '경주마']); eq(C.drillOf('food').map(d => d.en), [...C.DEMO].map(d => d[0]));
-  assert.strictEqual(C.sitOf('없음').id, 'daily'); assert.strictEqual(C.startersOf('food').length, 6);
+  eq(C.drillOf('food').map(d => d.en), [...C.DEMO].map(d => d[0]));
+  assert.strictEqual(C.sitOf('없음').id, 'daily');
   for (const [en, ko] of C.DEMO) assert.strictEqual(C.knownKo(en.toLowerCase().replace(/[?!,.]/g, '')), ko); assert.strictEqual(C.knownKo('unknown words'), '');
+});
+
+t('예시 문구: 모든 상황에 묶음마다 여섯 문장, 영어와 우리말이 짝이 맞고 겹치지 않으며, 묶음 이름이 휴대폰 한 줄에 든다', () => {
+  const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m); same(Object.keys(C.PHRASES), C.SITS.map(s => s.id)); let n = 0;
+  for (const s of C.SITS) {
+    const gs = C.PHRASES[s.id], names = gs.map(g => g[0]), en1 = new Set(), ko1 = new Set(); assert(gs.length >= 4 && gs.length <= 5, s.id); assert.strictEqual(new Set(names).size, names.length, s.id); assert(!names.includes('기본'), s.id);
+    const w = [...names, '기본'].reduce((a, x) => a + [...x].reduce((b, c) => b + (/[가-힣]/.test(c) ? 15.5 : c === ' ' ? 4.5 : 9), 0) + 20, 0); assert(w <= 358, `${s.id} 묶음 이름의 너비 ${Math.round(w)}`);
+    for (const [name, list] of gs) {
+      assert.strictEqual(list.length, 6, `${s.id} ${name}`);
+      for (const [en, ko] of list) {
+        n++; assert(/^[A-Z][^“”‘’]*[.?!]$/.test(en), en); assert(C.hasHangul(ko) && /[.?!]$/.test(ko), ko); assert(C.wordsOf(en).length <= 13, '한 번에 알아듣게 짧게: ' + en); assert(!en1.has(en) && !ko1.has(ko), `${s.id} 겹침: ${en} ${ko}`); en1.add(en); ko1.add(ko);
+        assert(en.slice(-1) === ko.slice(-1) || /^Could (I|we) (get|have) (a|the) (receipt|check), please\?$/.test(en), `끝맺음이 다름: ${en} | ${ko}`); assert(!/산구|비복|동모|고령|키랜드/.test(ko), ko);
+        const num = { two: '2', six: '6', seven: '7', ten: '10', 911: '911' }, k = C.wordsOf(en).find(x => num[x]); if (k && !/^A table for two/.test(en)) assert(ko.includes(num[k]), `수가 다름: ${en} | ${ko}`);
+      }
+    }
+    same(C.phrasesOf(s.id).map(g => g.name), names);
+  }
+  assert(n >= 480, String(n)); assert.strictEqual(C.phrasesOf('entry')[0].list[0].en, "Here's my passport."); same(C.phrasesOf('없음'), C.phrasesOf('daily')); assert(C.PHRASES.health[0][0] === '급할 때' && /911/.test(C.PHRASES.health[0][1][0][0]), '급할 때 쓸 말이 맨 앞에');
 });
 
 // 묻는 글

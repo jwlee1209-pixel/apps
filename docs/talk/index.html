@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gCHmcISNj7yJP5n/8G8HajXZ9qiWu8N29kYCLCbFf2k=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WLRav7JvEGeWoJlu1/2KC6mXUiUmWh99Kq95ik5d/rk=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱">
@@ -33,7 +33,7 @@
 :root[data-size=l]{--z:1.15}
 :root[data-size=xl]{--z:1.32}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
 body:has(.talk){overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -49,12 +49,13 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .offs{position:fixed;left:-999px;top:0;opacity:0}
 /* 틀 */
 .talk{height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding-top:env(safe-area-inset-top,0px)}
-.top{display:flex;align-items:center;gap:2px;height:52px;padding:0 6px 0 16px}
-.brand{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-right:10px;white-space:nowrap}
-.sit{display:inline-flex;align-items:center;gap:4px;min-width:0;height:36px;padding:0 10px 0 13px;border:1.5px solid var(--line2);border-radius:999px;background:var(--surface);font-weight:650;font-size:14.5px;white-space:nowrap}
+.top{display:flex;align-items:center;gap:2px;height:52px;padding:0 5px 0 12px}
+.brand{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-right:12px;white-space:nowrap}
+.sit{display:inline-flex;align-items:center;gap:5px;min-width:0;height:38px;padding:0 10px 0 13px;border:1.5px solid var(--line2);border-radius:999px;background:var(--surface);font-weight:750;font-size:15px;white-space:nowrap}
+.sit small{flex:none;font-size:13px;font-weight:600;color:var(--muted)}
 #sitName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.topbtn{display:inline-flex;align-items:center;gap:5px;height:44px;padding:0 9px;border:0;border-radius:12px;background:transparent;color:var(--ink2);font-weight:700;font-size:14.5px;white-space:nowrap;flex:none}
 .iconbtn{width:44px;height:44px;display:inline-grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink2);flex:none}
-.iconbtn:hover{background:var(--you-soft);color:var(--you)}
 .soundslot{width:40px;height:40px;flex:none}
 .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 /* 앞서 오간 말 */
@@ -65,7 +66,8 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .h .ko{line-height:1.45;font-weight:600}
 .h .en{font-size:.92em;line-height:1.4;color:var(--ink2);margin-top:1px}
 /* 상대 자리: 자막판 */
-.board{background:var(--board);color:var(--board-ink);padding:18px 18px 6px}
+.board{position:relative;background:var(--board);color:var(--board-ink);padding:18px 52px 20px 18px}
+.corner{position:absolute;right:5px;top:8px;color:var(--board-en)}
 .board .en{font-size:calc(17px*var(--z));line-height:1.45;color:var(--board-en);font-weight:500}
 .board .ko{font-size:calc(27px*var(--z));line-height:1.34;font-weight:800;letter-spacing:-.02em;margin-top:6px;min-height:1.34em;text-wrap:balance}
 .board.long .ko{font-size:calc(22px*var(--z));line-height:1.4}
@@ -76,7 +78,7 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .board .none{font-size:17px;font-weight:600;color:var(--board-en);letter-spacing:0}
 .board .dots{font-size:calc(19px*var(--z));font-weight:650;color:var(--board-en);letter-spacing:0}
 .board.live .en{font-size:calc(22px*var(--z));line-height:1.4;color:#fff;font-weight:600}
-.board.live{padding-bottom:16px}
+.board.live{padding-right:18px}
 /* 계속 듣기: 토막마다 영어와 우리말을 이어 보여 주는 판. 맨 끝은 지금 말하는 중인 글(두 줄 자리를 늘 비워 둬 아래가 밀리지 않게) */
 .board.run{display:block;padding:8px 18px 10px}
 .board.run:has(.livebox){padding-bottom:12px}
@@ -97,18 +99,18 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .lines:not(:empty)+.livebox{border-top:1px solid rgba(255,255,255,.17)}
 .liverow::before{content:"";position:absolute;left:3px;top:calc(.7em + 5px);width:9px;height:9px;border-radius:50%;background:var(--num);animation:beat 1.4s ease-in-out infinite}
 .board .liverow .dots{font-size:calc(15.5px*var(--z))}
-.board.run .acts{align-items:center}
-.lastof{font-size:13.5px;color:var(--board-en);padding:0 6px 0 10px}
+.board.run .corner{top:auto;bottom:9px}
+.board.run:not(:has(.livebox)) .ln:last-child{padding-right:36px}
+.board.run:not(:has(.livebox)) .ln{cursor:pointer}
 #lineFoot .why{font-size:14px;color:var(--board-en);padding-top:6px}
 #lineFoot .act{margin-left:-10px;color:var(--num)}
 .downbtn{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--num);color:#1B2A29;font-weight:750;font-size:15px;box-shadow:0 2px 10px rgba(0,30,30,.35)}
-.board.empty{padding-top:22px}
-.board.empty .ko{font-size:calc(23px*var(--z))}
-.board.empty .en{margin-top:8px;font-size:15.5px;line-height:1.55}
+.board.empty{padding:20px 18px 8px}
+.board.empty .ko{font-size:calc(21px*var(--z));margin-top:0}
+.board.empty .en{margin-top:6px;font-size:15px;line-height:1.5}
 .acts{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 0 -10px}
-.act{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;font-size:14.5px;font-weight:650;color:inherit}
+.act{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;font-size:14.5px;font-weight:650;color:inherit}
 .board .act{color:var(--board-en)}
-.board .act:hover{background:rgba(255,255,255,.12);color:#fff}
 .board :focus-visible{outline-color:var(--num)}
 .dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(1) infinite}
 @keyframes dots{0%{content:"."}33%{content:".."}66%{content:"..."}}
@@ -116,8 +118,10 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .mine{background:var(--me-soft);padding:12px 18px 4px;border-bottom:1px solid var(--line)}
 .mine .en{font-size:calc(19px*var(--z));line-height:1.4;font-weight:700;letter-spacing:-.01em}
 .mine .ko{font-size:calc(15px*var(--z));color:var(--ink2);margin-top:2px}
+.mine.old{padding:9px 18px 10px}
+.mine.old .en{font-size:calc(16px*var(--z));font-weight:650}
+.mine.old .ko{font-size:calc(14px*var(--z))}
 .mine .act{color:var(--me)}
-.mine .act:hover{background:color-mix(in srgb,var(--me) 12%,transparent)}
 .mine.on .en{color:var(--me)}
 .mine.on .again .ic{animation:beat 1s ease-in-out infinite}
 @keyframes beat{50%{opacity:.35}}
@@ -126,7 +130,14 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .shead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
 .shead h2{font-size:16.5px;font-weight:800;letter-spacing:-.01em}
 .textbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;margin-right:-8px;border:0;border-radius:10px;background:transparent;color:var(--you);font-weight:650;font-size:14.5px}
-.textbtn:hover{background:var(--you-soft)}
+/* 두 목록의 이름과 예시 문구의 묶음 */
+.tabs{display:flex;gap:2px;margin-left:-9px}
+.tabs button{position:relative;min-height:46px;padding:0 9px;border:0;border-radius:10px;background:transparent;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:var(--muted)}
+.tabs button.on{color:var(--ink);font-weight:800}
+.tabs button.on::after{content:"";position:absolute;left:9px;right:9px;bottom:5px;height:3px;border-radius:2px;background:var(--me)}
+.grps{display:flex;flex-wrap:wrap;margin:0 0 8px}
+.grps button{min-height:42px;padding:0 10px;border:0;border-radius:12px;background:transparent;font-size:15px;font-weight:650;color:var(--ink2)}
+.grps button.on{background:var(--me-soft);color:var(--me);font-weight:750}
 .opts:not(:empty){background:var(--surface);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
 .opt{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center}
 .opt.whole{grid-template-columns:minmax(0,1fr)}
@@ -135,13 +146,19 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .opt.plain .say{grid-template-columns:minmax(0,1fr)}
 .opt.whole .say{padding-right:14px}
 .opt .say:active{background:var(--me-soft)}
-@media (hover:hover){.opt .say:hover{background:var(--me-soft)}}
 .opt .say:focus-visible{outline-offset:-3px}
 .tag{color:var(--me);font-weight:750;font-size:calc(14px*min(var(--z),1.15));line-height:1.35;padding-top:.16em}
 .tx .ko{display:block;text-wrap:balance;font-weight:700;font-size:calc(17px*var(--z));line-height:1.4;letter-spacing:-.01em}
 .tx .en{display:block;color:var(--ink2);font-size:calc(15px*var(--z));line-height:1.4;margin-top:2px}
 .tx mark{padding:0 .1em}
-.edit{color:var(--muted)}
+.edit,.setrow .ic{color:color-mix(in srgb,var(--muted) 74%,var(--surface))}
+.opts.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+.opts.two .opt{background:var(--surface);border:0;align-items:stretch}
+.opts.two .opt:first-child{grid-column:1/-1}
+.opts.two .say{min-height:58px;padding:9px 12px 10px 14px;align-content:center}
+.opts.two .en{font-size:calc(13.5px*var(--z));line-height:1.35}
+.intro .ko{display:flex;align-items:center;gap:7px;color:var(--me)}
+.intro .en{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ghost{grid-template-columns:59px minmax(0,1fr);gap:10px;padding:16px 14px;min-height:72px}
 .ghost .tag,.ghost i{display:block;height:13px;border-radius:6px;background:var(--line);padding:0;animation:beat 1.3s ease-in-out infinite}
 .ghost .tag{width:44px}
@@ -176,16 +193,16 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .trial div+div{margin-top:9px}
 /* 맨 아래 */
 .dock{position:relative;background:var(--surface);border-top:1px solid var(--line);padding:9px 0 calc(10px + env(safe-area-inset-bottom,0px))}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 9px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
+/* 말하는 동안에만 나오는 한마디 넷. 누르면 바로 영어로 말한다 */
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;max-width:760px;margin:0 auto 8px;padding:0 12px}
+.quick button{height:38px;padding:0;border:0;background:var(--me-soft);color:var(--me);font-weight:700;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap}
+.quick button:first-child{border-radius:12px 0 0 12px}.quick button:last-child{border-radius:0 12px 12px 0}
+.quick button:active{background:var(--me);color:var(--me-ink)}
 .chip{height:40px;flex:none;padding:0 14px;border:1.5px solid var(--line2);border-radius:999px;background:var(--surface);font-weight:650;font-size:14.5px;white-space:nowrap}
-.chip:hover{border-color:var(--me);color:var(--me)}
-.chip.intro{border-color:var(--me);color:var(--me)}
 .chip.on{background:var(--you);border-color:var(--you);color:var(--you-ink)}
-.mics{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:8px;padding:0 12px;max-width:760px;margin:0 auto}
-.mics:has(#btnKo[hidden]){grid-template-columns:minmax(0,1fr) 72px}
+.mics{display:grid;grid-template-columns:100px minmax(0,1fr) 100px;gap:8px;padding:0 12px;max-width:760px;margin:0 auto}
+.mics:has(#btnKo[hidden]){grid-template-columns:minmax(0,1fr) 100px}
 .hearbtn{height:66px;border:0;border-radius:22px;background:var(--you);color:var(--you-ink);display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
-.hearbtn:hover{background:var(--you2)}
 .hearbtn b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
 .hearbtn small{display:block;font-size:13px;font-weight:550;line-height:1.3}
 .hearbtn.on{background:var(--ink);color:var(--bg)}
@@ -194,16 +211,13 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .hearbtn.on.open.lvl{animation:none;box-shadow:0 0 0 calc(var(--v,0)*13px) color-mix(in srgb,var(--you) 42%,transparent);transition:box-shadow .16s ease-out}
 .hearbtn.saying{background:var(--me);color:var(--me-ink)}
 @keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--you) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
-.sidebtn{height:66px;border:1.5px solid var(--line2);border-radius:18px;background:transparent;display:grid;place-items:center;align-content:center;gap:1px;font-size:13px;font-weight:700;color:var(--ink2);padding:0}
+.sidebtn{height:66px;border:1.5px solid var(--line2);border-radius:18px;background:transparent;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;line-height:1.2;font-weight:700;letter-spacing:-.01em;color:var(--ink2);padding:0 2px}
+.sidebtn span{text-wrap:balance}
 .sidebtn.ko{color:var(--me);border-color:color-mix(in srgb,var(--me) 45%,var(--line))}
-.sidebtn.ko:hover{background:var(--me-soft)}
-.sidebtn:not(.ko):hover{background:var(--you-soft)}
 .sidebtn.on{background:var(--me);border-color:var(--me);color:var(--me-ink)}
 /* 단추·칸 */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surface);font-weight:700;font-size:15.5px;line-height:1.2;text-decoration:none}
-.btn:hover{border-color:var(--you)}
 .btn.primary{background:var(--you);border-color:var(--you);color:var(--you-ink)}
-.btn.primary:hover{background:var(--you2)}
 .btn.small{min-height:44px;padding:0 14px;font-size:14.5px;border-radius:12px}
 .btn.ghost{background:transparent}
 .btn.danger{color:var(--bad)}
@@ -224,9 +238,20 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--you);flex:none;ma
 .top.page{padding:0;margin:0 -10px;max-width:none}
 .top .ttl{flex:1;text-align:center;font-size:17px;font-weight:800}
 .top .pad{width:44px}
-.set{padding:18px 0 20px}
-.set+.set{border-top:1px solid var(--line)}
-.set>h2{font-size:18px;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+.set{padding:8px 0 20px}
+.setlist{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:14px}
+.setrow{display:grid;grid-template-columns:auto minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 11px 9px 16px;border:0;background:transparent;text-align:left}
+.setrow+.setrow{border-top:1px solid var(--line)}
+.setrow b{font-weight:700;font-size:16px}
+.setrow small{color:var(--muted);font-size:14px;line-height:1.4;text-align:right}
+.rsrow{display:block;width:100%;margin-top:10px;padding:13px 16px 14px;border:1.5px solid var(--line2);border-radius:16px;background:var(--surface);text-align:left}
+.rsrow b{display:block;font-size:16.5px;font-weight:750}
+.rsrow small{display:block;margin-top:2px;color:var(--muted);font-size:14px;line-height:1.5}
+.rsrow.danger{border-color:color-mix(in srgb,var(--bad) 45%,var(--line2))}
+.rsrow.danger b{color:var(--bad)}
+.rsrow:disabled{cursor:default}
+.rsrow:disabled b{color:var(--muted)}
+.where{padding:6px 0 0 20px;display:grid;gap:10px;color:var(--ink2)}
 .srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0}
 .srow>div:first-child{flex:1 1 170px;min-width:0}
 .srow b{font-weight:700;font-size:15.5px}
@@ -247,7 +272,6 @@ label.srow>div:first-child{flex:1}
 .foot{text-align:center;padding-top:18px}
 .talks{display:grid;margin-top:6px}
 .talkrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:13px 4px;border:0;border-bottom:1px solid var(--line);background:transparent}
-.talkrow:hover{background:var(--you-soft)}
 .talkrow .when{font-weight:750}
 .talkrow .what{color:var(--muted);font-size:14px}
 .talkrow .last{grid-column:1/-1;color:var(--ink2);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -256,6 +280,15 @@ label.srow>div:first-child{flex:1}
 /* 창 */
 .dlg{position:fixed;inset:0;z-index:40;background:rgba(6,22,22,.55);display:grid;place-items:center;padding:16px;overflow:auto}
 .dlgbox{background:var(--surface);border-radius:20px;padding:20px 20px 18px;width:100%;max-width:440px;outline:0}
+.dlg.drop{place-items:start end;padding:calc(54px + env(safe-area-inset-top,0px)) 8px 16px}
+.menu{max-width:310px;padding:7px}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 12px;border:0;border-radius:14px;background:transparent;color:inherit;font-weight:400;text-align:left;text-decoration:none}
+.mrow:active{background:var(--you-soft)}
+.mrow .ic{color:var(--you)}
+.mrow b{display:block;font-size:16.5px;font-weight:700}
+.mrow small{display:block;color:var(--muted);font-size:13.5px;line-height:1.4}
+.menuq{margin-bottom:5px;padding:9px 12px 11px;border-bottom:1px solid var(--line);color:var(--ink2);font-size:15px;line-height:1.45}
+.menu .dlgbtns{margin:4px 6px 6px}
 .dlgbox h2{font-size:19px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
 .dlgbox p+p{margin-top:8px}
 .sits{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
@@ -276,7 +309,6 @@ label.srow>div:first-child{flex:1}
 .a2hs-txt b{display:block;font-size:16px;font-weight:800;letter-spacing:-.01em}
 .a2hs-txt small{display:block;color:var(--muted);font-size:13.5px;line-height:1.4}
 .a2hs-go{flex:none;background:var(--you);color:var(--you-ink);font-weight:750;font-size:15px;border-radius:12px;padding:9px 14px;white-space:nowrap}
-.a2hs-main:hover .a2hs-go{background:var(--you2)}
 .inst{text-align:center}
 .inst h2{font-size:21px}
 .inst h3{margin:18px 0 0;font-size:15px;font-weight:800;text-align:left}
@@ -308,27 +340,24 @@ label.srow>div:first-child{flex:1}
 #toast{position:fixed;z-index:60;left:50%;top:calc(60px + env(safe-area-inset-top,0px));transform:translate(-50%,-12px);max-width:min(440px,calc(100vw - 32px));width:max-content;background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 16px;font-size:14.5px;font-weight:600;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 /* 좁은 화면 */
-@media (max-width:379px){.brand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top{padding-left:10px}.opt .say{grid-template-columns:54px minmax(0,1fr);gap:8px;padding-left:12px}.mics{grid-template-columns:62px minmax(0,1fr) 62px;gap:6px}.seg button{padding:0 11px}}
+@media (max-width:519px){.brand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:379px){.top{padding-left:10px}.topbtn{padding:0 7px}.topbtn .ic{display:none}.opt .say{grid-template-columns:54px minmax(0,1fr);gap:8px;padding-left:12px}.mics{grid-template-columns:76px minmax(0,1fr) 76px;gap:6px}.mics:has(#btnKo[hidden]){grid-template-columns:minmax(0,1fr) 76px}.quick button{font-size:13.5px}.hearbtn{gap:6px}.hearbtn b{font-size:17px}.seg button{padding:0 11px}}
 /* 낮은 화면(작은 휴대폰·주소창이 보일 때): 답 보기가 세 개는 보이게 */
 @media (max-height:740px) and (max-width:899px){
   .top{height:46px}
-  .board{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;padding:13px 16px 14px}
-  .board .ko,.board .raw{grid-column:1/-1}
+  .board{padding:13px 50px 15px 16px}
   .board .ko{font-size:calc(24px*var(--z));margin-top:4px}
   .board.long .ko{font-size:calc(20.5px*var(--z))}.board.xlong .ko{font-size:calc(17.5px*var(--z))}
   .board .en{font-size:calc(16px*var(--z));line-height:1.4}
-  .board:not(.empty) .acts{grid-column:2;grid-row:1;margin:-9px -10px 0 0;flex-wrap:nowrap;gap:0}
-  .board:not(.empty) .act{padding:0 9px}
-  .board:not(.empty) .act span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .board.run{display:block;padding:5px 16px 9px}
+  .board.live{padding-right:16px}
+  .corner{top:4px}
+  .board.run{padding:5px 16px 9px}
   .ln{padding:8px 0 9px}
   .board.run .ln .ko{font-size:calc(18.5px*var(--z))}
   .board.run.solo .ln .ko{font-size:calc(23px*var(--z))}.board.run.solo.long .ln .ko{font-size:calc(20.5px*var(--z))}.board.run.solo.xlong .ln .ko{font-size:calc(18.5px*var(--z))}
   .liverow{font-size:calc(14.5px*var(--z))}.liveko{font-size:calc(18.5px*var(--z))}
-  .board.run .acts{margin:0 0 0 -4px}
-  #lineFoot .act span:last-child{position:static;width:auto;height:auto;clip-path:none}
-  .board.empty .ko{font-size:calc(21px*var(--z))}
-  .board.empty .en,.board.empty .acts{grid-column:1/-1}
+  .board.empty{padding:14px 16px 5px}
+  .board.empty .ko{font-size:calc(20px*var(--z))}
   .mine{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 16px 10px}.mine .en{font-size:calc(17.5px*var(--z))}
   .mine .en,.mine .ko{grid-column:1}
   .mine .acts{grid-column:2;grid-row:1/3;align-self:center;margin:0 -10px 0 4px;flex-wrap:nowrap;gap:0}
@@ -337,10 +366,11 @@ label.srow>div:first-child{flex:1}
   .side{padding:4px 14px 18px}
   .opt .say{padding:10px 2px 11px 13px;min-height:58px}
   .dock{padding-top:7px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
-  .chip{height:36px;padding:0 13px;font-size:14px}.chips{padding-bottom:7px}
+  .quick{margin-bottom:7px}.quick button{height:36px}
   .hearbtn,.sidebtn{height:58px}
 }
-@media (max-height:480px){.talk:has(#mkText:focus) .dock{display:none}.top{height:46px}.hearbtn,.sidebtn{height:54px}.chips{padding-bottom:7px}}
+@media (max-width:339px){.hearbtn b{font-size:16px}.hearbtn .ic{width:19px;height:19px}}
+@media (max-height:480px){.talk:has(#mkText:focus) .dock{display:none}.top{height:46px}.hearbtn,.sidebtn{height:54px}}
 /* 넓은 화면·가로로 눕힌 휴대폰: 왼쪽은 상대 자리, 오른쪽은 내 답 */
 @media (min-width:900px),(min-width:640px) and (max-height:500px){
   .scroll{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);overflow:hidden;border-top:1px solid var(--line)}
@@ -351,19 +381,35 @@ label.srow>div:first-child{flex:1}
 @media (min-width:900px){
   .top{padding:0 14px 0 22px;height:58px}
   .hist{padding:18px 28px}
-  .board{padding:30px 32px 14px}
+  .board{padding:30px 64px 30px 32px}
+  .board.live{padding-right:32px}
+  .corner{right:14px;top:18px}
+  .board.empty{padding:28px 32px 16px}
   .board .ko{font-size:calc(34px*var(--z))}.board.long .ko{font-size:calc(27px*var(--z))}.board.xlong .ko{font-size:calc(21px*var(--z))}
-  .board .en{font-size:calc(19px*var(--z))}.board.empty .en{font-size:17px}
+  .board .en{font-size:calc(19px*var(--z))}.board.empty .ko{font-size:calc(26px*var(--z))}.board.empty .en{font-size:16px}
   .board.run{padding:16px 32px 20px}
   .ln{padding:13px 0 14px}
   .board.run .ln .en{font-size:calc(16.5px*var(--z))}.board.run .ln .ko{font-size:calc(23px*var(--z))}
   .board.run.solo .ln .en{font-size:calc(19px*var(--z))}.board.run.solo .ln .ko{font-size:calc(31px*var(--z))}.board.run.solo.long .ln .ko{font-size:calc(26px*var(--z))}.board.run.solo.xlong .ln .ko{font-size:calc(21.5px*var(--z))}
   .liverow{font-size:calc(16.5px*var(--z))}.liveko{font-size:calc(23px*var(--z))}
   .mine{padding:18px 32px 8px}
+  .mine.old{padding:12px 32px 13px}
   .side{padding:18px 28px 28px}
-  .chips{justify-content:safe center;padding-bottom:11px}
-  .mics{grid-template-columns:96px minmax(0,1fr) 96px}
-  .mics:has(#btnKo[hidden]){grid-template-columns:minmax(0,1fr) 96px}
+  .mics{grid-template-columns:140px minmax(0,1fr) 140px}
+  .mics:has(#btnKo[hidden]){grid-template-columns:minmax(0,1fr) 140px}
+}
+/* 마우스로 가리킬 때. 손가락으로 쓰는 화면에서는 누른 뒤에도 남아(‘다 했어요’ 글자가 안 보이던 까닭) 넣지 않는다 */
+@media (hover:hover){
+  .iconbtn:hover,.topbtn:hover,.textbtn:hover,.mrow:hover,.setrow:hover,.talkrow:hover,.sidebtn:not(.ko):hover{background:var(--you-soft)}
+  .iconbtn:hover{color:var(--you)}
+  .board .iconbtn:hover,.board .act:hover{background:rgba(255,255,255,.12);color:#fff}
+  .board.run:not(:has(.livebox)) .ln:hover{background:rgba(255,255,255,.05)}
+  .mine .act:hover{background:color-mix(in srgb,var(--me) 12%,transparent)}
+  .opt .say:hover,.grps button:hover,.sidebtn.ko:not(.on):hover{background:var(--me-soft)}
+  .tabs button:hover{color:var(--ink)}
+  .quick button:hover{background:color-mix(in srgb,var(--me) 16%,var(--me-soft))}
+  .chip:not(.on):hover,.btn:hover,.rsrow:not(:disabled):hover{border-color:var(--you)}
+  .hearbtn:not(.on):not(.saying):hover,.btn.primary:hover,.a2hs-main:hover .a2hs-go{background:var(--you2)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.dots::after{content:"..."}}
 </style>
@@ -373,7 +419,7 @@ label.srow>div:first-child{flex:1}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.5";
+const APP_VER = "1.6";
 // ── src/core/00-text.js
 // ───────────────────────── 글 다듬기: 인식된 영어, 숫자 강조, 견주기 ─────────────────────────
 const hasHangul = s => /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(String(s || ''));
@@ -596,8 +642,8 @@ const askSay = (ko, o) => ({ system: RULES_SAY, user: `${contextOf(o)}\n\nWHAT M
 // ── src/core/30-bank.js
 // ───────────────────────── 문장 은행: 인터넷·키가 없어도 되는 답 보기 ─────────────────────────
 // · BANK: 상대 말의 갈래(정규식) → 답 보기 네 개. Claude 가 답을 못 만들 때(키 없음·끊김·오류) 쓴다
-// · QUICK: 늘 화면 아래에 있는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말(듣는 방식에 따라 둘)
-// · 상황마다 다른 것(먼저 거는 말·낱말·연습 문장·그 자리의 답 보기)은 32-sits.js
+// · QUICK: 어디서나 쓰는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말(듣는 방식에 따라 둘)
+// · 상황마다 다른 것은 32-sits.js(낱말·연습 문장·그 자리의 답 보기)와 34-phrases.js(예시 문구)
 // 보기 하나 = [꼬리표, 영어, 우리말]
 const BANK = [
   // 괜찮겠느냐고 동의를 묻는 말(Are you okay with that?). 아픈지 묻는 "Are you okay?"(hurt)와 다르다. first: 그 안에 어떤 낱말(경주·수술…)이 있어도 그 자리의 은행보다 먼저. 값과 내는 방법은 price·pay 로, "What time is it okay to…" 는 schedule 로
@@ -914,14 +960,14 @@ const INTRO = {
   flow: { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please speak naturally, and give me a moment to answer.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 편하게 말씀하시고, 제가 답할 때 잠시만 기다려 주세요.' },
   turn: { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please say one or two sentences at a time.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 한두 문장씩 말씀해 주세요.' },
 };
-// 늘 화면 아래에 두는 한마디(label 은 단추 글자)
+// 어디서나 쓰는 한마디(label 은 단추 글자): 예시 문구의 ‘기본’ 묶음에 나온다. dock 은 상대와 말하는 동안 맨 아래에도 두는 것
 const QUICK = [
-  { label: '다시 한번', en: 'Sorry, could you say that again?', ko: '죄송하지만 다시 말씀해 주시겠어요?' },
-  { label: '천천히', en: 'Could you speak a little more slowly, please?', ko: '조금 더 천천히 말씀해 주시겠어요?' },
-  { label: '잠깐만요', en: 'Just a moment, please.', ko: '잠깐만 기다려 주세요.' },
+  { dock: true, label: '다시 한번', en: 'Sorry, could you say that again?', ko: '죄송하지만 다시 말씀해 주시겠어요?' },
+  { dock: true, label: '천천히', en: 'Could you speak a little more slowly, please?', ko: '조금 더 천천히 말씀해 주시겠어요?' },
+  { dock: true, label: '잠깐만요', en: 'Just a moment, please.', ko: '잠깐만 기다려 주세요.' },
   { label: '네', en: 'Yes.', ko: '네.' },
   { label: '아니요', en: 'No.', ko: '아니요.' },
-  { label: '감사합니다', en: 'Thank you very much.', ko: '정말 감사합니다.' },
+  { dock: true, label: '감사합니다', en: 'Thank you very much.', ko: '정말 감사합니다.' },
   { label: '좋아요', en: 'That sounds good.', ko: '좋습니다.' },
   { label: '잘 모르겠어요', en: "I'm not sure.", ko: '잘 모르겠어요.' },
   { label: '적어 주세요', en: 'Could you write it down for me, please?', ko: '적어 주시겠어요?' },
@@ -934,104 +980,68 @@ const QUICK = [
 // 상황 하나 = {
 //   id    저장되는 이름(지난 대화에 남으므로 바꾸지 말 것), g 묶음(SIT_GROUPS), ko 단추 글자, sub 고를 때 보이는 한 줄
 //   en    Claude 에게 알리는 자리, tip 그 자리의 상대와 오가는 이야기·조심할 것, terms 그 자리에서만 쓰는 낱말 짝(영어=우리말)
-//   note  첫 화면에서 나에게 알리는 말(있으면)
-//   say   먼저 거는 말 [영어, 우리말, 꼬리표(있으면)], drill 혼자 해 보는 연습 문장 [영어, 우리말](없으면 DEMO)
+//   note  첫 화면에서 나에게 알리는 말(있으면), drill 혼자 연습하는 문장 [영어, 우리말](없으면 DEMO)
+//   내가 하는 말의 예시 문구는 34-phrases.js
 // }
 // 같은 낱말도 자리마다 뜻이 다르다: paddock 은 경마장에서 예시장·목장에서 방목지, heat 는 생산목장에서 발정·재활목장에서 열감
 const SIT_GROUPS = [['life', '여행·생활'], ['horse', '경마·목장']];
 const SITS = [
-  { id: 'daily', g: 'life', ko: '일상', sub: '인사와 가벼운 이야기', en: 'everyday small talk', say: [
-    ['Excuse me, may I ask you something?', '실례합니다. 뭐 좀 여쭤봐도 될까요?'], ['Where is the restroom?', '화장실이 어디예요?'], ["What's the Wi-Fi password?", '와이파이 비밀번호가 뭐예요?'],
-    ['Is this seat taken?', '여기 자리 있나요?'], ['Could you take a picture for us?', '사진 좀 찍어 주시겠어요?'], ["It's great to meet you.", '만나서 반갑습니다.']] },
-  { id: 'air', g: 'life', ko: '공항', sub: '체크인, 보안 검색, 탑승, 짐', en: 'at an airport: check-in, security, boarding or baggage', say: [
-    ['Where is the check-in counter for this flight?', '이 항공편 체크인 카운터가 어디예요?'], ['Which gate does it leave from?', '몇 번 탑승구에서 출발하나요?'], ['Is the flight on time?', '비행기가 제시간에 뜨나요?'],
-    ['Could I get an aisle seat?', '통로 쪽 자리로 주실 수 있나요?'], ["My bag didn't arrive.", '제 짐이 안 나왔어요.'], ['I missed my connection.', '연결편을 놓쳤어요.']] },
+  { id: 'daily', g: 'life', ko: '일상', sub: '인사와 가벼운 이야기', en: 'everyday small talk' },
+  { id: 'air', g: 'life', ko: '공항', sub: '체크인, 보안 검색, 탑승, 짐', en: 'at an airport: check-in, security, boarding or baggage' },
   { id: 'entry', g: 'life', ko: '입국심사', sub: '입국 심사관과 세관', en: 'at passport control or customs',
-    note: '심사대 앞에서는 휴대폰을 못 쓸 수 있어요. ‘혼자 해 보기’로 미리 연습하세요. 미국에 들어갈 때는 목장에 다녀온 일도 알려야 해요.',
+    note: '심사대 앞에서는 휴대폰을 못 쓸 수 있어요. ‘혼자 연습하기’로 미리 해 보세요. 미국에 들어갈 때는 목장에 다녀온 일도 알려야 해요.',
     tip: 'PARTNER is usually an immigration or customs officer. Replies are short, direct and honest. Never guess about visas, past refusals, arrests, money or goods: give yes, no and ask-back replies. If PARTNER asks about farms or animals, offer visited, will visit and did not visit. When the question is complicated, let one reply ask for a Korean interpreter.',
-    terms: 'immigration officer=입국 심사관, customs=세관, declare=신고하다, secondary inspection=2차 심사, fingerprints=지문, livestock=가축, ESTA=전자여행허가(ESTA), overstay=체류 기간을 넘기다', say: [
-      ["Here's my passport.", '여권 여기 있습니다.'], ["I'm here on business.", '업무로 왔습니다.'], ["I'm staying for about a week.", '일주일쯤 머무를 예정입니다.'],
-      ["Here's the address where I'm staying.", '묵을 곳 주소가 여기 있습니다.'], ["I've been to a horse farm recently.", '최근에 말 목장에 다녀왔습니다.'], ['Could I have a Korean interpreter, please?', '한국어 통역을 부탁할 수 있을까요?']], drill: [
+    terms: 'immigration officer=입국 심사관, customs=세관, declare=신고하다, secondary inspection=2차 심사, fingerprints=지문, livestock=가축, ESTA=전자여행허가(ESTA), overstay=체류 기간을 넘기다', drill: [
       ['Good afternoon. What is the purpose of your visit?', '안녕하세요. 방문 목적이 무엇인가요?'], ['How long will you be staying?', '얼마나 머무르실 예정인가요?'], ['Where will you be staying?', '어디에서 묵으시나요?'],
       ['What do you do for work?', '어떤 일을 하세요?'], ['Have you been on a farm or near livestock recently?', '최근에 농장에 가거나 가축 가까이에 간 적이 있나요?'], ['Are you carrying more than $10,000 in cash?', '현금을 1만 달러 넘게 가지고 계신가요?'],
       ['Do you have anything to declare?', '신고할 것이 있나요?'], ['Please place your right hand on the scanner.', '오른손을 스캐너에 올려 주세요.']] },
-  { id: 'taxi', g: 'life', ko: '택시·길', sub: '택시와 길 묻기', en: 'taking a taxi or asking for directions', say: [
-    ['To this address, please.', '이 주소로 가 주세요.'], ['How long will it take?', '얼마나 걸려요?'], ['Please drop me off here.', '여기서 내려 주세요.'],
-    ['How do I get to this place?', '여기에 어떻게 가나요?'], ['Is it within walking distance?', '걸어갈 수 있는 거리인가요?'], ['Could I get a receipt, please?', '영수증 부탁드려요.']] },
-  { id: 'hotel', g: 'life', ko: '호텔', sub: '체크인부터 체크아웃까지', en: 'at a hotel', say: [
-    ['Hi, I have a reservation.', '안녕하세요. 예약했습니다.'], ['Could I get a late checkout?', '늦게 체크아웃할 수 있을까요?'], ['Could I leave my bags here?', '짐을 여기 맡길 수 있을까요?'],
-    ["The air conditioner isn't working.", '에어컨이 안 돼요.'], ['Could I get more towels, please?', '수건을 더 받을 수 있을까요?'], ['Could you call a taxi for me?', '택시를 불러 주시겠어요?']] },
-  { id: 'food', g: 'life', ko: '식당', sub: '식당과 카페', en: 'at a restaurant or cafe', say: [
-    ['A table for two, please.', '두 명 자리 부탁해요.'], ['Could I see the menu, please?', '메뉴를 볼 수 있을까요?'], ['What do you recommend?', '추천해 주실 게 있나요?'],
-    ['Not too salty, please.', '너무 짜지 않게 해 주세요.'], ['Could I get this to go?', '이거 포장해 주시겠어요?'], ['Could we have the check, please?', '계산서 부탁드려요.']] },
-  { id: 'shop', g: 'life', ko: '쇼핑', sub: '가게에서 고르고 사기', en: 'shopping', say: [
-    ['How much is this?', '이거 얼마예요?'], ['Do you have this in another size?', '다른 사이즈 있나요?'], ['Could I try this on?', '입어 봐도 될까요?'],
-    ['Is this on sale?', '할인하나요?'], ["I'll take this one.", '이걸로 할게요.'], ['Could I get a refund?', '환불할 수 있을까요?']] },
-  { id: 'health', g: 'life', ko: '병원·약국', sub: '내가 아플 때', en: 'at a clinic, hospital or pharmacy', say: [
-    ['I need to see a doctor.', '병원 진료를 받고 싶어요.'], ['It hurts here.', '여기가 아파요.'], ['I have a fever.', '열이 나요.'],
-    ['Do you have medicine for a cold?', '감기약 있나요?'], ['How often should I take this?', '이 약은 하루에 몇 번 먹어요?'], ['I need a receipt for my insurance.', '보험에 낼 영수증이 필요해요.']] },
-  { id: 'work', g: 'life', ko: '업무·회의', sub: '회의와 업무 협의', en: 'a business meeting', say: [
-    ['Thank you for your time today.', '오늘 시간 내 주셔서 감사합니다.'], ['Could you walk me through the details?', '자세히 설명해 주시겠어요?'], ["What's the timeline?", '일정이 어떻게 되나요?'],
-    ['Let me summarize what we discussed.', '지금까지 나눈 이야기를 정리해 보겠습니다.'], ['Could you send me that by email?', '이메일로 보내 주시겠어요?'], ["I'd like to set up a follow-up meeting.", '후속 회의를 잡고 싶습니다.']] },
+  { id: 'taxi', g: 'life', ko: '택시·길', sub: '택시와 길 묻기', en: 'taking a taxi or asking for directions' },
+  { id: 'hotel', g: 'life', ko: '호텔', sub: '체크인부터 체크아웃까지', en: 'at a hotel' },
+  { id: 'food', g: 'life', ko: '식당', sub: '식당과 카페', en: 'at a restaurant or cafe' },
+  { id: 'shop', g: 'life', ko: '쇼핑', sub: '가게에서 고르고 사기', en: 'shopping' },
+  { id: 'health', g: 'life', ko: '병원·약국', sub: '내가 아플 때', en: 'at a clinic, hospital or pharmacy' },
+  { id: 'work', g: 'life', ko: '업무·회의', sub: '회의와 업무 협의', en: 'a business meeting' },
 
   { id: 'stud', g: 'horse', ko: '종마목장', sub: '씨수말, 교배료, 교배 상담', en: 'at a stallion farm',
     tip: 'PARTNER may be a stallion manager or a nominations secretary. Common topics: a stallion, his pedigree, race record and temperament, the stud fee and its terms, how many mares he covers, fertility, how his foals look and run, and which mares suit him.',
-    terms: 'stud fee=교배료, live foal guarantee=살아 있는 망아지가 태어나야 교배료를 내는 조건, stands and nurses=망아지가 일어서서 젖을 먹으면 교배료를 내는 조건, mare=씨암말, nomination=교배권, stallion share=종마 지분, syndicate=종마 공동 소유, cover=교배하다, his book=한 해 교배 두수, breeding shed=교배소, teaser=시정마, fertility=수태 능력, conception rate=수태율, first crop=첫해 자마들, freshman sire=자마가 처음 경주에 나온 씨수말, proven sire=자마 성적으로 검증된 씨수말, black type=블랙타입(대상경주 입상), nick=잘 맞는 혈통 배합, inbreeding=근친교배, outcross=이계교배, retired to stud=은퇴해 씨수말이 됨, pensioned=씨수말에서 은퇴함', say: [
-      ['Could we see this stallion, please?', '이 씨수말을 볼 수 있을까요?'], ['What is his stud fee this year?', '올해 교배료가 얼마인가요?'], ['Does the fee come with a live foal guarantee?', '살아 있는 망아지가 태어나야 내는 조건인가요?'],
-      ['How many mares did he cover last season?', '지난 시즌에 씨암말 몇 두와 교배했나요?'], ['How are his foals turning out?', '자마들은 어떻게 나오고 있나요?'], ['What kind of mares suit him best?', '어떤 씨암말과 잘 맞나요?']], drill: [
+    terms: 'stud fee=교배료, live foal guarantee=살아 있는 망아지가 태어나야 교배료를 내는 조건, stands and nurses=망아지가 일어서서 젖을 먹으면 교배료를 내는 조건, mare=씨암말, nomination=교배권, stallion share=종마 지분, syndicate=종마 공동 소유, cover=교배하다, his book=한 해 교배 두수, breeding shed=교배소, teaser=시정마, fertility=수태 능력, conception rate=수태율, first crop=첫해 자마들, freshman sire=자마가 처음 경주에 나온 씨수말, proven sire=자마 성적으로 검증된 씨수말, black type=블랙타입(대상경주 입상), nick=잘 맞는 혈통 배합, inbreeding=근친교배, outcross=이계교배, retired to stud=은퇴해 씨수말이 됨, pensioned=씨수말에서 은퇴함', drill: [
       ['Would you like to see him walk?', '걷는 모습을 보시겠어요?'], ['His stud fee is $50,000, stands and nurses.', '교배료는 5만 달러이고, 망아지가 일어서서 젖을 먹으면 내는 조건이에요.'], ['He covered 140 mares last season.', '지난 시즌에 씨암말 140두와 교배했어요.'],
       ['What kind of mare are you planning to send him?', '어떤 씨암말을 보내려고 하세요?']] },
   { id: 'mare', g: 'horse', ko: '생산목장', sub: '씨암말, 분만, 망아지', en: 'at a broodmare farm',
     tip: 'PARTNER may be a farm manager or a foaling manager. Common topics: mares in foal, pregnancy checks, due dates, foaling, the health and legs of foals, weaning, breeding plans for next season and boarding fees.',
-    terms: 'mare=씨암말, in foal=임신 중, barren=공태(임신하지 않음), maiden mare=처음 교배하는 암말, foaling=분만, due date=분만 예정일, heat=발정, foal heat=분만 뒤 첫 발정, covered=교배한, breed back=분만한 해에 다시 교배하다, slipped=유산한, colostrum=초유, nurse mare=대신 젖을 먹이는 암말, suckling=젖먹이 망아지, weaning=이유, produce record=자마 성적, paddock=방목지, turnout=방목, board=위탁 관리비, farrier=장제사, toes in=발끝이 안으로 향함, toes out=발끝이 바깥으로 향함', say: [
-      ['When is this mare due to foal?', '이 씨암말은 분만 예정일이 언제인가요?'], ['Which stallion is she in foal to?', '어느 씨수말의 망아지를 배고 있나요?'], ['Could I see the foal walk, please?', '망아지가 걷는 모습을 볼 수 있을까요?'],
-      ['How have her foals done at the races?', '이 씨암말의 자마들은 경주 성적이 어떤가요?'], ['When do you wean the foals?', '망아지 이유는 언제 하나요?'], ['How much is the board per day?', '하루 위탁 관리비는 얼마인가요?']], drill: [
+    terms: 'mare=씨암말, in foal=임신 중, barren=공태(임신하지 않음), maiden mare=처음 교배하는 암말, foaling=분만, due date=분만 예정일, heat=발정, foal heat=분만 뒤 첫 발정, covered=교배한, breed back=분만한 해에 다시 교배하다, slipped=유산한, colostrum=초유, nurse mare=대신 젖을 먹이는 암말, suckling=젖먹이 망아지, weaning=이유, produce record=자마 성적, paddock=방목지, turnout=방목, board=위탁 관리비, farrier=장제사, toes in=발끝이 안으로 향함, toes out=발끝이 바깥으로 향함', drill: [
       ['She is due on March 10.', '분만 예정일은 3월 10일이에요.'], ['She had a nice colt last night.', '어젯밤에 좋은 수망아지를 낳았어요.'], ['He toes in a little, but he should grow out of it.', '발끝이 조금 안으로 향하지만, 크면서 좋아질 거예요.'],
       ['Do you want to breed her back this year?', '올해 다시 교배하시겠어요?']] },
   { id: 'sale', g: 'horse', ko: '경매장', sub: '말 보기, 수의 자료, 응찰', en: 'at a horse auction',
     tip: "PARTNER may be a consignor, an agent, a vet or sales staff. Common topics: looking at a horse and having it walk, X-rays and scopes in the repository, past surgery, the reserve, price expectations, bidding, paperwork after a purchase and shipping. Never state ME's budget or bidding limit, even if NOTES or ABOUT ME give one, and never let a reply commit ME to a price.",
-    terms: 'hip number=상장 번호, repository=수의 자료실(레포지토리), scope=내시경 검사, vetting=수의 검사, withdrawn=상장 취소, bid=응찰, RNA=유찰(최저 낙찰가에 못 미침), buy back=판매자가 되삼(유찰), bring=(얼마에) 팔리다, short list=후보 명단, pinhook=사서 키워 되팔기(핀후킹), private sale=경매 뒤 개별 거래, session=세션(경매 회차), sales ticket=매매 확인서, chip=골편, ankle=구절, fetlock=구절, sesamoid=종자골, toes in=발끝이 안으로 향함, toes out=발끝이 바깥으로 향함, back at the knee=앞무릎이 뒤로 들어감, over at the knee=앞무릎이 앞으로 나옴, offset knees=앞무릎 아래가 바깥으로 치우침, correct=(다리가) 바른, good bone=뼈대가 튼튼함', say: [
-      ['Could I see this horse, please?', '이 말을 볼 수 있을까요?'], ['Could you walk the horse for me, please?', '말이 걷는 모습을 보여 주시겠어요?'], ['Are the X-rays and the scope in the repository?', '엑스레이와 내시경 자료가 레포지토리에 있나요?'],
-      ['Has the horse had any surgery?', '이 말은 수술한 적이 있나요?'], ['What do you think this horse will bring?', '이 말이 얼마쯤에 팔릴 것 같으세요?'], ['Could you help me arrange the shipping?', '말 수송을 도와주실 수 있나요?']], drill: [
+    terms: 'hip number=상장 번호, repository=수의 자료실(레포지토리), scope=내시경 검사, vetting=수의 검사, withdrawn=상장 취소, bid=응찰, RNA=유찰(최저 낙찰가에 못 미침), buy back=판매자가 되삼(유찰), bring=(얼마에) 팔리다, short list=후보 명단, pinhook=사서 키워 되팔기(핀후킹), private sale=경매 뒤 개별 거래, session=세션(경매 회차), sales ticket=매매 확인서, chip=골편, ankle=구절, fetlock=구절, sesamoid=종자골, toes in=발끝이 안으로 향함, toes out=발끝이 바깥으로 향함, back at the knee=앞무릎이 뒤로 들어감, over at the knee=앞무릎이 앞으로 나옴, offset knees=앞무릎 아래가 바깥으로 치우침, correct=(다리가) 바른, good bone=뼈대가 튼튼함', drill: [
       ['Would you like to see him walk again?', '걷는 모습을 다시 보시겠어요?'], ['The X-rays are clean, and he scoped well.', '엑스레이는 깨끗하고 내시경 결과도 좋아요.'], ['He had a chip taken out of his ankle in July.', '7월에 구절에서 골편을 제거했어요.'],
       ['The reserve is $80,000.', '최저 낙찰가는 8만 달러예요.'], ['Are you going to bid on him?', '이 말에 응찰하실 건가요?']] },
   { id: 'train', g: 'horse', ko: '트레이닝센터', sub: '1세마 순치, 신마, 경주마 조교', en: 'at a Thoroughbred training center',
     tip: 'PARTNER may be a trainer, a center manager or a rider. Common topics: breaking yearlings (first saddle, first rider, manners), unraced horses (gallops, gate schooling, first breezes, the first race), racehorses in training (works, soundness, going back to the racetrack), daily rates and videos.',
-    terms: 'breaking=순치(브레이킹), round pen=원형 마장, long lines=긴 고삐 훈련, under tack=안장을 얹고 사람이 탄, jog=속보, two-minute lick=1마일을 2분에 달리는 구보, gate schooling=출발대 연습, first set=첫 번째 조교 조, unraced horse=신마(첫 경주 전의 말), first start=첫 출전, legged up=기초 체력이 잡힌, race fit=출전할 몸이 된, sound=다리에 이상이 없는, a little off=걸음이 조금 고르지 않은, lame=파행, sore shins=앞 정강이 통증, bucked shins=중수골 골막염(앞 정강이 통증), back off=운동량을 줄이다, turn out=방목해 쉬게 하다, green=아직 서툰, precocious=조숙한, late developer=만숙형(늦게 크는 말), day rate=하루 위탁비, stride=보폭', say: [
-      ['How is the breaking going?', '순치는 잘 되고 있나요?', '1세마'], ['When will you start riding the yearling?', '언제부터 사람을 태우나요?', '1세마'], ['What is the temperament like?', '성격은 어떤가요?', '1세마'],
-      ['Has the horse had any gate schooling yet?', '출발대 연습은 했나요?', '신마'], ['When will the horse start breezing?', '브리즈는 언제부터 하나요?', '신마'], ['When do you think the first race will be?', '첫 경주는 언제쯤으로 보세요?', '신마'],
-      ['How did the last breeze go?', '지난번 브리즈는 어땠나요?', '경주마'], ['What is the training plan for this week?', '이번 주 조교 계획은 어떻게 되나요?', '경주마'], ['When can the horse go back to the racetrack?', '언제 경마장으로 돌아갈 수 있나요?', '경주마']], drill: [
+    terms: 'breaking=순치(브레이킹), round pen=원형 마장, long lines=긴 고삐 훈련, under tack=안장을 얹고 사람이 탄, jog=속보, two-minute lick=1마일을 2분에 달리는 구보, gate schooling=출발대 연습, first set=첫 번째 조교 조, unraced horse=신마(첫 경주 전의 말), first start=첫 출전, legged up=기초 체력이 잡힌, race fit=출전할 몸이 된, sound=다리에 이상이 없는, a little off=걸음이 조금 고르지 않은, lame=파행, sore shins=앞 정강이 통증, bucked shins=중수골 골막염(앞 정강이 통증), back off=운동량을 줄이다, turn out=방목해 쉬게 하다, green=아직 서툰, precocious=조숙한, late developer=만숙형(늦게 크는 말), day rate=하루 위탁비, stride=보폭', drill: [
       ['We just started breaking your yearling last week.', '지난주에 1세마 순치를 막 시작했어요.'], ['He is still a little green, but he is learning fast.', '아직 조금 서툴지만 빨리 배우고 있어요.'], ['He breezed three furlongs in 36 seconds this morning.', '오늘 아침에 3펄롱(600m) 브리즈를 36초에 했어요.'],
       ['His shins are a little sore, so we will back off for two weeks.', '앞 정강이가 조금 아파서 2주 동안 운동을 줄일게요.'], ['When would you like to send him to the racetrack?', '언제 경마장으로 보내고 싶으세요?']] },
   { id: 'track', g: 'horse', ko: '경마장', sub: '마방, 아침 조교, 경주', en: 'at a racetrack, around the barns, the paddock or the races',
     tip: 'PARTNER may be a trainer, an assistant trainer, a jockey, a groom or a racing official, and ME may be visiting a horse that ME owns or works with. Common topics: how the horse is doing, morning workouts, race plans, post positions, the ride and the result.',
-    terms: 'barn=마방, backside=마사 지역, paddock=예시장, starting gate=출발대, post position=게이트 번호, post time=출발 시각, jockey=기수, groom=말 관리사, exercise rider=조교 기승자, stewards=심판위원, enter=출전 신청을 하다, scratch=출전 취소, maiden=미승리마, claiming race=클레이밍 경주, allowance race=얼라우언스 경주(조건 경주), stakes race=대상경주, purse=총상금, length=마신, place bet=2착 안에 들면 맞는 마권, show bet=3착 안에 들면 맞는 마권, dirt=더트 주로, turf=잔디 주로, homestretch=결승 직선 주로, condition book=경주 조건표, photo finish=사진 판정, silks=기수복, sound=다리에 이상이 없는, came out of the race=경주를 뛴 뒤 상태가 (어떠하다)', say: [
-      ['Which barn is our horse in?', '저희 말은 어느 마방에 있나요?'], ['How is the horse doing these days?', '요즘 말 상태는 어떤가요?'], ['When is the next race, and what is the distance?', '다음 경주는 언제이고, 거리는 얼마인가요?'],
-      ['Who is going to ride?', '어느 기수가 타나요?'], ['Could I watch the workout tomorrow morning?', '내일 아침 조교를 볼 수 있을까요?'], ['How did the horse come out of the race?', '경주를 뛴 뒤 말 상태는 어떤가요?']], drill: [
+    terms: 'barn=마방, backside=마사 지역, paddock=예시장, starting gate=출발대, post position=게이트 번호, post time=출발 시각, jockey=기수, groom=말 관리사, exercise rider=조교 기승자, stewards=심판위원, enter=출전 신청을 하다, scratch=출전 취소, maiden=미승리마, claiming race=클레이밍 경주, allowance race=얼라우언스 경주(조건 경주), stakes race=대상경주, purse=총상금, length=마신, place bet=2착 안에 들면 맞는 마권, show bet=3착 안에 들면 맞는 마권, dirt=더트 주로, turf=잔디 주로, homestretch=결승 직선 주로, condition book=경주 조건표, photo finish=사진 판정, silks=기수복, sound=다리에 이상이 없는, came out of the race=경주를 뛴 뒤 상태가 (어떠하다)', drill: [
       ['Your horse is entered in the fifth race on Saturday.', '말이 토요일 5경주에 출전 신청이 되어 있어요.'], ['We drew post position 8.', '8번 게이트를 받았어요.'], ['He came out of the race in good shape.', '경주를 뛰고 나서도 말 상태가 좋아요.'],
       ['What do you think about running him back in four weeks?', '4주 뒤에 다시 출전시키는 건 어떠세요?']] },
   { id: 'rehab', g: 'horse', ko: '휴양·재활목장', sub: '쉬는 말, 다친 말의 회복', en: 'at a layup and rehabilitation farm for horses',
     tip: "PARTNER may be a farm manager, a therapist or a vet talking about a horse. Common topics: how the injury looks today, swelling and heat, rest and exercise, treatments, the next recheck, when training can start again, and costs. Keep limbs, sides (left or right), days and numbers exact. Let one reply ask for the X-rays, the vet report or the vet's opinion.",
-    terms: "layup=휴양, stall rest=마방 안에서 쉬기, hand walking=손으로 끌며 걷기, tack walking=사람을 태우고 걷기, turnout=방목, paddock=방목지, heat=열감, filling=부기, fetlock=구절, ankle=구절, suspensory=계인대, tendon=힘줄(건), bowed tendon=굴건염, sesamoid=종자골, cannon bone=관골(중수골·중족골), splint=관골류(스플린트), chip=골편, bone bruise=뼈 타박상, cold saltwater spa=찬 소금물 스파, water treadmill=수중 트레드밀, shockwave=충격파 치료, hyperbaric chamber=고압 산소 치료, recheck=재검, prognosis=예후, sound=다리에 이상이 없는, cleared=운동해도 좋다는 확인을 받은", say: [
-      ['How is the leg today?', '오늘 다리 상태는 어떤가요?'], ['Is there still any heat or swelling?', '아직 열감이나 부기가 있나요?'], ['What treatment is the horse getting now?', '지금 어떤 치료를 받고 있나요?'],
-      ['When is the next recheck?', '다음 재검은 언제인가요?'], ['When can the horse go back into training?', '언제 조교를 다시 시작할 수 있나요?'], ['Could you send me the X-rays and the vet report?', '엑스레이와 수의사 소견서를 보내 주시겠어요?']], drill: [
+    terms: "layup=휴양, stall rest=마방 안에서 쉬기, hand walking=손으로 끌며 걷기, tack walking=사람을 태우고 걷기, turnout=방목, paddock=방목지, heat=열감, filling=부기, fetlock=구절, ankle=구절, suspensory=계인대, tendon=힘줄(건), bowed tendon=굴건염, sesamoid=종자골, cannon bone=관골(중수골·중족골), splint=관골류(스플린트), chip=골편, bone bruise=뼈 타박상, cold saltwater spa=찬 소금물 스파, water treadmill=수중 트레드밀, shockwave=충격파 치료, hyperbaric chamber=고압 산소 치료, recheck=재검, prognosis=예후, sound=다리에 이상이 없는, cleared=운동해도 좋다는 확인을 받은", drill: [
       ['The swelling is down, but there is still a little heat.', '부기는 빠졌지만 아직 열감이 조금 있어요.'], ['We are hand walking him for 20 minutes a day.', '하루에 20분씩 손으로 끌며 걷게 하고 있어요.'], ['The vet wants to take X-rays again in 30 days.', '수의사가 30일 뒤에 엑스레이를 다시 찍자고 해요.'],
       ['Would you like us to start the water treadmill?', '수중 트레드밀을 시작할까요?']] },
   { id: 'vet', g: 'horse', ko: '말 병원', sub: '수의사, 검사, 수술', en: 'at an equine hospital or with a horse vet',
     tip: "PARTNER may be an equine vet or surgeon. The talk is about a horse, not about ME's own health. Keep findings, limbs, sides (left or right), days and numbers exact. When PARTNER proposes surgery or a treatment, let one reply ask about the risks or the cost and one ask for time to decide.",
-    terms: 'films=엑스레이(방사선 사진), ultrasound=초음파, scope=내시경 검사, bone scan=뼈 스캔, nerve block=신경 차단 검사, flexion test=굴곡 검사, lameness=파행, hairline fracture=실금, condylar fracture=관절융기 골절, displaced=어긋난, chip=골편, arthroscopic surgery=관절경 수술, fetlock=구절, ankle=구절, stifle=무릎 관절(슬관절), suspensory=계인대, sesamoid=종자골, colic=산통, bled=폐출혈이 있었다, roaring=천명증(후두 마비), tie-back=후두 수술(타이백), tying up=운동 뒤 근육 경직(횡문근융해증), physitis=골단염, OCD=박리성 골연골염(OCD), cyst=뼈 낭종, bute=소염진통제(뷰트), sedation=진정, anesthesia=마취, prognosis=예후, guarded prognosis=장담하기 어려운 예후', say: [
-      ['What did the X-rays show?', '엑스레이 결과가 어떻게 나왔나요?'], ['How serious is it?', '얼마나 심각한가요?'], ['Does the horse need surgery?', '수술을 해야 하나요?'],
-      ['What are the chances of racing again?', '다시 경주를 뛸 가능성은 어느 정도인가요?'], ['How long will the horse need to rest?', '얼마나 쉬어야 하나요?'], ['How much will it cost?', '비용은 얼마나 드나요?']], drill: [
+    terms: 'films=엑스레이(방사선 사진), ultrasound=초음파, scope=내시경 검사, bone scan=뼈 스캔, nerve block=신경 차단 검사, flexion test=굴곡 검사, lameness=파행, hairline fracture=실금, condylar fracture=관절융기 골절, displaced=어긋난, chip=골편, arthroscopic surgery=관절경 수술, fetlock=구절, ankle=구절, stifle=무릎 관절(슬관절), suspensory=계인대, sesamoid=종자골, colic=산통, bled=폐출혈이 있었다, roaring=천명증(후두 마비), tie-back=후두 수술(타이백), tying up=운동 뒤 근육 경직(횡문근융해증), physitis=골단염, OCD=박리성 골연골염(OCD), cyst=뼈 낭종, bute=소염진통제(뷰트), sedation=진정, anesthesia=마취, prognosis=예후, guarded prognosis=장담하기 어려운 예후', drill: [
       ['There is a small chip in the left front fetlock.', '왼쪽 앞다리 구절에 작은 골편이 있어요.'], ['I recommend surgery to take it out.', '수술로 빼내는 것이 좋겠어요.'], ['He will need about 60 days of rest.', '60일쯤 쉬어야 해요.'],
       ['Do you want me to go ahead?', '진행할까요?']] },
-  { id: 'horse', g: 'horse', ko: '말·경주마', sub: '그 밖의 말 이야기', en: 'talking about racehorses, pedigrees and the horse business', say: [
-    ['Could I see the horse walk, please?', '말이 걷는 모습을 볼 수 있을까요?'], ['Could you tell me about the pedigree?', '혈통을 설명해 주시겠어요?'], ['May I see the vet report and X-rays?', '수의 검사 결과와 엑스레이를 볼 수 있을까요?'],
-    ['How has the training been going?', '요즘 조교는 어떻게 되고 있나요?'], ['When is the next race?', '다음 경주는 언제인가요?'], ['Has the horse had any injuries?', '다친 적이 있나요?']], drill: [
+  { id: 'horse', g: 'horse', ko: '말·경주마', sub: '그 밖의 말 이야기', en: 'talking about racehorses, pedigrees and the horse business', drill: [
     ['What do you do for work?', '어떤 일을 하세요?'], ['What kind of horses are you looking for?', '어떤 말을 찾고 계세요?'], ['What do you think about the price?', '가격은 어떻게 생각하세요?']] },
 ];
 const sitOf = id => SITS.find(s => s.id === id) || SITS[0];
 const isHorse = id => sitOf(id).g === 'horse';
-const startersOf = id => sitOf(id).say.map(([en, ko, tag]) => ({ tag: tag || '', en, ko }));
 // 말 분야 낱말: 경마·목장 묶음의 모든 상황에서 Claude 에게 알리는 우리말 짝
 const HORSE_TERMS = 'yearling=1세마, two-year-old=2세마, weanling=이유한 망아지, foal=망아지, colt=수말, filly=암말, mare=암말, broodmare=씨암말, stallion=씨수말, gelding=거세마, sire=부마, dam=모마, damsire=외조부마, half sister=반자매, half brother=반형제, progeny=자마, breeze=브리즈(빠른 조교), workout=조교, gallop=구보, trainer=조교사, consignor=판매 대리인, hammer price=낙찰가, reserve=최저 낙찰가, conformation=체형, gaskin=하퇴(종아리), hock=비절, knee=앞무릎, pastern=발목(계부), furlong=펄롱(200m), hand=핸드(약 10cm), bay=갈색, dark bay=흑갈색, chestnut=밤색, gray or roan=회색';
 const pairsOf = t => String(t || '').split(/[\n,]/).map(squash).filter(Boolean);
@@ -1242,7 +1252,7 @@ const HORSE_BANK = [
 ];
 const siteBank = id => (id === 'entry' || id === 'air' ? ENTRY_BANK : isHorse(id) ? HORSE_BANK : []);
 
-// ── 혼자 해 보기: 상대가 이렇게 말한 것으로 하고 끝까지 해 본다(번역이 준비되지 않아도 우리말이 나온다) ──
+// ── 혼자 연습하기: 상대가 이렇게 말한 것으로 하고 끝까지 해 본다(번역이 준비되지 않아도 우리말이 나온다) ──
 const DEMO = [
   ['Hi, welcome! Do you have a reservation?', '안녕하세요, 어서 오세요! 예약하셨나요?'],
   ['How long are you planning to stay?', '얼마나 머무르실 예정인가요?'],
@@ -1252,6 +1262,303 @@ const DEMO = [
 const drillOf = id => (sitOf(id).drill || DEMO).map(([en, ko]) => ({ en, ko }));
 const KNOWN = new Map([...DEMO, ...SITS.flatMap(s => s.drill || [])].map(([en, ko]) => [wordsOf(en).join(' '), ko]));
 const knownKo = en => KNOWN.get(wordsOf(en).join(' ')) || '';
+
+;
+// ── src/core/34-phrases.js
+// ───────────────────────── 상황별 예시 문구: 내가 먼저 꺼내거나 말을 이을 때 누르는 말 ─────────────────────────
+// 상황(32-sits.js 의 id)마다 [묶음 이름, [[영어, 우리말], …]] 여러 개. 첫 묶음의 앞쪽이 그 자리에서 가장 먼저 쓸 말이다
+//  · 묶음 이름은 네 글자까지(휴대폰 한 줄에 다 보이게), 한 묶음은 여섯 문장(화면을 넘기지 않고 다 보이게)
+//  · 영어는 상대가 한 번에 알아듣는 짧은 미국 영어로, 우리말은 그 영어와 뜻이 똑같게. 숫자는 우리말에서 숫자로 쓴다
+//  · 어디서나 쓰는 한마디(다시 한번·천천히…)는 30-bank.js 의 QUICK 이 맡아 맨 끝 ‘기본’ 묶음에 나온다
+const PHRASES = {
+  daily: [
+    ['묻기', [
+      ['Excuse me, may I ask you something?', '실례합니다. 뭐 좀 여쭤봐도 될까요?'], ['Where is the restroom?', '화장실이 어디예요?'], ["What's the Wi-Fi password?", '와이파이 비밀번호가 뭐예요?'],
+      ['Is this seat taken?', '여기 자리 있나요?'], ['Is there a convenience store near here?', '이 근처에 편의점이 있나요?'], ['May I take pictures here?', '여기서 사진을 찍어도 되나요?']]],
+    ['부탁', [
+      ['Could you help me, please?', '저 좀 도와주시겠어요?'], ['Could you take a picture for us?', '사진 좀 찍어 주시겠어요?'], ['Could you show me how to do this?', '이거 어떻게 하는지 보여 주시겠어요?'],
+      ['Could I charge my phone here?', '여기서 휴대폰을 충전해도 될까요?'], ['Could you write down the address for me?', '주소를 적어 주시겠어요?'], ['Could you call me a taxi, please?', '택시를 불러 주시겠어요?']]],
+    ['인사', [
+      ["It's great to meet you.", '만나서 반갑습니다.'], ['May I have your name?', '성함이 어떻게 되세요?'], ["I'm from Korea.", '저는 한국에서 왔어요.'],
+      ['This is my first time here.', '여기는 처음이에요.'], ["I'm sorry, my English isn't very good.", '죄송해요. 제가 영어를 잘하지 못해요.'], ['How have you been?', '그동안 잘 지내셨어요?']]],
+    ['이야기', [
+      ['The weather is really nice today.', '오늘 날씨가 정말 좋네요.'], ['What do you do for work?', '어떤 일을 하세요?'], ['How long have you lived here?', '여기 사신 지 얼마나 됐어요?'],
+      ['What is there to see around here?', '이 근처에 볼 만한 곳이 있나요?'], ['Have you ever been to Korea?', '한국에 가 보신 적 있으세요?'], ['I really like this town.', '이 동네가 정말 마음에 들어요.']]],
+    ['마무리', [
+      ['Thank you for all your help.', '여러모로 도와주셔서 감사합니다.'], ['I had a great time today.', '오늘 정말 즐거웠어요.'], ['Could I have your contact information?', '연락처를 알 수 있을까요?'],
+      ["Let's keep in touch.", '계속 연락하고 지내요.'], ['I have to go now.', '이제 가 봐야 해요.'], ['Have a great day!', '좋은 하루 보내세요!']]],
+  ],
+  air: [
+    ['체크인', [
+      ['Where is the check-in counter for this flight?', '이 항공편 체크인 카운터가 어디예요?'], ["I'd like to check in, please.", '체크인해 주세요.'], ['Could I get an aisle seat?', '통로 쪽 자리로 주실 수 있나요?'],
+      ['Could I get a window seat?', '창가 쪽 자리로 주실 수 있나요?'], ['I have two bags to check.', '부칠 짐이 2개예요.'], ['How much is it for one more bag?', '짐을 하나 더 부치면 얼마예요?']]],
+    ['탑승', [
+      ['Which gate does it leave from?', '몇 번 탑승구에서 출발하나요?'], ['Is the flight on time?', '비행기가 제시간에 뜨나요?'], ['When does boarding start?', '탑승은 언제 시작해요?'],
+      ['Is this the line for security?', '보안 검색 줄이 여기인가요?'], ['Do I need to take out my laptop?', '노트북을 꺼내야 하나요?'], ['Do I need to take off my shoes?', '신발을 벗어야 하나요?']]],
+    ['기내', [
+      ['Excuse me, I think this is my seat.', '실례지만 여기가 제 자리인 것 같아요.'], ['Could you help me put this in the overhead bin?', '이거 선반에 올리는 것 좀 도와주시겠어요?'], ['Could I get some water, please?', '물 좀 주시겠어요?'],
+      ['Could I get a blanket, please?', '담요 좀 주시겠어요?'], ['Excuse me, may I get by?', '실례합니다. 좀 지나가도 될까요?'], ['What time do we land?', '몇 시에 도착해요?']]],
+    ['짐', [
+      ['Where is the baggage claim?', '짐 찾는 곳이 어디예요?'], ["My bag didn't arrive.", '제 짐이 안 나왔어요.'], ['Where do I report a missing bag?', '없어진 짐은 어디에 신고하나요?'],
+      ["Here's my baggage claim tag.", '수하물 표 여기 있어요.'], ['My suitcase is damaged.', '제 여행 가방이 망가졌어요.'], ['Could you send it to my hotel?', '호텔로 보내 주실 수 있나요?']]],
+    ['지연', [
+      ['I missed my connection.', '연결편을 놓쳤어요.'], ['Could you put me on the next flight?', '다음 비행기로 바꿔 주실 수 있나요?'], ['How long is the delay?', '얼마나 늦어지나요?'],
+      ['My flight was canceled. What should I do?', '비행기가 취소됐어요. 어떻게 해야 하나요?'], ['Where do I go for my connecting flight?', '연결편을 타려면 어디로 가야 하나요?'], ['Do I need to check my bags again?', '짐을 다시 부쳐야 하나요?']]],
+  ],
+  entry: [
+    ['목적', [
+      ["Here's my passport.", '여권 여기 있습니다.'], ["I'm here on business.", '업무로 왔습니다.'], ["I'm here to attend a meeting.", '회의에 참석하러 왔습니다.'],
+      ["I'm here to visit horse farms.", '말 목장을 방문하러 왔습니다.'], ["I'm here for sightseeing.", '관광하러 왔습니다.'], ['This is my first visit.', '이번이 첫 방문입니다.']]],
+    ['숙소', [
+      ["I'm staying for about a week.", '일주일쯤 머무를 예정입니다.'], ["Here's the address where I'm staying.", '묵을 곳 주소가 여기 있습니다.'], ["I'm staying at a hotel.", '호텔에 묵습니다.'],
+      ["Here's my return ticket.", '돌아가는 항공권이 여기 있습니다.'], ["I'm traveling alone.", '혼자 왔습니다.'], ["I'm traveling with my colleagues.", '동료들과 함께 왔습니다.']]],
+    ['세관', [
+      ['I have nothing to declare.', '신고할 것이 없습니다.'], ['I have some food to declare.', '신고할 음식이 조금 있습니다.'], ['Do I need to declare this?', '이것도 신고해야 하나요?'],
+      ['These are gifts.', '이것은 선물입니다.'], ['This is medicine for my own use.', '제가 쓰는 약입니다.'], ['May I close my bag now?', '이제 가방을 닫아도 될까요?']]],
+    ['농장', [
+      ["I've been to a horse farm recently.", '최근에 말 목장에 다녀왔습니다.'], ["I'm going to visit a horse farm on this trip.", '이번 여행에서 말 목장에 갈 예정입니다.'], ["I haven't been to a farm recently.", '최근에 농장에 간 적이 없습니다.'],
+      ['I wore these shoes on a farm.', '이 신발을 신고 농장에 갔습니다.'], ['My shoes and clothes are clean.', '신발과 옷은 깨끗합니다.'], ['What do I need to do?', '제가 어떻게 해야 하나요?']]],
+    ['도움', [
+      ['Could I have a Korean interpreter, please?', '한국어 통역을 부탁할 수 있을까요?'], ["I'm sorry, I don't understand the question.", '죄송하지만 질문을 이해하지 못했습니다.'], ['May I use my phone to translate?', '휴대폰으로 번역해도 될까요?'],
+      ['How long will this take?', '얼마나 걸릴까요?'], ['I have a connecting flight.', '연결편을 타야 합니다.'], ['Where do I go next?', '다음에는 어디로 가야 하나요?']]],
+  ],
+  taxi: [
+    ['택시', [
+      ['To this address, please.', '이 주소로 가 주세요.'], ['How long will it take?', '얼마나 걸려요?'], ['How much will it be?', '요금이 얼마나 나올까요?'],
+      ['Are you here to pick me up?', '저를 태우러 오셨나요?'], ['Could you open the trunk, please?', '트렁크 좀 열어 주시겠어요?'], ["I'm in a hurry.", '제가 좀 급해요.']]],
+    ['가는 중', [
+      ['Please drop me off here.', '여기서 내려 주세요.'], ['Please stop at the entrance.', '입구 앞에서 세워 주세요.'], ['Could you wait here for ten minutes?', '여기서 10분만 기다려 주시겠어요?'],
+      ['Could you turn on the air conditioner?', '에어컨 좀 켜 주시겠어요?'], ['Can I pay by card?', '카드로 내도 되나요?'], ['Could I get a receipt, please?', '영수증 부탁드려요.']]],
+    ['길', [
+      ['How do I get to this place?', '여기에 어떻게 가나요?'], ['Is it within walking distance?', '걸어갈 수 있는 거리인가요?'], ['Could you show me on the map?', '지도에서 보여 주시겠어요?'],
+      ["I think I'm lost.", '길을 잃은 것 같아요.'], ['Am I going the right way?', '이쪽으로 가는 게 맞나요?'], ['Where is the main entrance?', '정문이 어디예요?']]],
+    ['대중교통', [
+      ['Where can I buy a ticket?', '표는 어디서 사요?'], ['Does this bus go downtown?', '이 버스가 시내로 가나요?'], ['Where should I get off for this place?', '여기에 가려면 어디서 내려야 하나요?'],
+      ['When is the next train?', '다음 기차는 언제예요?'], ['Where do I transfer?', '어디서 갈아타요?'], ['When does the last bus leave?', '막차는 언제 떠나요?']]],
+    ['렌터카', [
+      ['I reserved a car.', '차를 예약했어요.'], ["I'd like full coverage, please.", '보험은 모두 보장되는 걸로 해 주세요.'], ["There's already a scratch here.", '여기 이미 긁힌 자국이 있어요.'],
+      ['Where do I return the car?', '차는 어디에 반납하나요?'], ['How do I use this gas pump?', '이 주유기는 어떻게 써요?'], ['Where can I park?', '어디에 주차할 수 있나요?']]],
+  ],
+  hotel: [
+    ['체크인', [
+      ['Hi, I have a reservation.', '안녕하세요. 예약했습니다.'], ["Here's my passport and credit card.", '여권과 신용카드 여기 있어요.'], ['Could I check in early?', '일찍 체크인할 수 있을까요?'],
+      ['Could I get a quiet room?', '조용한 방으로 주실 수 있나요?'], ['What time is breakfast?', '아침 식사는 몇 시예요?'], ["What's the Wi-Fi password?", '와이파이 비밀번호가 뭐예요?']]],
+    ['방', [
+      ["The air conditioner isn't working.", '에어컨이 안 돼요.'], ["There's no hot water.", '뜨거운 물이 안 나와요.'], ['The toilet is clogged.', '변기가 막혔어요.'],
+      ["My key card doesn't work.", '카드 키가 안 돼요.'], ['The room next door is too noisy.', '옆방이 너무 시끄러워요.'], ['Could I change rooms?', '방을 바꿀 수 있을까요?']]],
+    ['부탁', [
+      ['Could I get more towels, please?', '수건을 더 받을 수 있을까요?'], ['Could I get another pillow?', '베개를 하나 더 받을 수 있을까요?'], ['Could you call a taxi for me?', '택시를 불러 주시겠어요?'],
+      ['Could I get a wake-up call at six?', '6시에 모닝콜을 부탁해도 될까요?'], ['Could you print this for me?', '이것 좀 인쇄해 주시겠어요?'], ['Could you recommend a restaurant nearby?', '근처 식당을 추천해 주시겠어요?']]],
+    ['시설', [
+      ['Is there a gym in the hotel?', '호텔에 헬스장이 있나요?'], ['Is there a laundry room?', '세탁실이 있나요?'], ['Where is the ice machine?', '제빙기는 어디에 있어요?'],
+      ['Is parking free?', '주차는 무료인가요?'], ['Is there a shuttle to the airport?', '공항 가는 셔틀버스가 있나요?'], ['Is the front desk open all night?', '프런트는 밤새 열려 있나요?']]],
+    ['체크아웃', [
+      ["I'd like to check out, please.", '체크아웃할게요.'], ['Could I get a late checkout?', '늦게 체크아웃할 수 있을까요?'], ['Could I leave my bags here?', '짐을 여기 맡길 수 있을까요?'],
+      ['What is this charge for?', '이 요금은 뭐예요?'], ['Could I stay one more night?', '하루 더 묵을 수 있을까요?'], ['Could I get a receipt, please?', '영수증 부탁드려요.']]],
+  ],
+  food: [
+    ['자리', [
+      ['A table for two, please.', '두 명 자리 부탁해요.'], ['I have a reservation at seven.', '7시에 예약했어요.'], ["We don't have a reservation.", '예약은 안 했어요.'],
+      ['How long is the wait?', '얼마나 기다려야 해요?'], ['Could we sit by the window?', '창가에 앉을 수 있을까요?'], ['Could we sit outside?', '바깥 자리에 앉을 수 있을까요?']]],
+    ['주문', [
+      ['Could I see the menu, please?', '메뉴를 볼 수 있을까요?'], ['What do you recommend?', '추천해 주실 게 있나요?'], ["I'll have this one, please.", '이걸로 주세요.'],
+      ['We need a few more minutes.', '조금 더 보고 주문할게요.'], ["We'd like to share this.", '이건 나눠 먹을게요.'], ["I'd like a cup of coffee, please.", '커피 한 잔 주세요.']]],
+    ['입맛', [
+      ['Not too salty, please.', '너무 짜지 않게 해 주세요.'], ['Is this spicy?', '이거 매워요?'], ['Medium, please.', '미디엄으로 구워 주세요.'],
+      ['No onions, please.', '양파는 빼 주세요.'], ['Does this have nuts in it?', '여기에 견과류가 들어 있나요?'], ['Could I get the sauce on the side?', '소스는 따로 주시겠어요?']]],
+    ['식사 중', [
+      ['Could I get some more water, please?', '물 좀 더 주시겠어요?'], ["It's delicious.", '맛있어요.'], ["I'm sorry, but this isn't what I ordered.", '죄송하지만 제가 주문한 게 아니에요.'],
+      ["Our food hasn't come yet.", '음식이 아직 안 나왔어요.'], ['Could I get another fork, please?', '포크를 하나 더 주시겠어요?'], ['This is a little cold.', '음식이 조금 식었어요.']]],
+    ['계산', [
+      ['Could we have the check, please?', '계산서 부탁드려요.'], ['Could I get this to go?', '이거 포장해 주시겠어요?'], ['Could we pay separately?', '따로 계산할 수 있을까요?'],
+      ['Is the tip included?', '팁이 포함되어 있나요?'], ['Do you take credit cards?', '신용카드 되나요?'], ["It's on me today.", '오늘은 제가 살게요.']]],
+  ],
+  shop: [
+    ['찾기', [
+      ["I'm just looking, thank you.", '그냥 구경하고 있어요. 감사합니다.'], ["I'm looking for a gift.", '선물을 찾고 있어요.'], ['Where can I find vitamins?', '비타민은 어디에 있어요?'],
+      ['What is popular here?', '여기서 뭐가 인기 있어요?'], ['Do you have this in stock?', '이거 재고가 있나요?'], ['What time do you close?', '몇 시에 닫아요?']]],
+    ['고르기', [
+      ['Could I see that one, please?', '저것 좀 보여 주시겠어요?'], ['Could I try this on?', '입어 봐도 될까요?'], ['Do you have this in another size?', '다른 사이즈 있나요?'],
+      ['Do you have this in black?', '이거 검은색으로 있나요?'], ["It's a little too big.", '조금 커요.'], ['Which one is better?', '어느 것이 더 좋아요?']]],
+    ['값', [
+      ['How much is this?', '이거 얼마예요?'], ['Is this on sale?', '할인하나요?'], ['Does the price include tax?', '세금이 포함된 값인가요?'],
+      ['Do you have anything less expensive?', '더 싼 것도 있나요?'], ["That's a little over my budget.", '제 예산을 조금 넘네요.'], ['Is there a discount if I buy two?', '2개 사면 할인되나요?']]],
+    ['계산', [
+      ["I'll take this one.", '이걸로 할게요.'], ["I'll pay by card.", '카드로 낼게요.'], ['Could I get a bag, please?', '봉투 하나 주시겠어요?'],
+      ['Could you gift-wrap this?', '선물 포장해 주시겠어요?'], ['Could you ship this to Korea?', '이거 한국으로 부쳐 주실 수 있나요?'], ['Could I get a receipt, please?', '영수증 부탁드려요.']]],
+    ['환불', [
+      ['Could I get a refund?', '환불할 수 있을까요?'], ["I'd like to exchange this.", '이거 교환하고 싶어요.'], ["It doesn't work.", '작동이 안 돼요.'],
+      ["It's the wrong size.", '사이즈가 안 맞아요.'], ['I bought this yesterday.', '어제 산 거예요.'], ["Here's the receipt.", '영수증 여기 있어요.']]],
+  ],
+  health: [
+    ['급할 때', [
+      ['Please call 911.', '911에 전화해 주세요.'], ['I need a doctor right away.', '지금 바로 의사가 필요해요.'], ["I can't breathe well.", '숨쉬기가 힘들어요.'],
+      ['My chest hurts.', '가슴이 아파요.'], ["I'm bleeding a lot.", '피가 많이 나요.'], ['Where is the nearest emergency room?', '가장 가까운 응급실이 어디예요?']]],
+    ['접수', [
+      ['I need to see a doctor.', '의사 선생님께 진료를 받아야 해요.'], ["I don't have an appointment.", '예약은 안 했어요.'], ['I have travel insurance.', '여행자 보험이 있어요.'],
+      ['How long is the wait?', '얼마나 기다려야 해요?'], ['Does anyone here speak Korean?', '여기 한국어 하시는 분이 계신가요?'], ['I need a receipt for my insurance.', '보험에 낼 영수증이 필요해요.']]],
+    ['증상', [
+      ['It hurts here.', '여기가 아파요.'], ['I have a fever.', '열이 나요.'], ['I have a stomachache.', '배가 아파요.'],
+      ['I have a cough and a sore throat.', '기침이 나고 목이 아파요.'], ['I feel dizzy.', '어지러워요.'], ['It started yesterday.', '어제부터 그랬어요.']]],
+    ['알릴 것', [
+      ['I have high blood pressure.', '고혈압이 있어요.'], ['I have diabetes.', '당뇨병이 있어요.'], ["I'm allergic to penicillin.", '페니실린 알레르기가 있어요.'],
+      ["I don't have any allergies.", '알레르기는 없어요.'], ['I take this medicine every day.', '이 약을 매일 먹어요.'], ["I've had surgery before.", '전에 수술을 받은 적이 있어요.']]],
+    ['약국', [
+      ['Do you have medicine for a cold?', '감기약 있나요?'], ['Do you have a pain reliever?', '진통제 있나요?'], ['How often should I take this?', '이 약은 얼마나 자주 먹어야 하나요?'],
+      ['Should I take it after meals?', '밥을 먹고 나서 먹어야 하나요?'], ['Are there any side effects?', '부작용이 있나요?'], ['Can I take this with my other medicine?', '제가 먹는 다른 약과 같이 먹어도 되나요?']]],
+  ],
+  work: [
+    ['인사', [
+      ['Thank you for your time today.', '오늘 시간 내 주셔서 감사합니다.'], ['Thank you for inviting us.', '초대해 주셔서 감사합니다.'], ["Here's my business card.", '제 명함입니다.'],
+      ['Let me introduce my colleague.', '제 동료를 소개하겠습니다.'], ["I'm looking forward to our discussion.", '오늘 나눌 이야기가 기대됩니다.'], ['Shall we get started?', '시작할까요?']]],
+    ['묻기', [
+      ['Could you walk me through the details?', '자세히 설명해 주시겠어요?'], ['Could you give me an example?', '예를 들어 주시겠어요?'], ['What exactly does that mean?', '그게 정확히 무슨 뜻인가요?'],
+      ['How much will it cost?', '비용은 얼마나 드나요?'], ['Who is in charge of this?', '이 일은 누가 맡고 계신가요?'], ['What would you like us to do?', '저희가 무엇을 하면 될까요?']]],
+    ['의견', [
+      ['I agree with you.', '저도 같은 생각입니다.'], ['I see it a little differently.', '저는 조금 다르게 봅니다.'], ["That's a good point.", '좋은 말씀입니다.'],
+      ['We need to discuss this with our team.', '저희 팀과 의논해야 합니다.'], ["We can't decide this right now.", '지금 바로 결정하기는 어렵습니다.'], ["I'll check and get back to you.", '확인하고 알려 드리겠습니다.']]],
+    ['일정', [
+      ["What's the timeline?", '일정이 어떻게 되나요?'], ['When is the deadline?', '마감이 언제인가요?'], ['Could you send me that by email?', '이메일로 보내 주시겠어요?'],
+      ['Could I have a copy of the slides?', '발표 자료를 받을 수 있을까요?'], ["I'd like to set up a follow-up meeting.", '후속 회의를 잡고 싶습니다.'], ['What time works best for you?', '몇 시가 가장 좋으세요?']]],
+    ['마무리', [
+      ['Let me summarize what we discussed.', '지금까지 나눈 이야기를 정리해 보겠습니다.'], ['What is the next step?', '다음 단계는 무엇인가요?'], ["I'll send you a summary by email.", '정리한 내용을 이메일로 보내 드리겠습니다.'],
+      ['It was a very helpful meeting.', '큰 도움이 된 회의였습니다.'], ['We look forward to working with you.', '함께 일하게 되기를 기대합니다.'], ['Please come and visit us in Korea.', '한국에 꼭 한번 와 주세요.']]],
+  ],
+  stud: [
+    ['보기', [
+      ['Could we see this stallion, please?', '이 씨수말을 볼 수 있을까요?'], ['Could you walk him for us, please?', '걷는 모습을 보여 주시겠어요?'], ['What is his temperament like?', '성격은 어떤가요?'],
+      ['How tall is he?', '키가 얼마나 되나요?'], ['Could I have his pedigree page?', '혈통표를 받을 수 있을까요?'], ['May I take pictures and videos?', '사진과 영상을 찍어도 될까요?']]],
+    ['교배료', [
+      ['What is his stud fee this year?', '올해 교배료가 얼마인가요?'], ['Does the fee come with a live foal guarantee?', '살아 있는 망아지가 태어나야 내는 조건인가요?'], ['When is the fee due?', '교배료는 언제까지 내야 하나요?'],
+      ['Is there a discount for two or more mares?', '씨암말을 2두 이상 보내면 할인이 되나요?'], ['Is there any room on the fee?', '교배료를 조금 조정할 수 있을까요?'], ['Do you offer foal shares?', '망아지를 함께 소유하는 조건도 있나요?']]],
+    ['자마', [
+      ['How are his foals turning out?', '자마들은 어떻게 나오고 있나요?'], ['What distance suits his runners?', '자마들은 어느 거리에 잘 맞나요?'], ['How did his yearlings sell this year?', '올해 1세마 자마들은 어떻게 팔렸나요?'],
+      ['Which of his runners has done the best?', '자마 가운데 어느 말이 가장 잘 뛰었나요?'], ['How was his own racing career?', '이 씨수말 자신의 경주 성적은 어땠나요?'], ['Why was he retired from racing?', '왜 경주에서 은퇴했나요?']]],
+    ['교배', [
+      ['How many mares did he cover last season?', '지난 시즌에 씨암말 몇 두와 교배했나요?'], ['What kind of mares suit him best?', '어떤 씨암말과 잘 맞나요?'], ['What is his conception rate?', '수태율은 얼마나 되나요?'],
+      ['Is his book full for this season?', '이번 시즌 교배 예약이 다 찼나요?'], ['When does the breeding season start?', '교배 시즌은 언제 시작하나요?'], ['What health papers does the mare need?', '씨암말은 어떤 검사 서류가 필요한가요?']]],
+    ['마무리', [
+      ['Could you send me the contract?', '계약서를 보내 주시겠어요?'], ['Who should I contact about a booking?', '교배 예약은 어느 분께 연락하면 되나요?'], ['Is there another stallion you would recommend?', '추천하실 만한 다른 씨수말이 있나요?'],
+      ['I need to talk it over with my team.', '팀과 의논해야 합니다.'], ["I'll call you next week.", '다음 주에 전화드리겠습니다.'], ['Thank you for showing us around.', '안내해 주셔서 감사합니다.']]],
+  ],
+  mare: [
+    ['씨암말', [
+      ['When is this mare due to foal?', '이 씨암말은 분만 예정일이 언제인가요?'], ['Which stallion is she in foal to?', '어느 씨수말의 망아지를 배고 있나요?'], ['How old is she?', '몇 살인가요?'],
+      ['How many foals has she had?', '지금까지 망아지를 몇 두 낳았나요?'], ['How have her foals done at the races?', '이 씨암말의 자마들은 경주 성적이 어떤가요?'], ['Does she get in foal easily?', '임신은 잘 되는 편인가요?']]],
+    ['망아지', [
+      ['Could I see the foal walk, please?', '망아지가 걷는 모습을 볼 수 있을까요?'], ['When was this foal born?', '이 망아지는 언제 태어났나요?'], ['Is it a colt or a filly?', '수망아지인가요, 암망아지인가요?'],
+      ['How do the legs look?', '다리는 어때 보이나요?'], ['When do you wean the foals?', '망아지 이유는 언제 하나요?'], ['Are you going to sell this foal?', '이 망아지는 파실 건가요?']]],
+    ['건강', [
+      ['Did the foaling go well?', '분만은 순조로웠나요?'], ['Is the foal nursing well?', '망아지는 젖을 잘 먹나요?'], ['Are her vaccinations up to date?', '예방 접종은 제때 다 했나요?'],
+      ['How often does the vet come?', '수의사는 얼마나 자주 오나요?'], ['How often are the hooves trimmed?', '발굽은 얼마나 자주 깎나요?'], ['What do you feed them?', '무엇을 먹이나요?']]],
+    ['교배', [
+      ['Which stallion is she going to this year?', '올해는 어느 씨수말과 교배하나요?'], ['When will you check her for pregnancy?', '임신 확인은 언제 하나요?'], ['Which stallion would suit her?', '어떤 씨수말이 잘 맞을까요?'],
+      ['Could I see her produce record?', '이 씨암말의 자마 성적표를 볼 수 있을까요?'], ["We're looking for a mare with speed.", '스피드가 있는 씨암말을 찾고 있습니다.'], ['Is this mare for sale?', '이 씨암말은 파시나요?']]],
+    ['목장', [
+      ['How much is the board per day?', '하루 위탁 관리비는 얼마인가요?'], ['How many mares do you have here?', '여기에 씨암말이 몇 두 있나요?'], ['How big is the farm?', '목장은 얼마나 넓은가요?'],
+      ['How long do they stay out each day?', '하루에 얼마나 밖에 나가 있나요?'], ['Could you show us the foaling barn?', '분만 마사를 보여 주시겠어요?'], ['May I take pictures here?', '여기서 사진을 찍어도 될까요?']]],
+  ],
+  sale: [
+    ['보기', [
+      ['Could I see this horse, please?', '이 말을 볼 수 있을까요?'], ['Could you walk the horse for me, please?', '말이 걷는 모습을 보여 주시겠어요?'], ['Could you walk the horse one more time?', '한 번 더 걷게 해 주시겠어요?'],
+      ['Could you stand the horse up for me?', '말을 바르게 세워 주시겠어요?'], ['How is the temperament?', '성격은 어떤가요?'], ['May I take a video?', '영상을 찍어도 될까요?']]],
+    ['혈통', [
+      ['Could you tell me about the family?', '이 말의 집안을 설명해 주시겠어요?'], ['Are there any updates to the pedigree page?', '혈통표에 새로 더해진 성적이 있나요?'], ['How have the siblings done?', '형제자매들은 성적이 어떤가요?'],
+      ['What distance suits this family?', '이 혈통은 어느 거리에 잘 맞나요?'], ['Is the dam still being bred?', '모마는 지금도 번식을 하고 있나요?'], ['How is the sire doing this year?', '부마는 올해 성적이 어떤가요?']]],
+    ['수의', [
+      ['Are the X-rays and the scope in the repository?', '엑스레이와 내시경 자료가 레포지토리에 있나요?'], ['Is there anything I should know about the X-rays?', '엑스레이에서 알아 둘 점이 있나요?'], ['Has the horse had any surgery?', '이 말은 수술한 적이 있나요?'],
+      ['Did the horse scope well?', '내시경 결과는 좋았나요?'], ['Could my vet examine the horse?', '저희 수의사가 이 말을 검사해도 될까요?'], ['Does the horse have any bad habits?', '나쁜 버릇이 있나요?']]],
+    ['응찰', [
+      ['What do you think this horse will bring?', '이 말이 얼마쯤에 팔릴 것 같으세요?'], ['What is the reserve?', '최저 낙찰가는 얼마인가요?'], ['About what time will this horse sell?', '이 말은 몇 시쯤 경매하나요?'],
+      ['Where do I register to bid?', '응찰 등록은 어디서 하나요?'], ["I'm still thinking about it.", '아직 생각 중입니다.'], ['Is the horse still for sale?', '이 말을 지금도 살 수 있나요?']]],
+    ['산 뒤', [
+      ['Where do I sign the sales ticket?', '매매 확인서는 어디서 서명하나요?'], ['When do I have to pay?', '대금은 언제까지 내야 하나요?'], ['Could you help me arrange the shipping?', '말 수송을 도와주실 수 있나요?'],
+      ['When does the horse have to leave here?', '말을 언제까지 데려가야 하나요?'], ["I'd like to insure the horse today.", '오늘 말 보험을 들고 싶습니다.'], ['What papers do I need to export the horse?', '말을 수출하려면 어떤 서류가 필요한가요?']]],
+  ],
+  train: [
+    ['1세마', [
+      ['How is the breaking going?', '순치는 잘 되고 있나요?'], ['When will you start riding the yearling?', '언제부터 사람을 태우나요?'], ['What is the temperament like?', '성격은 어떤가요?'],
+      ['Is the horse used to the saddle now?', '이제 안장에 익숙해졌나요?'], ['Is the horse eating well?', '잘 먹고 있나요?'], ['How much has the horse grown?', '얼마나 자랐나요?']]],
+    ['신마', [
+      ['Has the horse had any gate schooling yet?', '출발대 연습은 했나요?'], ['When will the horse start breezing?', '브리즈는 언제부터 하나요?'], ['When do you think the first race will be?', '첫 경주는 언제쯤으로 보세요?'],
+      ['Does this horse look like a sprinter or a router?', '단거리형으로 보이나요, 장거리형으로 보이나요?'], ['Is this horse precocious or a late developer?', '조숙한 편인가요, 늦게 크는 편인가요?'], ['How does this one compare with the others?', '다른 말들과 비교하면 어떤가요?']]],
+    ['경주마', [
+      ['How did the last breeze go?', '지난번 브리즈는 어땠나요?'], ['What is the training plan for this week?', '이번 주 조교 계획은 어떻게 되나요?'], ['When can the horse go back to the racetrack?', '언제 경마장으로 돌아갈 수 있나요?'],
+      ['Is the horse completely sound?', '다리에 이상은 전혀 없나요?'], ['How far did the horse gallop today?', '오늘 구보는 얼마나 했나요?'], ['Who usually rides the horse?', '평소에 누가 타나요?']]],
+    ['보기', [
+      ['Could I watch the horse train this morning?', '오늘 아침에 조교하는 모습을 볼 수 있을까요?'], ['What time does the horse go out to train?', '몇 시에 조교하러 나가나요?'], ['Could I see the horse walk, please?', '말이 걷는 모습을 볼 수 있을까요?'],
+      ['Could I see the training log?', '조교 기록을 볼 수 있을까요?'], ['Could you send me a video every week?', '매주 영상을 보내 주시겠어요?'], ['May I take pictures here?', '여기서 사진을 찍어도 될까요?']]],
+    ['비용', [
+      ['What is your day rate?', '하루 위탁비는 얼마인가요?'], ['What does the day rate include?', '하루 위탁비에는 무엇이 포함되나요?'], ['Are vet bills separate?', '진료비는 따로 내나요?'],
+      ['Please call me before any treatment.', '치료하기 전에 먼저 전화해 주세요.'], ['When can you ship the horse?', '말을 언제 보내실 수 있나요?'], ['Please send me the bill by email.', '청구서를 이메일로 보내 주세요.']]],
+  ],
+  track: [
+    ['마방', [
+      ['Which barn is our horse in?', '저희 말은 어느 마방에 있나요?'], ['How is the horse doing these days?', '요즘 말 상태는 어떤가요?'], ['Is the horse eating well?', '잘 먹고 있나요?'],
+      ['May I pet the horse?', '말을 쓰다듬어도 될까요?'], ['May I give the horse a carrot?', '당근을 줘도 될까요?'], ['Where do I get a visitor pass?', '출입증은 어디서 받나요?']]],
+    ['조교', [
+      ['Could I watch the workout tomorrow morning?', '내일 아침 조교를 볼 수 있을까요?'], ['What time does the horse go out to train?', '몇 시에 조교하러 나가나요?'], ['How did the horse work today?', '오늘 조교는 어땠나요?'],
+      ['What was the time for that work?', '그 조교의 기록은 얼마였나요?'], ['Who rode the horse this morning?', '오늘 아침에는 누가 탔나요?'], ['Is the horse ready to run?', '출전할 준비가 됐나요?']]],
+    ['출전', [
+      ['When is the next race, and what is the distance?', '다음 경주는 언제이고, 거리는 얼마인가요?'], ['Who is going to ride?', '어느 기수가 타나요?'], ['What post position did we get?', '몇 번 게이트를 받았나요?'],
+      ['How do you plan to run the race?', '경주는 어떻게 풀어 갈 계획인가요?'], ['How do you like our chances?', '저희 말의 승산을 어떻게 보세요?'], ['Why was the horse scratched?', '왜 출전이 취소됐나요?']]],
+    ['경주 뒤', [
+      ['How did the horse come out of the race?', '경주를 뛴 뒤 말 상태는 어떤가요?'], ['What did the jockey say?', '기수는 뭐라고 했나요?'], ['What happened in the race?', '경주에서 무슨 일이 있었나요?'],
+      ['When will the horse run next?', '다음에는 언제 뛰나요?'], ['Could you send me the replay?', '경주 영상을 보내 주시겠어요?'], ['Congratulations on the win!', '우승을 축하합니다!']]],
+    ['관람', [
+      ['Where is the paddock?', '예시장이 어디예요?'], ['What time is the first race?', '첫 경주는 몇 시예요?'], ['Which horse do you like in this race?', '이 경주에서는 어느 말이 좋아 보이세요?'],
+      ['Where can I get a program?', '출마표 책자는 어디서 구해요?'], ['How do I place a bet?', '마권은 어떻게 사요?'], ['Which way is the grandstand?', '관람대는 어느 쪽이에요?']]],
+  ],
+  rehab: [
+    ['상태', [
+      ['How is the leg today?', '오늘 다리 상태는 어떤가요?'], ['Is there still any heat or swelling?', '아직 열감이나 부기가 있나요?'], ['Does the horse seem to be in pain?', '말이 아파하는 것 같나요?'],
+      ['Is the horse walking normally?', '정상으로 걷고 있나요?'], ['Is the horse better than last week?', '지난주보다 나아졌나요?'], ['Is the horse eating well?', '잘 먹고 있나요?']]],
+    ['치료', [
+      ['What treatment is the horse getting now?', '지금 어떤 치료를 받고 있나요?'], ['How often do you do the treatment?', '치료는 얼마나 자주 하나요?'], ['How long will the treatment take?', '치료는 얼마나 걸리나요?'],
+      ['Is the horse on any medication?', '지금 쓰는 약이 있나요?'], ['Is there another treatment we could try?', '해 볼 만한 다른 치료가 있나요?'], ['Please call me before any new treatment.', '새 치료를 하기 전에 먼저 전화해 주세요.']]],
+    ['운동', [
+      ['How long do you walk the horse each day?', '하루에 얼마나 걷게 하나요?'], ['When can the horse go out in the paddock?', '언제 방목지에 나갈 수 있나요?'], ['Is the horse ready for the water treadmill?', '이제 수중 트레드밀을 해도 되나요?'],
+      ['When can the horse start jogging?', '속보는 언제 시작할 수 있나요?'], ['How does the horse look at the jog?', '속보할 때 걸음은 어때 보이나요?'], ["Let's not rush it.", '서두르지 말고 가죠.']]],
+    ['복귀', [
+      ['When is the next recheck?', '다음 재검은 언제인가요?'], ['When can the horse go back into training?', '언제 조교를 다시 시작할 수 있나요?'], ['What does the vet say about racing again?', '다시 경주를 뛰는 것에 대해 수의사는 뭐라고 하나요?'],
+      ['Could the injury come back?', '부상이 재발할 수도 있나요?'], ['What should we be careful about?', '무엇을 조심해야 하나요?'], ['What is the next step?', '다음 단계는 무엇인가요?']]],
+    ['자료', [
+      ['Could you send me the X-rays and the vet report?', '엑스레이와 수의사 소견서를 보내 주시겠어요?'], ['Could you send me a video of the horse walking?', '말이 걷는 영상을 보내 주시겠어요?'], ['Please let me know if anything changes.', '달라지는 것이 있으면 알려 주세요.'],
+      ['What is the daily rate?', '하루 비용은 얼마인가요?'], ['Is the treatment charged separately?', '치료비는 따로 내나요?'], ['Thank you for taking such good care of the horse.', '말을 잘 돌봐 주셔서 감사합니다.']]],
+  ],
+  vet: [
+    ['검사', [
+      ['What did the X-rays show?', '엑스레이 결과가 어떻게 나왔나요?'], ['How serious is it?', '얼마나 심각한가요?'], ['Which leg is it?', '어느 다리인가요?'],
+      ['What caused it?', '원인이 무엇인가요?'], ['Could you show me on the screen?', '화면에서 보여 주시겠어요?'], ['Do you need to run more tests?', '검사를 더 해야 하나요?']]],
+    ['수술', [
+      ['Does the horse need surgery?', '수술을 해야 하나요?'], ['What are the risks?', '어떤 위험이 있나요?'], ["What happens if we don't operate?", '수술하지 않으면 어떻게 되나요?'],
+      ['How long will the surgery take?', '수술은 얼마나 걸리나요?'], ['When could you do the surgery?', '수술은 언제 할 수 있나요?'], ['How did the surgery go?', '수술은 어떻게 됐나요?']]],
+    ['회복', [
+      ['What are the chances of racing again?', '다시 경주를 뛸 가능성은 어느 정도인가요?'], ['How long will the horse need to rest?', '얼마나 쉬어야 하나요?'], ['When can the horse leave the hospital?', '언제 퇴원할 수 있나요?'],
+      ['What should we watch for?', '무엇을 눈여겨봐야 하나요?'], ['When should we come back for a recheck?', '재검은 언제 받으러 오면 되나요?'], ['Does the horse need any medicine?', '약을 써야 하나요?']]],
+    ['결정', [
+      ['How much will it cost?', '비용은 얼마나 드나요?'], ['I need to talk to the owner first.', '먼저 마주와 의논해야 합니다.'], ['Please go ahead.', '진행해 주세요.'],
+      ['Please wait until I call you back.', '제가 다시 전화드릴 때까지 기다려 주세요.'], ["I'd like to get a second opinion.", '다른 수의사의 의견도 듣고 싶습니다.'], ['Could you email me the report?', '소견서를 이메일로 보내 주시겠어요?']]],
+  ],
+  horse: [
+    ['보기', [
+      ['Could I see the horse walk, please?', '말이 걷는 모습을 볼 수 있을까요?'], ['How old is this horse?', '이 말은 몇 살인가요?'], ['How tall is the horse?', '키가 얼마나 되나요?'],
+      ['What is the temperament like?', '성격은 어떤가요?'], ['Has the horse had any injuries?', '다친 적이 있나요?'], ['What a beautiful horse!', '정말 멋진 말이네요!']]],
+    ['혈통', [
+      ['Could you tell me about the pedigree?', '혈통을 설명해 주시겠어요?'], ['Who is the sire?', '부마는 어떤 말인가요?'], ['Who is the dam?', '모마는 어떤 말인가요?'],
+      ['Are there any good runners in the family?', '집안에 잘 뛴 말이 있나요?'], ['Does this family have speed or stamina?', '이 혈통은 스피드가 좋은가요, 지구력이 좋은가요?'], ['Could I see the pedigree page?', '혈통표를 볼 수 있을까요?']]],
+    ['경주', [
+      ['How has the training been going?', '요즘 조교는 어떻게 되고 있나요?'], ['When is the next race?', '다음 경주는 언제인가요?'], ['What is the best distance for this horse?', '이 말에게 가장 잘 맞는 거리는 얼마인가요?'],
+      ['How many times has the horse raced?', '지금까지 몇 번 뛰었나요?'], ['Does the horse prefer dirt or turf?', '더트와 잔디 가운데 어느 쪽을 더 좋아하나요?'], ['Could I see the race record?', '경주 성적을 볼 수 있을까요?']]],
+    ['거래', [
+      ['Is this horse for sale?', '이 말은 파시나요?'], ['How much are you asking?', '얼마를 생각하고 계세요?'], ['May I see the vet report and X-rays?', '수의 검사 결과와 엑스레이를 볼 수 있을까요?'],
+      ["We're looking for a sound horse with speed.", '건강하고 스피드가 있는 말을 찾고 있습니다.'], ['I need some time to think about it.', '생각할 시간이 조금 필요합니다.'], ['Could you help me ship the horse to Korea?', '말을 한국으로 보내는 일을 도와주실 수 있나요?']]],
+    ['한국', [
+      ['Have you ever seen a race in Korea?', '한국 경마를 보신 적 있으세요?'], ['Most races in Korea are run on sand.', '한국 경주는 대부분 모래 주로에서 열려요.'], ['Many racehorses in Korea come from the United States.', '한국에는 미국에서 온 경주마가 많아요.'],
+      ['Korea has races almost every weekend.', '한국에서는 거의 주말마다 경마가 열려요.'], ['Are you interested in Korean racing?', '한국 경마에 관심이 있으세요?'], ['Please come and visit us in Korea.', '한국에 꼭 한번 와 주세요.']]],
+  ],
+};
+const phrasesOf = id => (PHRASES[sitOf(id).id] || PHRASES.daily).map(([name, list]) => ({ name, list: list.map(([en, ko]) => ({ tag: '', en, ko })) }));
 
 ;
 // ── src/core/40-conv.js
@@ -1876,6 +2183,9 @@ const IC = {
   big: '<path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5"/>',
   flip: '<path d="M4 9h14M14.5 5.5 18 9l-3.5 3.5M20 15.5H6M9.5 12 6 15.5 9.5 19"/>',
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M12 6.8v6.4M9.4 10.7 12 13.3l2.6-2.6M10.6 17.9h2.8"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  dots: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  next: '<path d="M9.5 5.5l6.5 6.5-6.5 6.5"/>',
   fresh: '<path d="M20 12.5V17a2.5 2.5 0 0 1-2.5 2.5H8.5L4 22V7a2.5 2.5 0 0 1 2.5-2.5H12"/><path d="M17.8 2.8v7M14.3 6.3h7"/>',
 };
 const ic = (n, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -1923,11 +2233,11 @@ function freshStore(d) {
 let store = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { d = null; } return freshStore(d); })();
 let saveWarned = false;
 function save() {
-  const out = store.settings.keep ? store : Object.assign({}, store, { cur: null, past: [] });   // 기록 남기기를 끄면 대화는 화면에만
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); }
+  const put = () => localStorage.setItem(STORE_KEY, JSON.stringify(store.settings.keep ? store : Object.assign({}, store, { cur: null, past: [] })));   // 기록 남기기를 끄면 대화는 화면에만
+  try { put(); }
   catch (e) {
     // 저장 공간이 꽉 찼으면 오래된 대화부터 버리고 한 번 더
-    if (store.past.length > 3) { store.past = store.past.slice(0, Math.ceil(store.past.length / 2)); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return; } catch (e2) { /* 아래 */ } }
+    if (store.past.length > 3) { store.past = store.past.slice(0, Math.ceil(store.past.length / 2)); try { put(); return; } catch (e2) { /* 아래 */ } }
     if (!saveWarned) { saveWarned = true; toast('대화를 저장하지 못했어요(비공개 창이거나 저장 공간이 꽉 참). 창을 닫으면 사라져요.', 6000); }
   }
 }
@@ -1974,13 +2284,14 @@ function armBack(k, close) {
   try { const w = new CloseWatcher(); BACK[k] = w; w.onclose = () => { if (BACK[k] === w) delete BACK[k]; close(); }; } catch (e) { /* 무시 */ }
 }
 
-// ── 화면 가운데 창 하나(상황 고르기·홈 화면 추가 안내). 닫으면 누른 단추로 돌아가고 Tab 은 창 안에서만 돈다
+// ── 창 하나(메뉴·상황 고르기·한 번 더 묻기·설치 안내). 닫으면 누른 단추로 돌아가고 Tab 은 창 안에서만 돈다. at 'drop' 이면 오른쪽 위(메뉴)
 const DLG = { from: null, onClose: null };
-function openDialog(box, onClose) {
+function openDialog(box, onClose, at = '') {
   let host = $('#dialog');
   if (!host) { host = h('div', { id: 'dialog', class: 'dlg', hidden: true }); document.body.append(host); }
   if (host.hidden) DLG.from = document.activeElement;
   DLG.onClose = onClose || null;
+  host.className = 'dlg' + (at ? ' ' + at : '');
   host.replaceChildren(box);
   host.hidden = false;
   host.onclick = e => { if (e.target === host) closeDialog(); };
@@ -2179,7 +2490,7 @@ async function speak(text, rate = store.settings.rate) {
       } catch (e) {
         const c = e && e.code;
         if (cut() || c === 'stopped') return 'cut';
-        if (c === 'not_granted') { toast('Claude 목소리가 꺼져 있어요. 아티팩트 권한 메뉴에서 켜거나 설정에서 ‘기기 목소리’를 고르세요.', 6000); return 'mute'; }
+        if (c === 'not_granted') { toast('Claude 목소리가 꺼져 있어요. 아티팩트 권한 메뉴에서 켜거나, 설정의 ‘영어 목소리’에서 ‘기기’를 고르세요.', 6000); return 'mute'; }
         if (c === 'no_gesture' || c === 'busy') { toast('소리 단추를 한 번 더 눌러 주세요.'); return 'mute'; }
         if (!hasSynth) return 'mute';
         toast('Claude 목소리를 잠시 쓸 수 없어 기기 목소리로 말해요.');
@@ -2257,7 +2568,8 @@ const MIC_MSG = {
   idle: '오랫동안 말소리가 없어 듣기를 멈췄어요.',
   'own-fail': '앱 인식기를 받거나 켜지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',
 };
-const micMsg = c => MIC_MSG[c] || '알아듣지 못했어요. 다시 눌러 보세요.';
+// 설치한 앱에는 주소창이 없다: 마이크 허락은 크롬에서 같은 주소를 열어 바꾼다
+const micMsg = c => (c === 'not-allowed' && isStandalone() && !A2ENV.ios ? '마이크가 꺼져 있어요. 크롬에서 이 앱의 주소를 열고, 주소창 왼쪽 단추에서 마이크를 ‘허용’으로 바꿔 주세요.' : '') || MIC_MSG[c] || '알아듣지 못했어요. 다시 눌러 보세요.';
 const QUIET = ['', 'aborted', 'stopped', 'viewer_stopped', 'hidden'];   // 알리지 않는 까닭
 
 function hear(o) {
@@ -2832,7 +3144,7 @@ function apiErr(status, j, wait) {
   if (/usage limit|spend(ing)? limit/i.test(msg)) return { code: 'limit', fatal: true, text: 'Claude Console에 정해 둔 사용 한도에 닿았어요. 한도를 바꾸거나 다음 달에 쓸 수 있어요.' };
   if (status === 400 && /workspace/i.test(msg)) return { code: 'denied', fatal: true, text: '키를 만들 때 Scope(쓸 곳)를 워크스페이스 하나로 골라야 해요. 새 키를 만들어 넣어 주세요.' };
   if (status === 403 || type === 'permission_error') return { code: 'denied', fatal: true, text: '이 키로는 쓸 수 없게 되어 있어요(권한 없음). Claude Console에서 키를 확인해 주세요.' };
-  if (status === 404 || type === 'not_found_error') return { code: 'model', text: '이 키로는 고른 번역 방식을 쓸 수 없어요. 설정에서 ‘빠르게’를 골라 보세요.' };
+  if (status === 404 || type === 'not_found_error') return { code: 'model', text: '이 키로는 고른 번역 방식을 쓸 수 없어요. 설정의 ‘번역과 답 보기’에서 ‘빠르게’를 골라 보세요.' };
   if (status === 429 || type === 'rate_limit_error') { const s = clamp(Math.ceil(+wait || 0), 0, 300); return { code: 'rate', wait: s || 8, text: `요청이 몰렸어요. ${s ? s + '초' : '조금'} 뒤 다시 해 주세요.` }; }
   if (status >= 500 || type === 'overloaded_error' || type === 'api_error') return { code: 'busy', again: true, text: 'Claude가 잠시 답하지 않아요. 다시 해 보세요.' };
   return { code: 'http' + status, text: `Claude가 요청을 받지 않았어요(${status}).` };
@@ -2892,7 +3204,7 @@ async function askApi(q, o) {
 }
 // 설정에서 키 확인: 붙여 넣은 글이 키 모양인지 보고, 아주 짧게 물어 키·크레딧을 한 번에 확인한다
 function keyShape(k) {
-  if (/^AIza/.test(k)) return '구글 키예요. 구글 키는 아래 ‘목소리’ 칸에 넣어 주세요. Claude 키는 sk-ant-로 시작해요.';
+  if (/^AIza/.test(k)) return '구글 키예요. 구글 키는 설정의 ‘영어 목소리’에 넣어 주세요. Claude 키는 sk-ant-로 시작해요.';
   if (/^sk-ant-admin/.test(k)) return '관리자용 키(sk-ant-admin)는 쓸 수 없어요. 보통 API 키를 만들어 넣어 주세요.';
   if (!/^sk-ant-[\w-]{20,}$/.test(k)) return 'Claude 키는 sk-ant-로 시작해요. 처음부터 끝까지 복사했는지 확인해 주세요.';
   return '';
@@ -2976,7 +3288,8 @@ async function mt(text, from, to, signal) {
 ;
 // ── src/js/40-talk.js
 // ───────────────────────── 통역 화면 ─────────────────────────
-// 위는 상대 자리(들린 영어와 우리말 번역), 그 아래는 내 자리(답 보기), 맨 아래는 한마디 단추와 마이크
+// 위는 상대 자리(들린 영어와 우리말 번역), 그 아래는 내 자리(답 보기·예시 문구, 44-side.js), 맨 아래는 마이크
+// 한 화면에 단추를 많이 두지 않는다: 가끔 쓰는 것은 머리의 ‘메뉴’와 문장의 ‘…’ 안에, 권하는 카드는 한 번에 하나만(offerNow)
 // 차례: 상대 말 듣기 → 번역 + 답 보기 → 하나를 누르면 영어로 말함 → (웹 판) 저절로 다시 듣기
 // 듣기는 두 가지: 계속 듣기(기본, 42-flow.js — 단추를 다시 누를 때까지 들리는 대로 번역) · 한마디씩(말이 멈추면 끝내고 한 번에 번역)
 const T = {
@@ -2985,15 +3298,19 @@ const T = {
   flow: null, stick: true,            // 계속 듣는 중이면 그 상태(42-flow.js), 새 문장을 따라 맨 아래로 갈지(위로 올려 읽는 동안은 아님)
   item: null,      // 지금 답할 상대 말(대화의 한 칸)
   opts: [], busy: false, more: false, basic: false, err: null, wait: false,   // 답 보기, 만드는 중, 기본 보기인지, 알릴 말, 번역을 기다리는지
-  make: null,      // 내 말로 답하기·상대 말 고치기 { kind 'ko'·'type'·'in'·'fix', text, opts, busy, err, src }
-  ctl: null, gen: 0, sayId: '', pickAt: 0, skip: false, autoOff: false,
-  drill: '',       // 혼자 해 보는 중인 상대 말의 id
+  make: null,      // 내 말로 답하기·상대 말 고치기 { kind 'ko'·'type'·'in'·'fix', text, opts, busy, err, src, it 고칠 문장 }
+  ctl: null, gen: 0, sayId: '', pickAt: 0, onAt: 0, skip: false, autoOff: false,   // pickAt·onAt 마지막으로 말한 때·마이크를 켠 때(잇달아 두 번 눌린 것을 가려낸다)
+  tab: '',         // 내 자리에 보이는 것: '' 답 보기 · 'ex' 예시 문구
+  drill: '',       // 혼자 연습하는 중인 상대 말의 id
   back: false,     // 계속 듣다가 답한 것인지
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const homeOf = it => (it && !cur().items.includes(it) ? store.past.find(c => c.items.includes(it)) : null) || cur();   // 이 말이 든 대화(그새 새 대화로 넘어갔을 수 있다)
 const ctxOf = it => { const c = homeOf(it), xs = c.items, i = it ? xs.indexOf(it) : -1; return { sit: c.sit, me: store.settings.me, note: store.note, terms: store.settings.terms, items: i >= 0 ? xs.slice(0, i) : xs }; };
-function addItem(it) { const c = cur(); if (!c.items.length) c.at = it.at; c.items.push(it); save(); return it; }
+function addItem(it) { const c = cur(); if (!c.items.length) c.at = it.at; c.items.push(it); save(); paintHead(); return it; }
+// ‘새 대화’는 비울 것이 있을 때만 보인다
+function paintHead() { const b = $('#btnNew'); if (b) b.hidden = !cur().items.length; }
+const topBtn = (id, label, icon, onclick) => h('button', { id, class: 'topbtn', type: 'button', 'aria-haspopup': id === 'btnMenu' ? 'dialog' : null, onclick }, icEl(icon, 19), h('span', null, label));
 const iconBtn = (id, label, icon, onclick, cls = '') => h('button', { id, class: 'iconbtn ' + cls, type: 'button', 'aria-label': label, title: label, onclick, html: ic(icon) });
 
 function viewTalk() {
@@ -3001,17 +3318,16 @@ function viewTalk() {
   $('#app').replaceChildren(h('div', { id: 'talk', class: 'talk' },
     h('header', { class: 'top' },
       h('h1', { class: 'brand' }, '영어 통역'),
-      h('button', { id: 'btnSit', class: 'sit', type: 'button', 'aria-haspopup': 'dialog', onclick: openSit }, h('span', { id: 'sitName' }, sitOf(cur().sit).ko), icEl('down', 15)),
+      h('button', { id: 'btnSit', class: 'sit', type: 'button', 'aria-haspopup': 'dialog', onclick: openSit }, h('small', null, '상황'), h('span', { id: 'sitName' }, sitOf(cur().sit).ko), icEl('down', 15)),
       h('span', { class: 'grow' }),
       h('span', { id: 'soundSlot', class: 'soundslot', hidden: true }),
-      !A2ENV.mobile && a2hsOffer() ? iconBtn('btnPhone', '휴대폰에 앱으로 설치', 'phone', () => openInstall(true)) : null,
-      iconBtn('btnNew', '새 대화', 'fresh', newTalk), iconBtn('btnLog', '지난 대화', 'clock', () => go('log')), iconBtn('btnSet', '설정', 'gear', () => go('settings'))),
+      topBtn('btnNew', '새 대화', 'fresh', newTalk), topBtn('btnMenu', '메뉴', 'menu', openMenu)),
     h('main', { id: 'scroll', class: 'scroll' },
       h('section', { id: 'feed', class: 'feed', 'aria-label': '대화' }),
       h('section', { id: 'side', class: 'side', 'aria-label': '내 답' })),
     h('footer', { class: 'dock' },
       h('div', { id: 'kitBar', class: 'kitbar', hidden: true }),
-      h('div', { id: 'chips', class: 'chips', role: 'group', 'aria-label': '바로 말하기' }, chipList()),
+      h('div', { id: 'chips', class: 'quick', role: 'group', 'aria-label': '바로 말하기', hidden: true }, QUICK.filter(o => o.dock).map(o => h('button', { type: 'button', onclick: () => tap({ en: o.en, ko: o.ko }) }, o.label))),
       h('div', { class: 'mics' },
         h('button', { id: 'btnKo', class: 'sidebtn ko', type: 'button', onclick: hearMine }),
         h('button', { id: 'btnHear', class: 'hearbtn', type: 'button', onclick: () => hearPartner(false) }),
@@ -3035,17 +3351,17 @@ function koLine(it) {
   if (it.t ? lineBusy(it) : T.busy || T.wait) return h('span', { class: 'dots' }, '번역하는 중');
   return h('span', { class: 'none' }, T.err || lineBad(it) ? '번역하지 못했어요' : aiOn() || canKo() ? '' : `Claude 키를 넣${ownCan() ? '거나 앱 번역기를 받으' : '으'}면 여기에 우리말이 나와요`);
 }
+// 상대 문장으로 할 수 있는 일(소리로 듣기·고치기·크게 보기)을 여는 단추
+const moreBtn = f => h('button', { id: 'bMore', class: 'iconbtn corner', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '이 문장 더 보기', title: '소리로 듣기, 고치기, 크게 보기', onclick: f, html: ic('dots', 22) });
 function boardOf(it) {
-  const act = (icon, label, f, id) => h('button', { id, class: 'act', type: 'button', onclick: f }, icEl(icon, 18), h('span', null, label));
   return h('article', { class: 'board' + longOf(it.ko || it.en), id: 'board', 'aria-label': '상대가 한 말' },
     h('p', { class: 'en', id: 'bEn', lang: 'en' }, rich(it.en)),
     h('p', { class: 'ko', id: 'bKo', 'aria-live': 'polite' }, koLine(it)),
     it.raw && wordsDiffer(it.raw, it.en) ? h('p', { class: 'raw' }, it.typed ? '쓴 글 ' : '들린 글 ', h('span', { lang: 'en' }, it.raw)) : null,
-    h('div', { class: 'acts' },
-      act('sound', '듣기', () => replay(it), 'bPlay'),
-      act('pen', '고치기', () => openMake('fix', it.en), 'bFix'),
-      act('big', '크게', () => openBig(it), 'bBig')));
+    moreBtn(() => openAct(it)));
 }
+// 내가 한 말. 다시 말하기·크게 보여 주기는 마지막 것에만 둔다(잇달아 여러 마디를 해도 단추가 늘지 않게)
+const mineRows = xs => xs.map((x, i) => (i < xs.length - 1 ? h('article', { class: 'mine old', dataset: { id: x.id }, 'aria-label': '내가 한 말' }, h('p', { class: 'en', lang: 'en' }, rich(x.en)), x.ko ? h('p', { class: 'ko' }, x.ko) : null) : mineOf(x)));
 function mineOf(it) {
   const on = T.st === 'say' && T.sayId === it.id;
   return h('article', { class: 'mine' + (on ? ' on' : ''), dataset: { id: it.id }, 'aria-label': '내가 한 말' },
@@ -3060,14 +3376,14 @@ function emptyBoard() {
   const mic = !!micKind('en') || (IN_CLAUDE && !CL.dictReady);
   return h('article', { class: 'board empty', id: 'board' },
     h('p', { class: 'ko' }, '상대가 영어로 말하면 여기에 우리말로 나와요'),
-    h('p', { class: 'en' }, mic ? '‘상대 말 듣기’를 누르고 상대에게 말해 달라고 하세요. ' + (store.settings.listen === 'flow' ? '말하는 동안 들리는 대로 바로 번역하고, 다시 누르면 답 보기가 나와요.' : '말이 멈추면 번역과 답 보기가 나와요.') + (IN_CLAUDE ? ' 처음에는 Claude가 허락을 물으니 미리 혼자 해 보세요.' : '')
-      : IN_CLAUDE ? ['이 화면에서는 마이크를 쓸 수 없어 상대 말을 글로 써 넣어야 해요. 휴대폰에서는 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '을 크롬에서 열면 마이크로 쓸 수 있어요.']
+    mic ? (IN_CLAUDE ? h('p', { class: 'en' }, '처음에는 Claude가 허락을 물어요. 상대를 만나기 전에 한 번 해 보세요.') : null) : h('p', { class: 'en' }, IN_CLAUDE ? ['이 화면에서는 마이크를 쓸 수 없어 상대 말을 글로 써 넣어야 해요. 휴대폰에서는 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '을 크롬에서 열면 마이크로 쓸 수 있어요.']
         : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열면 마이크로 쓸 수 있어요. 지금은 상대 말을 글로 써 넣으세요.'),
-    h('div', { class: 'acts' }, h('button', { id: 'btnDemo', class: 'act', type: 'button', onclick: demo }, icEl('sound', 18), h('span', null, '혼자 해 보기'))));
+    h('div', { class: 'acts' }, h('button', { id: 'btnDemo', class: 'act', type: 'button', onclick: demo }, icEl('sound', 18), h('span', null, '혼자 연습하기'))));
 }
 function renderFeed() {
   const feed = $('#feed');
   if (!feed) return;
+  paintHead();
   const xs = cur().items, F = flowOn(), live = T.st === 'hear' && T.live && !F;
   // 지금 차례: 답할 상대 말과 그 뒤에 내가 한 말. 앞의 것은 작게
   let at = T.item ? xs.indexOf(T.item) : -1;
@@ -3077,11 +3393,11 @@ function renderFeed() {
   const old = xs.slice(Math.max(0, at - 60), at), now = xs.slice(at), kids = [];
   if (old.length) kids.push(h('div', { class: 'hist' }, old.map(histRow)));
   if (live) kids.push(h('article', { class: 'board live' + longOf(T.live), id: 'board' }, h('p', { class: 'en', id: 'bLive', lang: 'en' }, T.live), h('p', { class: 'ko' }, h('span', { class: 'dots' }, '듣는 중'))));
-  else if (F || (now.length && now[0].t)) { const said = now.filter(x => x.who === 'you'); kids.push(F || said.length > 1 ? talkBoard(said) : boardOf(said[0]), ...now.filter(x => x.who === 'me').map(mineOf)); }
+  else if (F || (now.length && now[0].t)) { const said = now.filter(x => x.who === 'you'); kids.push(F || said.length > 1 ? talkBoard(said) : boardOf(said[0]), ...mineRows(now.filter(x => x.who === 'me'))); }
   else {
     if (now.length && now[0].who === 'you') kids.push(boardOf(now.shift()));
     else if (!xs.length) kids.push(emptyBoard());
-    kids.push(...now.map(mineOf));
+    kids.push(...mineRows(now));
   }
   feed.replaceChildren(...kids);
 }
@@ -3097,8 +3413,9 @@ function paintBoard() {
 }
 // 지금 볼 곳으로: 상대 말이 있으면 그것을 위에. 내가 먼저 건 말뿐이거나 방금 한 말이 화면을 넘치면 대화의 맨 아래(방금 한 말)로.
 // 한 줄 화면에서는 방금 한 말을 가운데까지만 내려, 그 아래의 문장 목록에서 이어 고를 수 있게 한다
+// 예시 문구를 고르는 동안에는 상대 말이 있어도 방금 한 말을 보여 주고 목록을 그 자리에 둔다
 function focusNow(smooth = true) {
-  const sc = $('#scroll'), row = $$('#board .ln').pop(), board = (!T.flow && row) || $('#board'), last = $$('#feed .mine').pop();   // 여러 문장을 들었으면 그 마지막 문장
+  const sc = $('#scroll'), row = $$('#board .ln').pop(), board = T.tab === 'ex' && $('#feed .mine') ? null : (!T.flow && row) || $('#board'), last = $$('#feed .mine').pop();   // 여러 문장을 들었으면 그 마지막 문장
   if (!sc || !(board || last)) return;
   const wide = getComputedStyle(sc).display === 'grid', box = wide ? $('#feed') : sc, H = box.clientHeight;
   const at = (e, edge) => e.getBoundingClientRect()[edge] - box.getBoundingClientRect().top + box.scrollTop, gap = e => (e.previousElementSibling ? 10 : 0);
@@ -3133,7 +3450,7 @@ function noticeOf(e, retry) {
   if (!e || !e.text) return null;
   return h('div', { class: 'notice', role: 'status' }, h('p', null, e.text),
     h('div', { class: 'row' },
-      e.fatal && !IN_CLAUDE ? h('button', { class: 'btn small', type: 'button', onclick: () => go('settings') }, '설정 열기') : null,
+      e.fatal && !IN_CLAUDE ? h('button', { class: 'btn small', type: 'button', onclick: () => go('settings', true, 'key') }, '설정 열기') : null,
       e.fatal && IN_CLAUDE && CL.perm ? h('button', { class: 'btn small', type: 'button', onclick: managePerm }, '권한 보기') : null,
       !e.fatal && retry ? h('button', { class: 'btn small', type: 'button', dataset: { act: 'retry' }, onclick: retry }, icEl('retry', 16), '다시 하기') : null));
 }
@@ -3146,55 +3463,11 @@ function growOpts(box, opts, left) {
   while (gs.length > Math.max(0, left)) gs.shift().remove();
   if (gs.length < left) box.append(...ghosts(left - gs.length));
 }
-function renderSide() {
-  const side = $('#side');
-  if (!side) return;
-  const F = flowOn(), key = T.make ? 'make' : F && (!F.t || !(T.busy || T.opts.length || T.err)) ? 'flow' : !F && T.st === 'hear' && T.live ? 'live' : T.item ? 'reply:' + (T.item.t || T.item.id) : 'start';
-  if (side.dataset.key === key && (key === 'flow' || key.startsWith('reply:'))) { if (key !== 'flow') paintReply(); return; }
-  side.dataset.key = key;
-  if (key === 'make') side.replaceChildren(...makeSide().flat().filter(Boolean));
-  else if (key === 'live') side.replaceChildren(h('p', { class: 'hint' }, '말이 멈추면 번역과 답 보기가 나와요.'));
-  else if (key === 'flow') side.replaceChildren(...[h('p', { class: 'hint' }, store.settings.flowAsk ? '상대가 묻거나 말을 멈추면 여기에 답 보기가 나와요. 바로 답하려면 ‘듣는 중’ 단추를 누르세요.' : '답하려면 ‘듣는 중’ 단추를 누르세요. 듣기를 끝내고 답 보기를 만들어요.'), !aiOn() ? setupCard(true) : null].filter(Boolean));
-  else if (key === 'start') side.replaceChildren(...startSide().flat().filter(Boolean));
-  else { side.replaceChildren(h('div', { class: 'shead', id: 'sHead' }), h('div', { id: 'sNote' }), h('div', { id: 'sDrill' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
-}
-function paintReply() {
-  const n = store.settings.nopt, basic = T.basic && T.opts.length > 0;
-  const canMore = !T.busy && !T.more && T.opts.length < 15 && (T.basic && (!aiOn() || T.err) ? T.opts.length <= n : true);
-  $('#sHead').replaceChildren(...[h('h2', null, basic ? '기본 답 보기' : '이렇게 답하세요'), canMore ? textBtn('btnMore', T.opts.length ? '다른 답 보기' : '답 보기 만들기', 'retry', moreOpts) : null].filter(Boolean));
-  $('#sNote').replaceChildren(...[noticeOf(T.err, () => (T.item.t ? replyTalk() : runTurn(T.item))), !aiOn() && !T.err ? setupCard(true) : null].filter(Boolean));
-  paintDrill();
-  growOpts($('#opts'), T.opts, T.busy ? n - T.opts.length : T.more ? 2 : 0);
-  $('#sFoot').replaceChildren(...[
-    T.busy && !T.opts.length ? textBtn('btnBasic', '기다리지 않고 기본 답 보기', '', skipWait) : null,
-    basic ? h('p', { class: 'fine' }, '상대 말의 갈래에 맞춘 기본 문장이라 꼭 맞지 않을 수 있어요.') : null].filter(Boolean));
-}
-// 연습 중: 몇 번째인지와 다음 문장 단추(그 상황의 문장을 다 하면 처음부터). 누르던 단추를 놓치지 않게 문장이 바뀔 때만 다시 만든다
-function paintDrill() {
-  const box = $('#sDrill'), id = T.item && T.drill === T.item.id ? T.drill : '';
-  if ((box.dataset.id || '') === id) return;
-  box.dataset.id = id;
-  const n = drillOf(cur().sit).length, done = (DRILL.at - 1 + n) % n + 1;
-  box.replaceChildren(...(id ? [h('div', { class: 'drill' }, h('span', null, '연습 ', h('b', null, `${done}/${n}`)), h('button', { id: 'btnNext', class: 'btn small', type: 'button', onclick: demo }, icEl('sound', 17), done < n ? '다음 연습 문장' : '처음부터 다시'))] : []));
-}
-// 답이 늦을 때: 번역은 계속 기다리고, 답은 문장 은행에서 바로
-function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T.item.ko; T.opts = bankReplies(T.item.en, store.settings.nopt, cur().sit); renderSide(); }
-function startSide() {
-  const c = cur(), out = [];
-  if (!c.items.length) { const card = installCard(); if (card) out.push(card); }
-  if (!aiOn()) out.push(setupCard(false));
-  if (IN_CLAUDE && !c.items.length && (micKind('en') || !CL.dictReady)) out.push(webCard());
-  if (sitOf(c.sit).note) out.push(h('p', { class: 'sitsub', id: 'sitNoteLine' }, sitOf(c.sit).note));
-  out.push(h('div', { class: 'shead' }, h('h2', null, '먼저 말 걸기'), textBtn('btnSit2', '상황 바꾸기', '', openSit)));
-  out.push(h('div', { class: 'opts', id: 'starters' }, startersOf(c.sit).map((o, i) => optRow(o, i, 'start'))));
-  out.push(h('p', { class: 'fine' }, '기계 통역이라 틀릴 수 있어요. 돈·약·계약 이야기는 숫자를 화면으로 보여 주며 한 번 더 확인하세요.'));
-  return out;
-}
 // ── 앱 인식기를 받으라고 권하는 띠(맨 아래, 한마디 단추 위). 받는 동안에는 얼마나 받았는지. 받아 두었거나 ×로 닫았으면 없다
 function paintKit() {
-  const bar = $('#kitBar'), E = KIT.ear, O = KIT.ko, S = store.settings, more = E.st === 'need' || E.st === 'have' && O.st === 'need' && !aiOn();
+  const bar = $('#kitBar'), E = KIT.ear, O = KIT.ko, S = store.settings;
   if (bar) {
-    const busy = [E, O].find(K => K.all && (K.st === 'load' || K.st === 'boot')), bad = [E, O].find(K => K.st === 'bad'), ask = !busy && !bad && more && S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web');
+    const busy = [E, O].find(K => K.all && (K.st === 'load' || K.st === 'boot')), bad = [E, O].find(K => K.st === 'bad'), ask = !busy && !bad && offerNow() === 'kit';
     const key = busy ? 'b' + kitWord(busy) : bad ? 'x' + bad.err : ask ? 'a' + kitMiss() + cellNow() : '';
     if (bar.key !== key) {
       bar.key = key; bar.hidden = !key;
@@ -3205,8 +3478,17 @@ function paintKit() {
     }
   }
   if ($('#kitSet')) paintKitSet();
-  // 쓸 수 있게 되었거나 고장 났으면 단추와 ‘키 없이 쓰기’ 안내도 새로
-  if (VIEW === 'talk' && bar && bar.was !== E.st + O.st) { bar.was = E.st + O.st; if (T.st === '') renderDock(); if (!aiOn() && !T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') sd.dataset.key = ''; renderSide(); }); }
+  // 쓸 수 있게 되었거나 고장 났으면 단추와 권하는 카드도 새로
+  if (VIEW === 'talk' && bar && bar.was !== E.st + O.st) { bar.was = E.st + O.st; if (T.st === '') renderDock(); if (!T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') { if (sd.offer !== offerNow()) sd.dataset.key = ''; else return; } else if (aiOn()) return; renderSide(); }); }
+}
+// ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'free' 키 없이 쓰는 중이라는 알림 · '' 없음
+// 아이폰은 홈 화면 앱이 저장을 따로 하므로(키도 앱 인식기도 다시 넣어야 한다) 설치가 먼저다
+function offerNow() {
+  const first = !cur().items.length, inst = first && a2hsCardOn(), E = KIT.ear, O = KIT.ko, S = store.settings, free = koNow() || koSoon() || mtOn();
+  if (inst && A2ENV.ios) return 'install';
+  if (!aiOn() && (IN_CLAUDE ? CL.sampleReady : !!(AI.key && AI.err) || !free)) return 'setup';
+  if (S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web') && (E.st === 'need' || E.st === 'have' && O.st === 'need' && !aiOn())) return 'kit';
+  return inst ? 'install' : !aiOn() && !IN_CLAUDE ? 'free' : '';
 }
 // 번역이 준비되지 않았을 때: 웹 판은 키 넣기, 아티팩트 판은 까닭과 웹 판
 function setupCard(small) {
@@ -3218,9 +3500,9 @@ function setupCard(small) {
   if (AI.key && AI.err) return noticeOf({ text: AI.err, fatal: true });
   const own = koNow() || koSoon(), free = own || mtOn();
   if (small && free) return null;
-  return h('div', { class: 'setup' + (small ? ' small' : ''), id: 'setup' },
+  return h('div', { class: 'setup' + (small || free ? ' small' : ''), id: 'setup' },
     h('p', null, h('b', null, own ? '지금은 앱 번역기로 옮겨요' : mtOn() ? '지금은 간이 번역이에요' : 'Claude 키를 넣으면 통역을 시작할 수 있어요')),
-    small ? null : h('p', null, free ? 'Claude 키를 넣으면 번역이 더 정확하고 상황에 맞는 답 보기가 나와요.' : '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
+    small || free ? null : h('p', null, '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
     h('div', { class: 'row' },
       h('button', { id: 'btnKey', class: 'btn primary small', type: 'button', onclick: () => go('settings', true, 'key') }, '키 넣기'),
       free ? null : h('button', { id: 'btnMt', class: 'btn small', type: 'button', onclick: openFree }, '키 없이 쓰기')));
@@ -3231,10 +3513,10 @@ const webCard = () => h('div', { class: 'setup', id: 'webCard' }, h('p', null, h
   h('div', { class: 'row' }, h('a', { class: 'btn primary small', href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판 열기')));
 
 // ── 내 말로 답하기(우리말 → 영어 세 가지) · 상대 말 써 넣기·고치기 ──
-const MAKE_HEAD = { ko: '내 말로 답하기', type: '내 말로 답하기', in: '상대 말 써 넣기', fix: '상대 말 고치기' };
-function openMake(kind, text = '', en = '') {
+const MAKE_HEAD = { ko: '우리말로 말하기', type: '우리말을 영어로', in: '상대 말 써 넣기', fix: '상대 말 고치기' };
+function openMake(kind, text = '', en = '', it = null) {
   quitMic(); hush(); stopMake();
-  T.make = { kind, text, en, opts: [], busy: false, err: null, src: '' };
+  T.make = { kind, text, en, it, opts: [], busy: false, err: null, src: '' };
   armBack('make', closeMake);
   renderAll();
   const ta = $('#mkText');
@@ -3244,7 +3526,7 @@ function dropMake() { stopMake(); disarmBack('make'); T.make = null; }
 function closeMake() { quitMic(); dropMake(); renderAll(); focusNow(false); }
 function makeSide() {
   const M = T.make, partner = M.kind === 'in' || M.kind === 'fix';
-  const out = [h('div', { class: 'shead' }, h('h2', null, MAKE_HEAD[M.kind]), textBtn('btnMkClose', T.item && !partner ? '답 보기로' : '닫기', '', closeMake))];
+  const out = [h('div', { class: 'shead' }, h('h2', null, MAKE_HEAD[M.kind]), textBtn('btnMkClose', T.item && !partner && !T.tab ? '답 보기로' : '닫기', '', closeMake))];
   if (T.st === 'ko') { out.push(h('p', { class: 'mylive', id: 'myLive' }, M.text || h('span', { class: 'dots' }, T.open ? '듣는 중' : '마이크 여는 중')), h('p', { class: 'hint' }, '하고 싶은 말을 우리말로 하세요. 말이 멈추면 영어로 바꿔요.')); return out; }
   const ta = h('textarea', { id: 'mkText', rows: partner ? 3 : 2, lang: partner ? 'en' : 'ko', maxlength: 1200, 'aria-label': partner ? '상대가 한 영어' : '하고 싶은 말',
     placeholder: partner ? '상대가 한 말을 영어로 쓰거나 붙여 넣으세요' : '하고 싶은 말을 우리말로 쓰세요' });
@@ -3274,7 +3556,7 @@ function submitMake(value) {
   if (!M || !t || M.busy) return;
   if (M.kind === 'in') { partnerSaid(t, true); return; }
   if (M.kind === 'fix') {
-    const it = T.item;
+    const it = M.it || T.item;
     if (!it) { partnerSaid(t, true); return; }
     it.raw = t; it.en = cleanEn(t); it.typed = true;
     if (it.t) { it.ko = ''; dropMake(); sendLine(it); replyTalk(); renderAll(); focusNow(); } else runTurn(it);
@@ -3299,18 +3581,12 @@ async function makeEnglish(ko) {
     } else if (mtOn()) {
       const en = cleanEn(await mt(ko, 'ko', 'en', sig)), back = live() ? await mt(en, 'en', 'ko', sig).catch(() => '') : '';
       if (live()) { M.src = 'mt'; M.opts = uniqOpts([{ tag: '간이 번역', en, ko: back || ko }]); if (!M.opts.length) throw { code: 'mt', text: '영어로 바꾸지 못했어요. 다시 해 보세요.' }; }
-    } else throw { code: 'off', fatal: true, text: IN_CLAUDE ? CL.sampleOff || '이 화면에서는 Claude에게 물을 수 없어요.' : AI.err || '우리말을 영어로 바꾸려면 Claude 키를 넣거나, 설정에서 간이 번역을 켜 주세요.' };
+    } else throw { code: 'off', fatal: true, text: IN_CLAUDE ? CL.sampleOff || '이 화면에서는 Claude에게 물을 수 없어요.' : AI.err || '우리말을 영어로 바꾸려면 Claude 키를 넣거나, 설정의 ‘번역과 답 보기’에서 간이 번역을 켜 주세요.' };
   } catch (e) { if (live() && e && e.code !== 'cancelled') { M.err = e.text ? e : { text: '영어로 바꾸지 못했어요. 다시 해 보세요.' }; noteKeyErr(e); } }
   if (T.make === M) { M.busy = false; if (M.err || M.src) renderSide(); else paintMake(); }
 }
 
-// ── 맨 아래: 한마디와 마이크 ──
-function chipList() {
-  const said = store.introAt === cur().id, intro = INTRO[store.settings.listen];
-  const b = (o, cls) => h('button', { class: 'chip' + cls, type: 'button', onclick: () => { if (o === intro) store.introAt = cur().id; tap({ en: o.en, ko: o.ko }); if (o === intro) drawChips(); } }, o.label || o.tag);
-  return [said ? null : b(intro, ' intro'), QUICK.map(o => b(o, '')), said ? b(intro, '') : null];
-}
-function drawChips() { const c = $('#chips'); if (c) c.replaceChildren(...chipList().flat().filter(Boolean)); }
+// ── 맨 아래: 마이크와 글, 말하는 동안에는 한마디 넷 ──
 function renderDock() {
   const b = $('#btnHear'), k = $('#btnKo'), t = $('#btnType');
   if (!b) return;
@@ -3319,7 +3595,7 @@ function renderDock() {
   b.className = 'hearbtn' + (st === 'hear' ? ' on' + (T.open ? ' open' : '') + (T.mic && T.mic.own ? ' lvl' : '') : st === 'say' ? ' saying' : '');
   b.setAttribute('aria-pressed', String(st === 'hear'));
   if (st !== 'hear') b.style.removeProperty('--v');
-  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기가 나와요' : '');
+  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기' : '');
   else if (st === 'hear') face('stop', T.open ? '듣는 중' : '마이크 여는 중', T.open ? '누르면 바로 번역해요' : '');
   else if (st === 'say') face('stop', '영어로 말하는 중', '누르면 멈춰요');
   else face(mic ? 'mic' : 'kbd', mic ? '상대 말 듣기' : '상대 말 써 넣기', '');
@@ -3328,9 +3604,9 @@ function renderDock() {
   k.className = 'sidebtn ko' + (st === 'ko' ? ' on' : '');
   k.setAttribute('aria-pressed', String(st === 'ko'));
   k.setAttribute('aria-label', st === 'ko' ? '우리말 다 했어요' : '우리말로 말하면 영어로 바꾸기');
-  k.replaceChildren(icEl(st === 'ko' ? 'stop' : 'mic', 24), h('span', null, st === 'ko' ? '다 했어요' : '우리말로'));
+  k.replaceChildren(icEl(st === 'ko' ? 'stop' : 'mic', 24), h('span', null, st === 'ko' ? '다 했어요' : '우리말로 말하기'));
   t.setAttribute('aria-label', '하고 싶은 말을 글로 쓰기');
-  t.replaceChildren(icEl('kbd', 24), h('span', null, '글로'));
+  t.replaceChildren(icEl('kbd', 24), h('span', null, '글로 쓰기'));
 }
 
 // ── 듣기 ──
@@ -3345,16 +3621,18 @@ function quitMic() {
 }
 function hush() { T.sayId = ''; if (T.st === 'say') T.st = ''; stopSpeak(); }
 function quiet() { hush(); renderFeed(); renderDock(); }
+// 켜자마자(0.35초 안) 또 눌린 것은 잘못 두 번 눌린 것으로 본다. 끄려던 것이면 다시 누른다
+const justOn = () => Date.now() - T.onAt < 350;
 function hearPartner(auto) {
   if (T.st === 'say') { quiet(); return; }
-  if (T.st === 'hear') { if (T.flow && !T.flow.ending) { T.flow.ending = true; T.stick = true; renderDock(); paintTalk(); } if (T.mic) T.mic.stop(); return; }
+  if (T.st === 'hear') { if (justOn()) return; if (T.flow && !T.flow.ending) { T.flow.ending = true; T.stick = true; renderDock(); paintTalk(); } if (T.mic) T.mic.stop(); return; }
   if (!micKind('en')) { if (IN_CLAUDE && !CL.dictReady) toast('마이크를 준비하고 있어요. 잠시 뒤 다시 누르세요.'); else openMake('in'); return; }
   if (!auto) kitAuto();
   kitWarm();
   if (!SR_CLASS && KIT.ear.st === 'need') { openFree(); return; }   // 음성 인식이 없는 브라우저(파이어폭스 등): 앱 인식기를 받아야 들을 수 있다
   if (store.settings.listen === 'flow') { hearLong(auto); return; }
   quitMic(); hush(); dropMake();
-  T.st = 'hear'; T.live = ''; T.open = false;
+  T.st = 'hear'; T.live = ''; T.open = false; T.onAt = Date.now();
   keepAwake();
   const me = {};
   me.h = hear({ lang: 'en',
@@ -3380,11 +3658,11 @@ function hearPartner(auto) {
   });
 }
 function hearMine() {
-  if (T.st === 'ko') { if (T.mic) T.mic.stop(); return; }
+  if (T.st === 'ko') { if (T.mic && !justOn()) T.mic.stop(); return; }
   if (!micKind('ko')) { openMake('type'); return; }
   quitMic(); hush(); stopMake();
   const M = T.make = { kind: 'ko', text: '', en: '', opts: [], busy: false, err: null, src: '' };
-  T.st = 'ko'; T.open = false;
+  T.st = 'ko'; T.open = false; T.onAt = Date.now();
   armBack('make', closeMake);
   keepAwake();
   const me = {};
@@ -3428,7 +3706,7 @@ async function runTurn(it) {
   const my = T.gen, ctl = T.ctl = new AbortController(), sig = ctl.signal, n = store.settings.nopt;
   const live = () => my === T.gen;
   dropMake();
-  Object.assign(T, { item: it, opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
+  Object.assign(T, { item: it, tab: '', opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
   it.ko = '';
   if (IN_CLAUDE && !CL.sampleReady) { renderAll(); focusNow(); await Promise.race([CL.sampleWait, new Promise(r => setTimeout(r, 12000))]); if (!live()) return; }
   // 번역이 준비되지 않았을 때: 간이 번역(켰으면) + 문장 은행의 답 보기
@@ -3515,12 +3793,12 @@ function tap(o) { const now = Date.now(); if (now - T.pickAt < 450) return; T.pi
 function say(o) {
   T.back = !!T.flow;   // 듣다가 답했으면 말한 뒤 이어서 듣는다
   quitMic();
-  const sc = $('#scroll'), side = $('#side'), y = side && !T.item ? side.getBoundingClientRect().top : null;
+  const sc = $('#scroll'), side = $('#side'), y = side && (!T.item || T.tab === 'ex') ? side.getBoundingClientRect().top : null;
   const it = addItem({ id: uid(), who: 'me', en: o.en, ko: o.ko || '', raw: '', at: Date.now() });
   dropMake();
   speakItem(it, true);
   renderSide();
-  if (y !== null) sc.scrollTop += side.getBoundingClientRect().top - y;   // 먼저 말 걸기: 위에 말이 늘어도 고르던 목록이 화면에서 밀리지 않게
+  if (y !== null) sc.scrollTop += side.getBoundingClientRect().top - y;   // 예시 문구: 위에 말이 늘어도 고르던 목록이 화면에서 밀리지 않게
   focusNow();
 }
 async function speakItem(it, auto) {
@@ -3545,7 +3823,7 @@ async function replay(it) {
   await p;
   if (T.sayId === 'replay') { T.st = ''; T.sayId = ''; renderDock(); }
 }
-// 혼자 해 보기: 상대 대신 앱이 그 상황의 한마디를 하고, 번역·답 보기가 그대로 나온다. 답한 뒤 ‘다음 연습 문장’으로 이어 간다
+// 혼자 연습하기: 상대 대신 앱이 그 상황의 한마디를 하고, 번역·답 보기가 그대로 나온다. 답한 뒤 ‘다음 연습 문장’으로 이어 간다
 const DRILL = { sit: '', at: 0 };
 function demo() {
   const id = cur().sit, list = drillOf(id);
@@ -3564,7 +3842,7 @@ function openSit() {
   note.value = store.note;
   note.addEventListener('input', () => { store.note = note.value; save(); });
   const chips = h('div', { class: 'sitbox', role: 'radiogroup', 'aria-label': '상황' }), sub = h('p', { id: 'sitSub', class: 'sitsub', 'aria-live': 'polite' });
-  const pick = s => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; if (!T.item && !T.make) renderSide(); };
+  const pick = s => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; const sd = $('#side'); if (sd && !T.make && (!T.item || T.tab)) { sd.dataset.key = ''; renderSide(); } };
   const chip = s => { const on = cur().sit === s.id; return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), role: 'radio', 'aria-checked': String(on), dataset: { sit: s.id }, onclick: () => pick(s) }, s.ko); };
   const draw = () => {
     chips.replaceChildren(...SIT_GROUPS.flatMap(([g, name]) => [h('h3', { class: 'sithead' }, name), h('div', { class: 'sits' }, SITS.filter(s => s.g === g).map(chip))]));
@@ -3573,11 +3851,11 @@ function openSit() {
   };
   draw();
   openDialog(h('div', { class: 'dlgbox pick', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sitT' },
-    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 답 보기와 먼저 거는 말이 나와요.'), chips, sub,
+    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 예시 문구와 답 보기가 나와요.'), chips, sub,
     h('label', { class: 'lbl', for: 'sitNote' }, '오늘 메모(쓰지 않아도 돼요)'), note, h('p', { class: 'fine' }, '적어 두면 답 보기를 만들 때 참고해요.'),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'sitOk', class: 'btn primary', type: 'button', onclick: closeDialog }, '이대로 하기'))));
 }
-function resetTurn() { quitMic(); hush(); stopAsk(true); showDown(false); dropMake(); Object.assign(T, { st: '', live: '', open: false, item: null, opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false, sayId: '', drill: '' }); }
+function resetTurn() { quitMic(); hush(); stopAsk(true); showDown(false); dropMake(); Object.assign(T, { st: '', live: '', open: false, item: null, opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false, sayId: '', drill: '', tab: '' }); }
 function newTalk() {
   const c = cur();
   if (!c.items.length && !T.make) { toast('이미 새 대화예요.'); return; }
@@ -3585,7 +3863,7 @@ function newTalk() {
   if (store.settings.keep) store.past = pushPast(store.past, c);
   store.cur = newConv(store.sit, Date.now());
   save();
-  viewTalk();
+  if (VIEW === 'talk') viewTalk(); else go('talk');
   toast(store.settings.keep && c.items.length ? '새 대화를 시작했어요. 앞 대화는 ‘지난 대화’에 있어요.' : '새 대화를 시작했어요.');
 }
 // 글자를 화면 가득: 내 말은 상대에게 영어를(뒤집어 맞은편에서 읽게), 상대 말은 나에게 우리말을
@@ -3635,7 +3913,7 @@ const lagText = why => (why === 'network' ? '인터넷을 기다리는 중' : '�
 function hearLong(auto) {
   quitMic(); hush(); dropMake(); leaveAsk();
   const F = T.flow = { t: '', n: 0, heard: Date.now(), fresh: false, lag: '', open: false, err: null, ending: false, iv: 0, conv: cur(), cut: -1, sound: Date.now(), vol: 0 }, me = {}, on = () => T.flow === F;
-  Object.assign(T, { st: 'hear', live: '', open: false, stick: true });
+  Object.assign(T, { st: 'hear', live: '', open: false, stick: true, onAt: Date.now() });
   newDraft(true);
   showDown(false);
   keepAwake();
@@ -3725,7 +4003,7 @@ async function replyTalk() {
   const my = T.gen, ctl = T.ctl = new AbortController(), best = mainTier() === 'default', live = () => my === T.gen && !ctl.signal.aborted;
   const paint = () => calm(() => { renderSide(); if (T.flow || T.stick) followTalk(); });
   const bank = () => { T.busy = false; if (!T.opts.length) { T.basic = true; T.opts = bankReplies(it.en, n, sit); } };
-  Object.assign(T, { opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
+  Object.assign(T, { tab: '', opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
   if (!aiOn()) { bank(); paint(); return; }
   paint();
   const eat = text => { if (!live() || T.skip) return; const list = parseTurn(text, n).opts; if (list.length > T.opts.length) { T.opts = list; paint(); } };
@@ -3917,12 +4195,14 @@ function dressLine(el, it) {
   ko.classList.toggle('soft', !!hint);
 }
 function talkBoard(list) {
-  const F = flowOn(), last = list[list.length - 1], act = (icon, label, f, id) => h('button', { id, class: 'act', type: 'button', onclick: f }, icEl(icon, 18), h('span', null, label));
+  const F = flowOn(), last = list[list.length - 1];
+  // 다 들은 뒤에는 어느 문장이든 누르면 소리로 듣기·고치기·크게 보기. ‘…’ 단추는 마지막 문장
+  const pick = e => { const r = !flowOn() && e.target.closest('.ln'), it = r && cur().items.find(x => x.id === r.dataset.id); if (it) openAct(it); };
   const b = h('article', { class: 'board run', id: 'board', 'aria-label': '상대가 한 말' },
-    h('div', { id: 'lines', class: 'lines', role: 'log', 'aria-live': 'polite', 'aria-label': '들은 문장' }, list.map(lineRow)),
+    h('div', { id: 'lines', class: 'lines', role: 'log', 'aria-live': 'polite', 'aria-label': '들은 문장', onclick: pick }, list.map(lineRow)),
     F ? h('div', { id: 'liveBox', class: 'livebox' }, h('p', { id: 'bLive', class: 'liverow' }), h('p', { id: 'bLiveKo', class: 'liveko' })) : null,
     h('div', { id: 'lineFoot' }),
-    F ? null : h('div', { class: 'acts' }, h('span', { class: 'lastof' }, '마지막 문장'), act('sound', '듣기', () => replay(T.item), 'bPlay'), act('pen', '고치기', () => openMake('fix', T.item.en), 'bFix'), act('big', '크게', () => openBig(T.item), 'bBig')));
+    F ? null : moreBtn(() => openAct(T.item)));
   b.flow = F; b.dataset.t = last ? last.t : '';
   dressTalk(b, list);
   return b;
@@ -3981,8 +4261,8 @@ function followTalk() {
     if (Date.now() - SCROLL.user < 400) { clearTimeout(SCROLL.timer); SCROLL.timer = setTimeout(followTalk, 420); return; }   // 손으로 올리는 중이면 어디로 가는지 보고 나서
     if (!T.stick) { showDown(!!T.flow); return; }
     showDown(false);
-    const side = !g.wide && (T.busy || T.opts.length > 0 || !!T.err), row = $$('.ln', g.b).pop();
-    let over = g.end - (side ? g.B.top + g.B.height * 0.5 : g.B.bottom);   // 한 줄 화면에서 답 보기가 있으면 아래 절반을 비워 준다
+    const side = !g.wide && (T.tab === 'ex' || T.busy || T.opts.length > 0 || !!T.err), row = $$('.ln', g.b).pop();
+    let over = g.end - (side ? g.B.top + g.B.height * 0.5 : g.B.bottom);   // 한 줄 화면에서 답 보기가 있거나 예시 문구를 고르는 중이면 아래 절반을 비워 준다
     if (side && row) over = Math.min(over, row.getBoundingClientRect().top - g.B.top - 6);
     if (over < 1) return;
     SCROLL.until = Date.now() + 600;
@@ -4011,10 +4291,131 @@ function showDown(on) {
 addEventListener('resize', () => { if (flowOn()) followTalk(); });
 
 ;
+// ── src/js/44-side.js
+// ───────────────────────── 내 자리: 답 보기 · 예시 문구, 그리고 메뉴 ─────────────────────────
+// 내가 할 말은 두 목록에서 고른다. 위의 이름을 누르면 바뀐다
+//  · 답 보기: 방금 들은 상대 말에 맞춰 만든 것(Claude, 안 되면 문장 은행)
+//  · 예시 문구: 상황마다 묶음으로 나눠 늘 두는 것(core/34-phrases.js). 아직 상대 말이 없으면 이것만 보인다. 맨 끝 ‘기본’은 어디서나 쓰는 한마디
+// 상대가 새로 말하면 저절로 답 보기로 돌아온다(T.tab = '')
+function renderSide() {
+  const side = $('#side'), quick = $('#chips');
+  if (!side) return;
+  quick.hidden = !!T.make || !(T.item || T.live || flowOn());   // 한마디 넷은 상대가 말하기 시작한 뒤부터(그 밖의 한마디는 예시 문구의 ‘기본’)
+  const F = flowOn(), base = T.make ? 'make' : F && (!F.t || !(T.busy || T.opts.length || T.err)) ? 'flow' : !F && T.st === 'hear' && T.live ? 'live' : T.item ? 'reply:' + (T.item.t || T.item.id) : 'start';
+  const key = T.tab === 'ex' && (base === 'flow' || base.startsWith('reply:')) ? 'ex' : base;
+  if (side.dataset.key === key && (key === 'flow' || key === 'ex' || key.startsWith('reply:'))) { if (key.startsWith('reply:')) paintReply(); return; }
+  side.dataset.key = key;
+  if (key === 'make') side.replaceChildren(...makeSide().flat().filter(Boolean));
+  else if (key === 'live') side.replaceChildren(h('p', { class: 'hint' }, '말이 멈추면 번역과 답 보기가 나와요.'));
+  else if (key === 'ex') side.replaceChildren(sideHead(), ...exList());
+  else if (key === 'flow') side.replaceChildren(...[sideHead(), h('p', { class: 'hint' }, store.settings.flowAsk ? '상대가 묻거나 말을 멈추면 여기에 답 보기가 나와요. 바로 답하려면 ‘듣는 중’ 단추를 누르세요.' : '답하려면 ‘듣는 중’ 단추를 누르세요. 듣기를 끝내고 답 보기를 만들어요.'), !aiOn() ? setupCard(true) : null].filter(Boolean));
+  else if (key === 'start') { side.offer = offerNow(); side.replaceChildren(...startSide(side.offer).flat().filter(Boolean)); }
+  else { side.replaceChildren(sideHead(), h('div', { id: 'sNote' }), h('div', { id: 'sDrill' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
+}
+// 두 목록의 이름. 오른쪽 끝(#sMore)은 ‘다른 답’ 자리
+function sideHead() {
+  const tab = (k, id, label) => h('button', { id, type: 'button', role: 'tab', class: T.tab === k ? 'on' : null, 'aria-selected': String(T.tab === k), onclick: () => setTab(k) }, label);
+  return h('div', { class: 'shead', id: 'sHead' }, h('div', { class: 'tabs', role: 'tablist', 'aria-label': '내가 할 말' }, tab('', 'tabRe', '답 보기'), tab('ex', 'tabEx', '예시 문구')), h('span', { id: 'sMore' }));
+}
+function setTab(k) {
+  if (T.tab === k) return;
+  const sc = $('#scroll'), top = () => { const e = $('#sHead'); return e ? e.getBoundingClientRect().top : 0; }, y = top(), wide = getComputedStyle(sc).display === 'grid';
+  T.tab = k;
+  renderSide();
+  const b = $(k ? '#tabEx' : '#tabRe');
+  if (b) b.focus({ preventScroll: true });
+  if (wide) { $('#side').scrollTop = 0; return; }
+  sc.scrollTop += top() - y;                               // 누른 이름이 손가락 밑에서 움직이지 않게
+  const B = sc.getBoundingClientRect(), low = top() - B.top - B.height * 0.45;
+  if (low > 0) { SCROLL.until = Date.now() + 700; try { sc.scrollBy({ top: low, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } catch (e) { sc.scrollTop += low; } }   // 이름이 화면 아래쪽이면 목록이 보이게 올린다
+}
+function paintReply() {
+  const n = store.settings.nopt, basic = T.basic && T.opts.length > 0;
+  const canMore = !T.busy && !T.more && T.opts.length < 15 && (T.basic && (!aiOn() || T.err) ? T.opts.length <= n : true);
+  const more = $('#sMore'), word = canMore ? (T.opts.length ? '다른 답' : '답 보기 만들기') : '';
+  if (more.key !== word) { more.key = word; more.replaceChildren(...(word ? [textBtn('btnMore', word, 'retry', moreOpts)] : [])); }   // 바뀔 때만 다시 만든다(누르던 손가락을 놓치지 않게)
+  $('#sNote').replaceChildren(...[noticeOf(T.err, () => (T.item.t ? replyTalk() : runTurn(T.item))), !aiOn() && !T.err ? setupCard(true) : null].filter(Boolean));
+  paintDrill();
+  growOpts($('#opts'), T.opts, T.busy ? n - T.opts.length : T.more ? 2 : 0);
+  $('#sFoot').replaceChildren(...[
+    T.busy && !T.opts.length ? textBtn('btnBasic', '기다리지 않고 기본 답 보기', '', skipWait) : null,
+    basic ? h('p', { class: 'fine' }, '기본 답 보기예요. 상대 말의 갈래에 맞춘 문장이라 꼭 맞지 않을 수 있어요.') : null].filter(Boolean));
+}
+// 연습 중: 몇 번째인지와 다음 문장 단추(그 상황의 문장을 다 하면 처음부터). 누르던 단추를 놓치지 않게 문장이 바뀔 때만 다시 만든다
+function paintDrill() {
+  const box = $('#sDrill'), id = T.item && T.drill === T.item.id ? T.drill : '';
+  if ((box.dataset.id || '') === id) return;
+  box.dataset.id = id;
+  const n = drillOf(cur().sit).length, done = (DRILL.at - 1 + n) % n + 1;
+  box.replaceChildren(...(id ? [h('div', { class: 'drill' }, h('span', null, '연습 ', h('b', null, `${done}/${n}`)), h('button', { id: 'btnNext', class: 'btn small', type: 'button', onclick: demo }, icEl('sound', 17), done < n ? '다음 연습 문장' : '처음부터 다시'))] : []));
+}
+// 답이 늦을 때: 번역은 계속 기다리고, 답은 문장 은행에서 바로
+function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T.item.ko; T.opts = bankReplies(T.item.en, store.settings.nopt, cur().sit); renderSide(); }
+
+// ── 첫 화면: 권하는 카드 하나(있으면)와 그 상황의 예시 문구 ──
+function startSide(offer) {
+  const sit = sitOf(cur().sit);
+  return [
+    offer === 'install' ? installCard() : offer === 'setup' || offer === 'free' ? setupCard(false) : null,
+    sit.note ? h('p', { class: 'sitsub', id: 'sitNoteLine' }, sit.note) : null,
+    h('div', { class: 'shead' }, h('h2', { id: 'exHead' }, `${sit.ko} 예시 문구`)),
+    ...exList(true),
+    IN_CLAUDE && (micKind('en') || !CL.dictReady) ? h('p', { class: 'fine', id: 'webCard' }, '빠르거나 먼 말은 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '이 더 잘 알아들어요.') : null,
+    h('p', { class: 'fine' }, '기계 통역이라 틀릴 수 있어요. 돈·약·계약 이야기는 숫자를 화면으로 보여 주며 한 번 더 확인하세요.')];
+}
+// ── 예시 문구 ── 묶음 이름을 누르면 그 묶음만 보인다. 상황을 바꾸면 첫 묶음부터
+const EX = { sit: '', g: 0 };
+function exList(start) {
+  const id = cur().sit, groups = phrasesOf(id);
+  if (EX.sit !== id) Object.assign(EX, { sit: id, g: 0 });
+  const bar = h('div', { class: 'grps', id: 'grps', role: 'tablist', 'aria-label': '예시 문구 묶음' }), box = h('div', { class: 'opts', id: 'starters' });
+  const draw = () => {
+    const base = EX.g >= groups.length, intro = INTRO[store.settings.listen];
+    [...bar.children].forEach((b, i) => { b.classList.toggle('on', i === EX.g); b.setAttribute('aria-selected', String(i === EX.g)); });
+    box.classList.toggle('two', base);
+    box.replaceChildren(...(base ? [{ label: INTRO_NAME, en: intro.en, ko: intro.ko }, ...QUICK].map(quickCell)
+      : [start && !EX.g ? introRow(intro) : null, ...groups[EX.g].list.map((o, i) => optRow(o, i, 'start'))].filter(Boolean)));
+  };
+  bar.append(...[...groups.map(g => g.name), '기본'].map((name, i) => h('button', { type: 'button', role: 'tab', dataset: { g: i }, onclick: () => { EX.g = i; draw(); } }, name)));
+  draw();
+  return [bar, box];
+}
+// 처음 만났을 때 먼저 하는 말: 통역 앱을 쓴다고 알리기
+const INTRO_NAME = '통역 앱을 쓴다고 알리기';
+const introRow = o => h('div', { class: 'opt whole plain intro' }, h('button', { id: 'btnIntro', class: 'say', type: 'button', onclick: () => tap({ en: o.en, ko: o.ko }) }, h('span', { class: 'tx' }, h('span', { class: 'ko' }, icEl('sound', 17), INTRO_NAME), h('span', { class: 'en', lang: 'en' }, o.en))));
+const quickCell = (o, i) => h('div', { class: 'opt whole plain', dataset: { i } }, h('button', { class: 'say', type: 'button', onclick: () => tap({ en: o.en, ko: o.ko }) }, h('span', { class: 'tx' }, h('span', { class: 'ko' }, o.label), h('span', { class: 'en', lang: 'en' }, o.en))));
+
+// ── 메뉴: 가끔 쓰는 것은 모두 여기에. 상대 문장의 ‘…’도 같은 모양 ──
+function menuRow(id, icon, name, sub, f, cls = '') { return h('button', { id, class: 'mrow ' + cls, type: 'button', onclick: () => { closeDialog(); f(); } }, icEl(icon, 22), h('span', null, h('b', null, name), sub ? h('small', null, sub) : null)); }
+// 설치: 그 자리에서 설치하거나 QR 을 보이고, 파일 판·Claude 휴대폰 앱에서는 웹 주소로 간다
+function phoneRow() {
+  const kind = a2hsKind(), name = '휴대폰에 앱으로 설치', sub = kind === 'qr' ? 'QR을 휴대폰 카메라로 비추세요' : '홈 화면 아이콘으로 바로 열어요';
+  if (kind !== 'link') return menuRow('btnPhone', 'phone', name, sub, () => openInstall(true));
+  return h('a', { id: 'btnPhone', class: 'mrow', href: INSTALL_URL, target: '_blank', rel: 'noopener', onclick: () => setTimeout(closeDialog, 0) }, icEl('phone', 22), h('span', null, h('b', null, name), h('small', null, sub)));
+}
+function openMenu() {
+  const n = allTalks().length;
+  openDialog(h('div', { class: 'dlgbox menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': '메뉴' },
+    menuRow('btnLog', 'clock', '지난 대화', n ? `${n}개 있어요` : '아직 없어요', () => go('log')),
+    menuRow('btnSet', 'gear', '설정', '번역, 듣기, 목소리, 화면', () => go('settings')),
+    a2hsOffer() ? phoneRow() : null,
+    menuRow('btnReset', 'retry', '초기화', '대화나 설정을 처음으로', () => go('settings', true, 'reset'))), null, 'drop');
+}
+// 상대가 한 문장 하나로 할 수 있는 일
+function openAct(it) {
+  if (!it) return;
+  openDialog(h('div', { class: 'dlgbox menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': '이 문장' }, h('p', { class: 'menuq', lang: 'en' }, clip(it.en, 160)),
+    menuRow('bPlay', 'sound', '영어 소리로 듣기', '', () => replay(it)),
+    menuRow('bFix', 'pen', '잘못 들은 글 고치기', '', () => openMake('fix', it.en, '', it)),
+    menuRow('bBig', 'big', '크게 보기', '', () => openBig(it)),
+    h('div', { class: 'dlgbtns' }, h('button', { id: 'actNo', class: 'btn small', type: 'button', onclick: closeDialog }, '닫기'))));
+}
+
+;
 // ── src/js/50-log.js
 // ───────────────────────── 지난 대화 ─────────────────────────
 const allTalks = () => [...(store.cur && store.cur.items.length ? [store.cur] : []), ...store.past];
-const topBar = title => h('header', { class: 'top page' }, iconBtn('btnBack', '돌아가기', 'back', () => history.back()), h('h1', { class: 'ttl' }, title), h('span', { class: 'pad' }));
+const topBar = title => h('header', { class: 'top page' }, iconBtn('btnBack', '돌아가기', 'back', goBack), h('h1', { class: 'ttl' }, title), h('span', { class: 'pad' }));
 function pageOf(id, title, ...kids) { $('#app').replaceChildren(h('div', { id, class: 'page' }, topBar(title), ...kids)); window.scrollTo(0, 0); }
 function viewLog(id) {
   const one = id && allTalks().find(c => c.id === id);
@@ -4026,7 +4427,7 @@ function viewLog(id) {
       return h('button', { class: 'talkrow', type: 'button', dataset: { id: c.id }, onclick: () => go('log', true, c.id) },
         h('span', { class: 'when' }, c === store.cur ? '지금 대화' : dateLabel(c.at)), h('span', { class: 'what' }, `${sitOf(c.sit).ko} ${c.items.length}마디`),
         h('span', { class: 'last' }, last.ko || last.en));
-    })) : h('p', { class: 'muted blank' }, store.settings.keep ? '아직 지난 대화가 없어요. 통역한 대화가 여기에 남아요.' : '기록 남기기를 꺼 두었어요. 설정에서 켤 수 있어요.'),
+    })) : h('p', { class: 'muted blank' }, store.settings.keep ? '아직 지난 대화가 없어요. 통역한 대화가 여기에 남아요.' : '기록 남기기를 꺼 두었어요. 설정의 ‘대화 기록’에서 켤 수 있어요.'),
     h('p', { class: 'fine' }, `대화는 이 브라우저에만 최근 ${CONV_MAX}개까지 남아요.`));
 }
 function viewOne(c) {
@@ -4035,7 +4436,7 @@ function viewOne(c) {
     if (!armed) { armed = true; del.lastChild.textContent = '한 번 더 누르면 지워요'; setTimeout(() => { if (del.isConnected) { armed = false; del.lastChild.textContent = '지우기'; } }, 4000); return; }
     GONE.add(c);
     if (c === store.cur) { resetTurn(); store.cur = newConv(store.sit, Date.now()); } else store.past = store.past.filter(x => x.id !== c.id);
-    save(); toast('대화를 지웠어요.'); history.back();
+    save(); toast('대화를 지웠어요.'); goBack();
   } }, icEl('trash', 18), h('span', null, '지우기'));
   pageOf('one', c === store.cur ? '지금 대화' : dateLabel(c.at),
     h('p', { class: 'muted' }, `${sitOf(c.sit).ko} ${c.items.length}마디`),
@@ -4090,17 +4491,17 @@ function installed(step) {
   if (VIEW === 'settings') refreshView();
 }
 
-// ── 처음 화면 맨 위의 카드 ──
+// ── 처음 화면의 카드 ── 휴대폰에서만 권한다(컴퓨터의 QR 은 메뉴에)
+const a2hsCardOn = () => A2ENV.mobile && a2hsOffer() && !a2hsHidden();
 function installCard() {
-  if (!a2hsOffer() || a2hsHidden()) return null;
   const kind = a2hsKind(), link = kind === 'link';
-  const sub = { chrome: '아이콘을 눌러 바로 열어요', tochrome: '크롬으로 옮겨서 설치해요', leave: '휴대폰 브라우저로 옮겨서 설치해요', ios: '홈 화면에 아이콘을 만들어요', link: '크롬에서 열어 설치해요', qr: 'QR을 휴대폰 카메라로 비추면 돼요' }[kind];
+  const sub = { chrome: '아이콘을 눌러 바로 열어요', tochrome: '크롬으로 옮겨서 설치해요', leave: '휴대폰 브라우저로 옮겨서 설치해요', ios: '홈 화면에 아이콘을 만들어요', link: '크롬에서 열어 설치해요' }[kind];
   return h('div', { class: 'a2hs', id: 'a2hsCard' },
     h(link ? 'a' : 'button', Object.assign({ class: 'a2hs-main', id: 'btnA2hs' }, link ? { href: INSTALL_URL, target: '_blank', rel: 'noopener' } : { type: 'button', onclick: () => openInstall(true) }),
       h('span', { class: 'a2hs-mark', html: APP_MARK }),
       h('span', { class: 'a2hs-txt' }, h('b', null, '휴대폰에 앱으로 설치'), h('small', null, sub)),
-      h('span', { class: 'a2hs-go' }, kind === 'qr' ? 'QR 보기' : '설치')),
-    iconBtn('btnA2hsX', '설치 카드 닫기', 'close', () => { hideA2hs(A2HS_HIDE_DAYS); const c = $('#a2hsCard'); if (c) c.remove(); toast('설정에서 언제든 설치할 수 있어요.', 3500); }));
+      h('span', { class: 'a2hs-go' }, '설치')),
+    iconBtn('btnA2hsX', '설치 카드 닫기', 'close', () => { hideA2hs(A2HS_HIDE_DAYS); const sd = $('#side'); if (sd) sd.dataset.key = ''; renderSide(); paintKit(); toast('메뉴에서 언제든 설치할 수 있어요.', 3500); }));
 }
 
 // ── 설치 화면 ──
@@ -4193,7 +4594,7 @@ function initA2hs() {
   if (webApp() && !isStandalone()) setTimeout(() => { if (!dialogOpen()) openInstall(false); }, 250);
 }
 function a2hsSettings() {
-  const kind = a2hsKind(), box = h('section', { class: 'set', id: 'a2hsSet' }, h('h2', null, '휴대폰에 앱으로 설치'));
+  const kind = a2hsKind(), box = h('div', { id: 'a2hsSet' });
   if (isStandalone() && A2ENV.mobile) box.append(h('p', { class: 'muted' }, '지금 설치한 앱으로 열려 있어요.'));
   else if (INST.step === 'done' || INST.step === 'ing') box.append(h('p', { class: 'muted' }, '설치했어요. 홈 화면이나 앱 목록에서 ‘영어 통역’을 여세요.'));
   else box.append(h('p', { class: 'muted' }, kind === 'qr' ? '휴대폰 카메라로 QR을 비추면 설치 화면이 열려요.' + (IN_CLAUDE ? ' 휴대폰 앱은 Claude 키를 따로 넣어야 하고, 대화와 설정은 따로예요.' : '') : '홈 화면 아이콘으로 바로 열고, 주소창 없이 넓게 써요.'),
@@ -4204,6 +4605,7 @@ function a2hsSettings() {
 ;
 // ── src/js/60-settings.js
 // ───────────────────────── 설정 ─────────────────────────
+// 첫 화면은 이름과 지금 값만 보이는 목록이고, 누르면 그것만 든 화면이 열린다. ‘돌아가기’는 한 단계씩
 function seg(name, opts, now, onPick) {
   return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': name }, opts.map(([v, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === now), class: v === now ? 'on' : '', dataset: { v: String(v) }, onclick: () => onPick(v) }, label)));
 }
@@ -4215,24 +4617,39 @@ function toggleRow(id, label, sub, key, after) {
 const linkTo = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 const TRY = 'Nice to meet you. Thank you for your time today.';
 // 다시 그려도 보던 자리를 지킨다
-function redraw() { const y = window.scrollY; viewSettings(); window.scrollTo(0, y); }
+function redraw() { const y = window.scrollY; viewSettings(VIEW_ARG, true); window.scrollTo(0, y); }
 const setIt = (k, v, after) => { store.settings[k] = v; save(); if (after) after(); redraw(); };
 
-function viewSettings(focus) {
-  const S = store.settings;
-  pageOf('settings', '설정', aiSection(), listenSection(), voiceSection(), meSection(),
-    h('section', { class: 'set' }, h('h2', null, '화면'),
-      setRow('글자 크기', '', seg('글자 크기', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], S.size, v => setIt('size', v, applyLook))),
-      setRow('밝기', '', seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => setIt('theme', v, applyLook)))),
-    recordSection(), a2hsSettings(), whereSection(),
+// 칸 { id(열 때 쓰는 이름), name, body 내용, now 목록에 보일 지금 값 }. 묶음마다 사이를 띄운다
+const SETS = [
+  [{ id: 'ai', name: '번역과 답 보기', body: () => aiSection(), now: () => `${IN_CLAUDE ? (aiOn() ? '내 Claude 계정' : CL.sampleReady ? '쓸 수 없음' : '연결하는 중') : AI.key ? (AI.err ? '키 확인 필요' : 'Claude 연결됨') : koNow() || koSoon() ? '앱 번역기' : mtOn() ? '간이 번역' : '연결 안 됨'} · ${aiMode() === 'best' ? '꼼꼼하게' : '빠르게'}` },
+    { id: 'hear', name: '듣기', body: () => listenSection(), now: () => `${store.settings.listen === 'flow' ? '계속 듣기' : '한마디씩'} · ${{ dict: 'Claude 음성 입력', own: '앱 인식기', sr: '브라우저 인식기' }[micKind('en')] || '마이크 못 씀'}` },
+    { id: 'voice', name: '영어 목소리', body: () => voiceSection(), now: () => `${{ claude: 'Claude', gc: '구글' }[engine()] || '기기'} · ${store.settings.rate.toFixed(2)}배` },
+    { id: 'me', name: '내 소개와 용어', body: () => meSection(), now: () => (store.settings.me.trim() || store.settings.terms.trim() ? '적어 둠' : '비어 있음') }],
+  [{ id: 'look', name: '화면', body: () => lookSection(), now: () => `글자 ${{ m: '보통', l: '크게', xl: '아주 크게' }[store.settings.size]} · ${{ auto: '밝기 자동', light: '밝게', dark: '어둡게' }[store.settings.theme] || '밝기 자동'}` },
+    { id: 'log', name: '대화 기록', body: () => recordSection(), now: () => (store.settings.keep ? `남기기 · ${allTalks().length}개` : '남기지 않음') }],
+  [{ id: 'phone', name: '휴대폰에 앱으로 설치', body: () => a2hsSettings(), now: () => (isStandalone() && A2ENV.mobile ? '설치됨' : '') },
+    { id: 'where', name: '내 말이 어디로 가나요', body: () => whereSection(), now: () => '' }],
+  [{ id: 'reset', name: '초기화', body: () => resetSection(), now: () => '' }],
+];
+// arg 열 칸의 이름, 'key' 는 번역 칸을 열고 Claude 키 넣는 자리로. again 다시 그리는 것(자리를 옮기지 않는다)
+function viewSettings(arg, again) {
+  const one = SETS.flat().find(x => x.id === (arg === 'key' ? 'ai' : arg));
+  if (one) pageOf('settings', one.name, h('div', { class: 'set', id: 'set-' + one.id }, one.body()));
+  else pageOf('settings', '설정', SETS.map(g => h('div', { class: 'setlist' }, g.map(x => h('button', { class: 'setrow', type: 'button', dataset: { set: x.id }, onclick: () => go('settings', true, x.id) }, h('b', null, x.name), h('small', null, x.now()), icEl('next', 18))))),
     h('p', { class: 'fine foot' }, `영어 통역 v${APP_VER}`));
   if (!KIT.ear.st) kitCheck(); else paintKitSet();
-  if (focus === 'key') { const k = $('#aiKey'); if (k) { k.scrollIntoView({ block: 'center' }); k.focus({ preventScroll: true }); } }
+  if (arg === 'key' && !again) { const k = $('#aiKey'); if (k) { k.scrollIntoView({ block: 'center' }); k.focus({ preventScroll: true }); } }
+}
+function lookSection() {
+  const S = store.settings;
+  return [setRow('글자 크기', '', seg('글자 크기', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], S.size, v => setIt('size', v, applyLook))),
+    setRow('밝기', '', seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => setIt('theme', v, applyLook)))];
 }
 
 // ── 번역과 답 보기 ──
 function aiSection() {
-  const S = store.settings, box = h('section', { class: 'set', id: 'aiSet' }, h('h2', null, '번역과 답 보기'));
+  const S = store.settings, box = h('div', { id: 'aiSet' });
   if (IN_CLAUDE) {
     box.append(h('p', { class: 'muted' }, CL.sample && !CL.sampleOff ? '내 Claude 계정으로 번역하고 답 보기를 만들어요. 따로 넣을 키는 없고, 내 Claude 사용량을 조금 써요.' : CL.sampleOff || (CL.sampleReady ? '이 화면에서는 Claude에게 물을 수 없어요.' : 'Claude에 연결하는 중이에요.')));
     if (CL.perm) box.append(h('div', { class: 'row' }, h('button', { id: 'permBtn', class: 'btn small', type: 'button', onclick: managePerm }, '권한 보기')));
@@ -4296,13 +4713,13 @@ function openMt() {
 // ── 듣기 ──
 function listenSection() {
   const S = store.settings, mic = !!micKind('en');
-  return h('section', { class: 'set' }, h('h2', null, '듣기'),
+  return [
     mic ? null : h('p', { class: 'muted' }, IN_CLAUDE ? (CL.dictReady ? '이 화면에서는 마이크를 쓸 수 없어요. 컴퓨터의 크롬·엣지나 Claude 데스크톱 앱에서 열거나, 휴대폰에서는 웹 판을 쓰세요.' : '마이크를 쓸 수 있는지 알아보는 중이에요.') : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열어 주세요.'),
     IN_CLAUDE ? (mic ? webCard() : null) : h('div', { id: 'kitSet' }),
-    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 들리는 대로 바로 번역해요. 답 보기는 단추를 눌러 듣기를 끝내면 나와요.' : '말이 1초 반쯤 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
+    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 바로 번역해요. 다시 누르면 답 보기가 나와요.' : '말이 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
     S.listen === 'flow' ? toggleRow('optFlowAsk', '듣는 중에도 답 보기', '상대가 묻거나 말을 멈추면 단추를 누르지 않아도 답 보기를 만들어요.', 'flowAsk') : null,
     IN_CLAUDE ? null : toggleRow('optAuto', '내가 말한 뒤 저절로 다시 듣기', '마이크를 한 번 허락한 뒤부터', 'auto', () => { T.autoOff = false; }),
-    setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices))));
+    setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices)))];
 }
 
 // 상대 말을 무엇으로 알아들을지: 앱 인식기(이 기기 안) · 브라우저 인식기. 받아 둔 것과 시험해 보기
@@ -4327,7 +4744,7 @@ function askErase() {
   openDialog(h('div', { class: 'dlgbox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'delT' }, h('h2', { id: 'delT' }, '받아 둔 것을 지울까요?'),
     h('p', null, `앱 인식기와 앱 번역기(${KIT_DISK}MB)를 이 브라우저에서 지워요. 영어 귀 트기와 함께 쓰는 것이라 그 앱에서도 다시 받아야 해요. 대화와 설정은 그대로예요.`),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'delNo', class: 'btn', type: 'button', onclick: closeDialog }, '그대로 두기'),
-      h('button', { id: 'delYes', class: 'btn danger', type: 'button', onclick: async () => { closeDialog(); store.settings.kit = 'no'; save(); await kitErase(); toast('지웠어요. 다시 쓰려면 설정의 ‘받기’를 누르세요.', 4000); } }, '지우기'))));
+      h('button', { id: 'delYes', class: 'btn danger', type: 'button', onclick: async () => { closeDialog(); store.settings.kit = 'no'; save(); await kitErase(); toast('지웠어요. 다시 쓰려면 ‘받기’를 누르세요.', 4000); } }, '지우기'))));
 }
 // 시험해 보기: 지어낸 뉴스 20초를 틀면서 그 소리를 그대로 인식기에 넣는다(마이크를 쓰지 않고 저장하지 않는다). 이 기기가 빠른 말을 따라가는지 알려 준다
 async function openTrial() {
@@ -4361,7 +4778,7 @@ async function openTrial() {
 
 // ── 목소리 ──
 function voiceSection() {
-  const S = store.settings, eng = engine(), box = h('section', { class: 'set', id: 'voiceSet' }, h('h2', null, '영어로 말하는 목소리'));
+  const S = store.settings, eng = engine(), box = h('div', { id: 'voiceSet' });
   const kinds = [CL.tts ? ['claude', 'Claude'] : null, hasSynth ? ['dev', '기기'] : null, !IN_CLAUDE && GC.ready() ? ['gc', '구글'] : null].filter(Boolean);
   const pick = CL.tts && !S.vSet ? 'claude' : S.vSrc;
   if (kinds.length > 1) box.append(setRow('목소리', '', seg('목소리', kinds, pick, v => { S.vSet = true; setIt('vSrc', v); })));
@@ -4395,7 +4812,7 @@ function gcBox() {
   const key = h('input', { id: 'gcKey', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'AIza…', 'aria-label': '구글 API 키', value: GC.key });
   const check = async k => {
     if (!k) { stat.textContent = '키를 붙여 넣어 주세요.'; stat.className = 'stat bad'; return; }
-    if (/^sk-ant-/.test(k)) { stat.textContent = 'Claude 키예요. 위 ‘번역과 답 보기’ 칸에 넣어 주세요.'; stat.className = 'stat bad'; return; }
+    if (/^sk-ant-/.test(k)) { stat.textContent = 'Claude 키예요. 설정의 ‘번역과 답 보기’에 넣어 주세요.'; stat.className = 'stat bad'; return; }
     stat.textContent = '확인하는 중이에요…'; stat.className = 'stat';
     try { GC.voices = await GC.check(k); GC.key = k; GC.err = ''; GC.hold = 0; GC.keep(); S.vSrc = 'gc'; S.vSet = true; save(); toast('구글 목소리를 켰어요.'); redraw(); }
     catch (e) { stat.textContent = (e && e.text) || '확인하지 못했어요.'; stat.className = 'stat bad'; }
@@ -4411,30 +4828,75 @@ function gcBox() {
 function meSection() {
   const S = store.settings;
   const area = (id, key, rows, ph, max) => { const t = h('textarea', { id, rows, maxlength: max, placeholder: ph }); t.value = S[key]; t.addEventListener('input', () => { S[key] = t.value; save(); }); return t; };
-  return h('section', { class: 'set' }, h('h2', null, '내 소개와 용어'),
-    h('p', { class: 'muted' }, '답 보기를 만들 때 참고해요. 쓰지 않아도 돼요.'),
+  return [h('p', { class: 'muted' }, '답 보기를 만들 때 참고해요. 쓰지 않아도 돼요.'),
     h('label', { class: 'lbl', for: 'setMe' }, '내 소개'), area('setMe', 'me', 3, '예: 하는 일, 자주 만나는 사람, 잘 아는 분야', ME_MAX),
     h('label', { class: 'lbl', for: 'setTerms' }, '용어(한 줄에 하나)'), area('setTerms', 'terms', 3, '예: lead time=납기', TERMS_MAX),
-    h('p', { class: 'fine' }, '경마장·목장처럼 말과 관련된 상황에서는 1세마, 부마, 조교 같은 낱말을 앱이 알아서 맞춰요.'));
+    h('p', { class: 'fine' }, '경마장·목장처럼 말과 관련된 상황에서는 1세마, 부마, 조교 같은 낱말을 앱이 알아서 맞춰요.')];
 }
 
 // ── 기록 ──
 function recordSection() {
-  let armed = false;
-  const wipe = h('button', { id: 'wipeBtn', class: 'btn small ghost danger', type: 'button', onclick: () => {
-    if (!armed) { armed = true; wipe.textContent = '한 번 더 누르면 모두 지워요'; setTimeout(() => { if (wipe.isConnected) { armed = false; wipe.textContent = '대화 모두 지우기'; } }, 4000); return; }
-    for (const c of [store.cur, ...store.past]) GONE.add(c);
-    resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); save(); toast('대화를 모두 지웠어요.'); redraw();
-  } }, '대화 모두 지우기');
-  return h('section', { class: 'set' }, h('h2', null, '대화 기록'),
-    toggleRow('optKeep', '기록 남기기', `끄면 앱을 닫을 때 대화가 사라져요. 켜면 이 브라우저에 ${CONV_MAX}개까지 남아요.`, 'keep'),
-    h('div', { class: 'row' }, wipe));
+  const n = allTalks().length;
+  const keep = h('input', { type: 'checkbox', id: 'optKeep', checked: store.settings.keep, onchange: () => {
+    const on = keep.checked, set = () => { store.settings.keep = on; save(); redraw(); };
+    if (on || !store.past.length) { set(); return; }
+    keep.checked = true;                                   // 끄면 쌓인 대화가 바로 지워지므로 먼저 묻는다
+    askFirst('기록 남기기를 끌까요?', [`지난 대화 ${store.past.length}개도 지워져요. 되돌릴 수 없어요.`, '지금 대화는 화면에 있는 동안만 남아요.'], '끄고 지우기', () => { for (const c of store.past) GONE.add(c); store.past = []; store.settings.keep = false; save(); toast('기록 남기기를 끄고 지난 대화를 지웠어요.'); redraw(); });
+  } });
+  return [h('label', { class: 'srow', for: 'optKeep' }, h('div', null, h('b', null, '기록 남기기'), h('small', null, `켜면 이 브라우저에 ${CONV_MAX}개까지 남아요. 끄면 앱을 닫을 때 대화가 사라져요.`)), keep),
+    h('div', { class: 'row' }, h('button', { id: 'wipeBtn', class: 'btn small ghost danger', type: 'button', disabled: !n, onclick: askWipe }, n ? `대화 ${n}개 모두 지우기` : '지울 대화가 없어요'))];
 }
 function whereSection() {
-  return h('section', { class: 'set' }, h('details', { class: 'howto', id: 'where' }, h('summary', null, '내 말과 상대 말이 어디로 가나요'), h('ul', null,
+  return h('ul', { class: 'where' },
     IN_CLAUDE ? [h('li', null, '소리는 Claude의 음성 입력이 글로 바꿔요. 이 화면은 소리를 받지 않아요.'), h('li', null, '글과 최근 여덟 마디, 내 소개·메모는 번역과 답 보기를 만들려고 Claude로 보내요.')]
       : [h('li', null, '상대 말: 앱 인식기를 받아 두었으면 소리가 이 기기 밖으로 나가지 않아요. 브라우저 인식기로 들을 때는 브라우저가 소리를 구글 같은 회사의 서버로 보내 글로 바꿔요.'), h('li', null, '내 우리말: 늘 브라우저 인식기가 맡아요.'), h('li', null, 'Claude 키를 넣었으면 글과 최근 여덟 마디, 내 소개·메모를 번역과 답 보기를 만들려고 Claude로 보내요. 앱 번역기는 이 기기 안에서 옮겨요.'), h('li', null, '간이 번역을 켰을 때만 문장이 MyMemory로, 구글 목소리를 켰을 때만 말할 영어가 구글로 가요.')],
-    h('li', null, '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. ‘통역 앱 안내’를 누르면 앱이 대신 말해요.'))));
+    h('li', null, '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. 첫 화면의 ‘통역 앱을 쓴다고 알리기’를 누르면 앱이 대신 말해요.'));
+}
+
+// ── 초기화 ── 무엇을 지우고 무엇을 남기는지 적어 두고, 지우는 것은 한 번 더 묻는다
+//  · 키와 앱 인식기는 저절로 지우지 않는다: 키는 다시 볼 수 없고, 앱 인식기는 영어 귀 트기와 함께 쓴다
+function askFirst(title, lines, yes, f, more) {
+  openDialog(h('div', { class: 'dlgbox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cfT' }, h('h2', { id: 'cfT' }, title), lines.map(x => h('p', null, x)), more || null,
+    h('div', { class: 'dlgbtns' }, h('button', { id: 'cfNo', class: 'btn', type: 'button', onclick: closeDialog }, '그대로 두기'), h('button', { id: 'cfYes', class: 'btn danger', type: 'button', onclick: () => { closeDialog(); f(); } }, yes))));
+}
+// 대화를 모두 버리고 빈 대화로. 뒤늦게 적힌 말이 되살리지 않게 표시해 둔다(GONE)
+function dropTalks() { for (const c of [store.cur, ...store.past]) if (c) GONE.add(c); resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); }
+const askWipe = () => askFirst('대화를 모두 지울까요?', [`지금 대화와 지난 대화, 모두 ${allTalks().length}개를 이 브라우저에서 지워요. 되돌릴 수 없어요.`, '설정과 키는 그대로예요.'], '모두 지우기', () => { dropTalks(); save(); toast('대화를 모두 지웠어요.'); redraw(); });
+// 처음 값과 다른 설정의 이름들
+const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
+const firstSet = () => freshStore({}).settings;
+const setDiff = () => { const d = firstSet(); return [...new Set(Object.keys(SET_NAME).filter(k => store.settings[k] !== d[k]).map(k => SET_NAME[k]).filter(Boolean))]; };
+function afterReset() { T.autoOff = false; KIT.slow = false; applyLook(); loadVoices(); save(); }
+function askSettings() {
+  const names = setDiff();
+  if (!names.length) { toast('설정이 이미 모두 처음 값이에요.'); return; }
+  askFirst('설정을 처음 값으로 돌릴까요?', [`돌아가는 것: ${names.join(', ')}`, '대화, 내 소개와 용어, 키는 그대로예요.'], '처음 값으로', () => { const { me, terms } = store.settings; Object.assign(store.settings, firstSet(), { me, terms }); afterReset(); toast('설정을 처음 값으로 돌렸어요.'); redraw(); });
+}
+function askAll() {
+  const has = [AI.key ? 'Claude' : '', !IN_CLAUDE && GC.key ? '구글' : ''].filter(Boolean), box = h('input', { type: 'checkbox', id: 'cfKeys' });
+  askFirst('모두 지우고 처음부터 할까요?', [`대화 ${allTalks().length}개, 설정, 내 소개와 용어, 오늘 메모를 지워요. 되돌릴 수 없어요.`], '모두 지우기', () => {
+    const keys = box.checked, use = store.use;
+    dropTalks();
+    store = freshStore({});
+    if (!keys) store.use = use;                            // 키를 그대로 두면 이번 달에 쓴 양도 이어서 센다
+    store.cur = newConv(store.sit, Date.now());
+    if (keys) { AI.key = ''; AI.err = ''; AI.keep(); GC.key = ''; GC.voices = []; GC.err = ''; GC.keep(); }
+    try { localStorage.removeItem(A2HS_KEY); } catch (e) { /* 무시 */ }
+    Object.assign(EX, { sit: '', g: 0 }); DRILL.sit = '';
+    afterReset();
+    go('talk');
+    toast(keys ? '모두 지웠어요. 키도 다시 넣어야 해요.' : '처음 상태로 돌렸어요.', 3500);
+  }, has.length ? h('label', { class: 'srow', for: 'cfKeys' }, h('div', null, h('b', null, `${has.join('·')} 키도 지우기`), h('small', null, '지우면 키를 다시 넣어야 해요. 그대로 두려면 비워 두세요.')), box) : null);
+}
+function resetSection() {
+  const n = allTalks().length, now = !!store.cur && store.cur.items.length > 0, keep = store.settings.keep;
+  const row = (id, name, sub, f, off, cls = '') => h('button', { id, class: 'rsrow ' + cls, type: 'button', disabled: off, onclick: f }, h('b', null, name), h('small', null, sub));
+  return [h('p', { class: 'muted' }, '무엇을 처음으로 돌릴지 고르세요. 지우기 전에 한 번 더 물어요.'),
+    row('rsTalk', '지금 대화 비우기', !now ? '지금은 비울 대화가 없어요.' : keep ? '화면을 비우고 새 대화를 시작해요. 하던 대화는 ‘지난 대화’에 남아요.' : '화면을 비우고 새 대화를 시작해요. 기록을 남기지 않으므로 하던 대화는 사라져요.', newTalk, !now),
+    row('rsLogs', '대화 기록 모두 지우기', n ? `지금 대화와 지난 대화, 모두 ${n}개를 지워요.` : '지울 대화가 없어요.', askWipe, !n),
+    row('rsSet', '설정을 처음 값으로', '번역 방식, 듣기, 목소리, 화면이 처음 값으로 돌아가요. 대화, 내 소개와 용어, 키는 그대로예요.', askSettings),
+    row('rsAll', '모두 지우고 처음부터', '대화, 설정, 내 소개와 용어, 오늘 메모를 모두 지워요.', askAll, false, 'danger'),
+    ownCan() && KIT.ear.st !== 'need' ? h('p', { class: 'fine' }, `받아 둔 앱 인식기(${KIT_DISK}MB)는 지우지 않아요. 지우려면 설정의 ‘듣기’에서 ‘받아 둔 것 지우기’를 누르세요.`) : null];
 }
 
 ;
@@ -4450,7 +4912,11 @@ function go(name, push = true, arg) {
   if (push) try { history.pushState({ s: name, a: arg }, ''); } catch (e) { /* 파일 판 등 */ }
   VIEWS[name](arg);
 }
+// 한 단계 앞으로. 잇달아 두 번 눌리면 앱 밖으로 나가 버리므로, 앞 화면이 뜰 때까지 다음 것은 받지 않는다
+let leaving = 0;
+function goBack() { if (Date.now() - leaving < 900) return; leaving = Date.now(); history.back(); }
 window.addEventListener('popstate', e => {
+  leaving = 0;
   if (dialogOpen()) closeDialog();
   go((e.state && e.state.s) || 'talk', false, e.state && e.state.a);
 });
@@ -4464,7 +4930,7 @@ function refreshView() {
       if (T.mic || (a && a.id === 'mkText')) { refreshView(); return; }
       const side = $('#side');
       if (side) side.dataset.key = '';
-      renderAll(); placeSound();
+      renderAll(); paintKit(); placeSound();
     } else if (VIEW === 'settings') { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox') { refreshView(); return; } redraw(); }
   }, 150);
 }
@@ -4488,6 +4954,7 @@ function placeSound() {
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || VIEW !== 'talk' || e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return;
   const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if (e.repeat && !typing) return;                         // 누르고 있어도 한 번만(빈칸을 오래 누르면 듣기가 켜졌다 꺼지기를 되풀이했다)
   if (e.key === 'Escape') {
     if (closeBig()) { e.preventDefault(); return; }
     if (T.flow) { e.preventDefault(); if (!T.flow.ending) hearPartner(false); return; }   // 계속 듣기는 단추를 누른 것과 같게(들은 것을 살리고 답 보기를 낸다)

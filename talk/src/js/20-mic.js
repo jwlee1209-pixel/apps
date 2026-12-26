@@ -30,7 +30,8 @@ const MIC_MSG = {
   idle: '오랫동안 말소리가 없어 듣기를 멈췄어요.',
   'own-fail': '앱 인식기를 받거나 켜지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',
 };
-const micMsg = c => MIC_MSG[c] || '알아듣지 못했어요. 다시 눌러 보세요.';
+// 설치한 앱에는 주소창이 없다: 마이크 허락은 크롬에서 같은 주소를 열어 바꾼다
+const micMsg = c => (c === 'not-allowed' && isStandalone() && !A2ENV.ios ? '마이크가 꺼져 있어요. 크롬에서 이 앱의 주소를 열고, 주소창 왼쪽 단추에서 마이크를 ‘허용’으로 바꿔 주세요.' : '') || MIC_MSG[c] || '알아듣지 못했어요. 다시 눌러 보세요.';
 const QUIET = ['', 'aborted', 'stopped', 'viewer_stopped', 'hidden'];   // 알리지 않는 까닭
 
 function hear(o) {

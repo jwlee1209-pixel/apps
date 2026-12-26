@@ -9,7 +9,11 @@ function go(name, push = true, arg) {
   if (push) try { history.pushState({ s: name, a: arg }, ''); } catch (e) { /* 파일 판 등 */ }
   VIEWS[name](arg);
 }
+// 한 단계 앞으로. 잇달아 두 번 눌리면 앱 밖으로 나가 버리므로, 앞 화면이 뜰 때까지 다음 것은 받지 않는다
+let leaving = 0;
+function goBack() { if (Date.now() - leaving < 900) return; leaving = Date.now(); history.back(); }
 window.addEventListener('popstate', e => {
+  leaving = 0;
   if (dialogOpen()) closeDialog();
   go((e.state && e.state.s) || 'talk', false, e.state && e.state.a);
 });
@@ -23,7 +27,7 @@ function refreshView() {
       if (T.mic || (a && a.id === 'mkText')) { refreshView(); return; }
       const side = $('#side');
       if (side) side.dataset.key = '';
-      renderAll(); placeSound();
+      renderAll(); paintKit(); placeSound();
     } else if (VIEW === 'settings') { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox') { refreshView(); return; } redraw(); }
   }, 150);
 }
@@ -47,6 +51,7 @@ function placeSound() {
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || VIEW !== 'talk' || e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return;
   const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if (e.repeat && !typing) return;                         // 누르고 있어도 한 번만(빈칸을 오래 누르면 듣기가 켜졌다 꺼지기를 되풀이했다)
   if (e.key === 'Escape') {
     if (closeBig()) { e.preventDefault(); return; }
     if (T.flow) { e.preventDefault(); if (!T.flow.ending) hearPartner(false); return; }   // 계속 듣기는 단추를 누른 것과 같게(들은 것을 살리고 답 보기를 낸다)

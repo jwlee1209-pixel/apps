@@ -1,4 +1,5 @@
 // ───────────────────────── 설정 ─────────────────────────
+// 첫 화면은 이름과 지금 값만 보이는 목록이고, 누르면 그것만 든 화면이 열린다. ‘돌아가기’는 한 단계씩
 function seg(name, opts, now, onPick) {
   return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': name }, opts.map(([v, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === now), class: v === now ? 'on' : '', dataset: { v: String(v) }, onclick: () => onPick(v) }, label)));
 }
@@ -10,24 +11,39 @@ function toggleRow(id, label, sub, key, after) {
 const linkTo = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 const TRY = 'Nice to meet you. Thank you for your time today.';
 // 다시 그려도 보던 자리를 지킨다
-function redraw() { const y = window.scrollY; viewSettings(); window.scrollTo(0, y); }
+function redraw() { const y = window.scrollY; viewSettings(VIEW_ARG, true); window.scrollTo(0, y); }
 const setIt = (k, v, after) => { store.settings[k] = v; save(); if (after) after(); redraw(); };
 
-function viewSettings(focus) {
-  const S = store.settings;
-  pageOf('settings', '설정', aiSection(), listenSection(), voiceSection(), meSection(),
-    h('section', { class: 'set' }, h('h2', null, '화면'),
-      setRow('글자 크기', '', seg('글자 크기', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], S.size, v => setIt('size', v, applyLook))),
-      setRow('밝기', '', seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => setIt('theme', v, applyLook)))),
-    recordSection(), a2hsSettings(), whereSection(),
+// 칸 { id(열 때 쓰는 이름), name, body 내용, now 목록에 보일 지금 값 }. 묶음마다 사이를 띄운다
+const SETS = [
+  [{ id: 'ai', name: '번역과 답 보기', body: () => aiSection(), now: () => `${IN_CLAUDE ? (aiOn() ? '내 Claude 계정' : CL.sampleReady ? '쓸 수 없음' : '연결하는 중') : AI.key ? (AI.err ? '키 확인 필요' : 'Claude 연결됨') : koNow() || koSoon() ? '앱 번역기' : mtOn() ? '간이 번역' : '연결 안 됨'} · ${aiMode() === 'best' ? '꼼꼼하게' : '빠르게'}` },
+    { id: 'hear', name: '듣기', body: () => listenSection(), now: () => `${store.settings.listen === 'flow' ? '계속 듣기' : '한마디씩'} · ${{ dict: 'Claude 음성 입력', own: '앱 인식기', sr: '브라우저 인식기' }[micKind('en')] || '마이크 못 씀'}` },
+    { id: 'voice', name: '영어 목소리', body: () => voiceSection(), now: () => `${{ claude: 'Claude', gc: '구글' }[engine()] || '기기'} · ${store.settings.rate.toFixed(2)}배` },
+    { id: 'me', name: '내 소개와 용어', body: () => meSection(), now: () => (store.settings.me.trim() || store.settings.terms.trim() ? '적어 둠' : '비어 있음') }],
+  [{ id: 'look', name: '화면', body: () => lookSection(), now: () => `글자 ${{ m: '보통', l: '크게', xl: '아주 크게' }[store.settings.size]} · ${{ auto: '밝기 자동', light: '밝게', dark: '어둡게' }[store.settings.theme] || '밝기 자동'}` },
+    { id: 'log', name: '대화 기록', body: () => recordSection(), now: () => (store.settings.keep ? `남기기 · ${allTalks().length}개` : '남기지 않음') }],
+  [{ id: 'phone', name: '휴대폰에 앱으로 설치', body: () => a2hsSettings(), now: () => (isStandalone() && A2ENV.mobile ? '설치됨' : '') },
+    { id: 'where', name: '내 말이 어디로 가나요', body: () => whereSection(), now: () => '' }],
+  [{ id: 'reset', name: '초기화', body: () => resetSection(), now: () => '' }],
+];
+// arg 열 칸의 이름, 'key' 는 번역 칸을 열고 Claude 키 넣는 자리로. again 다시 그리는 것(자리를 옮기지 않는다)
+function viewSettings(arg, again) {
+  const one = SETS.flat().find(x => x.id === (arg === 'key' ? 'ai' : arg));
+  if (one) pageOf('settings', one.name, h('div', { class: 'set', id: 'set-' + one.id }, one.body()));
+  else pageOf('settings', '설정', SETS.map(g => h('div', { class: 'setlist' }, g.map(x => h('button', { class: 'setrow', type: 'button', dataset: { set: x.id }, onclick: () => go('settings', true, x.id) }, h('b', null, x.name), h('small', null, x.now()), icEl('next', 18))))),
     h('p', { class: 'fine foot' }, `영어 통역 v${APP_VER}`));
   if (!KIT.ear.st) kitCheck(); else paintKitSet();
-  if (focus === 'key') { const k = $('#aiKey'); if (k) { k.scrollIntoView({ block: 'center' }); k.focus({ preventScroll: true }); } }
+  if (arg === 'key' && !again) { const k = $('#aiKey'); if (k) { k.scrollIntoView({ block: 'center' }); k.focus({ preventScroll: true }); } }
+}
+function lookSection() {
+  const S = store.settings;
+  return [setRow('글자 크기', '', seg('글자 크기', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], S.size, v => setIt('size', v, applyLook))),
+    setRow('밝기', '', seg('밝기', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], S.theme, v => setIt('theme', v, applyLook)))];
 }
 
 // ── 번역과 답 보기 ──
 function aiSection() {
-  const S = store.settings, box = h('section', { class: 'set', id: 'aiSet' }, h('h2', null, '번역과 답 보기'));
+  const S = store.settings, box = h('div', { id: 'aiSet' });
   if (IN_CLAUDE) {
     box.append(h('p', { class: 'muted' }, CL.sample && !CL.sampleOff ? '내 Claude 계정으로 번역하고 답 보기를 만들어요. 따로 넣을 키는 없고, 내 Claude 사용량을 조금 써요.' : CL.sampleOff || (CL.sampleReady ? '이 화면에서는 Claude에게 물을 수 없어요.' : 'Claude에 연결하는 중이에요.')));
     if (CL.perm) box.append(h('div', { class: 'row' }, h('button', { id: 'permBtn', class: 'btn small', type: 'button', onclick: managePerm }, '권한 보기')));
@@ -91,13 +107,13 @@ function openMt() {
 // ── 듣기 ──
 function listenSection() {
   const S = store.settings, mic = !!micKind('en');
-  return h('section', { class: 'set' }, h('h2', null, '듣기'),
+  return [
     mic ? null : h('p', { class: 'muted' }, IN_CLAUDE ? (CL.dictReady ? '이 화면에서는 마이크를 쓸 수 없어요. 컴퓨터의 크롬·엣지나 Claude 데스크톱 앱에서 열거나, 휴대폰에서는 웹 판을 쓰세요.' : '마이크를 쓸 수 있는지 알아보는 중이에요.') : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열어 주세요.'),
     IN_CLAUDE ? (mic ? webCard() : null) : h('div', { id: 'kitSet' }),
-    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 들리는 대로 바로 번역해요. 답 보기는 단추를 눌러 듣기를 끝내면 나와요.' : '말이 1초 반쯤 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
+    setRow('상대 말 듣기', S.listen === 'flow' ? '단추를 다시 누를 때까지 들으면서 바로 번역해요. 다시 누르면 답 보기가 나와요.' : '말이 멈추면 듣기를 끝내고 한꺼번에 번역해요.', seg('상대 말 듣기', [['flow', '계속 듣기'], ['turn', '한마디씩']], S.listen, v => setIt('listen', v))),
     S.listen === 'flow' ? toggleRow('optFlowAsk', '듣는 중에도 답 보기', '상대가 묻거나 말을 멈추면 단추를 누르지 않아도 답 보기를 만들어요.', 'flowAsk') : null,
     IN_CLAUDE ? null : toggleRow('optAuto', '내가 말한 뒤 저절로 다시 듣기', '마이크를 한 번 허락한 뒤부터', 'auto', () => { T.autoOff = false; }),
-    setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices))));
+    setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices)))];
 }
 
 // 상대 말을 무엇으로 알아들을지: 앱 인식기(이 기기 안) · 브라우저 인식기. 받아 둔 것과 시험해 보기
@@ -122,7 +138,7 @@ function askErase() {
   openDialog(h('div', { class: 'dlgbox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'delT' }, h('h2', { id: 'delT' }, '받아 둔 것을 지울까요?'),
     h('p', null, `앱 인식기와 앱 번역기(${KIT_DISK}MB)를 이 브라우저에서 지워요. 영어 귀 트기와 함께 쓰는 것이라 그 앱에서도 다시 받아야 해요. 대화와 설정은 그대로예요.`),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'delNo', class: 'btn', type: 'button', onclick: closeDialog }, '그대로 두기'),
-      h('button', { id: 'delYes', class: 'btn danger', type: 'button', onclick: async () => { closeDialog(); store.settings.kit = 'no'; save(); await kitErase(); toast('지웠어요. 다시 쓰려면 설정의 ‘받기’를 누르세요.', 4000); } }, '지우기'))));
+      h('button', { id: 'delYes', class: 'btn danger', type: 'button', onclick: async () => { closeDialog(); store.settings.kit = 'no'; save(); await kitErase(); toast('지웠어요. 다시 쓰려면 ‘받기’를 누르세요.', 4000); } }, '지우기'))));
 }
 // 시험해 보기: 지어낸 뉴스 20초를 틀면서 그 소리를 그대로 인식기에 넣는다(마이크를 쓰지 않고 저장하지 않는다). 이 기기가 빠른 말을 따라가는지 알려 준다
 async function openTrial() {
@@ -156,7 +172,7 @@ async function openTrial() {
 
 // ── 목소리 ──
 function voiceSection() {
-  const S = store.settings, eng = engine(), box = h('section', { class: 'set', id: 'voiceSet' }, h('h2', null, '영어로 말하는 목소리'));
+  const S = store.settings, eng = engine(), box = h('div', { id: 'voiceSet' });
   const kinds = [CL.tts ? ['claude', 'Claude'] : null, hasSynth ? ['dev', '기기'] : null, !IN_CLAUDE && GC.ready() ? ['gc', '구글'] : null].filter(Boolean);
   const pick = CL.tts && !S.vSet ? 'claude' : S.vSrc;
   if (kinds.length > 1) box.append(setRow('목소리', '', seg('목소리', kinds, pick, v => { S.vSet = true; setIt('vSrc', v); })));
@@ -190,7 +206,7 @@ function gcBox() {
   const key = h('input', { id: 'gcKey', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'AIza…', 'aria-label': '구글 API 키', value: GC.key });
   const check = async k => {
     if (!k) { stat.textContent = '키를 붙여 넣어 주세요.'; stat.className = 'stat bad'; return; }
-    if (/^sk-ant-/.test(k)) { stat.textContent = 'Claude 키예요. 위 ‘번역과 답 보기’ 칸에 넣어 주세요.'; stat.className = 'stat bad'; return; }
+    if (/^sk-ant-/.test(k)) { stat.textContent = 'Claude 키예요. 설정의 ‘번역과 답 보기’에 넣어 주세요.'; stat.className = 'stat bad'; return; }
     stat.textContent = '확인하는 중이에요…'; stat.className = 'stat';
     try { GC.voices = await GC.check(k); GC.key = k; GC.err = ''; GC.hold = 0; GC.keep(); S.vSrc = 'gc'; S.vSet = true; save(); toast('구글 목소리를 켰어요.'); redraw(); }
     catch (e) { stat.textContent = (e && e.text) || '확인하지 못했어요.'; stat.className = 'stat bad'; }
@@ -206,28 +222,73 @@ function gcBox() {
 function meSection() {
   const S = store.settings;
   const area = (id, key, rows, ph, max) => { const t = h('textarea', { id, rows, maxlength: max, placeholder: ph }); t.value = S[key]; t.addEventListener('input', () => { S[key] = t.value; save(); }); return t; };
-  return h('section', { class: 'set' }, h('h2', null, '내 소개와 용어'),
-    h('p', { class: 'muted' }, '답 보기를 만들 때 참고해요. 쓰지 않아도 돼요.'),
+  return [h('p', { class: 'muted' }, '답 보기를 만들 때 참고해요. 쓰지 않아도 돼요.'),
     h('label', { class: 'lbl', for: 'setMe' }, '내 소개'), area('setMe', 'me', 3, '예: 하는 일, 자주 만나는 사람, 잘 아는 분야', ME_MAX),
     h('label', { class: 'lbl', for: 'setTerms' }, '용어(한 줄에 하나)'), area('setTerms', 'terms', 3, '예: lead time=납기', TERMS_MAX),
-    h('p', { class: 'fine' }, '경마장·목장처럼 말과 관련된 상황에서는 1세마, 부마, 조교 같은 낱말을 앱이 알아서 맞춰요.'));
+    h('p', { class: 'fine' }, '경마장·목장처럼 말과 관련된 상황에서는 1세마, 부마, 조교 같은 낱말을 앱이 알아서 맞춰요.')];
 }
 
 // ── 기록 ──
 function recordSection() {
-  let armed = false;
-  const wipe = h('button', { id: 'wipeBtn', class: 'btn small ghost danger', type: 'button', onclick: () => {
-    if (!armed) { armed = true; wipe.textContent = '한 번 더 누르면 모두 지워요'; setTimeout(() => { if (wipe.isConnected) { armed = false; wipe.textContent = '대화 모두 지우기'; } }, 4000); return; }
-    for (const c of [store.cur, ...store.past]) GONE.add(c);
-    resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); save(); toast('대화를 모두 지웠어요.'); redraw();
-  } }, '대화 모두 지우기');
-  return h('section', { class: 'set' }, h('h2', null, '대화 기록'),
-    toggleRow('optKeep', '기록 남기기', `끄면 앱을 닫을 때 대화가 사라져요. 켜면 이 브라우저에 ${CONV_MAX}개까지 남아요.`, 'keep'),
-    h('div', { class: 'row' }, wipe));
+  const n = allTalks().length;
+  const keep = h('input', { type: 'checkbox', id: 'optKeep', checked: store.settings.keep, onchange: () => {
+    const on = keep.checked, set = () => { store.settings.keep = on; save(); redraw(); };
+    if (on || !store.past.length) { set(); return; }
+    keep.checked = true;                                   // 끄면 쌓인 대화가 바로 지워지므로 먼저 묻는다
+    askFirst('기록 남기기를 끌까요?', [`지난 대화 ${store.past.length}개도 지워져요. 되돌릴 수 없어요.`, '지금 대화는 화면에 있는 동안만 남아요.'], '끄고 지우기', () => { for (const c of store.past) GONE.add(c); store.past = []; store.settings.keep = false; save(); toast('기록 남기기를 끄고 지난 대화를 지웠어요.'); redraw(); });
+  } });
+  return [h('label', { class: 'srow', for: 'optKeep' }, h('div', null, h('b', null, '기록 남기기'), h('small', null, `켜면 이 브라우저에 ${CONV_MAX}개까지 남아요. 끄면 앱을 닫을 때 대화가 사라져요.`)), keep),
+    h('div', { class: 'row' }, h('button', { id: 'wipeBtn', class: 'btn small ghost danger', type: 'button', disabled: !n, onclick: askWipe }, n ? `대화 ${n}개 모두 지우기` : '지울 대화가 없어요'))];
 }
 function whereSection() {
-  return h('section', { class: 'set' }, h('details', { class: 'howto', id: 'where' }, h('summary', null, '내 말과 상대 말이 어디로 가나요'), h('ul', null,
+  return h('ul', { class: 'where' },
     IN_CLAUDE ? [h('li', null, '소리는 Claude의 음성 입력이 글로 바꿔요. 이 화면은 소리를 받지 않아요.'), h('li', null, '글과 최근 여덟 마디, 내 소개·메모는 번역과 답 보기를 만들려고 Claude로 보내요.')]
       : [h('li', null, '상대 말: 앱 인식기를 받아 두었으면 소리가 이 기기 밖으로 나가지 않아요. 브라우저 인식기로 들을 때는 브라우저가 소리를 구글 같은 회사의 서버로 보내 글로 바꿔요.'), h('li', null, '내 우리말: 늘 브라우저 인식기가 맡아요.'), h('li', null, 'Claude 키를 넣었으면 글과 최근 여덟 마디, 내 소개·메모를 번역과 답 보기를 만들려고 Claude로 보내요. 앱 번역기는 이 기기 안에서 옮겨요.'), h('li', null, '간이 번역을 켰을 때만 문장이 MyMemory로, 구글 목소리를 켰을 때만 말할 영어가 구글로 가요.')],
-    h('li', null, '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. ‘통역 앱 안내’를 누르면 앱이 대신 말해요.'))));
+    h('li', null, '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. 첫 화면의 ‘통역 앱을 쓴다고 알리기’를 누르면 앱이 대신 말해요.'));
+}
+
+// ── 초기화 ── 무엇을 지우고 무엇을 남기는지 적어 두고, 지우는 것은 한 번 더 묻는다
+//  · 키와 앱 인식기는 저절로 지우지 않는다: 키는 다시 볼 수 없고, 앱 인식기는 영어 귀 트기와 함께 쓴다
+function askFirst(title, lines, yes, f, more) {
+  openDialog(h('div', { class: 'dlgbox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cfT' }, h('h2', { id: 'cfT' }, title), lines.map(x => h('p', null, x)), more || null,
+    h('div', { class: 'dlgbtns' }, h('button', { id: 'cfNo', class: 'btn', type: 'button', onclick: closeDialog }, '그대로 두기'), h('button', { id: 'cfYes', class: 'btn danger', type: 'button', onclick: () => { closeDialog(); f(); } }, yes))));
+}
+// 대화를 모두 버리고 빈 대화로. 뒤늦게 적힌 말이 되살리지 않게 표시해 둔다(GONE)
+function dropTalks() { for (const c of [store.cur, ...store.past]) if (c) GONE.add(c); resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); }
+const askWipe = () => askFirst('대화를 모두 지울까요?', [`지금 대화와 지난 대화, 모두 ${allTalks().length}개를 이 브라우저에서 지워요. 되돌릴 수 없어요.`, '설정과 키는 그대로예요.'], '모두 지우기', () => { dropTalks(); save(); toast('대화를 모두 지웠어요.'); redraw(); });
+// 처음 값과 다른 설정의 이름들
+const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
+const firstSet = () => freshStore({}).settings;
+const setDiff = () => { const d = firstSet(); return [...new Set(Object.keys(SET_NAME).filter(k => store.settings[k] !== d[k]).map(k => SET_NAME[k]).filter(Boolean))]; };
+function afterReset() { T.autoOff = false; KIT.slow = false; applyLook(); loadVoices(); save(); }
+function askSettings() {
+  const names = setDiff();
+  if (!names.length) { toast('설정이 이미 모두 처음 값이에요.'); return; }
+  askFirst('설정을 처음 값으로 돌릴까요?', [`돌아가는 것: ${names.join(', ')}`, '대화, 내 소개와 용어, 키는 그대로예요.'], '처음 값으로', () => { const { me, terms } = store.settings; Object.assign(store.settings, firstSet(), { me, terms }); afterReset(); toast('설정을 처음 값으로 돌렸어요.'); redraw(); });
+}
+function askAll() {
+  const has = [AI.key ? 'Claude' : '', !IN_CLAUDE && GC.key ? '구글' : ''].filter(Boolean), box = h('input', { type: 'checkbox', id: 'cfKeys' });
+  askFirst('모두 지우고 처음부터 할까요?', [`대화 ${allTalks().length}개, 설정, 내 소개와 용어, 오늘 메모를 지워요. 되돌릴 수 없어요.`], '모두 지우기', () => {
+    const keys = box.checked, use = store.use;
+    dropTalks();
+    store = freshStore({});
+    if (!keys) store.use = use;                            // 키를 그대로 두면 이번 달에 쓴 양도 이어서 센다
+    store.cur = newConv(store.sit, Date.now());
+    if (keys) { AI.key = ''; AI.err = ''; AI.keep(); GC.key = ''; GC.voices = []; GC.err = ''; GC.keep(); }
+    try { localStorage.removeItem(A2HS_KEY); } catch (e) { /* 무시 */ }
+    Object.assign(EX, { sit: '', g: 0 }); DRILL.sit = '';
+    afterReset();
+    go('talk');
+    toast(keys ? '모두 지웠어요. 키도 다시 넣어야 해요.' : '처음 상태로 돌렸어요.', 3500);
+  }, has.length ? h('label', { class: 'srow', for: 'cfKeys' }, h('div', null, h('b', null, `${has.join('·')} 키도 지우기`), h('small', null, '지우면 키를 다시 넣어야 해요. 그대로 두려면 비워 두세요.')), box) : null);
+}
+function resetSection() {
+  const n = allTalks().length, now = !!store.cur && store.cur.items.length > 0, keep = store.settings.keep;
+  const row = (id, name, sub, f, off, cls = '') => h('button', { id, class: 'rsrow ' + cls, type: 'button', disabled: off, onclick: f }, h('b', null, name), h('small', null, sub));
+  return [h('p', { class: 'muted' }, '무엇을 처음으로 돌릴지 고르세요. 지우기 전에 한 번 더 물어요.'),
+    row('rsTalk', '지금 대화 비우기', !now ? '지금은 비울 대화가 없어요.' : keep ? '화면을 비우고 새 대화를 시작해요. 하던 대화는 ‘지난 대화’에 남아요.' : '화면을 비우고 새 대화를 시작해요. 기록을 남기지 않으므로 하던 대화는 사라져요.', newTalk, !now),
+    row('rsLogs', '대화 기록 모두 지우기', n ? `지금 대화와 지난 대화, 모두 ${n}개를 지워요.` : '지울 대화가 없어요.', askWipe, !n),
+    row('rsSet', '설정을 처음 값으로', '번역 방식, 듣기, 목소리, 화면이 처음 값으로 돌아가요. 대화, 내 소개와 용어, 키는 그대로예요.', askSettings),
+    row('rsAll', '모두 지우고 처음부터', '대화, 설정, 내 소개와 용어, 오늘 메모를 모두 지워요.', askAll, false, 'danger'),
+    ownCan() && KIT.ear.st !== 'need' ? h('p', { class: 'fine' }, `받아 둔 앱 인식기(${KIT_DISK}MB)는 지우지 않아요. 지우려면 설정의 ‘듣기’에서 ‘받아 둔 것 지우기’를 누르세요.`) : null];
 }

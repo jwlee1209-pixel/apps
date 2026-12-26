@@ -48,7 +48,7 @@ function apiErr(status, j, wait) {
   if (/usage limit|spend(ing)? limit/i.test(msg)) return { code: 'limit', fatal: true, text: 'Claude Console에 정해 둔 사용 한도에 닿았어요. 한도를 바꾸거나 다음 달에 쓸 수 있어요.' };
   if (status === 400 && /workspace/i.test(msg)) return { code: 'denied', fatal: true, text: '키를 만들 때 Scope(쓸 곳)를 워크스페이스 하나로 골라야 해요. 새 키를 만들어 넣어 주세요.' };
   if (status === 403 || type === 'permission_error') return { code: 'denied', fatal: true, text: '이 키로는 쓸 수 없게 되어 있어요(권한 없음). Claude Console에서 키를 확인해 주세요.' };
-  if (status === 404 || type === 'not_found_error') return { code: 'model', text: '이 키로는 고른 번역 방식을 쓸 수 없어요. 설정에서 ‘빠르게’를 골라 보세요.' };
+  if (status === 404 || type === 'not_found_error') return { code: 'model', text: '이 키로는 고른 번역 방식을 쓸 수 없어요. 설정의 ‘번역과 답 보기’에서 ‘빠르게’를 골라 보세요.' };
   if (status === 429 || type === 'rate_limit_error') { const s = clamp(Math.ceil(+wait || 0), 0, 300); return { code: 'rate', wait: s || 8, text: `요청이 몰렸어요. ${s ? s + '초' : '조금'} 뒤 다시 해 주세요.` }; }
   if (status >= 500 || type === 'overloaded_error' || type === 'api_error') return { code: 'busy', again: true, text: 'Claude가 잠시 답하지 않아요. 다시 해 보세요.' };
   return { code: 'http' + status, text: `Claude가 요청을 받지 않았어요(${status}).` };
@@ -108,7 +108,7 @@ async function askApi(q, o) {
 }
 // 설정에서 키 확인: 붙여 넣은 글이 키 모양인지 보고, 아주 짧게 물어 키·크레딧을 한 번에 확인한다
 function keyShape(k) {
-  if (/^AIza/.test(k)) return '구글 키예요. 구글 키는 아래 ‘목소리’ 칸에 넣어 주세요. Claude 키는 sk-ant-로 시작해요.';
+  if (/^AIza/.test(k)) return '구글 키예요. 구글 키는 설정의 ‘영어 목소리’에 넣어 주세요. Claude 키는 sk-ant-로 시작해요.';
   if (/^sk-ant-admin/.test(k)) return '관리자용 키(sk-ant-admin)는 쓸 수 없어요. 보통 API 키를 만들어 넣어 주세요.';
   if (!/^sk-ant-[\w-]{20,}$/.test(k)) return 'Claude 키는 sk-ant-로 시작해요. 처음부터 끝까지 복사했는지 확인해 주세요.';
   return '';

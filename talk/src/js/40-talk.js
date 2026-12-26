@@ -1,5 +1,6 @@
 // ───────────────────────── 통역 화면 ─────────────────────────
-// 위는 상대 자리(들린 영어와 우리말 번역), 그 아래는 내 자리(답 보기), 맨 아래는 한마디 단추와 마이크
+// 위는 상대 자리(들린 영어와 우리말 번역), 그 아래는 내 자리(답 보기·예시 문구, 44-side.js), 맨 아래는 마이크
+// 한 화면에 단추를 많이 두지 않는다: 가끔 쓰는 것은 머리의 ‘메뉴’와 문장의 ‘…’ 안에, 권하는 카드는 한 번에 하나만(offerNow)
 // 차례: 상대 말 듣기 → 번역 + 답 보기 → 하나를 누르면 영어로 말함 → (웹 판) 저절로 다시 듣기
 // 듣기는 두 가지: 계속 듣기(기본, 42-flow.js — 단추를 다시 누를 때까지 들리는 대로 번역) · 한마디씩(말이 멈추면 끝내고 한 번에 번역)
 const T = {
@@ -8,15 +9,19 @@ const T = {
   flow: null, stick: true,            // 계속 듣는 중이면 그 상태(42-flow.js), 새 문장을 따라 맨 아래로 갈지(위로 올려 읽는 동안은 아님)
   item: null,      // 지금 답할 상대 말(대화의 한 칸)
   opts: [], busy: false, more: false, basic: false, err: null, wait: false,   // 답 보기, 만드는 중, 기본 보기인지, 알릴 말, 번역을 기다리는지
-  make: null,      // 내 말로 답하기·상대 말 고치기 { kind 'ko'·'type'·'in'·'fix', text, opts, busy, err, src }
-  ctl: null, gen: 0, sayId: '', pickAt: 0, skip: false, autoOff: false,
-  drill: '',       // 혼자 해 보는 중인 상대 말의 id
+  make: null,      // 내 말로 답하기·상대 말 고치기 { kind 'ko'·'type'·'in'·'fix', text, opts, busy, err, src, it 고칠 문장 }
+  ctl: null, gen: 0, sayId: '', pickAt: 0, onAt: 0, skip: false, autoOff: false,   // pickAt·onAt 마지막으로 말한 때·마이크를 켠 때(잇달아 두 번 눌린 것을 가려낸다)
+  tab: '',         // 내 자리에 보이는 것: '' 답 보기 · 'ex' 예시 문구
+  drill: '',       // 혼자 연습하는 중인 상대 말의 id
   back: false,     // 계속 듣다가 답한 것인지
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const homeOf = it => (it && !cur().items.includes(it) ? store.past.find(c => c.items.includes(it)) : null) || cur();   // 이 말이 든 대화(그새 새 대화로 넘어갔을 수 있다)
 const ctxOf = it => { const c = homeOf(it), xs = c.items, i = it ? xs.indexOf(it) : -1; return { sit: c.sit, me: store.settings.me, note: store.note, terms: store.settings.terms, items: i >= 0 ? xs.slice(0, i) : xs }; };
-function addItem(it) { const c = cur(); if (!c.items.length) c.at = it.at; c.items.push(it); save(); return it; }
+function addItem(it) { const c = cur(); if (!c.items.length) c.at = it.at; c.items.push(it); save(); paintHead(); return it; }
+// ‘새 대화’는 비울 것이 있을 때만 보인다
+function paintHead() { const b = $('#btnNew'); if (b) b.hidden = !cur().items.length; }
+const topBtn = (id, label, icon, onclick) => h('button', { id, class: 'topbtn', type: 'button', 'aria-haspopup': id === 'btnMenu' ? 'dialog' : null, onclick }, icEl(icon, 19), h('span', null, label));
 const iconBtn = (id, label, icon, onclick, cls = '') => h('button', { id, class: 'iconbtn ' + cls, type: 'button', 'aria-label': label, title: label, onclick, html: ic(icon) });
 
 function viewTalk() {
@@ -24,17 +29,16 @@ function viewTalk() {
   $('#app').replaceChildren(h('div', { id: 'talk', class: 'talk' },
     h('header', { class: 'top' },
       h('h1', { class: 'brand' }, '영어 통역'),
-      h('button', { id: 'btnSit', class: 'sit', type: 'button', 'aria-haspopup': 'dialog', onclick: openSit }, h('span', { id: 'sitName' }, sitOf(cur().sit).ko), icEl('down', 15)),
+      h('button', { id: 'btnSit', class: 'sit', type: 'button', 'aria-haspopup': 'dialog', onclick: openSit }, h('small', null, '상황'), h('span', { id: 'sitName' }, sitOf(cur().sit).ko), icEl('down', 15)),
       h('span', { class: 'grow' }),
       h('span', { id: 'soundSlot', class: 'soundslot', hidden: true }),
-      !A2ENV.mobile && a2hsOffer() ? iconBtn('btnPhone', '휴대폰에 앱으로 설치', 'phone', () => openInstall(true)) : null,
-      iconBtn('btnNew', '새 대화', 'fresh', newTalk), iconBtn('btnLog', '지난 대화', 'clock', () => go('log')), iconBtn('btnSet', '설정', 'gear', () => go('settings'))),
+      topBtn('btnNew', '새 대화', 'fresh', newTalk), topBtn('btnMenu', '메뉴', 'menu', openMenu)),
     h('main', { id: 'scroll', class: 'scroll' },
       h('section', { id: 'feed', class: 'feed', 'aria-label': '대화' }),
       h('section', { id: 'side', class: 'side', 'aria-label': '내 답' })),
     h('footer', { class: 'dock' },
       h('div', { id: 'kitBar', class: 'kitbar', hidden: true }),
-      h('div', { id: 'chips', class: 'chips', role: 'group', 'aria-label': '바로 말하기' }, chipList()),
+      h('div', { id: 'chips', class: 'quick', role: 'group', 'aria-label': '바로 말하기', hidden: true }, QUICK.filter(o => o.dock).map(o => h('button', { type: 'button', onclick: () => tap({ en: o.en, ko: o.ko }) }, o.label))),
       h('div', { class: 'mics' },
         h('button', { id: 'btnKo', class: 'sidebtn ko', type: 'button', onclick: hearMine }),
         h('button', { id: 'btnHear', class: 'hearbtn', type: 'button', onclick: () => hearPartner(false) }),
@@ -58,17 +62,17 @@ function koLine(it) {
   if (it.t ? lineBusy(it) : T.busy || T.wait) return h('span', { class: 'dots' }, '번역하는 중');
   return h('span', { class: 'none' }, T.err || lineBad(it) ? '번역하지 못했어요' : aiOn() || canKo() ? '' : `Claude 키를 넣${ownCan() ? '거나 앱 번역기를 받으' : '으'}면 여기에 우리말이 나와요`);
 }
+// 상대 문장으로 할 수 있는 일(소리로 듣기·고치기·크게 보기)을 여는 단추
+const moreBtn = f => h('button', { id: 'bMore', class: 'iconbtn corner', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '이 문장 더 보기', title: '소리로 듣기, 고치기, 크게 보기', onclick: f, html: ic('dots', 22) });
 function boardOf(it) {
-  const act = (icon, label, f, id) => h('button', { id, class: 'act', type: 'button', onclick: f }, icEl(icon, 18), h('span', null, label));
   return h('article', { class: 'board' + longOf(it.ko || it.en), id: 'board', 'aria-label': '상대가 한 말' },
     h('p', { class: 'en', id: 'bEn', lang: 'en' }, rich(it.en)),
     h('p', { class: 'ko', id: 'bKo', 'aria-live': 'polite' }, koLine(it)),
     it.raw && wordsDiffer(it.raw, it.en) ? h('p', { class: 'raw' }, it.typed ? '쓴 글 ' : '들린 글 ', h('span', { lang: 'en' }, it.raw)) : null,
-    h('div', { class: 'acts' },
-      act('sound', '듣기', () => replay(it), 'bPlay'),
-      act('pen', '고치기', () => openMake('fix', it.en), 'bFix'),
-      act('big', '크게', () => openBig(it), 'bBig')));
+    moreBtn(() => openAct(it)));
 }
+// 내가 한 말. 다시 말하기·크게 보여 주기는 마지막 것에만 둔다(잇달아 여러 마디를 해도 단추가 늘지 않게)
+const mineRows = xs => xs.map((x, i) => (i < xs.length - 1 ? h('article', { class: 'mine old', dataset: { id: x.id }, 'aria-label': '내가 한 말' }, h('p', { class: 'en', lang: 'en' }, rich(x.en)), x.ko ? h('p', { class: 'ko' }, x.ko) : null) : mineOf(x)));
 function mineOf(it) {
   const on = T.st === 'say' && T.sayId === it.id;
   return h('article', { class: 'mine' + (on ? ' on' : ''), dataset: { id: it.id }, 'aria-label': '내가 한 말' },
@@ -83,14 +87,14 @@ function emptyBoard() {
   const mic = !!micKind('en') || (IN_CLAUDE && !CL.dictReady);
   return h('article', { class: 'board empty', id: 'board' },
     h('p', { class: 'ko' }, '상대가 영어로 말하면 여기에 우리말로 나와요'),
-    h('p', { class: 'en' }, mic ? '‘상대 말 듣기’를 누르고 상대에게 말해 달라고 하세요. ' + (store.settings.listen === 'flow' ? '말하는 동안 들리는 대로 바로 번역하고, 다시 누르면 답 보기가 나와요.' : '말이 멈추면 번역과 답 보기가 나와요.') + (IN_CLAUDE ? ' 처음에는 Claude가 허락을 물으니 미리 혼자 해 보세요.' : '')
-      : IN_CLAUDE ? ['이 화면에서는 마이크를 쓸 수 없어 상대 말을 글로 써 넣어야 해요. 휴대폰에서는 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '을 크롬에서 열면 마이크로 쓸 수 있어요.']
+    mic ? (IN_CLAUDE ? h('p', { class: 'en' }, '처음에는 Claude가 허락을 물어요. 상대를 만나기 전에 한 번 해 보세요.') : null) : h('p', { class: 'en' }, IN_CLAUDE ? ['이 화면에서는 마이크를 쓸 수 없어 상대 말을 글로 써 넣어야 해요. 휴대폰에서는 ', h('a', { href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판'), '을 크롬에서 열면 마이크로 쓸 수 있어요.']
         : '이 브라우저는 음성 인식이 안 돼요. 크롬에서 열면 마이크로 쓸 수 있어요. 지금은 상대 말을 글로 써 넣으세요.'),
-    h('div', { class: 'acts' }, h('button', { id: 'btnDemo', class: 'act', type: 'button', onclick: demo }, icEl('sound', 18), h('span', null, '혼자 해 보기'))));
+    h('div', { class: 'acts' }, h('button', { id: 'btnDemo', class: 'act', type: 'button', onclick: demo }, icEl('sound', 18), h('span', null, '혼자 연습하기'))));
 }
 function renderFeed() {
   const feed = $('#feed');
   if (!feed) return;
+  paintHead();
   const xs = cur().items, F = flowOn(), live = T.st === 'hear' && T.live && !F;
   // 지금 차례: 답할 상대 말과 그 뒤에 내가 한 말. 앞의 것은 작게
   let at = T.item ? xs.indexOf(T.item) : -1;
@@ -100,11 +104,11 @@ function renderFeed() {
   const old = xs.slice(Math.max(0, at - 60), at), now = xs.slice(at), kids = [];
   if (old.length) kids.push(h('div', { class: 'hist' }, old.map(histRow)));
   if (live) kids.push(h('article', { class: 'board live' + longOf(T.live), id: 'board' }, h('p', { class: 'en', id: 'bLive', lang: 'en' }, T.live), h('p', { class: 'ko' }, h('span', { class: 'dots' }, '듣는 중'))));
-  else if (F || (now.length && now[0].t)) { const said = now.filter(x => x.who === 'you'); kids.push(F || said.length > 1 ? talkBoard(said) : boardOf(said[0]), ...now.filter(x => x.who === 'me').map(mineOf)); }
+  else if (F || (now.length && now[0].t)) { const said = now.filter(x => x.who === 'you'); kids.push(F || said.length > 1 ? talkBoard(said) : boardOf(said[0]), ...mineRows(now.filter(x => x.who === 'me'))); }
   else {
     if (now.length && now[0].who === 'you') kids.push(boardOf(now.shift()));
     else if (!xs.length) kids.push(emptyBoard());
-    kids.push(...now.map(mineOf));
+    kids.push(...mineRows(now));
   }
   feed.replaceChildren(...kids);
 }
@@ -120,8 +124,9 @@ function paintBoard() {
 }
 // 지금 볼 곳으로: 상대 말이 있으면 그것을 위에. 내가 먼저 건 말뿐이거나 방금 한 말이 화면을 넘치면 대화의 맨 아래(방금 한 말)로.
 // 한 줄 화면에서는 방금 한 말을 가운데까지만 내려, 그 아래의 문장 목록에서 이어 고를 수 있게 한다
+// 예시 문구를 고르는 동안에는 상대 말이 있어도 방금 한 말을 보여 주고 목록을 그 자리에 둔다
 function focusNow(smooth = true) {
-  const sc = $('#scroll'), row = $$('#board .ln').pop(), board = (!T.flow && row) || $('#board'), last = $$('#feed .mine').pop();   // 여러 문장을 들었으면 그 마지막 문장
+  const sc = $('#scroll'), row = $$('#board .ln').pop(), board = T.tab === 'ex' && $('#feed .mine') ? null : (!T.flow && row) || $('#board'), last = $$('#feed .mine').pop();   // 여러 문장을 들었으면 그 마지막 문장
   if (!sc || !(board || last)) return;
   const wide = getComputedStyle(sc).display === 'grid', box = wide ? $('#feed') : sc, H = box.clientHeight;
   const at = (e, edge) => e.getBoundingClientRect()[edge] - box.getBoundingClientRect().top + box.scrollTop, gap = e => (e.previousElementSibling ? 10 : 0);
@@ -156,7 +161,7 @@ function noticeOf(e, retry) {
   if (!e || !e.text) return null;
   return h('div', { class: 'notice', role: 'status' }, h('p', null, e.text),
     h('div', { class: 'row' },
-      e.fatal && !IN_CLAUDE ? h('button', { class: 'btn small', type: 'button', onclick: () => go('settings') }, '설정 열기') : null,
+      e.fatal && !IN_CLAUDE ? h('button', { class: 'btn small', type: 'button', onclick: () => go('settings', true, 'key') }, '설정 열기') : null,
       e.fatal && IN_CLAUDE && CL.perm ? h('button', { class: 'btn small', type: 'button', onclick: managePerm }, '권한 보기') : null,
       !e.fatal && retry ? h('button', { class: 'btn small', type: 'button', dataset: { act: 'retry' }, onclick: retry }, icEl('retry', 16), '다시 하기') : null));
 }
@@ -169,55 +174,11 @@ function growOpts(box, opts, left) {
   while (gs.length > Math.max(0, left)) gs.shift().remove();
   if (gs.length < left) box.append(...ghosts(left - gs.length));
 }
-function renderSide() {
-  const side = $('#side');
-  if (!side) return;
-  const F = flowOn(), key = T.make ? 'make' : F && (!F.t || !(T.busy || T.opts.length || T.err)) ? 'flow' : !F && T.st === 'hear' && T.live ? 'live' : T.item ? 'reply:' + (T.item.t || T.item.id) : 'start';
-  if (side.dataset.key === key && (key === 'flow' || key.startsWith('reply:'))) { if (key !== 'flow') paintReply(); return; }
-  side.dataset.key = key;
-  if (key === 'make') side.replaceChildren(...makeSide().flat().filter(Boolean));
-  else if (key === 'live') side.replaceChildren(h('p', { class: 'hint' }, '말이 멈추면 번역과 답 보기가 나와요.'));
-  else if (key === 'flow') side.replaceChildren(...[h('p', { class: 'hint' }, store.settings.flowAsk ? '상대가 묻거나 말을 멈추면 여기에 답 보기가 나와요. 바로 답하려면 ‘듣는 중’ 단추를 누르세요.' : '답하려면 ‘듣는 중’ 단추를 누르세요. 듣기를 끝내고 답 보기를 만들어요.'), !aiOn() ? setupCard(true) : null].filter(Boolean));
-  else if (key === 'start') side.replaceChildren(...startSide().flat().filter(Boolean));
-  else { side.replaceChildren(h('div', { class: 'shead', id: 'sHead' }), h('div', { id: 'sNote' }), h('div', { id: 'sDrill' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
-}
-function paintReply() {
-  const n = store.settings.nopt, basic = T.basic && T.opts.length > 0;
-  const canMore = !T.busy && !T.more && T.opts.length < 15 && (T.basic && (!aiOn() || T.err) ? T.opts.length <= n : true);
-  $('#sHead').replaceChildren(...[h('h2', null, basic ? '기본 답 보기' : '이렇게 답하세요'), canMore ? textBtn('btnMore', T.opts.length ? '다른 답 보기' : '답 보기 만들기', 'retry', moreOpts) : null].filter(Boolean));
-  $('#sNote').replaceChildren(...[noticeOf(T.err, () => (T.item.t ? replyTalk() : runTurn(T.item))), !aiOn() && !T.err ? setupCard(true) : null].filter(Boolean));
-  paintDrill();
-  growOpts($('#opts'), T.opts, T.busy ? n - T.opts.length : T.more ? 2 : 0);
-  $('#sFoot').replaceChildren(...[
-    T.busy && !T.opts.length ? textBtn('btnBasic', '기다리지 않고 기본 답 보기', '', skipWait) : null,
-    basic ? h('p', { class: 'fine' }, '상대 말의 갈래에 맞춘 기본 문장이라 꼭 맞지 않을 수 있어요.') : null].filter(Boolean));
-}
-// 연습 중: 몇 번째인지와 다음 문장 단추(그 상황의 문장을 다 하면 처음부터). 누르던 단추를 놓치지 않게 문장이 바뀔 때만 다시 만든다
-function paintDrill() {
-  const box = $('#sDrill'), id = T.item && T.drill === T.item.id ? T.drill : '';
-  if ((box.dataset.id || '') === id) return;
-  box.dataset.id = id;
-  const n = drillOf(cur().sit).length, done = (DRILL.at - 1 + n) % n + 1;
-  box.replaceChildren(...(id ? [h('div', { class: 'drill' }, h('span', null, '연습 ', h('b', null, `${done}/${n}`)), h('button', { id: 'btnNext', class: 'btn small', type: 'button', onclick: demo }, icEl('sound', 17), done < n ? '다음 연습 문장' : '처음부터 다시'))] : []));
-}
-// 답이 늦을 때: 번역은 계속 기다리고, 답은 문장 은행에서 바로
-function skipWait() { T.basic = true; T.busy = false; T.skip = true; T.wait = !T.item.ko; T.opts = bankReplies(T.item.en, store.settings.nopt, cur().sit); renderSide(); }
-function startSide() {
-  const c = cur(), out = [];
-  if (!c.items.length) { const card = installCard(); if (card) out.push(card); }
-  if (!aiOn()) out.push(setupCard(false));
-  if (IN_CLAUDE && !c.items.length && (micKind('en') || !CL.dictReady)) out.push(webCard());
-  if (sitOf(c.sit).note) out.push(h('p', { class: 'sitsub', id: 'sitNoteLine' }, sitOf(c.sit).note));
-  out.push(h('div', { class: 'shead' }, h('h2', null, '먼저 말 걸기'), textBtn('btnSit2', '상황 바꾸기', '', openSit)));
-  out.push(h('div', { class: 'opts', id: 'starters' }, startersOf(c.sit).map((o, i) => optRow(o, i, 'start'))));
-  out.push(h('p', { class: 'fine' }, '기계 통역이라 틀릴 수 있어요. 돈·약·계약 이야기는 숫자를 화면으로 보여 주며 한 번 더 확인하세요.'));
-  return out;
-}
 // ── 앱 인식기를 받으라고 권하는 띠(맨 아래, 한마디 단추 위). 받는 동안에는 얼마나 받았는지. 받아 두었거나 ×로 닫았으면 없다
 function paintKit() {
-  const bar = $('#kitBar'), E = KIT.ear, O = KIT.ko, S = store.settings, more = E.st === 'need' || E.st === 'have' && O.st === 'need' && !aiOn();
+  const bar = $('#kitBar'), E = KIT.ear, O = KIT.ko, S = store.settings;
   if (bar) {
-    const busy = [E, O].find(K => K.all && (K.st === 'load' || K.st === 'boot')), bad = [E, O].find(K => K.st === 'bad'), ask = !busy && !bad && more && S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web');
+    const busy = [E, O].find(K => K.all && (K.st === 'load' || K.st === 'boot')), bad = [E, O].find(K => K.st === 'bad'), ask = !busy && !bad && offerNow() === 'kit';
     const key = busy ? 'b' + kitWord(busy) : bad ? 'x' + bad.err : ask ? 'a' + kitMiss() + cellNow() : '';
     if (bar.key !== key) {
       bar.key = key; bar.hidden = !key;
@@ -228,8 +189,17 @@ function paintKit() {
     }
   }
   if ($('#kitSet')) paintKitSet();
-  // 쓸 수 있게 되었거나 고장 났으면 단추와 ‘키 없이 쓰기’ 안내도 새로
-  if (VIEW === 'talk' && bar && bar.was !== E.st + O.st) { bar.was = E.st + O.st; if (T.st === '') renderDock(); if (!aiOn() && !T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') sd.dataset.key = ''; renderSide(); }); }
+  // 쓸 수 있게 되었거나 고장 났으면 단추와 권하는 카드도 새로
+  if (VIEW === 'talk' && bar && bar.was !== E.st + O.st) { bar.was = E.st + O.st; if (T.st === '') renderDock(); if (!T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') { if (sd.offer !== offerNow()) sd.dataset.key = ''; else return; } else if (aiOn()) return; renderSide(); }); }
+}
+// ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'free' 키 없이 쓰는 중이라는 알림 · '' 없음
+// 아이폰은 홈 화면 앱이 저장을 따로 하므로(키도 앱 인식기도 다시 넣어야 한다) 설치가 먼저다
+function offerNow() {
+  const first = !cur().items.length, inst = first && a2hsCardOn(), E = KIT.ear, O = KIT.ko, S = store.settings, free = koNow() || koSoon() || mtOn();
+  if (inst && A2ENV.ios) return 'install';
+  if (!aiOn() && (IN_CLAUDE ? CL.sampleReady : !!(AI.key && AI.err) || !free)) return 'setup';
+  if (S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web') && (E.st === 'need' || E.st === 'have' && O.st === 'need' && !aiOn())) return 'kit';
+  return inst ? 'install' : !aiOn() && !IN_CLAUDE ? 'free' : '';
 }
 // 번역이 준비되지 않았을 때: 웹 판은 키 넣기, 아티팩트 판은 까닭과 웹 판
 function setupCard(small) {
@@ -241,9 +211,9 @@ function setupCard(small) {
   if (AI.key && AI.err) return noticeOf({ text: AI.err, fatal: true });
   const own = koNow() || koSoon(), free = own || mtOn();
   if (small && free) return null;
-  return h('div', { class: 'setup' + (small ? ' small' : ''), id: 'setup' },
+  return h('div', { class: 'setup' + (small || free ? ' small' : ''), id: 'setup' },
     h('p', null, h('b', null, own ? '지금은 앱 번역기로 옮겨요' : mtOn() ? '지금은 간이 번역이에요' : 'Claude 키를 넣으면 통역을 시작할 수 있어요')),
-    small ? null : h('p', null, free ? 'Claude 키를 넣으면 번역이 더 정확하고 상황에 맞는 답 보기가 나와요.' : '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
+    small || free ? null : h('p', null, '번역과 상황에 맞는 답 보기를 Claude가 만들어요. 키는 이 휴대폰(브라우저)에만 저장해요.'),
     h('div', { class: 'row' },
       h('button', { id: 'btnKey', class: 'btn primary small', type: 'button', onclick: () => go('settings', true, 'key') }, '키 넣기'),
       free ? null : h('button', { id: 'btnMt', class: 'btn small', type: 'button', onclick: openFree }, '키 없이 쓰기')));
@@ -254,10 +224,10 @@ const webCard = () => h('div', { class: 'setup', id: 'webCard' }, h('p', null, h
   h('div', { class: 'row' }, h('a', { class: 'btn primary small', href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판 열기')));
 
 // ── 내 말로 답하기(우리말 → 영어 세 가지) · 상대 말 써 넣기·고치기 ──
-const MAKE_HEAD = { ko: '내 말로 답하기', type: '내 말로 답하기', in: '상대 말 써 넣기', fix: '상대 말 고치기' };
-function openMake(kind, text = '', en = '') {
+const MAKE_HEAD = { ko: '우리말로 말하기', type: '우리말을 영어로', in: '상대 말 써 넣기', fix: '상대 말 고치기' };
+function openMake(kind, text = '', en = '', it = null) {
   quitMic(); hush(); stopMake();
-  T.make = { kind, text, en, opts: [], busy: false, err: null, src: '' };
+  T.make = { kind, text, en, it, opts: [], busy: false, err: null, src: '' };
   armBack('make', closeMake);
   renderAll();
   const ta = $('#mkText');
@@ -267,7 +237,7 @@ function dropMake() { stopMake(); disarmBack('make'); T.make = null; }
 function closeMake() { quitMic(); dropMake(); renderAll(); focusNow(false); }
 function makeSide() {
   const M = T.make, partner = M.kind === 'in' || M.kind === 'fix';
-  const out = [h('div', { class: 'shead' }, h('h2', null, MAKE_HEAD[M.kind]), textBtn('btnMkClose', T.item && !partner ? '답 보기로' : '닫기', '', closeMake))];
+  const out = [h('div', { class: 'shead' }, h('h2', null, MAKE_HEAD[M.kind]), textBtn('btnMkClose', T.item && !partner && !T.tab ? '답 보기로' : '닫기', '', closeMake))];
   if (T.st === 'ko') { out.push(h('p', { class: 'mylive', id: 'myLive' }, M.text || h('span', { class: 'dots' }, T.open ? '듣는 중' : '마이크 여는 중')), h('p', { class: 'hint' }, '하고 싶은 말을 우리말로 하세요. 말이 멈추면 영어로 바꿔요.')); return out; }
   const ta = h('textarea', { id: 'mkText', rows: partner ? 3 : 2, lang: partner ? 'en' : 'ko', maxlength: 1200, 'aria-label': partner ? '상대가 한 영어' : '하고 싶은 말',
     placeholder: partner ? '상대가 한 말을 영어로 쓰거나 붙여 넣으세요' : '하고 싶은 말을 우리말로 쓰세요' });
@@ -297,7 +267,7 @@ function submitMake(value) {
   if (!M || !t || M.busy) return;
   if (M.kind === 'in') { partnerSaid(t, true); return; }
   if (M.kind === 'fix') {
-    const it = T.item;
+    const it = M.it || T.item;
     if (!it) { partnerSaid(t, true); return; }
     it.raw = t; it.en = cleanEn(t); it.typed = true;
     if (it.t) { it.ko = ''; dropMake(); sendLine(it); replyTalk(); renderAll(); focusNow(); } else runTurn(it);
@@ -322,18 +292,12 @@ async function makeEnglish(ko) {
     } else if (mtOn()) {
       const en = cleanEn(await mt(ko, 'ko', 'en', sig)), back = live() ? await mt(en, 'en', 'ko', sig).catch(() => '') : '';
       if (live()) { M.src = 'mt'; M.opts = uniqOpts([{ tag: '간이 번역', en, ko: back || ko }]); if (!M.opts.length) throw { code: 'mt', text: '영어로 바꾸지 못했어요. 다시 해 보세요.' }; }
-    } else throw { code: 'off', fatal: true, text: IN_CLAUDE ? CL.sampleOff || '이 화면에서는 Claude에게 물을 수 없어요.' : AI.err || '우리말을 영어로 바꾸려면 Claude 키를 넣거나, 설정에서 간이 번역을 켜 주세요.' };
+    } else throw { code: 'off', fatal: true, text: IN_CLAUDE ? CL.sampleOff || '이 화면에서는 Claude에게 물을 수 없어요.' : AI.err || '우리말을 영어로 바꾸려면 Claude 키를 넣거나, 설정의 ‘번역과 답 보기’에서 간이 번역을 켜 주세요.' };
   } catch (e) { if (live() && e && e.code !== 'cancelled') { M.err = e.text ? e : { text: '영어로 바꾸지 못했어요. 다시 해 보세요.' }; noteKeyErr(e); } }
   if (T.make === M) { M.busy = false; if (M.err || M.src) renderSide(); else paintMake(); }
 }
 
-// ── 맨 아래: 한마디와 마이크 ──
-function chipList() {
-  const said = store.introAt === cur().id, intro = INTRO[store.settings.listen];
-  const b = (o, cls) => h('button', { class: 'chip' + cls, type: 'button', onclick: () => { if (o === intro) store.introAt = cur().id; tap({ en: o.en, ko: o.ko }); if (o === intro) drawChips(); } }, o.label || o.tag);
-  return [said ? null : b(intro, ' intro'), QUICK.map(o => b(o, '')), said ? b(intro, '') : null];
-}
-function drawChips() { const c = $('#chips'); if (c) c.replaceChildren(...chipList().flat().filter(Boolean)); }
+// ── 맨 아래: 마이크와 글, 말하는 동안에는 한마디 넷 ──
 function renderDock() {
   const b = $('#btnHear'), k = $('#btnKo'), t = $('#btnType');
   if (!b) return;
@@ -342,7 +306,7 @@ function renderDock() {
   b.className = 'hearbtn' + (st === 'hear' ? ' on' + (T.open ? ' open' : '') + (T.mic && T.mic.own ? ' lvl' : '') : st === 'say' ? ' saying' : '');
   b.setAttribute('aria-pressed', String(st === 'hear'));
   if (st !== 'hear') b.style.removeProperty('--v');
-  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기가 나와요' : '');
+  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기' : '');
   else if (st === 'hear') face('stop', T.open ? '듣는 중' : '마이크 여는 중', T.open ? '누르면 바로 번역해요' : '');
   else if (st === 'say') face('stop', '영어로 말하는 중', '누르면 멈춰요');
   else face(mic ? 'mic' : 'kbd', mic ? '상대 말 듣기' : '상대 말 써 넣기', '');
@@ -351,9 +315,9 @@ function renderDock() {
   k.className = 'sidebtn ko' + (st === 'ko' ? ' on' : '');
   k.setAttribute('aria-pressed', String(st === 'ko'));
   k.setAttribute('aria-label', st === 'ko' ? '우리말 다 했어요' : '우리말로 말하면 영어로 바꾸기');
-  k.replaceChildren(icEl(st === 'ko' ? 'stop' : 'mic', 24), h('span', null, st === 'ko' ? '다 했어요' : '우리말로'));
+  k.replaceChildren(icEl(st === 'ko' ? 'stop' : 'mic', 24), h('span', null, st === 'ko' ? '다 했어요' : '우리말로 말하기'));
   t.setAttribute('aria-label', '하고 싶은 말을 글로 쓰기');
-  t.replaceChildren(icEl('kbd', 24), h('span', null, '글로'));
+  t.replaceChildren(icEl('kbd', 24), h('span', null, '글로 쓰기'));
 }
 
 // ── 듣기 ──
@@ -368,16 +332,18 @@ function quitMic() {
 }
 function hush() { T.sayId = ''; if (T.st === 'say') T.st = ''; stopSpeak(); }
 function quiet() { hush(); renderFeed(); renderDock(); }
+// 켜자마자(0.35초 안) 또 눌린 것은 잘못 두 번 눌린 것으로 본다. 끄려던 것이면 다시 누른다
+const justOn = () => Date.now() - T.onAt < 350;
 function hearPartner(auto) {
   if (T.st === 'say') { quiet(); return; }
-  if (T.st === 'hear') { if (T.flow && !T.flow.ending) { T.flow.ending = true; T.stick = true; renderDock(); paintTalk(); } if (T.mic) T.mic.stop(); return; }
+  if (T.st === 'hear') { if (justOn()) return; if (T.flow && !T.flow.ending) { T.flow.ending = true; T.stick = true; renderDock(); paintTalk(); } if (T.mic) T.mic.stop(); return; }
   if (!micKind('en')) { if (IN_CLAUDE && !CL.dictReady) toast('마이크를 준비하고 있어요. 잠시 뒤 다시 누르세요.'); else openMake('in'); return; }
   if (!auto) kitAuto();
   kitWarm();
   if (!SR_CLASS && KIT.ear.st === 'need') { openFree(); return; }   // 음성 인식이 없는 브라우저(파이어폭스 등): 앱 인식기를 받아야 들을 수 있다
   if (store.settings.listen === 'flow') { hearLong(auto); return; }
   quitMic(); hush(); dropMake();
-  T.st = 'hear'; T.live = ''; T.open = false;
+  T.st = 'hear'; T.live = ''; T.open = false; T.onAt = Date.now();
   keepAwake();
   const me = {};
   me.h = hear({ lang: 'en',
@@ -403,11 +369,11 @@ function hearPartner(auto) {
   });
 }
 function hearMine() {
-  if (T.st === 'ko') { if (T.mic) T.mic.stop(); return; }
+  if (T.st === 'ko') { if (T.mic && !justOn()) T.mic.stop(); return; }
   if (!micKind('ko')) { openMake('type'); return; }
   quitMic(); hush(); stopMake();
   const M = T.make = { kind: 'ko', text: '', en: '', opts: [], busy: false, err: null, src: '' };
-  T.st = 'ko'; T.open = false;
+  T.st = 'ko'; T.open = false; T.onAt = Date.now();
   armBack('make', closeMake);
   keepAwake();
   const me = {};
@@ -451,7 +417,7 @@ async function runTurn(it) {
   const my = T.gen, ctl = T.ctl = new AbortController(), sig = ctl.signal, n = store.settings.nopt;
   const live = () => my === T.gen;
   dropMake();
-  Object.assign(T, { item: it, opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
+  Object.assign(T, { item: it, tab: '', opts: [], err: null, busy: true, more: false, basic: false, wait: false, skip: false });
   it.ko = '';
   if (IN_CLAUDE && !CL.sampleReady) { renderAll(); focusNow(); await Promise.race([CL.sampleWait, new Promise(r => setTimeout(r, 12000))]); if (!live()) return; }
   // 번역이 준비되지 않았을 때: 간이 번역(켰으면) + 문장 은행의 답 보기
@@ -538,12 +504,12 @@ function tap(o) { const now = Date.now(); if (now - T.pickAt < 450) return; T.pi
 function say(o) {
   T.back = !!T.flow;   // 듣다가 답했으면 말한 뒤 이어서 듣는다
   quitMic();
-  const sc = $('#scroll'), side = $('#side'), y = side && !T.item ? side.getBoundingClientRect().top : null;
+  const sc = $('#scroll'), side = $('#side'), y = side && (!T.item || T.tab === 'ex') ? side.getBoundingClientRect().top : null;
   const it = addItem({ id: uid(), who: 'me', en: o.en, ko: o.ko || '', raw: '', at: Date.now() });
   dropMake();
   speakItem(it, true);
   renderSide();
-  if (y !== null) sc.scrollTop += side.getBoundingClientRect().top - y;   // 먼저 말 걸기: 위에 말이 늘어도 고르던 목록이 화면에서 밀리지 않게
+  if (y !== null) sc.scrollTop += side.getBoundingClientRect().top - y;   // 예시 문구: 위에 말이 늘어도 고르던 목록이 화면에서 밀리지 않게
   focusNow();
 }
 async function speakItem(it, auto) {
@@ -568,7 +534,7 @@ async function replay(it) {
   await p;
   if (T.sayId === 'replay') { T.st = ''; T.sayId = ''; renderDock(); }
 }
-// 혼자 해 보기: 상대 대신 앱이 그 상황의 한마디를 하고, 번역·답 보기가 그대로 나온다. 답한 뒤 ‘다음 연습 문장’으로 이어 간다
+// 혼자 연습하기: 상대 대신 앱이 그 상황의 한마디를 하고, 번역·답 보기가 그대로 나온다. 답한 뒤 ‘다음 연습 문장’으로 이어 간다
 const DRILL = { sit: '', at: 0 };
 function demo() {
   const id = cur().sit, list = drillOf(id);
@@ -587,7 +553,7 @@ function openSit() {
   note.value = store.note;
   note.addEventListener('input', () => { store.note = note.value; save(); });
   const chips = h('div', { class: 'sitbox', role: 'radiogroup', 'aria-label': '상황' }), sub = h('p', { id: 'sitSub', class: 'sitsub', 'aria-live': 'polite' });
-  const pick = s => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; if (!T.item && !T.make) renderSide(); };
+  const pick = s => { cur().sit = store.sit = s.id; save(); draw(); $(`[data-sit=${s.id}]`, chips).focus({ preventScroll: true }); const nm = $('#sitName'); if (nm) nm.textContent = s.ko; const sd = $('#side'); if (sd && !T.make && (!T.item || T.tab)) { sd.dataset.key = ''; renderSide(); } };
   const chip = s => { const on = cur().sit === s.id; return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), role: 'radio', 'aria-checked': String(on), dataset: { sit: s.id }, onclick: () => pick(s) }, s.ko); };
   const draw = () => {
     chips.replaceChildren(...SIT_GROUPS.flatMap(([g, name]) => [h('h3', { class: 'sithead' }, name), h('div', { class: 'sits' }, SITS.filter(s => s.g === g).map(chip))]));
@@ -596,11 +562,11 @@ function openSit() {
   };
   draw();
   openDialog(h('div', { class: 'dlgbox pick', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sitT' },
-    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 답 보기와 먼저 거는 말이 나와요.'), chips, sub,
+    h('h2', { id: 'sitT' }, '어떤 자리인가요?'), h('p', { class: 'muted' }, '상황에 맞는 예시 문구와 답 보기가 나와요.'), chips, sub,
     h('label', { class: 'lbl', for: 'sitNote' }, '오늘 메모(쓰지 않아도 돼요)'), note, h('p', { class: 'fine' }, '적어 두면 답 보기를 만들 때 참고해요.'),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'sitOk', class: 'btn primary', type: 'button', onclick: closeDialog }, '이대로 하기'))));
 }
-function resetTurn() { quitMic(); hush(); stopAsk(true); showDown(false); dropMake(); Object.assign(T, { st: '', live: '', open: false, item: null, opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false, sayId: '', drill: '' }); }
+function resetTurn() { quitMic(); hush(); stopAsk(true); showDown(false); dropMake(); Object.assign(T, { st: '', live: '', open: false, item: null, opts: [], busy: false, more: false, basic: false, err: null, wait: false, skip: false, sayId: '', drill: '', tab: '' }); }
 function newTalk() {
   const c = cur();
   if (!c.items.length && !T.make) { toast('이미 새 대화예요.'); return; }
@@ -608,7 +574,7 @@ function newTalk() {
   if (store.settings.keep) store.past = pushPast(store.past, c);
   store.cur = newConv(store.sit, Date.now());
   save();
-  viewTalk();
+  if (VIEW === 'talk') viewTalk(); else go('talk');
   toast(store.settings.keep && c.items.length ? '새 대화를 시작했어요. 앞 대화는 ‘지난 대화’에 있어요.' : '새 대화를 시작했어요.');
 }
 // 글자를 화면 가득: 내 말은 상대에게 영어를(뒤집어 맞은편에서 읽게), 상대 말은 나에게 우리말을

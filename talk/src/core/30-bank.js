@@ -1,7 +1,7 @@
 // ───────────────────────── 문장 은행: 인터넷·키가 없어도 되는 답 보기 ─────────────────────────
 // · BANK: 상대 말의 갈래(정규식) → 답 보기 네 개. Claude 가 답을 못 만들 때(키 없음·끊김·오류) 쓴다
-// · QUICK: 늘 화면 아래에 있는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말(듣는 방식에 따라 둘)
-// · 상황마다 다른 것(먼저 거는 말·낱말·연습 문장·그 자리의 답 보기)은 32-sits.js
+// · QUICK: 어디서나 쓰는 한마디, INTRO: 통역 앱을 쓴다고 알리는 말(듣는 방식에 따라 둘)
+// · 상황마다 다른 것은 32-sits.js(낱말·연습 문장·그 자리의 답 보기)와 34-phrases.js(예시 문구)
 // 보기 하나 = [꼬리표, 영어, 우리말]
 const BANK = [
   // 괜찮겠느냐고 동의를 묻는 말(Are you okay with that?). 아픈지 묻는 "Are you okay?"(hurt)와 다르다. first: 그 안에 어떤 낱말(경주·수술…)이 있어도 그 자리의 은행보다 먼저. 값과 내는 방법은 price·pay 로, "What time is it okay to…" 는 schedule 로
@@ -318,14 +318,14 @@ const INTRO = {
   flow: { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please speak naturally, and give me a moment to answer.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 편하게 말씀하시고, 제가 답할 때 잠시만 기다려 주세요.' },
   turn: { tag: '통역 앱 안내', en: "Hi! I'm using an interpreter app because my English is limited. Please say one or two sentences at a time.", ko: '제 영어가 서툴러서 통역 앱을 쓰고 있어요. 한두 문장씩 말씀해 주세요.' },
 };
-// 늘 화면 아래에 두는 한마디(label 은 단추 글자)
+// 어디서나 쓰는 한마디(label 은 단추 글자): 예시 문구의 ‘기본’ 묶음에 나온다. dock 은 상대와 말하는 동안 맨 아래에도 두는 것
 const QUICK = [
-  { label: '다시 한번', en: 'Sorry, could you say that again?', ko: '죄송하지만 다시 말씀해 주시겠어요?' },
-  { label: '천천히', en: 'Could you speak a little more slowly, please?', ko: '조금 더 천천히 말씀해 주시겠어요?' },
-  { label: '잠깐만요', en: 'Just a moment, please.', ko: '잠깐만 기다려 주세요.' },
+  { dock: true, label: '다시 한번', en: 'Sorry, could you say that again?', ko: '죄송하지만 다시 말씀해 주시겠어요?' },
+  { dock: true, label: '천천히', en: 'Could you speak a little more slowly, please?', ko: '조금 더 천천히 말씀해 주시겠어요?' },
+  { dock: true, label: '잠깐만요', en: 'Just a moment, please.', ko: '잠깐만 기다려 주세요.' },
   { label: '네', en: 'Yes.', ko: '네.' },
   { label: '아니요', en: 'No.', ko: '아니요.' },
-  { label: '감사합니다', en: 'Thank you very much.', ko: '정말 감사합니다.' },
+  { dock: true, label: '감사합니다', en: 'Thank you very much.', ko: '정말 감사합니다.' },
   { label: '좋아요', en: 'That sounds good.', ko: '좋습니다.' },
   { label: '잘 모르겠어요', en: "I'm not sure.", ko: '잘 모르겠어요.' },
   { label: '적어 주세요', en: 'Could you write it down for me, please?', ko: '적어 주시겠어요?' },

@@ -166,7 +166,7 @@ async function speak(text, rate = store.settings.rate) {
       } catch (e) {
         const c = e && e.code;
         if (cut() || c === 'stopped') return 'cut';
-        if (c === 'not_granted') { toast('Claude 목소리가 꺼져 있어요. 아티팩트 권한 메뉴에서 켜거나 설정에서 ‘기기 목소리’를 고르세요.', 6000); return 'mute'; }
+        if (c === 'not_granted') { toast('Claude 목소리가 꺼져 있어요. 아티팩트 권한 메뉴에서 켜거나, 설정의 ‘영어 목소리’에서 ‘기기’를 고르세요.', 6000); return 'mute'; }
         if (c === 'no_gesture' || c === 'busy') { toast('소리 단추를 한 번 더 눌러 주세요.'); return 'mute'; }
         if (!hasSynth) return 'mute';
         toast('Claude 목소리를 잠시 쓸 수 없어 기기 목소리로 말해요.');

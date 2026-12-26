@@ -30,17 +30,17 @@ function installed(step) {
   if (VIEW === 'settings') refreshView();
 }
 
-// ── 처음 화면 맨 위의 카드 ──
+// ── 처음 화면의 카드 ── 휴대폰에서만 권한다(컴퓨터의 QR 은 메뉴에)
+const a2hsCardOn = () => A2ENV.mobile && a2hsOffer() && !a2hsHidden();
 function installCard() {
-  if (!a2hsOffer() || a2hsHidden()) return null;
   const kind = a2hsKind(), link = kind === 'link';
-  const sub = { chrome: '아이콘을 눌러 바로 열어요', tochrome: '크롬으로 옮겨서 설치해요', leave: '휴대폰 브라우저로 옮겨서 설치해요', ios: '홈 화면에 아이콘을 만들어요', link: '크롬에서 열어 설치해요', qr: 'QR을 휴대폰 카메라로 비추면 돼요' }[kind];
+  const sub = { chrome: '아이콘을 눌러 바로 열어요', tochrome: '크롬으로 옮겨서 설치해요', leave: '휴대폰 브라우저로 옮겨서 설치해요', ios: '홈 화면에 아이콘을 만들어요', link: '크롬에서 열어 설치해요' }[kind];
   return h('div', { class: 'a2hs', id: 'a2hsCard' },
     h(link ? 'a' : 'button', Object.assign({ class: 'a2hs-main', id: 'btnA2hs' }, link ? { href: INSTALL_URL, target: '_blank', rel: 'noopener' } : { type: 'button', onclick: () => openInstall(true) }),
       h('span', { class: 'a2hs-mark', html: APP_MARK }),
       h('span', { class: 'a2hs-txt' }, h('b', null, '휴대폰에 앱으로 설치'), h('small', null, sub)),
-      h('span', { class: 'a2hs-go' }, kind === 'qr' ? 'QR 보기' : '설치')),
-    iconBtn('btnA2hsX', '설치 카드 닫기', 'close', () => { hideA2hs(A2HS_HIDE_DAYS); const c = $('#a2hsCard'); if (c) c.remove(); toast('설정에서 언제든 설치할 수 있어요.', 3500); }));
+      h('span', { class: 'a2hs-go' }, '설치')),
+    iconBtn('btnA2hsX', '설치 카드 닫기', 'close', () => { hideA2hs(A2HS_HIDE_DAYS); const sd = $('#side'); if (sd) sd.dataset.key = ''; renderSide(); paintKit(); toast('메뉴에서 언제든 설치할 수 있어요.', 3500); }));
 }
 
 // ── 설치 화면 ──
@@ -133,7 +133,7 @@ function initA2hs() {
   if (webApp() && !isStandalone()) setTimeout(() => { if (!dialogOpen()) openInstall(false); }, 250);
 }
 function a2hsSettings() {
-  const kind = a2hsKind(), box = h('section', { class: 'set', id: 'a2hsSet' }, h('h2', null, '휴대폰에 앱으로 설치'));
+  const kind = a2hsKind(), box = h('div', { id: 'a2hsSet' });
   if (isStandalone() && A2ENV.mobile) box.append(h('p', { class: 'muted' }, '지금 설치한 앱으로 열려 있어요.'));
   else if (INST.step === 'done' || INST.step === 'ing') box.append(h('p', { class: 'muted' }, '설치했어요. 홈 화면이나 앱 목록에서 ‘영어 통역’을 여세요.'));
   else box.append(h('p', { class: 'muted' }, kind === 'qr' ? '휴대폰 카메라로 QR을 비추면 설치 화면이 열려요.' + (IN_CLAUDE ? ' 휴대폰 앱은 Claude 키를 따로 넣어야 하고, 대화와 설정은 따로예요.' : '') : '홈 화면 아이콘으로 바로 열고, 주소창 없이 넓게 써요.'),
