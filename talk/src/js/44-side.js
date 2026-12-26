@@ -38,13 +38,14 @@ function setTab(k) {
 function paintReply() {
   const n = store.settings.nopt, basic = T.basic && T.opts.length > 0;
   const canMore = !T.busy && !T.more && T.opts.length < 15 && (T.basic && (!aiOn() || T.err) ? T.opts.length <= n : true);
-  const more = $('#sMore'), word = canMore ? (T.opts.length ? '다른 답' : '답 보기 만들기') : '';
+  const none = !T.opts.length, more = $('#sMore'), word = canMore && !none ? '다른 답' : '';
   if (more.key !== word) { more.key = word; more.replaceChildren(...(word ? [textBtn('btnMore', word, 'retry', moreOpts)] : [])); }   // 바뀔 때만 다시 만든다(누르던 손가락을 놓치지 않게)
   $('#sNote').replaceChildren(...[noticeOf(T.err, () => (T.item.t ? replyTalk() : runTurn(T.item))), !aiOn() && !T.err ? setupCard(true) : null].filter(Boolean));
   paintDrill();
   growOpts($('#opts'), T.opts, T.busy ? n - T.opts.length : T.more ? 2 : 0);
   $('#sFoot').replaceChildren(...[
-    T.busy && !T.opts.length ? textBtn('btnBasic', '기다리지 않고 기본 답 보기', '', skipWait) : null,
+    T.busy && none ? textBtn('btnBasic', '기다리지 않고 기본 답 보기', '', skipWait) : null,
+    canMore && none && !T.err ? h('button', { id: 'btnMore', class: 'btn', type: 'button', onclick: moreOpts }, icEl('retry', 17), '답 보기 만들기') : null,   // 앱을 다시 열었거나 지난 대화를 이어서 할 때
     basic ? h('p', { class: 'fine' }, '기본 답 보기예요. 상대 말의 갈래에 맞춘 문장이라 꼭 맞지 않을 수 있어요.') : null].filter(Boolean));
 }
 // 연습 중: 몇 번째인지와 다음 문장 단추(그 상황의 문장을 다 하면 처음부터). 누르던 단추를 놓치지 않게 문장이 바뀔 때만 다시 만든다

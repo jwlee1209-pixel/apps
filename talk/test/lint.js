@@ -21,5 +21,11 @@ for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js')).sort()) {
     },
   });
 }
-console.log(bad ? `\n${bad}곳 — 조건식의 null 을 '' 로` : '모두 통과');
-process.exit(bad ? 1 : 0);
+// 깨진 글자(U+FFFD)가 소스에 그대로 들어 있으면 아티팩트 저장이 거절된다(코드에서는 '\\ufffd' 로 쓴다)
+let broken = 0;
+const SRC = path.join(__dirname, '..', 'src');
+for (const f of ['page.html', ...['core', 'js'].flatMap(d => fs.readdirSync(path.join(SRC, d)).map(x => d + '/' + x))]) fs.readFileSync(path.join(SRC, f), 'utf8').split('\n').forEach((l, i) => { if (l.includes('\ufffd')) { broken++; console.log(`${f}:${i + 1}  깨진 글자(U+FFFD)`); } });
+if (bad) console.log(`\n${bad}곳 — 조건식의 null 을 '' 로`);
+if (broken) console.log(`\n${broken}곳 — 깨진 글자를 지우거나 '\\ufffd' 로`);
+if (!bad && !broken) console.log('모두 통과');
+process.exit(bad || broken ? 1 : 0);

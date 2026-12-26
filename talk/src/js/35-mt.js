@@ -16,7 +16,7 @@ async function mtOwn(en, sit, draft) {
   try {
     let k = await mtAsk(t);
     KOWN.ms = KOWN.ms ? KOWN.ms * 0.7 + (Date.now() - t0) * 0.3 : Date.now() - t0;
-    const odd = s => koClump(s) || s.includes('\ufffd');    // 띄어쓰기를 통째로 빼먹거나 깨진 글자(�)가 섞이면 한 번 더
+    const odd = s => koClump(s) || s.includes('\ufffd');    // 띄어쓰기를 통째로 빼먹거나 깨진 글자(U+FFFD)가 섞이면 한 번 더
     if (odd(k)) { const b = (await mtAsk('- ' + t)).replace(/^\s*[-–—]\s*/, ''); if (b && !odd(b)) k = b; else if (draft) return ''; }
     if (++KOWN.good > 40) KOWN.bad = 0;
     return horseKo(koTidy(k.replace(/\ufffd+/g, ' ')), sit, en).replace(/\s*(\.{2,}|…)$/, ' …');
