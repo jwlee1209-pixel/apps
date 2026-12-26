@@ -82,9 +82,12 @@ async function trCheck() {
   TR.st = /download/.test(av) ? 'need' : 'no';
   trNotify();
 }
-// 앱 안 번역기를 쓸지: 브라우저에 번역기가 없고, 끄지 않았고, 켤 수 있을 때
+// 앱 안 번역기를 쓸지: 끄지 않았고, 켤 수 있고, 브라우저 번역기를 아직 쓸 수 없을 때
+//  · 휴대폰은 늘. 크롬 161부터 휴대폰에도 생기는 브라우저 번역기는 번역 자료를 따로 받아야 쓸 수 있다('need') → 받을 때까지 앱 번역기로
+//  · 브라우저에 번역기가 든 컴퓨터는 자료를 받는 동안 무료 번역으로 옮긴다. 그것을 오늘 다 썼거나 앱 번역기를 이미 받아 두었으면 앱 번역기로
 const ownKoCan = () => ownCan() && KIT.ko.st !== 'bad' && !(store.kitDied && store.kitDied.ko);
-const wantOwnKo = () => ownKoCan() && store.settings.lvKoOwn && wantKo() && !CA.ready() && !MT.tr && TR.st === 'no';
+const wantOwnKo = () => ownKoCan() && store.settings.lvKoOwn && wantKo() && !CA.ready() && !MT.tr && !!TR.st && (TR.st === 'no' || DEV.mobile || !!KIT.ko.st && !KIT.ko.miss || KQ.dry === dayNo());
+const callOwnKo = () => { if (wantOwnKo() && !(KIT.ko.miss && cellNow())) kitLoad('ko'); };      // 휴대폰 데이터로는 번역기까지 받지 않는다(무료 번역 서버로)
 const koSoon = () => wantOwnKo() && ['load', 'boot'].includes(KIT.ko.st);      // 받거나 켜는 중
 
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ slow: true }), ms))]);   // 답이 영영 오지 않는 일을 막는다
@@ -139,7 +142,7 @@ function againKo(jobs, e) {
     if (!CA.err) { CA.err = e.text; CA.keep(); toast(e.text + (koEngine() ? ' 그동안은 무료 번역으로 옮깁니다.' : ''), 6000); }
     KQ.wait.unshift(...jobs); return;
   }
-  if (e && e.dry) { KQ.dry = dayNo(); KQ.wait.unshift(...jobs); return; }
+  if (e && e.dry) { KQ.dry = dayNo(); KQ.wait.unshift(...jobs); if (LV.on && byOwn()) callOwnKo(); return; }
   const pack = jobs.length > 1, no = !(e && (e.again || e.wait)), left = [];
   for (const c of jobs) { c.tries++; if (no ? pack : c.tries < 5) left.push(Object.assign(c, { solo: no })); else dropKo([c]); }
   KQ.wait.unshift(...left);
@@ -234,7 +237,7 @@ function koCard() {
     if (!box.isConnected && box.dataset.on) { TR.watch.delete(draw); kitWatch.delete(kitDraw); return; }
     box.dataset.on = '1';
     const g = koEngine(), S = store.settings;
-    paintEng();
+    paintEng(); paintKit();
     const now = g === 'claude' ? '들은 말을 다듬어 가장 자연스럽게 옮깁니다. 쓴 만큼 내 Claude API 크레딧이 듭니다.'
       : g === 'browser' ? '이 기기 안에서 옮깁니다. 양에 제한이 없습니다.'
         : g === 'own' ? '이 기기 안에서 옮깁니다. 양에 제한이 없고 글이 밖으로 나가지 않습니다. 영어를 거쳐 옮기므로 어색하거나 틀린 곳이 있습니다.'
@@ -244,7 +247,7 @@ function koCard() {
       TR.st === 'need' || TR.st === 'load' ? h('div', { class: 'kopick' }, h('b', { text: '브라우저 번역(무료)' }),
         h('p', { class: 'hint', text: TR.st === 'load' ? `번역 자료를 내려받는 중입니다${TR.pct ? ` · ${TR.pct}%` : ''}` : '이 브라우저에 든 번역기입니다. 번역 자료를 한 번 내려받으면 양에 제한 없이 옮깁니다.' }),
         TR.st === 'need' ? h('button', { class: 'btn', type: 'button', id: 'btnTr', text: '번역 자료 내려받기', onclick: trOpen }) : null) : '',
-      TR.st === 'no' && ownCan() ? switchRow('앱 번역기 쓰기', KIT.ko.st === 'bad' ? `켜지 못했습니다(${KIT.ko.err}). 껐다 켜면 다시 해 봅니다.` : ownKoCan() ? kitText(KIT.ko) && KIT.ko.p ? kitText(KIT.ko) : `이 기기 안에서 옮깁니다. 양에 제한이 없습니다${KIT.ko.miss ? `(처음 한 번 ${mb(KIT.ko.miss)}MB, 듣기 시작할 때 받습니다)` : ''}` : '지난번에 켜다 화면이 멎어 쉬고 있습니다. 껐다 켜면 다시 해 봅니다.', S.lvKoOwn && ownKoCan(), v => { S.lvKoOwn = v; if (v) { if (KIT.ko.st === 'bad') KIT.ko.st = KIT.ko.miss ? 'need' : 'have'; MTQ.bad = 0; if (store.kitDied) delete store.kitDied.ko; } save(); draw(); if (v && LV.on && !cellNow()) kitLoad('ko'); }) : '',
+      TR.st && !MT.tr && ownCan() ? switchRow('앱 번역기 쓰기', KIT.ko.st === 'bad' ? `켜지 못했습니다(${KIT.ko.err}). 껐다 켜면 다시 해 봅니다.` : ownKoCan() ? kitText(KIT.ko) && KIT.ko.p ? kitText(KIT.ko) : !wantOwnKo() && TR.st !== 'no' && !DEV.mobile && KIT.ko.miss ? `무료 번역을 다 쓴 날에 이 기기 안에서 옮깁니다(처음 한 번 ${mb(KIT.ko.miss)}MB)` : `이 기기 안에서 옮깁니다. 양에 제한이 없습니다${KIT.ko.miss ? `(처음 한 번 ${mb(KIT.ko.miss)}MB, 듣기 시작할 때 받습니다)` : ''}` : '지난번에 켜다 화면이 멎어 쉬고 있습니다. 껐다 켜면 다시 해 봅니다.', S.lvKoOwn && ownKoCan(), v => { S.lvKoOwn = v; if (v) { if (KIT.ko.st === 'bad') KIT.ko.st = KIT.ko.miss ? 'need' : 'have'; MTQ.bad = 0; if (store.kitDied) delete store.kitDied.ko; } save(); draw(); if (v && LV.on && !cellNow()) kitLoad('ko'); }) : '',
       claudeBox(draw, open, v => { open = v; }),
       switchRow('무료 번역 서버 쓰기', '들은 일본어 글을 MyMemory 번역 서버로 보냅니다', S.subMT, v => { S.subMT = v; save(); draw(); }));
   };

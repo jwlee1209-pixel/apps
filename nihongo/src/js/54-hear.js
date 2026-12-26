@@ -366,7 +366,7 @@ function hearOwn(o) {
     } catch (e) { K.err = String((e && e.message) || e); finish('own'); return; }
     if (!(await kitLoad('ear'))) { finish('own'); return; }
     heard = Date.now();
-    if (!over && wantOwnKo() && !(KIT.ko.miss && cellNow())) kitLoad('ko');      // 휴대폰 데이터로는 번역기까지 받지 않는다(무료 번역 서버로)
+    if (!over) callOwnKo();
   })();
   return { done, own: true, stop: () => stop(), cancel: () => finish('aborted'), lag: () => lag, rtf: () => rtf };
 }

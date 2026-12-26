@@ -208,7 +208,7 @@ function paintLocal() {
 function paintEng() {
   const el = $('#lvEng'), g = koEngine();
   if (!el) return;
-  el.replaceChildren(store.settings.lvView === 'ja' ? '지금은 ‘일본어만’ 보기입니다. 듣는 화면의 ‘가’에서 바꿉니다.' : { claude: '우리말은 Claude로 옮깁니다. 내 크레딧이 듭니다.', browser: '우리말은 브라우저 번역으로 옮깁니다. 무료이고 양에 제한이 없습니다.', own: '우리말은 앱 번역기로 옮깁니다. 무료이고 양에 제한이 없습니다.', mymemory: wantOwnKo() && hearEng() === 'own' ? '우리말은 앱 번역기로 옮깁니다. 켜질 때까지는 무료 번역 서버로 옮깁니다.' : '우리말은 무료 번역으로 옮깁니다. 하루 15분쯤까지 쓸 수 있습니다.' }[g] || (KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다.' : '우리말 번역이 꺼져 있습니다.'), ' ',
+  el.replaceChildren(store.settings.lvView === 'ja' ? '지금은 ‘일본어만’ 보기입니다. 듣는 화면의 ‘가’에서 바꿉니다.' : { claude: '우리말은 Claude로 옮깁니다. 내 크레딧이 듭니다.', browser: '우리말은 브라우저 번역으로 옮깁니다. 무료이고 양에 제한이 없습니다.', own: '우리말은 앱 번역기로 옮깁니다. 무료이고 양에 제한이 없습니다.', mymemory: wantOwnKo() && hearEng() === 'own' ? '우리말은 앱 번역기로 옮깁니다. 켜질 때까지는 무료 번역 서버로 옮깁니다.' : '우리말은 무료 번역으로 옮깁니다. 하루 15분쯤까지 쓸 수 있습니다.' }[g] || (wantOwnKo() && hearEng() === 'own' ? '우리말은 앱 번역기로 옮깁니다. 듣기를 시작하면 켜집니다.' : KQ.dry === dayNo() ? '오늘 쓸 수 있는 무료 번역을 다 썼습니다.' : '우리말 번역이 꺼져 있습니다.'), ' ',
     h('button', { class: 'linkbtn', type: 'button', id: 'btnEng', text: '번역 고르기', onclick: () => { const c = $('#koCard'); if (c) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } }));
 }
 const minText = sec => (sec < 60 ? `${Math.max(1, Math.round(sec))}초` : sec < 3600 ? `${Math.round(sec / 60)}분` : `${Math.floor(sec / 3600)}시간 ${Math.round(sec % 3600 / 60)}분`);
@@ -222,6 +222,17 @@ const GRAB_MSG = {
   deny: '‘허용’을 누르지 않아 틀지 않았습니다. 다시 누르고, 뜨는 창에서 ‘허용’을 눌러 주세요. 창이 뜨지 않으면 이 컴퓨터가 화면 공유를 막아 둔 것이니 ‘마이크’로 들어 보세요.',
   muted: '‘탭 오디오도 허용’이 꺼져 있어 소리가 오지 않았습니다. 다시 누르고, 그것을 켜 둔 채 ‘허용’을 눌러 주세요.',
 };
+// 번역 자료 받기는 ‘누름’을 써 버린다. 그 뒤에 처음 여는 유튜브 틀에는 누른 적이 없는 화면으로 알려져, 영상이 저절로 시작되지 않는다
+// → 유튜브를 보이지 않게(틀지는 않고) 먼저 열어 누름을 알린 다음에 받는다. 누름은 5초쯤 간다. 진짜 틀이 열리면 걷는다
+const SEED = { el: null, t: 0, then: null };
+function seedGo() { clearTimeout(SEED.t); const f = SEED.then; SEED.then = null; if (f) f(); }
+function seedEnd() { seedGo(); if (SEED.el) SEED.el.remove(); SEED.el = null; }
+function seedTube(v, then) {
+  seedEnd();
+  SEED.el = h('iframe', { src: tubeSrc(v, true), hidden: true, tabindex: '-1', 'aria-hidden': 'true', referrerpolicy: 'strict-origin-when-cross-origin', onload: seedGo });
+  SEED.then = then; SEED.t = setTimeout(seedGo, 3500);
+  document.body.append(SEED.el);
+}
 // demo 지어낸 뉴스를 이 기기에 틀어 알아듣는지, 얼마나 빨리 적는지 본다. 마이크를 쓰지 않고 남기지도 않는다
 async function startLive(T0, demo) {
   if (LV.on || LV.busy) return;
@@ -240,7 +251,7 @@ async function startLive(T0, demo) {
   }
   hush();
   LV.note = '';
-  if (wantKo()) { if (TR.st === 'need' && !DEV.mobile && !CA.ready()) trOpen(); else trCheck(); }   // 컴퓨터에서는 번역 자료를 이 누름에 함께 받는다(그동안은 무료 번역)
+  if (wantKo()) { if (TR.st === 'need' && !DEV.mobile && !CA.ready()) { if (tube) seedTube(tube, trOpen); else trOpen(); } else trCheck(); }   // 컴퓨터에서는 번역 자료를 이 누름에 함께 받는다(그동안은 무료 번역)
   let cap = null;
   if (demo) {
     const ac = new AC();                                 // 누른 자리에서 만들어야 소리가 난다
@@ -253,6 +264,7 @@ async function startLive(T0, demo) {
     LV.busy = true;
     cap = src === 'mic' ? await grabMic() : src === 'tube' && DEV.mobile ? await grabMic() : await grabSound(src === 'tube');
     LV.busy = false;
+    if (!cap || cap.err || !$('#live') && !$('#livelog')) seedEnd();
     if (cap && cap.err === 'fail' && (src === 'mic' || DEV.mobile)) cap = null;   // 뜻밖의 오류면 브라우저 인식기가 여는 보통 마이크로
     if (cap && cap.err) { LV.note = src === 'mic' || DEV.mobile ? hearMsg(cap.err) : GRAB_MSG[src === 'tube' ? { nosound: 'muted', cancel: 'deny' }[cap.err] || cap.err : cap.err]; if ($('#live')) showLive(); else toast(LV.note, 6000); return; }
     if (!$('#live') && !$('#livelog')) { if (cap) cap.stream.getTracks().forEach(t => t.stop()); return; }   // 고르는 사이에 화면을 떠났다
@@ -366,7 +378,7 @@ function drawRun() {
     h('header', { class: 'top' }, h('button', { class: 'iconbtn', type: 'button', 'aria-label': '뒤로', html: ic('back'), onclick: leaveLive }),
       h('h1', null, h('span', { class: 'lvdot', 'aria-hidden': 'true' }), '듣는 중 ', h('span', { class: 'num', id: 'lvClock', text: clockOf(LV.base) }), h('span', { class: 'lvlev', id: 'lvLev', title: '들어오는 소리', 'aria-hidden': 'true', hidden: true }, ...[1, 2, 3, 4, 5].map(() => h('i')))), viewBtn()),
     h('p', { class: 'lvstat num', id: 'lvStat', role: 'status' }),
-    LV.tube ? h('div', { class: 'lvtube', id: 'lvTube' }, h('iframe', { src: tubeSrc(LV.tube), title: '유튜브 영상', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: 'true', referrerpolicy: 'strict-origin-when-cross-origin' })) : null,
+    LV.tube ? h('div', { class: 'lvtube', id: 'lvTube' }, h('iframe', { src: tubeSrc(LV.tube), onload: seedEnd, title: '유튜브 영상', allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: 'true', referrerpolicy: 'strict-origin-when-cross-origin' })) : null,
     board,
     h('div', { class: 'lvdock' },
       h('button', { class: 'btn lvdown', type: 'button', id: 'lvDown', hidden: true, text: '새 문장 보기', onclick: () => { LV.stick = true; LV.hold = 0; followLive(); } }),

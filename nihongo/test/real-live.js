@@ -35,7 +35,9 @@ const sound = up => { const f = path.join(TMP, `${up.pair}.flac`), w = f + '.pcm
   const b = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--mute-audio'], args: ['--auto-accept-this-tab-capture', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP www.google.com 127.0.0.1:${google.address().port}`] });
   const ctx = await b.newContext({ viewport: { width: 1100, height: 850 }, locale: 'ko-KR' });
   await ctx.addInitScript(() => { window.AudioWorkletNode = undefined; });      // 앱 안 인식기를 못 쓰는 브라우저로: 여기서는 브라우저 인식기의 소리 길을 본다(앱 안 인식기는 e2e-own.js)
-  await ctx.route('https://www.youtube.com/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<body style="background:#123"><audio id=a loop src="data:audio/webm;base64,${CLIP}"></audio><script>document.getElementById('a').play()</script>` }));
+  await ctx.addInitScript(() => { const m = navigator.mediaDevices, g = m && m.getDisplayMedia && m.getDisplayMedia.bind(m); if (g) m.getDisplayMedia = async o => { const s = await g(o); await new Promise(r => setTimeout(r, 2500)); return s; };      // 사람이 ‘허용’을 누르기까지 걸리는 때. 그 사이에 번역 자료 받기가 누름을 써 버려도 영상이 저절로 시작돼야 한다
+    const T = self.Translator, c = T && T.create.bind(T); if (c) T.create = o => { window.__tube = document.querySelectorAll('iframe[src*="youtube.com/embed"]').length; return c(o); }; });      // 받기를 부를 때 유튜브 틀이 이미 열려 있었는지(순서가 틀려도 될 때가 있어, 영상이 도는지만 보면 운에 맡기게 된다)
+  await ctx.route('https://www.youtube.com/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<body style="background:#123"><audio id=a loop src="data:audio/webm;base64,${CLIP}"></audio><script>if (/autoplay=1/.test(location.search)) document.getElementById('a').play()</script>` }));
   await ctx.route('https://api.mymemory.translated.net/**', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ responseStatus: 200, responseData: { translatedText: '번역' } }) }));
   const P = await ctx.newPage(), errors = []; P.on('pageerror', e => errors.push(e.message));
   await P.goto(`http://localhost:${app.address().port}/`); await P.waitForSelector('#home'); await P.click('#tLive'); await P.waitForSelector('#btnTest');
@@ -55,6 +57,7 @@ const sound = up => { const f = path.join(TMP, `${up.pair}.flac`), w = f + '.pcm
   await P.click('#btnLive'); await P.waitForFunction(() => document.querySelectorAll('.ll').length >= 2, null, { timeout: 20000 });
   await t('유튜브: 이 탭에서 나는 소리가 서버까지 가고, 돌아온 글이 문장마다 자막으로 쌓인다', async () => {
     assert.deepStrictEqual(await P.$$eval('.ll', x => x.slice(0, 2).map(e => e.x.ja)), NEWS.map(s => s + '。')); assert.strictEqual(await P.$eval('#lvLev', e => e.hidden), false);
+    const x = await P.evaluate(() => [__nihongo.TR.st, document.querySelectorAll('iframe').length, typeof self.Translator === 'undefined' ? 1 : window.__tube]); assert(x[0] !== 'need', '번역 자료 받기도 같은 누름에 시작한다: ' + x[0]); assert.strictEqual(x[1], 1, '먼저 열어 둔 틀은 걷는다'); assert(x[2] >= 1, '번역 자료 받기보다 유튜브 틀이 먼저');
   });
   await P.click('#btnStop'); await P.waitForSelector('#livelog'); await P.waitForTimeout(400);
   await t('멈추면 인식도 끝난다. 서버가 받은 것은 영상의 소리다. 화면 오류 없음', async () => {

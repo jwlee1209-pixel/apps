@@ -19,7 +19,7 @@ function tubeOf(text) {
   if (/^UC[\w-]{22}$/.test(channel || '')) return { channel };
   return okId(id) ? { id, at: tubeSec(q.get('t') || q.get('start')) } : null;
 }
-const tubeSrc = v => `https://www.youtube.com/embed/${v.channel ? `live_stream?channel=${v.channel}&` : `${v.id}?`}autoplay=1&playsinline=1&rel=0&hl=ko${v.at ? `&start=${v.at}` : ''}`;
+const tubeSrc = (v, still) => `https://www.youtube.com/embed/${v.channel ? `live_stream?channel=${v.channel}&` : `${v.id}?`}autoplay=${still ? 0 : 1}&playsinline=1&rel=0&hl=ko${v.at ? `&start=${v.at}` : ''}`;
 
 // 왜 자막이 안 나오나: '' 괜찮거나 아직 모름 · 'quiet' 소리가 안 들어옴 · 'words' 소리는 오는데 말로 알아듣지 못함 · 'stuck' 처음부터 오래 그러함 · 'dead' 휴대폰의 인식기가 켜지지도 않음
 // { now, open 듣기 시작한 때, meter 소리 크기를 잴 수 있는지, loud 마지막으로 소리가 난 때, heard 마지막으로 글이 나온 때, android, ear 인식기가 마이크를 열었다고 했는지, sound 소리를 들었다고 했는지(휴대폰) }

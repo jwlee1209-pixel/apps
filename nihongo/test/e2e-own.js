@@ -148,9 +148,10 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, l
     });
     const ctx = await warm();
     await t('듣는 도중에 인식기가 죽어도 브라우저 인식기로 잇고, 들은 말은 그대로다', async () => {
-      const a = await open({ ctx }); await ready(a.P); await a.P.click('#btnLive'); await a.P.waitForFunction(() => __nihongo.LV.T && __nihongo.LV.T.lines.length >= 1, null, { timeout: 30000 }); const n = (await lines(a.P)).length;
-      await a.P.evaluate(() => __nihongo.KIT.ear.hear({ fail: '시험' })); await a.P.waitForFunction(() => window.__voice.ear, null, { timeout: 8000 }); await a.P.evaluate(() => window.__voice.say('警察は原因を調べています')); await a.P.waitForFunction(k => __nihongo.LV.T.lines.length > k, n, { timeout: 8000 });
-      const L = await lines(a.P); assert(L.length > n && /警察/.test(L[L.length - 1].ja)); await a.P.close();
+      const a = await open({ ctx }); await ready(a.P); await a.P.click('#btnLive'); await a.P.waitForFunction(() => __nihongo.LV.T && __nihongo.LV.T.lines.length >= 1 && __nihongo.LV.text.length >= 6, null, { timeout: 30000 });
+      const [n, was] = await a.P.evaluate(() => { const x = [__nihongo.LV.T.lines.length, __nihongo.LV.text]; __nihongo.KIT.ear.hear({ fail: '시험' }); return x; });      // 말을 적던 도중에
+      await a.P.waitForFunction(() => window.__voice.ear, null, { timeout: 8000 }); await a.P.evaluate(() => window.__voice.say('警察は原因を調べています')); await a.P.waitForFunction(() => __nihongo.LV.T.lines.some(x => /警察/.test(x.ja)), null, { timeout: 8000 });
+      const L = await lines(a.P); assert(L.length > n && /警察/.test(L[L.length - 1].ja)); assert(L.slice(n, -1).map(x => x.ja).join('').includes(was.slice(0, 4)), `적던 말 ‘${was}’도 줄로 남는다: ${L.map(x => x.ja).join(' / ')}`); await a.P.close();
     });
     await t('‘이 컴퓨터 안에서 알아듣기’를 켜 둔 사람에게는 서버로 몰래 보내지 않고 멈춘다', async () => {
       const a = await open({ set: { lvLocal: true, lvPick: 'mic' } }); net.bad = { a: 'fail', b: 'fail' }; await a.P.click('#btnLive'); await a.P.waitForSelector('#lvNote', { timeout: 40000 }); net.bad = {};
@@ -179,6 +180,14 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, l
     await t('앱 번역기를 끄면 무료 번역 서버로, 브라우저 번역이 있으면 앱 번역기를 받지 않는다', async () => {
       const a = await open({ phone: true, set: { lvKoOwn: false } }); await a.P.waitForSelector('#btnDemo'); assert(/인식기를 받습니다\(약 16\dMB/.test(await a.P.textContent('#kitNote')), await a.P.textContent('#kitNote')); await a.P.evaluate(() => __nihongo.kitLoad('ear')); assert.strictEqual(await a.P.evaluate(() => __nihongo.koEngine()), 'mymemory'); await a.ctx.close();
       const b = await open({ init: () => { self.Translator = { availability: async () => 'available', create: async () => ({ translate: async x => '크롬(' + x + ')' }) }; }, set: { lvPick: 'mic' } }); await b.P.waitForFunction(() => __nihongo.koEngine() === 'browser'); await b.P.click('#btnLive'); await ready(b.P); await b.P.waitForFunction(() => __nihongo.LV.T.lines.length && __nihongo.LV.T.lines[0].ko, null, { timeout: 30000 }); assert.strictEqual((await lines(b.P))[0].by, 'browser'); assert.strictEqual(await b.P.evaluate(() => __nihongo.KIT.ko.st), 'need'); await b.ctx.close();
+    });
+    await t('번역기가 생긴 휴대폰(크롬 161부터)에서도 번역 자료를 받기 전까지는 앱 번역기로 옮긴다', async () => {
+      const a = await open({ phone: true, init: () => { window.__made = 0; self.Translator = { availability: async () => 'downloadable', create: () => { window.__made++; return new Promise(() => {}); } }; } }); await a.P.waitForSelector('#btnDemo'); await a.P.waitForFunction(() => __nihongo.TR.st === 'need'); assert(/인식기와 번역기를 받습니다/.test(await a.P.textContent('#kitNote')), await a.P.textContent('#kitNote'));
+      const card = await a.P.textContent('#koCard'); assert(/번역 자료 내려받기/.test(card) && /앱 번역기 쓰기/.test(card), card); await a.P.click('#btnLive'); await ready(a.P); await ready(a.P, 'ko'); await a.P.waitForFunction(() => __nihongo.LV.T.lines.length >= 2 && __nihongo.LV.T.lines.some(x => x.by === 'own'), null, { timeout: 40000 }); assert.strictEqual(await a.P.evaluate(() => window.__made), 0, '휴대폰에서 몰래 받지 않는다'); await a.ctx.close();
+    });
+    await t('컴퓨터: 브라우저 번역 자료를 받는 동안은 무료 번역, 그것을 다 쓰면 앱 번역기를 받아 밀린 줄까지', async () => {
+      const init = () => { self.Translator = { availability: async () => 'downloadable', create: () => new Promise(() => {}) }; }, b = await open({ init, set: { lvPick: 'mic' } }); await b.P.waitForSelector('#btnDemo'); await b.P.waitForFunction(() => __nihongo.TR.st === 'need'); assert(/인식기를 받습니다\(약 16\dMB/.test(await b.P.textContent('#kitNote'))); assert(/무료 번역을 다 쓴 날에/.test(await b.P.textContent('#koCard')));
+      await b.P.click('#btnLive'); await b.P.waitForFunction(() => __nihongo.LV.T && __nihongo.LV.T.lines.some(x => x.by === 'mymemory'), null, { timeout: 40000 }); assert.strictEqual(await b.P.evaluate(() => __nihongo.TR.st + __nihongo.KIT.ko.st), 'loadneed'); b.mm.mode = 'dry'; await ready(b.P, 'ko'); await heardAll(b.P); await b.P.waitForFunction(() => __nihongo.LV.T.lines.every(x => x.ko) && __nihongo.LV.T.lines.some(x => x.by === 'own'), null, { timeout: 40000 }); assert(/앱 번역기/.test(await b.P.textContent('#lvStat'))); await clean(b.P); await b.ctx.close();
     });
     await t('번역 일꾼이 죽으면 다시 켜서 잇는다', async () => {
       const a = await open({ ctx }); await ready(a.P); await ready(a.P, 'ko'); await a.P.click('#btnLive'); await a.P.waitForFunction(() => __nihongo.LV.T && __nihongo.LV.T.lines.length >= 2, null, { timeout: 30000 }); await a.P.evaluate(() => __nihongo.KIT.ko.hear({ fail: '시험' }));
