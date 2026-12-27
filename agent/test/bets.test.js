@@ -60,7 +60,7 @@ const P3 = [.35, .55, .42, .4, .3, .25, .22, .2, .1];
 window.RacingEngine = { parseCards(text) { if (/\\u00a0/.test(text)) throw new Error('못 읽는 빈칸');
     return [...text.matchAll(/^\\* (\\S+) (\\d{4}-\\d{2}-\\d{2})\\(.\\) (\\d+)경주.*?(\\d{4})m.*?(\\d{1,2}:\\d{2}) 출발/gm)].map(m => ({ venue: m[1], date: m[2], raceNo: +m[3], distance: +m[4], classLabel: '국6', scheduledTime: m[5], runners: ${JSON.stringify(H)}.map((name, i) => ({ number: i + 1, name, history: [{}] })) })); },
   predictRace(r, o) { const l = r.runners.filter(h => !(o.excludedNumbers || []).includes(h.number)).map(h => ({ number: h.number, name: h.name, score: P3[h.number - 1] * 100, classifierScore: P3[h.number - 1], bv: 110 + h.number, cd: 0.5 })).sort((a, b) => b.score - a.score); return { runners: l, selectedNumbers: l.slice(0, 5).map(h => h.number) }; } };
-window.KRAOutsider = { select: () => ({ rows: [{ number: 8, reasons: ['직전 실전 우승', '능검 1위'] }], watch: { six: [6], rule: [8], end: [] } }) };
+window.KRAOutsider = { select: () => ({ rows: [{ number: 8, reasons: ['직전 실전 우승', '능검 1위'] }, { number: 4, reasons: [] }], watch: { six: [6], rule: [8], end: [] } }) };
 </script>`;
 
 let tg, cl, web, api, bot;

@@ -211,7 +211,7 @@ function said(X, no) {
     const m = s.match(/^([^()]+\((?:[^()]|\([^()]*\))*\))/);
     return clip1((m ? m[1] : s).trim(), 46);
   }
-  return ((X.R.a && X.R.a.why && X.R.a.why[no]) || [''])[0];
+  return ((X.R.a && X.R.a.why && X.R.a.why[no]) || [])[0] || '';
 }
 const lab = R => (R.valid ? 'S4+' : 'S4');
 const ranks = (X, no) => `${lab(X.R)} ${X.mr[no]}위${X.ar[no] ? `·A ${X.ar[no]}위` : ''}${X.pop[no] ? `·인기 ${X.pop[no]}위` : ''}`;
