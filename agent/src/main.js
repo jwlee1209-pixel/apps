@@ -8,6 +8,7 @@ const secrets = require('./secrets');
 const autostart = require('./autostart');
 const browser = require('./tools/browser');
 const conformation = require('./tools/conformation');
+const bets = require('./tools/bets');
 const { Bot } = require('./bot');
 const setup = require('./setup-server');
 const { IS_WIN, APP_ID, VERSION, dataPath, readJson, log, note, sleep } = core;
@@ -81,7 +82,11 @@ async function main() {
   // 프로그램 옆(또는 그 옆 ‘체형평가’ 폴더)에 둔 평가 프로그램·자료를 가져온다
   let got = [];
   try { got = conformation.importNear(path.dirname(process.execPath)); } catch (e) { log('체형 평가 파일 가져오기 실패', e.message); }
+  // 옆 ‘베팅’ 폴더의 과거 회수율 근거(주인 자료)
+  let rules = [];
+  try { rules = [...bets.importNear(path.dirname(process.execPath)), ...bets.importModels(path.dirname(process.execPath))]; } catch (e) { log('베팅 폴더 가져오기 실패', e.message); }
   await bot.start();
+  if (rules.length) bot.channel().send(`‘베팅’ 폴더의 파일을 가져왔습니다(${rules.join(', ')}). “오늘 서울 베팅 조합”이나 “서울 5경주 베팅”이라고 보내 보세요.`);
   if (got.length) bot.channel().send(`체형·보행 평가 파일을 가져왔습니다(${got.join(', ')}).\n쓰는 프로그램: ${conformation.verT(conformation.current()) || '없음'} · ${conformation.dataText()}`);
   await autostart.refresh().catch(e => log('자동 실행 갱신 실패', e.message));
   tick = setInterval(() => bot.tickSchedules().catch(e => log('예약 처리 오류', e)), 20000);

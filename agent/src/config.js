@@ -15,6 +15,8 @@ const DEFAULTS = {
   naverCal: { enabled: false },
   googleCal: { clientId: '', connected: false, calendarId: 'primary' },
   browser: { path: '' },
+  // 베팅 조합 분석(bets.js, 모의): 고를 기대 회수율 기준(%) · 한 경주에 나눠 놓을 단위 · 1단위 금액(원, 보기 쉽게 적는 데만 씀)
+  bets: { target: 90, units: 10, won: 1000 },
   daangn: { regionUrl: '', intervalHours: 3 },
   price: { intervalHours: 6 },
   // 1세마 체형·보행 평가(conformation.js): 평가 프로그램의 AI 물음에 쓰는 모델(보통 일·정밀 판독)과, 텔레그램으로 못 받는 큰 영상을 찾을 PC 폴더(비우면 다운로드)

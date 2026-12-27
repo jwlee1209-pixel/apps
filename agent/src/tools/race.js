@@ -7,6 +7,7 @@ const { pathToFileURL } = require('url');
 const browser = require('./browser');
 const kra = require('./kra-login');
 const training = require('./training');
+const engine = require('./race-engine');
 const config = require('../config');
 const { dataPath, readJson, writeJson, kst, kstDate, p2, WD, sleep, log, note, clip, fmtKst } = require('../core');
 
@@ -55,6 +56,12 @@ function parseList(html) {
     if (no > 0 && no <= 30) map.get(k).races.add(no);
   }
   return map;
+}
+
+// 올라와 있는 경주일들(날짜 순) → [{ date, meet: '1' 서울 · '3' 부경·영천 · '2' 제주, races: Set(경주 번호) }] — 베팅 조합(bets.js)에서 씀
+async function listDays() {
+  await browser.gotoTrusted(`${base()}${DIR}s_rc_program_list.jsp`);
+  return [...parseList(await browser.evalTrusted('document.documentElement.outerHTML')).values()].sort((a, b) => a.date.localeCompare(b.date) || a.meet.localeCompare(b.meet));
 }
 
 // 화면 글에서 「출전마 분석정보 내역」부터 아래 안내문 앞까지만 남긴다(붙여 넣던 모양 그대로)
@@ -242,7 +249,7 @@ function allModels() {
 function models() {
   const best = new Map();
   for (const f of allModels()) {
-    const k = family(f.name);
+    const k = engine.is(f) ? engine.NAME : family(f.name);   // ‘경주예측’은 판마다 이름 뒤가 바뀌므로 한 식구로 본다
     if (!best.has(k) || newer(f, best.get(k))) best.set(k, f);
   }
   return [...best.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -300,6 +307,7 @@ const EXTRACT = `(async () => {
 })()`;
 
 async function runModel(m, text) {
+  if (engine.is(m)) return engine.run(m, text);
   await browser.gotoTrusted(pathToFileURL(m.path).href);
   const r = await browser.evalTrusted(`(${FILL})(${JSON.stringify(text)})`, 60000);
   if (r && r.err) throw new Error(`${m.name}: ${r.err}`);
@@ -515,7 +523,7 @@ async function odds({ race, win, place }) {
         done.add(res.model);
         // 조교를 넣어 계산했으면 그 사본으로(같은 계산에 배당만 더함)
         const mfile = (res.trnFile && fs.existsSync(res.trnFile) && { name: res.model, path: res.trnFile }) || models().find(x => x.name === res.model) || allModels().find(x => x.name === res.model);
-        if (!mfile) continue;
+        if (!mfile || engine.is(mfile)) continue;   // ‘경주예측’에는 배당 칸이 없다
         await browser.gotoTrusted(pathToFileURL(mfile.path).href);
         await browser.evalTrusted(`(${FILL})(${JSON.stringify(readCollected(st.files))})`, 60000);
         for (let k = 0; k < 60 && !(await browser.evalTrusted(COUNT)); k++) await sleep(500);
@@ -531,4 +539,4 @@ async function odds({ race, win, place }) {
   return lines.join('\n') + (pageOut || (race ? '\n\n(예상기 페이지에서 이 경주의 배당 칸을 찾지 못해 시장 계산만 했습니다)' : ''));
 }
 
-module.exports = { parseSpec, raceMatches, collect, forecast, summaryText, detail, odds, market, models, allModels, saveModel, removeModel, weekDays, parseList, trimBody, family, newer, STORE, _readRunners: readRunners, _runModel: runModel };
+module.exports = { parseSpec, raceMatches, collect, forecast, summaryText, detail, odds, market, models, allModels, saveModel, removeModel, weekDays, parseList, trimBody, family, newer, STORE, listDays, withTraining, readCollected, MEET_CODE, FILL, COUNT, _readRunners: readRunners, _runModel: runModel };

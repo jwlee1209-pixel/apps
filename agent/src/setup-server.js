@@ -20,6 +20,7 @@ const knicks = require('./tools/knicks');
 const kraLogin = require('./tools/kra-login');
 const conformation = require('./tools/conformation');
 const battery = require('./tools/battery');
+const bets = require('./tools/bets');
 const autostart = require('./autostart');
 const { testToken } = require('./bot');
 const { activity, VERSION, APP_ID, log, note, writeJson, dataPath, dataDir } = require('./core');
@@ -87,6 +88,7 @@ function create({ bot, onQuit }) {
       agent: bot.agent.status(), activity: activity.slice(-40).reverse(),
       models: { all: race.allModels().map(m => ({ name: m.name, size: m.size, mtime: m.mtime })), active: race.models().map(m => m.name) },
       trn: training.status(),
+      bets: bets.status(),
       equimetre: equimetre.status(),
       conformation: conformation.status(),
       battery: battery.status(),
@@ -140,6 +142,9 @@ function create({ bot, onQuit }) {
         if (typeof b.confModel === 'string' && /^claude-[\w.-]+$/.test(b.confModel)) patch.conformation = { ...(patch.conformation || {}), complexModel: b.confModel };
         if (typeof b.batteryNight === 'boolean' || b.batteryAt) {
           try { battery.setNight({ on: typeof b.batteryNight === 'boolean' ? b.batteryNight : undefined, at: b.batteryAt }); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
+        }
+        if ('betTarget' in b || 'betUnits' in b || 'betWon' in b) {
+          try { bets.set({ target: b.betTarget, units: b.betUnits, won: b.betWon }); } catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
         }
         if (typeof b.kraId === 'string') patch.kra = { id: b.kraId.trim().slice(0, 50) };
         if (b.clear && b.clear.includes('googleRefreshToken')) patch.googleCal = { ...(patch.googleCal || {}), connected: false };
@@ -242,6 +247,11 @@ function create({ bot, onQuit }) {
       case '/api/race/trncheck': {
         // 조교 자료 확인: 공공데이터 일별 조교로 예상기 조교표를 다시 계산해 맞춰 본다(처음에는 두세 달치를 받아 몇 분 걸림)
         try { const r = await training.check(race.models()); return json(res, 200, { ok: !!r.pass, message: r.text, state: state() }); }
+        catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
+      }
+      case '/api/race/oddscheck': {
+        // 배당 자료 확인: 지난 경주일 1경주의 승식별 배당을 받아 본다
+        try { return json(res, 200, { ...(await bets.checkOdds()), state: state() }); }
         catch (e) { return json(res, 200, { ok: false, message: e.message, state: state() }); }
       }
       case '/api/owned/remove': try { shop.ownedRemove({ name: String(b.id || '') }); } catch {} return json(res, 200, { ok: true, state: state() });

@@ -16,6 +16,7 @@ const knicks = require('./tools/knicks');
 const horse = require('./tools/horse');
 const conformation = require('./tools/conformation');
 const battery = require('./tools/battery');
+const bets = require('./tools/bets');
 const inbox = require('./tools/inbox');
 const { readTable } = require('./tools/xlsx');
 const { Telegram } = require('./telegram');
@@ -31,6 +32,7 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) 평일 아침 7시에 날씨와 오늘 일정 알려 줘
 예) 이번 주 경마 예상 보여 줘 (출마표 예상기 HTML 파일을 이 대화에 한 번 보내 두세요)
 예) 배당판 사진 + ‘서울 5경주’ → 시장 5두와 예상기 결과
+예) 서울 5경주 베팅 → 기대 회수율 90% 이상인 승식별 조합 묶음과 사유(모의) / 오늘 서울 베팅 조합 → 배당 문턱 조건표 / 베팅 성적
 예) 당근에서 접이식 자전거 15만원 이하 찾아서 정리해 줘 / 계속 찾아 줘(새 매물 알림)
 예) 인터넷에서 에어팟 프로 최저가 찾아 줘 / 이 상품 30만원 아래로 내리면 알려 줘(가격 알림)
 예) 우유 2L·계란 30구·신라면 멀티팩 장보기 — 제일 싸게 장바구니에 담아 줘
@@ -42,7 +44,7 @@ const HELP = `길잡이 비서입니다. 하고 싶은 일을 그냥 글로 보�
 예) (경주마 옆모습 사진·걸음걸이 영상·경매 카탈로그 PDF를 보내며) 평가해 줘 → 1세마 체형·보행 평가 Word 평가서(5~10분)
 예) 배터리 10% → 꺼지기 전에 할 일(충전돼지 앱 단추·오늘 남은 일정)을 바로 보냄
 
-명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기 · /battery 배터리 방전 대비`;
+명령: /new 새 대화 · /stop 멈추기 · /status 상태 · /budget 5 하루 한도($) · /schedules 예약 목록 · /memory 메모 보기 · /battery 배터리 방전 대비 · /bet 서울 5 베팅 조합`;
 
 // 이퀴미터 리포트 알아보기: 주인이 그렇게 말했거나, 파일 이름·PDF 제목에 있으면
 const EQ_WORDS = /이퀴|equim|아리오네오|arioneo|조교\s*분석/i;
@@ -159,10 +161,16 @@ class Bot {
     if (this.pending.size && /^(아니|아니요|아뇨|거절|취소|no|n)$/i.test(text)) return this.resolveLatest(false);
     const bt = m.text && battery.isCall(text);   // ‘배터리 10%’ — 곧 꺼질 휴대폰이라 Claude 를 거치지 않고 바로 답한다
     if (bt) return this.batteryCard(bt);
+    const bet = m.text && bets.isCall(text);     // ‘서울 5경주 베팅’ — 출발이 가까울 때 쓰는 말이라 역시 바로 셈한다
+    if (bet) return this.betJob(text, bet);
     const content = await this.contentOf([m], text);
     if (!content) return;
     const r = this.agent.submit(content);
     if (r === 'queued') await this.tg.sendPlain(owner, '(하던 일에 이어서 반영할게요. 멈추려면 /stop)');
+  }
+  // 베팅 조합: 비서용 크롬을 쓰는 일이라 하던 일이 있으면 그 뒤에 한다
+  async betJob(said, o) {
+    if (this.agent.submit({ said, go: io => bets.run(o, io) }, { kind: 'direct' }) === 'waiting') await this.tg.sendPlain(this.owner(), '하던 일이 끝나는 대로 셈하겠습니다. 급하면 /stop 을 보낸 뒤 다시 보내 주세요.');
   }
   // 배터리 안내: 단추 달린 글을 먼저 보내고, 오늘 남은 일정은 캘린더를 읽는 대로 이어 보낸다
   async batteryCard(o = {}) {
@@ -219,6 +227,11 @@ class Bot {
         } else if (m.document) {
           const d = m.document, fname = d.file_name || 'file', mime = d.mime_type || '';
           if (/\.html?$/i.test(fname)) {
+            if (d.file_size > TG_MAX) {   // 큰 예상 프로그램(경주예측 등)은 텔레그램이 봇에게 내주지 않는다
+              await say(`‘${fname}’(${mb(d.file_size)})은 텔레그램이 봇에게 내주는 크기(20MB)를 넘어 받지 못했습니다. 집 PC 설정 화면 ⑧의 ‘넣기’에서 이 파일을 고르거나, 비서 프로그램 옆 ‘베팅’ 폴더에 넣고 프로그램을 다시 실행해 주세요.`);
+              notes.push(`[예상 프로그램 ${fname} 은 20MB 를 넘어 받지 못함 — 넣는 방법을 이미 안내했음]`);
+              continue;
+            }
             const { buf } = await this.tg.download(d.file_id, 40 * 1024 * 1024);
             if (conformation.inspect(buf)) {   // ‘체형·보행 평가’ 프로그램
               try { const r = conformation.saveProgram(buf); await say(conformation.programText(r)); notes.push(`[체형·보행 평가 프로그램 ${conformation.verT(r)}을 저장함]`); } catch (e) { await say(e.message); }
@@ -263,6 +276,7 @@ class Bot {
             notes.push('[체형 평가 자료 파일을 저장함]');
           } else if (/^text\//.test(mime) || /\.(txt|md|json)$/i.test(fname)) {
             const { buf } = await this.tg.download(d.file_id, 2 * 1024 * 1024);
+            if (bets.isRules(buf)) { await say(bets.rulesText(bets.importRules(buf))); notes.push('[베팅 조합의 과거 회수율 근거 파일을 저장함]'); continue; }
             blocks.push({ type: 'text', text: `[첨부 파일 ${fname}]\n${clip(buf.toString('utf8'), 60000)}` });
           } else {
             await say(/\.hei[cf]$/i.test(fname) ? `아이폰 HEIC 사진(${fname})은 못 읽습니다. ‘파일’이 아니라 ‘사진’으로 보내면 텔레그램이 JPG 로 바꿔 보냅니다.` : `이 파일 형식은 아직 못 읽습니다(${fname}). 사진·영상(MP4·MOV)·PDF·엑셀·글 파일을 보내 주세요.`);
@@ -333,6 +347,10 @@ class Bot {
         return say(`하루 한도를 $${v} 로 바꿨습니다.`);
       }
       case '/battery': return this.batteryCard(/준비|대비|미리/.test(arg) ? { ready: true } : { pct: /^\d{1,3}%?$/.test(arg) ? parseInt(arg, 10) : null });
+      case '/bet': {
+        const o = bets.isCall(`베팅 ${arg}`.trim());
+        return o ? this.betJob(`베팅 ${arg}`.trim(), o) : say('예) /bet 서울 5 (그 경주의 조합 묶음) · /bet 오늘 서울 (배당 문턱 조건표) · /bet 성적 (모의 장부)');
+      }
       case '/schedules': return say(schedule.listText());
       case '/memory': return say(memory.text() || '기억한 것이 없습니다.');
       default: return say('모르는 명령입니다. /help');

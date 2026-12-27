@@ -8,6 +8,7 @@ const report = require('./report');
 const schedule = require('./schedule');
 const memory = require('./memory');
 const race = require('./race');
+const bets = require('./bets');
 const daangn = require('./daangn');
 const price = require('./price');
 const shop = require('./shop');
@@ -64,6 +65,13 @@ const RACE = [
   { name: 'race_collect', description: '출전마분석정보만 모아 날짜·경마장별 TXT 파일로 주인에게 보냅니다(예상기에 붙여 넣던 형식 그대로).', input_schema: S({ from: str('시작 날짜'), to: str('끝 날짜'), meets: arr('경마장') }), run: null },
   { name: 'race_detail', description: '마지막 예상에서 한 경주의 예상표(마번·마명·MSTN·확률 등 예상기 표 그대로)를 봅니다.', input_schema: S({ race: str("예: '서울 3경주', '12/12 부경 5R'") }, ['race']), run: i => race.detail(i) },
   { name: 'race_odds', description: "배당판(사진에서 읽은 숫자)으로 시장 우승·3착 내 확률과 시장 5두를 계산하고, 예상기 페이지의 그 경주 배당 칸에도 넣어 시장보정 5두 등을 받아 옵니다. win 은 {'1': 5.5, '2': 9.8, …} 마번별 단승 배당.", input_schema: S({ race: str("경주(예: '서울 5경주')"), win: { type: 'object', additionalProperties: { type: 'number' }, description: '마번 → 단승 배당' }, place: { type: 'object', additionalProperties: { type: 'number' }, description: '마번 → 연승 배당(있으면)' } }, ['win']), run: i => race.odds(i) },
+  { name: 'race_bets', description: '베팅 조합 분석(모의·분석용): 주인의 예상기(S4+·C)와 다른 예상 프로그램(경주예측, 넣어 두었을 때)을 돌리고 승식별 배당과 합쳐, 기대 회수율이 기준(설정, 기본 90%) 이상인 조합 묶음(단승·연승·복승·쌍승·복연승·삼복승·삼쌍승, 복병 포함)과 사유를 셈해 주인에게 바로 보냅니다. 배당은 공공데이터에서 저절로 받습니다. 배당판 사진이 왔으면 사진에서 읽은 숫자를 win·place·combos 에 넣으세요(보이는 것만, 지어내지 않음. 복승 배당판은 모든 조합을 다 넣어야 정확함). 경주 번호 없이 날짜·경마장만 말하면 경주마다 ‘이 배당 이상이면’ 조건표(Word)를 보냅니다. what=score 는 지난 묶음을 채점한 모의 장부. 마권을 사는 기능은 없습니다.', input_schema: S({
+    race: arr("경주(예: ['서울 5경주'], ['12/12 부경 3R']) 또는 날·경마장(예: ['오늘 서울'])"),
+    win: { type: 'object', additionalProperties: { type: 'number' }, description: "배당판에서 읽은 마번별 단승 배당 {'1': 5.5, '2': 9.8}" }, place: { type: 'object', additionalProperties: { type: 'number' }, description: '마번별 연승 배당(범위로 나오면 낮은 값)' },
+    combos: arr("배당판에서 읽은 그 밖의 승식 배당, 하나씩: '복승 3-5 11.4', '쌍승 3>5 25.1', '복연승 3-5 4.2', '삼복승 3-5-8 40.1', '삼쌍승 3>5>8 210.5'"),
+    scratched: { type: 'array', items: { type: 'integer' }, description: '출전취소·제외된 마번' }, target: num('이번만 다른 기대 회수율 기준(%, 예: 100)'), units: num('이번만 다른 단위 수(기본 10)'),
+    what: { type: 'string', enum: ['pick', 'sheet', 'score'], description: 'pick 묶음 고르기 · sheet 배당 문턱 조건표 · score 모의 장부 채점' },
+  }), run: null },
 ];
 const DAANGN = [
   { name: 'daangn_search', description: '당근(중고거래)에서 물건을 찾아 가격·동네·올린 때·상태·링크로 정리합니다(판매완료 제외, 기본 최신순). 결과의 가격 분포(최저·중간·최고)로 시세도 말해 주세요. photos=true 면 위 매물 사진을, report=true 면 Word 정리표를 주인에게 보냅니다.', input_schema: S({ query: str('찾을 물건(검색어)'), min_price: num('최저 가격(원)'), max_price: num('최고 가격(원)'), must: arr('제목에 꼭 있어야 할 낱말'), exclude: arr('제목에 있으면 뺄 낱말(예: 부품, 고장, 삽니다)'), sort: { type: 'string', enum: ['recent', 'price', 'relevance'] }, limit: num('보여 줄 개수(기본 12, 최대 30)'), include_sold: bool('판매완료도 포함(시세 볼 때)'), photos: bool('사진도 보내기'), report: bool('Word 정리표도 보내기') }, ['query']), run: null },
