@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MBTJit5m8mGQmjZHY99C5V4kRr5wY1+bBkDeeQtKSaw=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LLVUw1V8KNzouxNJj/xqqnG3DaGqJGB0FNpwdFxpg+4=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱">
@@ -426,7 +426,7 @@ label.srow>div:first-child{flex:1}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.7";
+const APP_VER = "1.7.1";
 // ── src/core/00-text.js
 // ───────────────────────── 글 다듬기: 인식된 영어, 숫자 강조, 견주기 ─────────────────────────
 const hasHangul = s => /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(String(s || ''));
@@ -2661,7 +2661,7 @@ const moreMs = (o, t) => (o.auto && o.auto() && koOpen(t) ? MORE_MS : 0);
 const grew = (o, was, now) => !(o.auto && o.auto()) || sameKo(was) !== sameKo(now);   // 조용한 시간을 처음부터 다시 셀 만큼 글이 바뀌었는지
 function hearWeb(o) {
   const cont = !A2ENV.mobile || LONG_OK && !!(o.auto && o.auto());   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다. 자동 말하기는 문장 사이의 짧은 쉼에서 끝나면 안 되므로, 연속 인식이 되는 안드로이드 크롬이면 그것으로
-  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', resolve;
+  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', settled = false, resolve;
   const t0 = Date.now(), done = new Promise(r => { resolve = r; });
   const text = () => joinHeard([...finals, ...sess]);
   const commit = () => { const t = joinHeard(sess); if (t) finals.push(t); sess = []; };
@@ -2682,6 +2682,8 @@ function hearWeb(o) {
     rec.onresult = ev => {
       if (me !== rec || over) return;
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = squash(ev.results[i][0] && ev.results[i][0].transcript); if (t || !sess[i]) sess[i] = t; }
+      settled = true;
+      for (let i = 0; i < ev.results.length; i++) if (!ev.results[i].isFinal) settled = false;
       const t = text();
       if (grew(o, seen, t)) last = Date.now();
       seen = t;
@@ -2703,7 +2705,7 @@ function hearWeb(o) {
   const iv = setInterval(() => {
     const now = Date.now(), t = text();
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
-    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, t)) { stop(); return; }
+    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, t)) { if (settled && o.auto && o.auto()) finish(''); else stop(); return; }   // 자동 말하기: 글이 다 굳었으면 인식기가 끝났다고 알리기를 기다리지 않는다
     if (!t && opened && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
     if (now - t0 > 90000) stop();
@@ -3679,7 +3681,7 @@ function renderDock() {
   if (st !== 'hear') b.style.removeProperty('--v');
   if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기' : '');
   else if (st === 'hear') face('stop', T.open ? '듣는 중' : '마이크 여는 중', T.open ? '누르면 바로 번역해요' : '');
-  else if (st === 'say') face('stop', '영어로 말하는 중', '누르면 멈춰요');
+  else if (st === 'say') face('stop', '말하는 중', '누르면 멈춰요');
   else face(mic ? 'mic' : 'kbd', mic ? '상대 말 듣기' : '상대 말 써 넣기', '');
   const kmic = !!micKind('ko');
   k.hidden = !kmic && !(IN_CLAUDE && !CL.dictReady);

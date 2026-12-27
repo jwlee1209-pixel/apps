@@ -308,7 +308,7 @@ function renderDock() {
   if (st !== 'hear') b.style.removeProperty('--v');
   if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기' : '');
   else if (st === 'hear') face('stop', T.open ? '듣는 중' : '마이크 여는 중', T.open ? '누르면 바로 번역해요' : '');
-  else if (st === 'say') face('stop', '영어로 말하는 중', '누르면 멈춰요');
+  else if (st === 'say') face('stop', '말하는 중', '누르면 멈춰요');
   else face(mic ? 'mic' : 'kbd', mic ? '상대 말 듣기' : '상대 말 써 넣기', '');
   const kmic = !!micKind('ko');
   k.hidden = !kmic && !(IN_CLAUDE && !CL.dictReady);

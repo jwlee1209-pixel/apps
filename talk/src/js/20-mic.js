@@ -48,7 +48,7 @@ const moreMs = (o, t) => (o.auto && o.auto() && koOpen(t) ? MORE_MS : 0);
 const grew = (o, was, now) => !(o.auto && o.auto()) || sameKo(was) !== sameKo(now);   // 조용한 시간을 처음부터 다시 셀 만큼 글이 바뀌었는지
 function hearWeb(o) {
   const cont = !A2ENV.mobile || LONG_OK && !!(o.auto && o.auto());   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다. 자동 말하기는 문장 사이의 짧은 쉼에서 끝나면 안 되므로, 연속 인식이 되는 안드로이드 크롬이면 그것으로
-  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', resolve;
+  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', settled = false, resolve;
   const t0 = Date.now(), done = new Promise(r => { resolve = r; });
   const text = () => joinHeard([...finals, ...sess]);
   const commit = () => { const t = joinHeard(sess); if (t) finals.push(t); sess = []; };
@@ -69,6 +69,8 @@ function hearWeb(o) {
     rec.onresult = ev => {
       if (me !== rec || over) return;
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = squash(ev.results[i][0] && ev.results[i][0].transcript); if (t || !sess[i]) sess[i] = t; }
+      settled = true;
+      for (let i = 0; i < ev.results.length; i++) if (!ev.results[i].isFinal) settled = false;
       const t = text();
       if (grew(o, seen, t)) last = Date.now();
       seen = t;
@@ -90,7 +92,7 @@ function hearWeb(o) {
   const iv = setInterval(() => {
     const now = Date.now(), t = text();
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
-    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, t)) { stop(); return; }
+    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, t)) { if (settled && o.auto && o.auto()) finish(''); else stop(); return; }   // 자동 말하기: 글이 다 굳었으면 인식기가 끝났다고 알리기를 기다리지 않는다
     if (!t && opened && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
     if (now - t0 > 90000) stop();

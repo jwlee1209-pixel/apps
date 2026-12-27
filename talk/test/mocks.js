@@ -22,7 +22,7 @@ const SPEECH_MOCK = `(() => {
   window.SpeechSynthesisUtterance = function (text) { this.text = text; this.rate = 1; this.volume = 1; this.voice = null; this.lang = ''; this.onend = null; this.onerror = null; this.onstart = null; };
 })();`;
 // 음성 인식: window.__sr 에 넣은 대본을 켤 때마다 하나씩 쓴다. 없으면 아무 말도 안 들린 것
-// { say: ['how', 'how long are you'], gap(조각 사이 ms), error, dup(안드로이드처럼 늘려 가며 겹쳐 줌), noEnd(끝났다는 신호가 없음) }
+// { say: ['how', 'how long are you'], gap(조각 사이 ms), error, dup(안드로이드처럼 늘려 가며 겹쳐 줌), noEnd(끝났다는 신호가 없음), lateEnd(멈추라고 한 뒤 끝났다고 알리기까지 ms) }
 // 계속 듣기는 window.__voice 로: 말하는 사람이 따로 있고(say(글, 낱말 사이 ms)), 인식기는 켜져 있는 동안 들린 낱말만 받는다
 //   · 말하는 동안 글을 늘려 가며 주고(끝 낱말은 가끔 틀렸다가 고침), rest ms 쉬면 굳힌다. 연속이 아니면 거기서 끝난다
 //   · limit ms 마다 스스로 끊긴다(굳히지 않은 채). err 를 넣으면 다음에 켤 때 그 오류, drop(오류) 지금 끊김. got 들은 낱말, lost 못 들은 낱말(켜져 있지 않을 때 한 말)
@@ -71,7 +71,7 @@ const SR_MOCK = `(() => {
     _emit(i) { this.onresult && this.onresult({ resultIndex: i, results: this._res.slice() }); }
     _off() { if (!this._on) return false; this._on = false; if (V.ear === this) V.ear = null; clearTimeout(this._r); window.__srLive--; this._ts.forEach(clearTimeout); return true; }
     _end() { if (this._off()) this.onend && this.onend(); }
-    stop() { if (!this._on || (this._it && this._it.noEnd)) return; if (V.ear === this) V.ear = null; setTimeout(() => { if (this._fin) this._close(); this._end(); }, 10); }
+    stop() { if (!this._on || (this._it && this._it.noEnd)) return; if (V.ear === this) V.ear = null; setTimeout(() => { if (this._fin) this._close(); this._end(); }, (this._it && this._it.lateEnd) || 10); }
     abort() { if (this._off()) setTimeout(() => { if (this.onerror) this.onerror({ error: 'aborted' }); if (this.onend) this.onend(); }, 5); }
   }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
