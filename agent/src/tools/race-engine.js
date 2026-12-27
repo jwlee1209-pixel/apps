@@ -50,6 +50,7 @@ async function read(file, text, ex) {
   if (!out) throw new Error('이 프로그램에서 계산 부분(RacingEngine)을 찾지 못했습니다');
   for (const r of out) {
     r.extra = (r.extra || []).filter(([n], i, a) => a.findIndex(x => x[0] === n) === i);
+    for (const k of Object.keys(r.why || {})) r.why[k] = r.why[k].map(s => String(s).replace(/능검/g, '주행심사'));
     if (r.noHist) log('경주예측: 최근 10회 성적을 읽지 못함', r.date, r.venue, r.no);
   }
   return out;

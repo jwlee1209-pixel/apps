@@ -201,8 +201,9 @@ function view(R, odds) {   // 순위·이름 등 사유에 쓰는 것
     s1r: Object.fromEntries(R.run.map(h => [h.no, h.s1 > 0 ? (h.s1 === min ? 1 : 2) : null])), h: Object.fromEntries(R.run.map(h => [h.no, h])) };
 }
 const nameOf = (X, no) => { const h = X.h[no] || {}; return `${circ(no)}${h.name || ''}${h.mstn ? `(${h.mstn})` : ''}`; };
-// 예상평에서 그 말의 강점 한 가지(예상기가 쓴 글 그대로)
-function strong(X, no) {
+// 예상평에서 그 말의 강점 한 가지(예상기가 쓴 글 그대로, 다만 ‘능검’은 ‘주행심사’로 적음)
+const strong = (X, no) => said(X, no).replace(/능검/g, '주행심사');
+function said(X, no) {
   for (const [lab, lines] of X.R.fc) for (const l of lines) {
     if (!/축마|대항/.test(lab) || !l.startsWith(circ(no))) continue;
     const s = (l.split(/\s—\s/)[1] || '').replace(/^강점:\s*/, '').split(/\s\/\s/)[0];

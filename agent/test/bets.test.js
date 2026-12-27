@@ -53,14 +53,14 @@ const KRA = { MA: { beta: [2, 1.5, 1.2] }, analyzeText(text, opt) { // S4T
     const S = run.reduce((a, h) => a + Math.exp(h.eta), 0); run.forEach(h => { h.p_win = Math.exp(h.eta) / S; h.p_top3 = Math.min(.9, 2.6 * h.p_win); });
     return { race: { meet: m[1], date: m[2], race_no: +m[3], dist: +m[4], cls: '국6', start: m[5] }, modelKey: 'S4T', modelLabel: 'S4+', cal: [1, 1, 1], run, order: run.map((_, i) => i), r1: { order: run.map((_, i) => i).reverse() }, horses: [], hasRes: run.some(h => h.finish), warn: [] }; });
 } };
-document.getElementById('run').onclick = () => { document.getElementById('races').innerHTML = KRA.analyzeText(document.getElementById('src').value, {}).map(r => '<section class=race><div class=rmeta><p>S4+ ' + r.race.meet + ' ' + r.race.date + '</p><h2>' + r.race.race_no + '경주</h2></div><div class=fc><p><span class=fc-l>축마</span>①시험가온(수 3세·AG) 우승 — 강점: 속도(거리대 속도지수 101(1위)) / 약점: 없음</p></div><div class=dark><div class=dk><b>⑦시험사랑</b> S4 7위</div></div></section>').join(''); };
+document.getElementById('run').onclick = () => { document.getElementById('races').innerHTML = KRA.analyzeText(document.getElementById('src').value, {}).map(r => '<section class=race><div class=rmeta><p>S4+ ' + r.race.meet + ' ' + r.race.date + '</p><h2>' + r.race.race_no + '경주</h2></div><div class=fc><p><span class=fc-l>축마</span>①시험가온(수 3세·AG) 우승 — 강점: 능검·경험(능검 속도지수 101(1위)) / 약점: 없음</p></div><div class=dark><div class=dk><b>⑦시험사랑</b> S4 7위</div></div></section>').join(''); };
 </script>`;
 const A = `<!doctype html><meta charset=utf-8><title>경주예측 v2.3.0 · 시험</title><textarea id=raceText></textarea><button>모형별로 분석</button><script>window.RACING_BUNDLE={};</script><script>
 const P3 = [.35, .55, .42, .4, .3, .25, .22, .2, .1];
 window.RacingEngine = { parseCards(text) { if (/\\u00a0/.test(text)) throw new Error('못 읽는 빈칸');
     return [...text.matchAll(/^\\* (\\S+) (\\d{4}-\\d{2}-\\d{2})\\(.\\) (\\d+)경주.*?(\\d{4})m.*?(\\d{1,2}:\\d{2}) 출발/gm)].map(m => ({ venue: m[1], date: m[2], raceNo: +m[3], distance: +m[4], classLabel: '국6', scheduledTime: m[5], runners: ${JSON.stringify(H)}.map((name, i) => ({ number: i + 1, name, history: [{}] })) })); },
   predictRace(r, o) { const l = r.runners.filter(h => !(o.excludedNumbers || []).includes(h.number)).map(h => ({ number: h.number, name: h.name, score: P3[h.number - 1] * 100, classifierScore: P3[h.number - 1], bv: 110 + h.number, cd: 0.5 })).sort((a, b) => b.score - a.score); return { runners: l, selectedNumbers: l.slice(0, 5).map(h => h.number) }; } };
-window.KRAOutsider = { select: () => ({ rows: [{ number: 8, reasons: ['직전 실전 우승'] }], watch: { six: [6], rule: [8], end: [] } }) };
+window.KRAOutsider = { select: () => ({ rows: [{ number: 8, reasons: ['직전 실전 우승', '능검 1위'] }], watch: { six: [6], rule: [8], end: [] } }) };
 </script>`;
 
 let tg, cl, web, api, bot;
@@ -203,7 +203,7 @@ test('두 번째 예상 프로그램: 알아보고, 새 판만 쓰고, 경마 �
   assert.equal(a.title, '경주예측 v2.3.0');
   assert.equal(a.races.length, 1);
   assert.match(a.races[0].lines[1], /^A 5두 ②③④①⑤ · 추가 후보 ⑥\(A 6위\) ⑧\(하위권 신호\)/);
-  assert.match(a.races[0].tables[0].map(x => x.join('|')).join('\n'), /1\|②시험나래\|55.0\|112\(0.50\)\|선발[\s\S]*8\|⑧시험아람\|20.0\|118\(0.50\)\|하위권 신호 · 직전 실전 우승/);
+  assert.match(a.races[0].tables[0].map(x => x.join('|')).join('\n'), /1\|②시험나래\|55.0\|112\(0.50\)\|선발[\s\S]*8\|⑧시험아람\|20.0\|118\(0.50\)\|하위권 신호 · 직전 실전 우승 · 주행심사 1위/);
   assert.match(race.summaryText(r), /■ 경주예측 v2.3.0 — 1경주/);
 });
 
@@ -223,6 +223,7 @@ test('텔레그램 “내일 서울 1경주 베팅”: Claude 없이 묶음·사
   assert.match(t, /단승 ④ \d단위 — [\d.]+배\(최소 [\d.]+배\), 기대 \d+%\n\s+S4\+ \d+% > 시장 [\d.]+% · 다른 승식은 이 말의 우승을 \d+%로 봄/);
   assert.match(t, /하나라도 맞을 확률 \d+% · 본전 이상 [\d.]+%/);
   assert.match(t, /고른 말\n(• |- )?.*시험/);
+  assert.match(e, /S4\+ 1위·A 4위·C 9위\. 주행심사·경험\(주행심사 속도지수 101\(1위\)\)/, '예상기의 ‘능검’은 ‘주행심사’로');
   assert.match(t, /100%가 본전입니다\. 마감 때 배당이 내려갈 몫은 미리 뺐습니다/);
   const [mine, rest] = t.split('90%에는 못 미치지만 다른 승식에서 가장 나은 것');
   for (const m of mine.matchAll(/기대 (\d+)%/g)) assert.ok(+m[1] >= 90, '90% 아래는 묶음에 없음');
