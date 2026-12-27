@@ -2,7 +2,7 @@
 // 고른 목소리가 안 되면 그 자리에서 기기 목소리로 말한다. 대화 중이라 말이 안 나가는 것이 가장 나쁘다
 const hasSynth = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|princess|bruce|agnes|vicki|victoria|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
-const VOX = { list: [], watch: new Set() };
+const VOX = { list: [], watch: new Set(), open: false };
 function voiceQ(v) { return /natural|neural|premium|enhanced|online/i.test(v.name) ? 0 : /google|microsoft|samantha|alex|ava|allison|susan|tom|daniel|karen|moira|tessa|serena|kate|oliver|aria|jenny|guy|zoe|evan|nathan|libby|sonia|ryan/i.test(v.name) ? 1 : 2; }
 function loadVoices() {
   if (!hasSynth) return;
@@ -120,18 +120,22 @@ function stopSpeak(replacingClaude) {
 }
 function devSay(text, rate, my) {
   return new Promise(res => {
-    const u = new SpeechSynthesisUtterance(text), v = devVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = store.settings.accent === 'gb' ? 'en-GB' : 'en-US';
-    u.rate = rate;
+    const v = devVoice();
     let done = false;
     const fin = ok => { if (done) return; done = true; clearTimeout(timer); res(ok); };
     const timer = setTimeout(() => fin(true), 4000 + text.length * 120 / rate);   // 끝났다는 신호가 안 오는 기기가 있다
-    u.onend = () => fin(true);
-    u.onerror = () => fin(false);
+    const us = sayParts(text).map((t, i, all) => {
+      const u = new SpeechSynthesisUtterance(t);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = store.settings.accent === 'gb' ? 'en-GB' : 'en-US';
+      u.rate = rate;
+      if (i === all.length - 1) u.onend = () => fin(true);
+      u.onerror = () => fin(false);
+      return u;
+    }), go = () => us.forEach(u => speechSynthesis.speak(u));
     if (speechSynthesis.speaking || speechSynthesis.pending) {
       speechSynthesis.cancel();
-      setTimeout(() => { if (!done && my === PLAY.gen) speechSynthesis.speak(u); else fin(false); }, 60);
-    } else speechSynthesis.speak(u);
+      setTimeout(() => { if (!done && my === PLAY.gen) go(); else fin(false); }, 60);
+    } else go();
   });
 }
 function playBuf(buf, rate, my) {
@@ -192,6 +196,12 @@ function silentWav() {
   dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
   b.fill(128, 44);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+// 아이폰의 기기 목소리는 맨 처음 한 번은 누른 그 자리에서 시작해야 소리가 난다. 자동 말하기는 누른 지 한참 뒤에 말하므로, 누를 때 소리 없는 한마디로 길을 열어 둔다
+function openSynth() {
+  if (VOX.open || !hasSynth || !A2ENV.ios) return;
+  VOX.open = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* 무시 */ }
 }
 let audioOpen = false;
 function unlockAudio() {

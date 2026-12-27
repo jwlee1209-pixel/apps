@@ -18,6 +18,7 @@ const setIt = (k, v, after) => { store.settings[k] = v; save(); if (after) after
 const SETS = [
   [{ id: 'ai', name: '번역과 답 보기', body: () => aiSection(), now: () => `${IN_CLAUDE ? (aiOn() ? '내 Claude 계정' : CL.sampleReady ? '쓸 수 없음' : '연결하는 중') : AI.key ? (AI.err ? '키 확인 필요' : 'Claude 연결됨') : koNow() || koSoon() ? '앱 번역기' : mtOn() ? '간이 번역' : '연결 안 됨'} · ${aiMode() === 'best' ? '꼼꼼하게' : '빠르게'}` },
     { id: 'hear', name: '듣기', body: () => listenSection(), now: () => `${store.settings.listen === 'flow' ? '계속 듣기' : '한마디씩'} · ${{ dict: 'Claude 음성 입력', own: '앱 인식기', sr: '브라우저 인식기' }[micKind('en')] || '마이크 못 씀'}` },
+    { id: 'ko', name: '우리말로 말하기', body: () => koSection(), now: () => `자동 말하기 ${store.settings.koAuto ? '켜짐' : '꺼짐'}` },
     { id: 'voice', name: '영어 목소리', body: () => voiceSection(), now: () => `${{ claude: 'Claude', gc: '구글' }[engine()] || '기기'} · ${store.settings.rate.toFixed(2)}배` },
     { id: 'me', name: '내 소개와 용어', body: () => meSection(), now: () => (store.settings.me.trim() || store.settings.terms.trim() ? '적어 둠' : '비어 있음') }],
   [{ id: 'look', name: '화면', body: () => lookSection(), now: () => `글자 ${{ m: '보통', l: '크게', xl: '아주 크게' }[store.settings.size]} · ${{ auto: '밝기 자동', light: '밝게', dark: '어둡게' }[store.settings.theme] || '밝기 자동'}` },
@@ -49,7 +50,7 @@ function aiSection() {
     if (CL.perm) box.append(h('div', { class: 'row' }, h('button', { id: 'permBtn', class: 'btn small', type: 'button', onclick: managePerm }, '권한 보기')));
   } else box.append(...keyBox());
   const best = aiMode() === 'best';
-  box.append(setRow('방식', best ? (IN_CLAUDE ? '번역을 먼저 빠르게 보여 주고, 답 보기는 더 나은 모델로 만들어요. 답 보기가 몇 초 늦어요.' : '번역을 먼저 보여 주고, 답 보기는 Sonnet이 만들어요. 몇 초 늦고 값이 더 들어요.') + (S.listen === 'flow' ? ' 계속 듣기의 번역은 늘 빠르게 해요.' : '') : '번역과 답 보기를 가장 빨리 만들어요.',
+  box.append(setRow('방식', best ? (IN_CLAUDE ? '번역을 먼저 빠르게 보여 주고, 답 보기는 더 나은 모델로 만들어요. 답 보기가 몇 초 늦어요.' : '번역을 먼저 보여 주고, 답 보기는 Sonnet이 만들어요. 몇 초 늦고 값이 더 들어요.') + (S.listen === 'flow' || S.koAuto ? ` ${[S.listen === 'flow' ? '계속 듣기의 번역' : '', S.koAuto ? '자동 말하기' : ''].filter(Boolean).join('과 ')}${S.koAuto ? '는' : '은'} 늘 빠르게 해요.` : '') : '번역과 답 보기를 가장 빨리 만들어요.',
     seg('번역 방식', [['fast', '빠르게'], ['best', '꼼꼼하게']], aiMode(), v => setIt('mode', v))),
     setRow('답 보기 수', '', seg('답 보기 수', [[3, '3개'], [4, '4개'], [5, '5개']], S.nopt, v => setIt('nopt', v))));
   return box;
@@ -114,6 +115,14 @@ function listenSection() {
     S.listen === 'flow' ? toggleRow('optFlowAsk', '듣는 중에도 답 보기', '상대가 묻거나 말을 멈추면 단추를 누르지 않아도 답 보기를 만들어요.', 'flowAsk') : null,
     IN_CLAUDE ? null : toggleRow('optAuto', '내가 말한 뒤 저절로 다시 듣기', '마이크를 한 번 허락한 뒤부터', 'auto', () => { T.autoOff = false; }),
     setRow('상대 영어', '', seg('상대 영어', [['us', '미국'], ['gb', '영국']], S.accent, v => setIt('accent', v, loadVoices)))];
+}
+
+// ── 우리말로 말하기 ──
+function koSection() {
+  const mic = !!micKind('ko') || IN_CLAUDE && !CL.dictReady;
+  return [mic ? null : h('p', { class: 'muted' }, '이 화면에서는 우리말을 알아들을 수 없어요. 크롬에서 열거나 ‘글로 쓰기’를 쓰세요.'),
+    toggleRow('optKoAuto', '자동 말하기', '켜면 우리말이 멈추자마자 영어로 말해요. 끄면 영어 문장 셋을 보여 드리고, 고른 것을 말해요.', 'koAuto'),
+    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 글로 쓴 말은 늘 고른 뒤에 말해요.')];
 }
 
 // 상대 말을 무엇으로 알아들을지: 앱 인식기(이 기기 안) · 브라우저 인식기. 받아 둔 것과 시험해 보기
@@ -257,7 +266,7 @@ function askFirst(title, lines, yes, f, more) {
 function dropTalks() { for (const c of [store.cur, ...store.past]) if (c) GONE.add(c); resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); }
 const askWipe = () => askFirst('대화를 모두 지울까요?', [`지금 대화와 지난 대화, 모두 ${allTalks().length}개를 이 브라우저에서 지워요. 되돌릴 수 없어요.`, IN_CLAUDE ? '설정은 그대로예요.' : '설정과 키는 그대로예요.'], '모두 지우기', () => { dropTalks(); save(); toast('대화를 모두 지웠어요.'); redraw(); });
 // 처음 값과 다른 설정의 이름들
-const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
+const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', koAuto: '자동 말하기', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
 const firstSet = () => freshStore({}).settings, KEPT = IN_CLAUDE ? '대화, 내 소개와 용어는 그대로예요.' : '대화, 내 소개와 용어, 키는 그대로예요.';
 const setDiff = () => { const d = firstSet(); return [...new Set(Object.keys(SET_NAME).filter(k => store.settings[k] !== d[k]).map(k => SET_NAME[k]).filter(Boolean))]; };
 function afterReset() { T.autoOff = false; KIT.slow = false; applyLook(); loadVoices(); save(); }

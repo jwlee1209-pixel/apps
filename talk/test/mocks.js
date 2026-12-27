@@ -7,18 +7,19 @@ const SPEECH_MOCK = `(() => {
     { name: 'Bubbles', lang: 'en-US', voiceURI: 'Bubbles', localService: true, default: false },
     { name: 'Yuna', lang: 'ko-KR', voiceURI: 'Yuna', localService: true, default: false },
   ];
-  let speaking = false, cur = null, timer = 0;
+  // 진짜 브라우저처럼 줄을 세워 하나씩 읽는다(긴 말은 여럿으로 나뉘어 온다). done 끝까지 읽은 글
+  let speaking = false, cur = null, timer = 0, queue = []; window.__spoken = [];
+  const next = () => { const u = cur = queue.shift() || null; speaking = !!u; if (!u) return; setTimeout(() => u.onstart && u.onstart({}), 5);
+    timer = setTimeout(() => { cur = null; speaking = queue.length > 0; window.__spoken.push(u.text); u.onend && u.onend({}); if (!cur) next(); }, window.__speechMs || 120); };
   const synth = {
     get speaking() { return speaking; }, get pending() { return false; }, paused: false,
     getVoices: () => voices.slice(),
-    speak(u) { speaking = true; cur = u; log.push({ text: u.text, rate: u.rate, voice: u.voice && u.voice.name, lang: u.lang, at: Date.now(), gesture: !!(navigator.userActivation && navigator.userActivation.isActive) });
-      setTimeout(() => u.onstart && u.onstart({}), 5);
-      timer = setTimeout(() => { speaking = false; cur = null; u.onend && u.onend({}); }, window.__speechMs || 120); },
-    cancel() { if (cur) { clearTimeout(timer); const u = cur; cur = null; speaking = false; u.onerror && u.onerror({ error: 'interrupted' }); } },
+    speak(u) { log.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice && u.voice.name, lang: u.lang, at: Date.now(), gesture: !!(navigator.userActivation && navigator.userActivation.isActive) }); queue.push(u); if (!cur) next(); },
+    cancel() { const all = cur ? [cur, ...queue] : []; clearTimeout(timer); cur = null; queue = []; speaking = false; all.forEach(u => u.onerror && u.onerror({ error: 'interrupted' })); },
     pause() {}, resume() {}, onvoiceschanged: null, addEventListener() {}, removeEventListener() {},
   };
   Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-  window.SpeechSynthesisUtterance = function (text) { this.text = text; this.rate = 1; this.voice = null; this.lang = ''; this.onend = null; this.onerror = null; this.onstart = null; };
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; this.rate = 1; this.volume = 1; this.voice = null; this.lang = ''; this.onend = null; this.onerror = null; this.onstart = null; };
 })();`;
 // 음성 인식: window.__sr 에 넣은 대본을 켤 때마다 하나씩 쓴다. 없으면 아무 말도 안 들린 것
 // { say: ['how', 'how long are you'], gap(조각 사이 ms), error, dup(안드로이드처럼 늘려 가며 겹쳐 줌), noEnd(끝났다는 신호가 없음) }
@@ -77,7 +78,7 @@ const SR_MOCK = `(() => {
 })();`;
 const NO_SR = `(() => { try { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } catch (e) {} window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; })();`;
 
-// Claude 가 줄 만한 답(지어낸 것). 물음 글로 네 가지를 가려 준다
+// Claude 가 줄 만한 답(지어낸 것). 물음 글로 다섯 가지를 가려 준다
 const BRAIN = `const brain = (prompt, better) => {
   const L = o => JSON.stringify(o);
   // 계속 듣기: ‘번호|영어’ 토막마다 ‘번호|우리말’ 한 줄. 뜻에는 그 영어를 넣어 어느 토막의 번역인지 알 수 있게
@@ -94,6 +95,9 @@ const BRAIN = `const brain = (prompt, better) => {
   const P = hit || { ko: '(번역) ' + '상대가 한 말이에요.', en: en ? en.charAt(0).toUpperCase() + en.slice(1) : '', r: [['네', 'Yes, of course.', '네, 그럼요.'], ['아니요', "No, I don't think so.", '아니요, 그렇지 않아요.'], ['되묻기', 'Could you tell me more?', '조금 더 말씀해 주시겠어요?'], ['생각할 시간', 'Let me think about it.', '생각해 볼게요.'], ['고마워요', 'Thank you for telling me.', '알려 주셔서 고마워요.']] };
   if (/Ready\\?/.test(prompt)) return 'OK';
   if (/Output only the Korean translation/.test(prompt)) return '(빠른) ' + P.ko;
+  // 자동 말하기: 들린 우리말마다 다른 영어를 주어, 어느 글을 옮긴 것인지 알 수 있게. 말이 안 되는 소리면 물음표 하나
+  const said = (/WHAT ME JUST SAID: (.*)/.exec(prompt) || [])[1];
+  if (said) return { '내일은': 'About tomorrow.', '내일은 시간이 안 돼요': "I can't make it tomorrow.", '내일은 시간이 안 돼요 모레 어때요': "I can't make it tomorrow. How about the day after?", '내일은 시간이 안 되는데': "I'm not free tomorrow, though.", '내일은 시간이 안 되는데 모레는 어떠세요': "I'm not free tomorrow, but how about the day after?", '으어어': '?' }[said.trim()] || 'Okay, ' + said.replace(/[^가-힣]/g, '').length + ' letters.';
   if (/WHAT ME WANTS TO SAY: /.test(prompt)) return [L({ tag: '짧게', en: "I can't make it tomorrow.", ko: '내일은 안 돼요.' }), L({ tag: '공손하게', en: "I'm sorry, but I won't be able to make it tomorrow.", ko: '죄송하지만 내일은 어려울 것 같습니다.' }), L({ tag: '자세히', en: "I'm sorry, tomorrow doesn't work for me. Could we find another day?", ko: '죄송해요, 내일은 어려워요. 다른 날로 잡을 수 있을까요?' })].join('\\n');
   const n = +(/The (\\d) replies:/.exec(prompt) || [0, 4])[1];
   if (/ALREADY SHOWN:/.test(prompt)) return [['차근차근', 'Could we go over it step by step?', '차근차근 살펴볼 수 있을까요?'], ['고마움', 'Thank you for your patience.', '기다려 주셔서 감사합니다.'], ['겹침', P.r[0][1], P.r[0][2]], ['전화', 'Can I call you about it later?', '나중에 전화드려도 될까요?'], ['동료', 'Let me check with my colleague.', '동료에게 확인해 보겠습니다.']].slice(0, n + 1).map(([tag, en, ko]) => L({ tag, en, ko })).join('\\n');

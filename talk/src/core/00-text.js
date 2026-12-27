@@ -40,3 +40,14 @@ function numSegs(text) {
   return out;
 }
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) : s; };
+// 소리 낼 영어가 길면 문장에서(문장 하나가 길면 쉼표에서) 끊어 잇달아 읽힌다: 컴퓨터 크롬의 구글 목소리는 한 번에 15초쯤에서 끊긴다. 짧은 말은 그대로 한 덩어리
+const SAY_MAX = 180;
+function sayParts(text) {
+  const s = squash(text), out = [];
+  if (s.length <= SAY_MAX) return [s];
+  for (const t of s.split(/(?<=[.?!]["'”’)]?)\s+(?=["'“‘(]?[A-Z0-9])/).flatMap(x => (x.length > SAY_MAX ? x.split(/(?<=[,;:])\s+/) : [x]))) {
+    const last = out[out.length - 1];
+    if (last && last.length + t.length < SAY_MAX) out[out.length - 1] = last + ' ' + t; else out.push(t);
+  }
+  return out;
+}

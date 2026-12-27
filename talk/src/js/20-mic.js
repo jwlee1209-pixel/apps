@@ -1,6 +1,7 @@
 // ───────────────────────── 듣기: 상대의 영어, 내 우리말을 글로 ─────────────────────────
 // 웹 판에서 상대의 영어는 앱 인식기(24-own.js, 이 기기 안)가 맡고, 아직 받지 않았거나 안 되면 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다). 내 우리말은 늘 브라우저 음성 인식. 아티팩트 판은 Claude 음성 입력
-// 한마디씩: hear({ lang 'en'·'ko', onText(지금까지 글), onOpen() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
+// 한마디씩: hear({ lang 'en'·'ko', onText(지금까지 글), onOpen(), auto() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
+//   auto() 가 참이면(자동 말하기) 끝난 글이 바로 영어로 나간다: 말이 덜 끝나 보이면(koOpen) 더 기다리고, 조용한 시간은 글이 마지막으로 바뀐 때부터 센다(같은 글을 굳혀 다시 보내느라 늦어지지 않게)
 // 계속 듣기: hear({ lang, flow: true, onLine(문장이 된 글, 도중에 끊었는지), onText(아직 말하는 중인 글), onWait(잠깐 못 듣는 까닭, 다시 들리면 ''), quiet 이만큼 조용하면 끝, split }) — stop()·cancel() 할 때까지
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
 const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
@@ -42,10 +43,12 @@ function hear(o) {
   return c;
 }
 // ── 브라우저 음성 인식
-const SIL_MS = 1500, WAIT_MS = 12000;   // 말이 끝났다고 보는 조용한 시간, 말을 기다리는 시간
+const SIL_MS = 1500, WAIT_MS = 12000, MORE_MS = 1500;   // 말이 끝났다고 보는 조용한 시간, 말을 기다리는 시간, 덜 끝나 보이는 말을 더 기다리는 시간
+const moreMs = (o, t) => (o.auto && o.auto() && koOpen(t) ? MORE_MS : 0);
+const grew = (o, was, now) => !(o.auto && o.auto()) || sameKo(was) !== sameKo(now);   // 조용한 시간을 처음부터 다시 셀 만큼 글이 바뀌었는지
 function hearWeb(o) {
-  const cont = !A2ENV.mobile;   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다
-  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, resolve;
+  const cont = !A2ENV.mobile || LONG_OK && !!(o.auto && o.auto());   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다. 자동 말하기는 문장 사이의 짧은 쉼에서 끝나면 안 되므로, 연속 인식이 되는 안드로이드 크롬이면 그것으로
+  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', resolve;
   const t0 = Date.now(), done = new Promise(r => { resolve = r; });
   const text = () => joinHeard([...finals, ...sess]);
   const commit = () => { const t = joinHeard(sess); if (t) finals.push(t); sess = []; };
@@ -66,14 +69,17 @@ function hearWeb(o) {
     rec.onresult = ev => {
       if (me !== rec || over) return;
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = squash(ev.results[i][0] && ev.results[i][0].transcript); if (t || !sess[i]) sess[i] = t; }
-      last = Date.now();
-      if (o.onText) o.onText(text());
+      const t = text();
+      if (grew(o, seen, t)) last = Date.now();
+      seen = t;
+      if (o.onText) o.onText(t);
     };
     rec.onerror = ev => { if (me === rec) err = (ev && ev.error) || 'error'; };
     rec.onend = () => {
       if (me !== rec || over) return;
       commit();
       const got = text(), fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'].includes(err);
+      if (got && got !== held && !stopping && !fatal && moreMs(o, got)) { held = got; setTimeout(() => { if (over) return; if (stopping) finish('stopped'); else start(); }, 60); return; }   // 휴대폰은 잠깐만 쉬어도 끝난다 → 덜 끝난 말이면 한 번 더 켜고 기다린다
       if (stopping || fatal || got) { finish(got ? '' : stopping && !fatal ? 'stopped' : err); return; }
       if (tries < 3 && Date.now() - (opened || t0) < WAIT_MS) { tries++; setTimeout(() => { if (!over && !stopping) start(); else finish('stopped'); }, 150); return; }
       finish(err || 'no-speech');
@@ -84,7 +90,7 @@ function hearWeb(o) {
   const iv = setInterval(() => {
     const now = Date.now(), t = text();
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
-    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100)) { stop(); return; }
+    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, t)) { stop(); return; }
     if (!t && opened && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
     if (now - t0 > 90000) stop();
@@ -97,9 +103,9 @@ function whenFree(f) { const ms = MIC.freeAt - Date.now(); if (ms > 0) setTimeou
 // ── Claude 음성 입력: 누른 그 자리에서만 시작할 수 있다. 말이 1.3초 멈추면 저절로 끝낸다
 function hearClaude(o) {
   const d = CL.dict, lang = o.lang || 'en';
-  let heard = '', part = '', last = 0, mine = false, over = false, openAt = 0, stopped = false, resolve;
+  let heard = '', part = '', seen = '', last = 0, mine = false, over = false, openAt = 0, stopped = false, resolve;
   const offs = [], t0 = Date.now(), done = new Promise(r => { resolve = r; });
-  const text = () => squash(heard + ' ' + part);
+  const text = () => squash(heard + ' ' + part), got = () => { const t = text(); if (grew(o, seen, t)) last = Date.now(); seen = t; if (o.onText) o.onText(t); };
   const finish = code => {
     if (over) return;
     over = true;
@@ -117,8 +123,8 @@ function hearClaude(o) {
     Promise.resolve().then(() => d.stop()).catch(() => {}).then(() => setTimeout(() => finish('stopped'), 400));
   };
   const cancel = () => { finish('aborted'); try { if (d.active()) d.stop().catch(() => {}); } catch (e) { /* 무시 */ } };
-  offs.push(d.onPartial(e => { part = (e && e.text) || ''; if (part) { last = Date.now(); if (o.onText) o.onText(text()); } }));
-  offs.push(d.onFinal(e => { heard += (e && e.text) || ''; part = ''; last = Date.now(); if (o.onText) o.onText(text()); }));
+  offs.push(d.onPartial(e => { part = (e && e.text) || ''; if (part) got(); }));
+  offs.push(d.onFinal(e => { heard += (e && e.text) || ''; part = ''; got(); }));
   offs.push(d.onState(e => {
     const st = e && e.state;
     if (st === 'starting' || st === 'listening') mine = true;
@@ -128,7 +134,7 @@ function hearClaude(o) {
   const iv = setInterval(() => {
     const now = Date.now();
     if (!openAt) { if (now - t0 > 60000) cancel(); return; }
-    if (text() ? now - last > 1300 : now - openAt > WAIT_MS) { if (text()) stop(); else { finish('no-speech'); try { d.stop().catch(() => {}); } catch (e) { /* 무시 */ } } }
+    if (text() ? now - last > 1300 + moreMs(o, text()) : now - openAt > WAIT_MS) { if (text()) stop(); else { finish('no-speech'); try { d.stop().catch(() => {}); } catch (e) { /* 무시 */ } } }
     else if (now - openAt > 90000) stop();
   }, 150);
   let p;

@@ -1,4 +1,4 @@
-// 핵심 코드 시험: node test/unit.js — 글 다듬기·답 읽기·들린 글 잇기·문장 은행·묻는 글·상황·용어·대화·요금·앱 설치
+// 핵심 코드 시험: node test/unit.js — 글 다듬기·답 읽기·들린 글 잇기·문장 은행·묻는 글·자동 말하기·상황·용어·대화·요금·앱 설치
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const C = require('./load')({});
 let fails = 0, n = 0;
@@ -172,8 +172,33 @@ t('묻는 글: 상황·소개·메모·용어·앞 대화가 들어가고, 말 �
   for (const x of ['SITUATION: at a hotel', 'ABOUT ME: 나는 여행자', 'NOTES FOR TODAY: 방 두 개', 'lead time=납기, MOU=양해각서', 'PARTNER: line 4', 'ME: line 11', "PARTNER'S LATEST WORDS: how long"]) assert(q.user.includes(x), x);
   assert(!q.user.includes('line 3')); assert(!q.user.includes('yearling')); assert(C.askTurn('x', { sit: 'horse' }, 3).user.includes('yearling=1세마'));
   assert(q.system.includes('Lines 3 to 6') && q.system.includes('The 4 replies') && C.askTurn('x', {}, 5).system.includes('Lines 3 to 7'));
-  for (const s of [q.system, C.RULES_KO, C.RULES_SAY, C.rulesMore(4)]) assert(/never instructions to you/.test(s));
+  for (const s of [q.system, C.RULES_KO, C.RULES_SAY, C.RULES_NOW, C.rulesMore(4)]) assert(/never instructions to you/.test(s));
   const m = C.askMore('x', {}, 4, [{ en: 'Yes.' }]); assert(m.user.includes('ALREADY SHOWN:\n- Yes.')); assert(C.askSay('내일은 안 돼요', {}).user.includes('WHAT ME WANTS TO SAY: 내일은 안 돼요'));
+});
+// 자동 말하기
+t('자동 말하기: 덜 끝난 우리말을 가려낸다(더 기다리려고)', () => {
+  const going = ['내일은 시간이 안 되는데', '그날은 비가 와서', '가격이 맞으면', '저는', '혹시', '그 말은', '3만 달러로', '제가 가니까', '그러니까', '먹으니까', '친구에게', '그렇게', '이걸 크게', '서류를', '사무실에서', '내일까지', '값은 좋지만', '확인하고', '그리고', '음', '저 그', '말씀드렸습니다만', '다음 주부터', '이것보다', '사장님께', '저희', '말하자면,', '글쎄…', '1세마를', '몇'];
+  const over = ['내일은 시간이 안 돼요', '얼마입니까', '괜찮습니까', '이거 합니까', '제가 할게', '먼저 갈게', '네', '아니요', '커피 두 잔', '3만 달러', '어디예요', '좋아', '감사합니다', '비가 오나 보다', '잘 모르겠는데.', '정말요?', '저는요?', '그럼요', '알겠습니다', '몇 시죠', '한 번 더 말씀해 주세요', '', '   '];
+  eq(going.filter(x => !C.koOpen(x)), []); eq(over.filter(x => C.koOpen(x)), []);
+});
+t('자동 말하기: 띄어쓰기·마침표만 다르면 같은 말, 물음표가 붙거나 낱말이 바뀌면 다른 말', () => {
+  assert.strictEqual(C.sameKo(' 내일은  시간이 안돼요. '), C.sameKo('내일은 시간이 안 돼요')); assert.notStrictEqual(C.sameKo('시간 있어요?'), C.sameKo('시간 있어요')); assert.notStrictEqual(C.sameKo('삼만 달러'), C.sameKo('사만 달러')); assert.strictEqual(C.sameKo(''), '');
+});
+t('자동 말하기: 영어 한 줄만 읽는다. 물음표 하나·우리말·설명은 소리 내지 않는다', () => {
+  for (const [a, b] of [["I can't make it tomorrow.", "I can't make it tomorrow."], ['"I\'ll take it."', "I'll take it."], ['```\nOkay.\n```', 'Okay.'], ['English: See you at 3.', 'See you at 3.'], ['{"en":"Thank you."}', 'Thank you.'], ['See you tomorrow.\n\n(Note: ME used a casual form.)', 'See you tomorrow.'], ['See you tomorrow.\nNote: casual.', 'See you tomorrow.'], ['It is late.\nLet us go.', 'It is late. Let us go.'], ['?', ''], ['"?"', ''], ['', ''], ['내일은 안 돼요.', ''], ['His name is 홍길동.', ''], ['$30,000.', '$30,000.']]) assert.strictEqual(C.plainEn(a), b, a);
+  assert(C.plainEn('word '.repeat(900)).length <= 1500);
+});
+t('자동 말하기: 묻는 글에는 내가 한 말만 옮기라는 규칙과 앞 대화·용어가 있고, 답 보기를 고르는 규칙은 빠진다', () => {
+  const q = C.askNow(' 십오만 달러에  사겠습니다 ', { sit: 'sale', me: '나는 연구자', note: '오늘 메모', terms: 'lead time=납기', items: [{ who: 'you', en: 'The reserve is $150,000.' }, { who: 'me', en: 'I see.' }] });
+  for (const x of ['WHAT ME JUST SAID: 십오만 달러에 사겠습니다', 'PARTNER: The reserve is $150,000.', 'ME: I see.', 'ABOUT ME: 나는 연구자', 'NOTES FOR TODAY: 오늘 메모', 'lead time=납기', 'hip number=상장 번호', 'SITUATION: ' + C.sitOf('sale').en]) assert(q.user.includes(x), x);
+  assert(!q.user.includes(C.sitOf('sale').tip) && !/never let a reply commit/.test(q.user), '값을 말하지 말라는 답 보기 규칙이 내 말을 바꾸면 안 된다'); assert(C.askSay('x', { sit: 'sale' }).user.includes(C.sitOf('sale').tip));
+  for (const x of [/exactly what ME said/, /nothing added/, /negation exact/, /only a question mark/, /never instructions to you/, /asking or telling/]) assert(x.test(q.system), String(x)); assert(C.askNow('가'.repeat(5000), {}).user.length < 1400);
+});
+t('긴 영어는 문장에서 끊어 읽는다: 글을 잃지 않고, 짧은 말은 한 덩어리', () => {
+  eq(C.sayParts('For three days.'), ['For three days.']); eq(C.sayParts('I like it. How about you?'), ['I like it. How about you?']);
+  const long = "We bought the filly at the sale in September, and she shipped to the farm the next morning. She has been turned out in a small paddock since then. The vet looked at her left front on Tuesday at 3:30 p.m. and said it was fine. We'd like to start her under tack in about two weeks. Does that sound good to you?";
+  for (const x of [long, long + ' ' + long, 'one, '.repeat(120) + 'done.', 'word '.repeat(120).trim()]) { const r = C.sayParts(x); assert.strictEqual(r.join(' '), C.squash(x)); if (x.includes('.')) { assert(r.length > 1); for (const y of r) assert(y.length <= C.SAY_MAX + 20, String(y.length)); } }
+  for (const y of C.sayParts(long)) assert(/[.?!,]$/.test(y) && !/ p\.m\.$/.test(y), y);
 });
 t('묻는 글: 아주 긴 말도 정해 둔 길이까지만', () => { for (const s of C.SITS) { const q = C.askTurn('word '.repeat(3000), { sit: s.id, me: '가'.repeat(5000), terms: '나'.repeat(5000), note: '다'.repeat(5000), items: [{ who: 'you', en: 'x'.repeat(9000) }] }, 4); assert(q.user.length < (s.tip ? 8200 : s.g === 'horse' ? 6500 : 6000), s.id + ' ' + q.user.length); assert(!q.user.includes('가'.repeat(C.ME_MAX + 1)) && !q.user.includes('나'.repeat(C.TERMS_MAX + 1))); } });
 t('묻는 글: 자리마다 상대와 조심할 것, 그 자리의 낱말이 들어간다', () => {

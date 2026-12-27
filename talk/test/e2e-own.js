@@ -152,6 +152,12 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     await p.waitForFunction(() => window.__srLog.length === 1); const g = await T(p, () => [window.__srLog[0].lang, window.__srLog[0].at - window.__at]); assert.strictEqual(g[0], 'ko-KR'); assert(g[1] >= 180, `마이크를 놓고 ${g[1]}ms 뒤`); await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length === 3); await clean(o);
   });
 
+  await t('자동 말하기: 앱 인식기로 듣다가 우리말로 말하면 바로 영어로 말하고, 다시 앱 인식기로 이어 듣는다', async () => {
+    const o = await open({ set: { auto: true, koAuto: true } }), p = o.page; await listen(p); await say(p, 'Can you come tomorrow?'); await p.waitForFunction(() => window.__talk.cur().items.length === 1); const n = await T(p, () => window.__own.gen()); await T(p, () => window.__sr.push({ say: ['내일은', '내일은 시간이 안 돼요'], gap: 80 })); await p.click('#btnKo');
+    await p.waitForFunction(() => window.__speech.length === 1 && window.__talk.T.st === 'hear' && window.__talk.T.open); assert.deepStrictEqual(await T(p, () => window.__speech.map(x => x.text)), ["I can't make it tomorrow."]); await p.waitForFunction(g => window.__own.gen() !== g, n); assert.strictEqual(await T(p, () => window.__srLog.length), 1); assert.strictEqual(await T(p, () => window.__srLive), 0, '브라우저 인식기는 놓았다');
+    await heard(p); await say(p, 'How about Friday?'); await p.waitForFunction(() => window.__talk.cur().items.length === 3); assert.deepStrictEqual((await items(p)).map(x => x[0]), ['you', 'me', 'you']); assert.strictEqual(await T(p, () => window.__speech.length), 1); await clean(o);
+  });
+
   await t('인터넷이 끊겨 Claude 에 닿지 않아도: 앱 번역기의 번역으로 마무리해 통역이 이어진다', async () => {
     const o = await open(), p = o.page; await T(p, () => { window.__api.dead = true; }); await listen(p); await say(p, 'The truck is here. We can load him now.'); await p.waitForFunction(() => window.__talk.cur().items.length === 2 && window.__talk.cur().items.every(x => /^앱뜻/.test(x.ko)), null, { timeout: 12000 }); assert.strictEqual(await p.locator('#btnLines').count(), 0); assert.strictEqual(await p.locator('.ln .ko.soft').count(), 0); await clean(o);
   });

@@ -74,3 +74,10 @@ function plainKo(text) {
   const s = squash(String(text || '').replace(/```[a-z]*/gi, ' ')).replace(/^(번역|korean|translation)\s*[:：]\s*/i, '').replace(/^["“”']+|["“”']+$/g, '').trim();
   return hasHangul(s) ? clip(s, 1200) : '';
 }
+// 영어 한마디만 달라고 한 답: 감싼 것과 머리말, 덧붙인 설명 줄을 뗀다. 영어가 없거나(물음표 하나는 ‘무슨 말인지 모르겠다’는 뜻) 우리말이 섞였으면 ''
+function plainEn(text) {
+  const j = scanObjects(text).objs.map(tryJson).find(x => x && typeof x.en === 'string');
+  const rows = String(j ? j.en : text || '').replace(/```[a-z]*/gi, '\n').split('\n').map(squash).filter(r => r && !/^[(*[]|^(note|explanation)\b.*:/i.test(r));
+  const s = squash(rows.join(' ')).replace(/^(english|translation|en)\s*[:：]\s*/i, '').replace(/^["“”']+|["“”]+$/g, '').trim();
+  return /[A-Za-z0-9]/.test(s) && !hasHangul(s) ? clip(s, 1500) : '';
+}

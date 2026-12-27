@@ -85,7 +85,7 @@ if (IN_CLAUDE) {
 // 아티팩트를 새 판으로 바꿔 화면이 다시 열릴 때: 쓰던 글을 되돌린다(대화와 설정은 이미 저장돼 있다)
 if (IN_CLAUDE) try {
   const hot = window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => (T.make && T.make.kind !== 'ko' && T.make.text ? { make: { kind: T.make.kind, text: T.make.text } } : {}));
+  if (hot && hot.snapshot) hot.snapshot(() => (T.make && T.make.kind !== 'ko' && T.make.text ? { make: { kind: T.make.kind === 'auto' ? 'type' : T.make.kind, text: T.make.text } } : {}));
   if (hot && hot.ready) hot.ready(d => { const m = d && d.make; if (m && m.text && MAKE_HEAD[m.kind] && !T.make && VIEW === 'talk') openMake(m.kind, String(m.text)); });
 } catch (e) { /* 없는 화면 */ }
 // 시험·디버깅용
