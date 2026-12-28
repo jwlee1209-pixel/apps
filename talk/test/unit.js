@@ -432,6 +432,7 @@ t('우리말 수 → 숫자: 세는 말만 바꾸고, 수로 잘못 읽기 쉬�
     ...['구두가 낡았어요', '공원이 어디예요', '이 경주가 끝나면 가요', '네 알겠습니다', '어서 오세요', '천만에요', '이번 주에 와요', '한 번 해 볼게요', '몇 살까지 뛰어요'].map(x => [x, x])]) assert.strictEqual(C.numKo(a), b, a);
 });
 t('묻는 말인지: 끝맺음으로 확실한 것과 짐작인 것을 가른다', () => {
+  for (const s of ['내일 떠나요', '내년에 끝나요', '토요일에 만나요', '여섯 시에 일어나요']) assert(!C.koMood(s).q && !C.koMood(s).sure, s); for (const s of ['언제 떠나요', '몇 시에 끝나요', '회의가 끝났나요', '지금 떠나나요']) assert(C.koMood(s).q, s);
   const is = (s, q, sure) => { const m = C.koMood(s); assert(!!m.q === !!q && !!m.sure === !!sure, s + JSON.stringify(m)); };
   for (const s of ['화장실이 어디예요', '여기 앉아도 돼요', '도와주실 수 있어요', '어디 가세요', '언제 오셨어요', '이 말은 몇 살이에요', '갈까요', '괜찮으세요']) is(s, 1, 1);
   for (const s of ['잠깐만 기다려 주세요', '몇 가지 물어볼게요', '어디인지 모르겠어요', '내일 갈게요', '비싸네요', '고생하셨어요']) is(s, 0, 1);
@@ -440,6 +441,18 @@ t('묻는 말인지: 끝맺음으로 확실한 것과 짐작인 것을 가른다
 });
 t('문장 나누기: 부호 없이 이어 온 말도 끝맺음에서, 소수점에서는 나누지 않는다', () => {
   eq(C.koParts('네 맞아요 저는 한국에서 왔어요'), ['네 맞아요', '저는 한국에서 왔어요']); eq(C.koParts('담요 하나 더 주세요 추워요'), ['담요 하나 더 주세요', '추워요']); eq(C.koParts('3.5킬로예요. 괜찮아요?'), ['3.5킬로예요.', '괜찮아요?']); eq(C.koParts('저는요 내일 가요'), ['저는요 내일 가요']);
+});
+t('이음말에서 나누기: 까닭과 맞섬으로 이어진 긴 말만 끊고, 차례를 잇는 ‘…서’와 짧은 말은 그대로 둔다', () => {
+  const cut = s => (C.clauseKo(s) || []).map(x => x.ko);
+  for (const [s, r] of [['왼쪽 앞다리 발목이 부어서 이 주 정도 쉬게 하고 싶어요', ['왼쪽 앞다리 발목이 부었어요.', '이 주 정도 쉬게 하고 싶어요']], ['버스를 놓쳐서 삼십 분쯤 늦을 것 같아요', ['버스를 놓쳤어요.', '삼십 분쯤 늦을 것 같아요']], ['어제 여기서 샀는데 사이즈가 안 맞아서 바꾸고 싶어요', ['어제 여기서 샀어요.', '사이즈가 안 맞아요.', '바꾸고 싶어요']], ['가격은 마음에 드는데 납기가 너무 길어요', ['가격은 마음에 들어요.', '납기가 너무 길어요']],
+    ['길을 잘 몰라서 그런데 이 주소까지 데려다 주세요', ['길을 잘 몰라요.', '이 주소까지 데려다 주세요']], ['이건 선물이라서 뜯지 않았어요', ['이건 선물이에요.', '이건 뜯지 않았어요']], ['아까 봤던 말인데 한 번 더 볼 수 있을까요', ['아까 봤던 말이에요.', '한 번 더 볼 수 있을까요']], ['혈압약을 안 가져와서 그런데 여기서 살 수 있을까요', ['혈압약을 안 가져왔어요.', '여기서 살 수 있을까요']],
+    // 뒷마디가 지난 일이면 까닭도 지난 일로, 앞날·늘 그런 것은 그대로
+    ['비행기가 늦게 도착해서 연결편을 놓쳤어요', ['비행기가 늦게 도착했어요.', '연결편을 놓쳤어요']], ['방이 추워서 잠을 못 잤어요', ['방이 추웠어요.', '잠을 못 잤어요']], ['현금이 없어서 카드로 낼게요', ['현금이 없어요.', '카드로 낼게요']], ['다음 주에 경주가 있어서 가볍게만 뛰게 했어요', ['다음 주에 경주가 있어요.', '가볍게만 뛰게 했어요']], ['알레르기가 있어서 우유는 안 마셨어요', ['알레르기가 있어요.', '우유는 안 마셨어요']], ['고기를 못 먹어서 그런데 빼 주실 수 있어요', ['고기를 못 먹어요.', '빼 주실 수 있어요']], ['사료를 바꿨는데 잘 안 먹어요', ['사료를 바꿨어요.', '잘 안 먹어요']],
+    // 뒷마디에 임자가 없으면 앞의 ‘…는’을 이어 주고, 묻거나 부탁하는 말에는 잇지 않는다
+    ['이 연구는 작년에 시작했는데 내년에 끝나요', ['이 연구는 작년에 시작했어요.', '이 연구는 내년에 끝나요']], ['저는 결정할 수 없어서 본사에 물어봐야 해요', ['저는 결정할 수 없어요.', '저는 본사에 물어봐야 해요']], ['저는 이 주소로 가야 하는데 여기서 얼마나 걸려요', ['저는 이 주소로 가야 해요.', '여기서 얼마나 걸려요']], ['저는 배가 고파서 그런데 빨리 좀 주세요', ['저는 배가 고파요.', '빨리 좀 주세요']], ['열이 나서 약을 먹었는데 안 내려가요', ['열이 나서 약을 먹었어요.', '열이 안 내려가요']], ['어제 산 셔츠인데 단추가 떨어졌어요', ['이건 어제 산 셔츠이에요.', '단추가 떨어졌어요']]]) eq(cut(s), r, s);
+  // 차례(찍어서 보내 주세요)·인사(와 주셔서 정말 감사합니다)·묻는 말이 든 앞마디
+  for (const s of ['사진을 찍어서 보내 주세요', '사진을 찍어서 보내고 싶어요', '체중을 재서 알려 주세요', '초대해 주셔서 정말 감사합니다', '기다리게 해서 정말 죄송합니다', '뭘 먹었는데 배가 아파요', '어디가 아파서 병원에 갔어요', '수입 허가서 좀 보여 주세요']) eq(cut(s), [], s);
+  for (const s of ['여기 앉아서 기다려도 돼요', '집에 가서 쉬고 싶어요', '만나서 반갑습니다', '늦어서 죄송합니다', '전화해서 물어봐 주세요', '약을 먹고 나서 좀 나아졌어요', '호텔에서 공항까지 얼마나 걸려요', '비가 와서 못 갔어요', '이거 얼마예요']) eq(cut(s), [], s);
 });
 t('정해 둔 문장: 띄어쓰기·끝맺음·조사가 달라도 찾고, 때·쪽·수·상황이 다르면 찾지 않는다', () => {
   const got = (ko, sit) => { const r = C.sayOf(ko, sit); return r.set && r.set.en; };
@@ -462,11 +475,16 @@ t('인식기가 덧붙인 토막은 버리고(감사합니다 내게), 소리가
 t('번역기에 넣을 꼴: 수는 영어로 적는 꼴로, 헷갈리는 말은 쉬운 말이나 영어 낱말로, 말(馬)은 말 이야기에서만', () => {
   for (const [ko, sit, to] of [['교배료가 칠만 오천 달러예요', 'stud', 'stud fee가 $75,000예요.'], ['이 암말은 임신했어요', 'mare', '이 mare는 임신했어요.'], ['임신했나요', 'mare', 'the mare는 임신했나요?'], ['백이십삼번 탑승구가 어디예요', 'air', 'gate 123이 어디예요?'], ['옷을 다려 주세요', 'hotel', '옷을 다림질해 주세요.'], ['기다려 주셔서 고마워요', 'daily', '기다려 주셔서 고마워요.'],
     ['두통약을 먹었어요', 'health', 'headache medicine를 복용했어요.'], ['주로 화요일에 해요', 'track', '주로 화요일에 해요.'], ['주로가 젖었어요', 'track', 'track가 젖었어요.'], ['제 말은 그게 아니에요', 'stud', '제 말은 그게 아니에요.']]) assert.strictEqual(C.forEn(ko, sit, ''), to, ko);
+  // 번역기가 뜻을 뒤집거나 엉뚱하게 옮기는 말(v1.8.1)
+  for (const [a, sit, b] of [['이 말은 다리를 절었어요', 'train', '이 horse는 절뚝거렸어요.'], ['오른쪽 뒷다리를 절고 있어요', 'vet', 'the horse는 right hind leg에 lameness가 있어요.'], ['다음 달 경주에 내보내고 싶어요', 'train', 'the horse를 다음 달 경주에서 달리게 하고 싶어요.'], ['영상을 매주 보내 주시면 좋겠어요', 'daily', '영상을 매주 보내 주세요.'], ['자리를 바꾸고 싶은데 가능할까요', 'air', '자리를 바꿀 수 있을까요?'], ['사진을 받고 싶은데 가능할까요', 'daily', '사진을 받을 수 있을까요?'], ['한 시간쯤 늦을 것 같아요', 'daily', '제가 1시간쯤 늦을 것 같아요.'], ['요즘 잘 안 먹어요', 'train', 'the horse는 요즘 사료를 잘 안 먹어요.'], ['건초를 잘 안 먹어요', 'train', 'the horse는 hay를 잘 안 먹어요.'], ['저 앞에 내려 주세요', 'taxi', '저 앞에서 차를 멈춰 주세요.'], ['짐을 저 앞에 내려 주세요', 'taxi', 'luggage를 저 앞에 내려 주세요.'], ['무릎이 아픈 것 같아요', 'vet', 'the horse는 무릎에 통증이 있는 것 같아요.'], ['무릎이 아파요', 'health', '무릎이 아파요.']]) assert.strictEqual(C.forEn(a, sit, ''), b, a);
   assert.strictEqual(C.forEn('푸른목장에 가요', 'daily', 'Blue Farm=푸른목장'), 'Blue Farm에 가요.'); // 내가 적은 용어
   for (const [ko, sit, to] of [['이 말은 작년에 무릎 수술을 받았나요', 'entry', 'mare'], ['그 말은 무슨 뜻이에요', 'entry', 'entry'], ['거짓말이에요', 'entry', 'entry'], ['저는 말을 천천히 해요', 'daily', 'daily'], ['주말에 다리가 아팠어요', 'health', 'health'], ['이 말은 몇 살이에요', 'track', 'track']]) assert.strictEqual(C.sitSay(ko, sit), to, ko);
 });
 t('옮긴 영어가 어긋났는지: 수·날짜·쪽·‘아니다’·묻는 말·낱말이 빠지면 까닭을 준다', () => {
   const bad = (k, e, re) => assert.match(C.sayDoubt(k, e), re, k + ' | ' + e), ok = (k, e) => assert.strictEqual(C.sayDoubt(k, e), '', k + ' | ' + e);
+  // 누가 하는지·누가 그러는지가 뒤집힌 것, ‘잃어버리고 싶다’처럼 된 것(v1.8.1)
+  bad('영상을 매주 보내 주시면 좋겠어요', "I'd like to send you a video every week.", /누가/); ok('영상을 매주 보내 주세요', 'Please send me a video every week.'); ok('제가 영상을 보내 드릴게요', "I'll send you the video."); bad('이 말은 잔디를 좋아해요', 'I like this horse turf.', /누가/); ok('저는 이 말이 좋아요', 'I like this horse.'); ok('커피는 좋아해요', 'I like coffee.');
+  bad('방 열쇠를 잃어버려서 새로 받고 싶어요', "I'd like to lose my room key and get a new one.", /뜻/); ok('체중을 줄이고 싶어요', 'I want to lose weight.'); ok('성적이 안 좋아요', 'His race record is bad.'); ok('제가 영어가 서툴러요', "I'm not good at English."); ok('내년 봄에 다시 올게요', "I'll be back next spring.");
   bad('세 시에 와요', 'Come at four.', /숫자 ‘3’이/); bad('삼월 십일이요', 'April 10th.', /3월/); bad('왼쪽이 아파요', 'My right side hurts.', /왼쪽/); bad('가지 않을 거예요', "I'm going.", /아니다/); bad('갈 거예요', "I'm not going.", /끼어들었/); bad('이거 얼마예요', 'This is it.', /묻는 말이 아니게/); bad('저는 갈게요', 'Will I go?', /묻는 말이 되었/); bad('오만 달러예요', "It's five hundred dollars.", /50000/); bad('네 알겠습니다', '알겠습니다', /바뀌지 않은/);
   ok('세 시에 와요', 'Come at three.'); ok('가지 않을 거예요', "I won't go."); ok('오만 달러예요', "It's $50,000."); ok('내일 오전 열 시에 와요', 'Come tomorrow at 10 a.m.');
   const lost = (k, e, s) => C.lostWords(k, e, s).map(x => x.ko); eq(lost('공원에 어떻게 가요', 'How do I get there?', 'daily'), ['공원']); eq(lost('공원에 어떻게 가요', 'How do I get to the park?', 'daily'), []); eq(lost('장제사를 불러 주세요', 'Please call the doctor.', 'rehab'), ['장제사']); eq(lost('저는 말 산업을 연구하는 사람이에요', "I'm a researcher of the horse industry.", 'entry'), []);
@@ -482,6 +500,15 @@ t('정해 둔 문장과 예시 문구를 스스로 견주면: 맞는 짝을 틀�
 });
 const live = [];
 const ta = (name, fn) => live.push(async () => { n++; try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', (e.message || e).split('\n').slice(0, 6).join(' | ')); } });
+ta('긴 말은 나누어 옮기고, 나눈 것이 어긋나면 통째로도 옮겨 어긋나지 않은 쪽을 쓴다. 떼어 낸 마디를 다른 자리의 문장으로 보지 않는다', async () => {
+  const run = map => { const seen = []; return Object.assign(async s => { seen.push(s); for (const [re, en] of map) if (re.test(s)) return en; return 'Something.'; }, { seen }); };
+  let r = run([[/swelling/, 'The horse has swelling in the left front ankle.'], [/쉬게/, "I'd like to rest the horse for two weeks."]]), x = await C.sayLine('왼쪽 앞다리 발목이 부어서 이 주 정도 쉬게 하고 싶어요', 'train', '', r); assert.strictEqual(x.en, "The horse has swelling in the left front ankle. I'd like to rest the horse for two weeks."); assert.strictEqual(x.why, ''); assert(r.seen.every(s => !/부어서/.test(s)));
+  r = run([[/비싸서/, 'The stud fee is high, so could you lower it?'], [/비싸요/, 'The fee is high.'], [/할인/, 'Give me two.']]); x = await C.sayLine('교배료가 비싸서 조금 깎아 주실 수 있어요', 'stud', '', r); assert.strictEqual(x.en, 'The stud fee is high, so could you lower it?'); assert.strictEqual(x.why, '');
+  // 통째로 옮긴 것이 앞마디를 빠뜨려 짧으면 쓰지 않는다
+  r = run([[/들어서/, 'I liked its pedigree.'], [/들었/, 'I bought the pedigree of this horse.'], [/보러/, 'I am not here to look at it.']]); x = await C.sayLine('이 말의 혈통이 아주 마음에 들어서 직접 보러 왔어요', 'sale', '', r); assert(/look at/.test(x.en) && x.why, x.en);
+  r = run([[/어두워서/, 'It is dark.'], [/어두워요/, 'It is very dark outside.'], [/갈게/, 'I will not go there today.']]); x = await C.sayLine('날이 너무 어두워서 그냥 갈게요', 'daily', '', r); assert(/^It is very dark outside\. /.test(x.en) && x.why, x.en);
+  r = run([[/부쳤/, 'I checked my luggage.'], [/나왔/, "It's not out yet."], [/모르겠/, "I don't know where to ask."]]); x = await C.sayLine('짐을 부쳤는데 아직 안 나와서 어디에 물어봐야 하는지 모르겠어요', 'air', '', r); assert(!/food/i.test(x.en) && /It's not out yet/.test(x.en), x.en);
+});
 ta('옮겨 보고 어긋나면 고쳐 다시 옮긴다: 빠진 낱말을 영어로 넣고, 임자말을 넣고, 공손한 끝으로. 가장 덜 어긋난 것을 쓴다', async () => {
   const run = (map, seen = []) => Object.assign(async s => { seen.push(s); for (const [re, en] of map) if (re.test(s)) return en; return ''; }, { seen });
   let r = run([[/post office/, 'How do I get to the post office?'], [/우체국/, 'How do I get there?']]), x = await C.sayRun('우체국에 어떻게 가요', 'daily', '', r); assert.strictEqual(x.en, 'How do I get to the post office?'); assert.strictEqual(x.why, ''); assert(r.seen.length >= 2 && r.seen.length <= 4);

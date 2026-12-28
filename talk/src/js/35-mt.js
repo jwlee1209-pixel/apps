@@ -50,7 +50,7 @@ async function ownSay(text, live = () => true, quick = false) {
   const hs = sitSay(text, sit);                            // 여행 자리에서도 말(馬) 이야기면 말 쪽 상황
   // 글만으로는 묻는 말인지 알 수 없으면(시간 있어요) 다른 쪽으로 옮길 글. ‘…했어요’처럼 지난 일은 거의 내 이야기라 하는 말로만 본다
   const other1 = (ko, en) => squash(ko).replace(/[.?!]+$/, '') + (asks(en) ? '.' : '?'), flipOf = en => { const one = r.parts.length === 1 && r.parts[0].ko; return one && !koMood(one).sure && !/[가-힣](?<!셨)(?:[었았]어요|했어요|갔어요|왔어요|됐어요|졌어요|렸어요|쳤어요|났어요|냈어요|샀어요|꼈어요)[.!]?$/.test(one) ? other1(one, en) : ''; };
-  const turn = async (flip, en) => { const y = await sayRun(flip, hs, terms, enAsk); return live() && asks(y.en) !== asks(en) && wordsDiffer(y.en, en) ? { en: cleanEn(y.en), ko: '' } : null; };
+  const turn = async (flip, en) => { const y = await sayLine(flip, hs, terms, enAsk); return live() && asks(y.en) !== asks(en) && wordsDiffer(y.en, en) ? { en: cleanEn(y.en), ko: '' } : null; };
   const back = async t => { if (!live() || !kitGot('ko') || !(await kitLoad('ko'))) return ''; try { return await mtOwn(t, hs); } catch (e) { return ''; } };
   if (r.set) {
     let t = r.set.twin ? { en: r.set.twin.en, ko: r.set.twin.ko } : null;
@@ -65,7 +65,7 @@ async function ownSay(text, live = () => true, quick = false) {
   if (!live()) return null;
   const out = [];
   let why = other ? `‘${other.ko.replace(/[.?!]+$/, '')}’라고 하셨나요? 비슷한 말이 있어요` : '';
-  for (const p of r.parts) { if (p.x) { out.push(p.x.en); continue; } const x = await sayRun(p.ko, hs, terms, enAsk); if (!live()) return null; out.push(x.en); why = why || x.why; }
+  for (const p of r.parts) { if (p.x) { out.push(p.x.en); continue; } const x = await sayLine(p.ko, hs, terms, enAsk); if (!live()) return null; out.push(x.en); why = why || x.why; }
   const en = cleanEn(out.join(' ')), flip = flipOf(en);
   let twin = flip && !quick ? await turn(flip, en) : null;
   const ko = await back(en);
