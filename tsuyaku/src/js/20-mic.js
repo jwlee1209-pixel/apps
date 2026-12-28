@@ -1,6 +1,7 @@
 // ───────────────────────── 듣기: 상대의 일본어, 내 우리말을 글로 ─────────────────────────
 // 웹 판에서 상대의 일본어는 앱 인식기(24-own.js, 이 기기 안)가 맡고, 아직 받지 않았거나 안 되면 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다). 내 우리말은 늘 브라우저 음성 인식
-// 한마디씩: hear({ lang 'ja'·'ko', onText(지금까지 글), onOpen() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
+// 한마디씩: hear({ lang 'ja'·'ko', onText(지금까지 글), onOpen(), auto() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
+//   auto() 가 참이면(자동 말하기) 끝난 글이 바로 일본어로 나간다: 말이 덜 끝나 보이면(koOpen) 더 기다리고, 조용한 시간은 글이 마지막으로 바뀐 때부터 센다(같은 글을 굳혀 다시 보내느라 늦어지지 않게)
 // 계속 듣기: hear({ lang, flow: true, onLine(문장이 된 글, 도중에 끊었는지), onText(아직 말하는 중인 글), onWait(잠깐 못 듣는 까닭, 다시 들리면 ''), quiet 이만큼 조용하면 끝 }) — stop()·cancel() 할 때까지
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
 const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
@@ -52,10 +53,12 @@ function joinHeard(parts, ja) {
   return out.join(ja ? '' : ' ');
 }
 // ── 브라우저 음성 인식
-const SIL_MS = 1500, WAIT_MS = 12000;   // 말이 끝났다고 보는 조용한 시간, 말을 기다리는 시간
+const SIL_MS = 1500, WAIT_MS = 12000, MORE_MS = 1500;   // 말이 끝났다고 보는 조용한 시간, 말을 기다리는 시간, 덜 끝나 보이는 말을 더 기다리는 시간
+const moreMs = (o, t) => (o.auto && o.auto() && koOpen(t) ? MORE_MS : 0);
+const grew = (o, was, now) => !(o.auto && o.auto()) || sameKo(was) !== sameKo(now);   // 조용한 시간을 처음부터 다시 셀 만큼 글이 바뀌었는지
 function hearWeb(o) {
-  const cont = !A2ENV.mobile, isJa = o.lang !== 'ko', sit = cur().sit;   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다
-  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, resolve;
+  const cont = !A2ENV.mobile || LONG_OK && !!(o.auto && o.auto()), isJa = o.lang !== 'ko', sit = cur().sit;   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다. 자동 말하기는 문장 사이의 짧은 쉼에서 끝나면 안 되므로, 연속 인식이 되는 안드로이드 크롬이면 그것으로
+  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', settled = false, resolve;
   const t0 = Date.now(), done = new Promise(r => { resolve = r; });
   const text = () => { const t = joinHeard([...finals, ...sess], isJa); return isJa ? neatHeard(t, sit) : t; };
   const commit = () => { const t = joinHeard(sess, isJa); if (t) finals.push(t); sess = []; };
@@ -76,14 +79,19 @@ function hearWeb(o) {
     rec.onresult = ev => {
       if (me !== rec || over) return;
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = squash(ev.results[i][0] && ev.results[i][0].transcript); if (t || !sess[i]) sess[i] = t; }
-      last = Date.now();
-      if (o.onText) o.onText(text());
+      settled = true;
+      for (let i = 0; i < ev.results.length; i++) if (!ev.results[i].isFinal) settled = false;
+      const t = text();
+      if (grew(o, seen, t)) last = Date.now();
+      seen = t;
+      if (o.onText) o.onText(t);
     };
     rec.onerror = ev => { if (me === rec) err = (ev && ev.error) || 'error'; };
     rec.onend = () => {
       if (me !== rec || over) return;
       commit();
       const got = text(), fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'].includes(err);
+      if (got && got !== held && !stopping && !fatal && moreMs(o, got)) { held = got; setTimeout(() => { if (over) return; if (stopping) finish('stopped'); else start(); }, 60); return; }   // 휴대폰은 잠깐만 쉬어도 끝난다 → 덜 끝난 말이면 한 번 더 켜고 기다린다
       if (stopping || fatal || got) { finish(got ? '' : stopping && !fatal ? 'stopped' : err); return; }
       if (tries < 3 && Date.now() - (opened || t0) < WAIT_MS) { tries++; setTimeout(() => { if (!over && !stopping) start(); else finish('stopped'); }, 150); return; }
       finish(err || 'no-speech');
@@ -94,7 +102,7 @@ function hearWeb(o) {
   const iv = setInterval(() => {
     const now = Date.now(), t = finals.length || sess.some(Boolean);
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
-    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100)) { stop(); return; }
+    if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, text())) { if (settled && o.auto && o.auto()) finish(''); else stop(); return; }   // 자동 말하기: 글이 다 굳었으면 인식기가 끝났다고 알리기를 기다리지 않는다
     if (!t && opened && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
     if (now - t0 > 90000) stop();

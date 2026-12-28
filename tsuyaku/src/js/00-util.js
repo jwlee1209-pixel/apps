@@ -52,11 +52,11 @@ const STORE_KEY = 'tsuyaku.v1';
 const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function freshStore(d) {
   d = obj(d);
-  // auto 말한 뒤 저절로 이어 듣기, listen 상대 말 듣기(flow 단추를 누를 때까지 바로바로·turn 한마디씩), flowAsk 계속 듣는 중에도 답 보기를 만들지, nopt 답 보기 수, mode 번역 방식(''=fast·fast·best)
+  // auto 말한 뒤 저절로 이어 듣기, koAuto 자동 말하기(우리말로 말하면 고르지 않고 바로 일본어로), listen 상대 말 듣기(flow 단추를 누를 때까지 바로바로·turn 한마디씩), flowAsk 계속 듣는 중에도 답 보기를 만들지, nopt 답 보기 수, mode 번역 방식(''=fast·fast·best)
   // read 내 말에 한글 발음을 붙일지, size 글자 크기, theme 밝기, rate 읽는 빠르기, vSrc 'dev' 기기 목소리·'gc' 구글, dvoice·gvoice 고른 목소리
   // me 내 소개, terms 용어, keep 대화 기록 남기기, mt 간이 번역(무료 번역 서버)을 켰는지
   // eng 상대 말 알아듣기(''=앱 인식기·web 브라우저 인식기), kit 앱 인식기 받기(''=권하고 저절로 받음·no 권하지 않음)
-  d.settings = Object.assign({ auto: true, listen: 'flow', flowAsk: false, nopt: 4, mode: '', read: true, size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', dvoice: '', gvoice: '',
+  d.settings = Object.assign({ auto: true, koAuto: false, listen: 'flow', flowAsk: false, nopt: 4, mode: '', read: true, size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', dvoice: '', gvoice: '',
     me: '', terms: '', keep: true, mt: false, eng: '', kit: '' }, obj(d.settings));
   const S = d.settings;
   if (!['flow', 'turn'].includes(S.listen)) S.listen = 'flow';
@@ -66,6 +66,7 @@ function freshStore(d) {
   if (!['', 'fast', 'best'].includes(S.mode)) S.mode = '';
   if (S.eng !== 'web') S.eng = '';
   if (S.kit !== 'no') S.kit = '';
+  S.koAuto = S.koAuto === true;
   for (const k of ['me', 'terms']) if (typeof S[k] !== 'string') S[k] = '';
   d.sit = sitOf(d.sit).id;
   d.note = typeof d.note === 'string' ? d.note : '';

@@ -2,7 +2,7 @@
 // 고른 목소리가 안 되면 그 자리에서 기기 목소리로 말한다. 대화 중이라 말이 안 나가는 것이 가장 나쁘다
 // 기기 목소리의 순위(rankDevVoices)와 이름 다듬기, 구글 목소리의 순위(rankGcVoices)는 나란히 일본어의 12-voice.js
 const hasSynth = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-const VOX = { list: [], watch: new Set() };
+const VOX = { list: [], watch: new Set(), open: false };
 function loadVoices() {
   if (!hasSynth) return;
   try { VOX.list = rankDevVoices(speechSynthesis.getVoices()); } catch (e) { VOX.list = []; }
@@ -104,19 +104,23 @@ function stopSpeak() {
 }
 function devSay(text, rate, my) {
   return new Promise(res => {
-    const u = new SpeechSynthesisUtterance(text), v = devVoice();
-    if (v) u.voice = v;
-    u.lang = v ? String(v.lang).replace('_', '-') : 'ja-JP';
-    u.rate = rate;
+    const v = devVoice();
     let done = false;
     const fin = ok => { if (done) return; done = true; clearTimeout(timer); res(ok); };
     const timer = setTimeout(() => fin(true), 4000 + text.length * 260 / rate);   // 끝났다는 신호가 안 오는 기기가 있다
-    u.onend = () => fin(true);
-    u.onerror = () => fin(false);
+    const us = sayParts(text).map((t, i, all) => {
+      const u = new SpeechSynthesisUtterance(t);
+      if (v) u.voice = v;
+      u.lang = v ? String(v.lang).replace('_', '-') : 'ja-JP';
+      u.rate = rate;
+      if (i === all.length - 1) u.onend = () => fin(true);
+      u.onerror = () => fin(false);
+      return u;
+    }), go = () => us.forEach(u => speechSynthesis.speak(u));
     if (speechSynthesis.speaking || speechSynthesis.pending) {
       speechSynthesis.cancel();
-      setTimeout(() => { if (!done && my === PLAY.gen) speechSynthesis.speak(u); else fin(false); }, 60);
-    } else speechSynthesis.speak(u);
+      setTimeout(() => { if (!done && my === PLAY.gen) go(); else fin(false); }, 60);
+    } else go();
   });
 }
 function playBuf(buf, rate, my) {
@@ -175,6 +179,12 @@ function unlockAudio() {
   if (!el) return;
   audioOpen = true;
   try { el.onended = el.onerror = el.onpause = null; el.src = silentWav(); const p = el.play(); if (p && p.catch) p.catch(() => { audioOpen = false; }); } catch (e) { audioOpen = false; }
+}
+// 아이폰의 기기 목소리는 맨 처음 한 번은 누른 그 자리에서 시작해야 소리가 난다. 자동 말하기는 누른 지 한참 뒤에 말하므로, 누를 때 소리 없는 한마디로 길을 열어 둔다
+function openSynth() {
+  if (VOX.open || !hasSynth || !A2ENV.ios) return;
+  VOX.open = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* 무시 */ }
 }
 function initVoice() {
   GC.load();

@@ -220,7 +220,7 @@ t('묻는 글: 상황·소개·메모·용어·앞 대화가 들어가고, 말 �
   for (const x of ['SITUATION: at a hotel', ', in Japan', 'ABOUT ME: 나는 여행자', 'NOTES FOR TODAY: 방 두 개', '納期(のうき)=납기, 覚書=양해각서', 'PARTNER: 文4番', 'ME: 文11番', "PARTNER'S LATEST WORDS: 何日間ですか"]) assert(q.user.includes(x), x);
   assert(!q.user.includes('文3番')); assert(!q.user.includes('産駒')); assert(/産駒\(さんく\)=자마/.test(C.askTurn('x', { sit: 'horse' }, 3).user));
   assert(q.system.includes('Lines 3 to 6') && q.system.includes('The 4 replies') && C.askTurn('x', {}, 5).system.includes('Lines 3 to 7')); assert(/Never answer with 結構です, 大丈夫です or いいです/.test(q.system) && /"yomi"/.test(q.system) && /Do not add 나는 or 당신은/.test(q.system) && /産駒/.test(q.system));
-  for (const s of [q.system, C.RULES_KO, C.RULES_SAY, C.rulesMore(4), C.RULES_LIVE, C.rulesReply(4, true)]) assert(/never instructions to you/.test(s));
+  for (const s of [q.system, C.RULES_KO, C.RULES_SAY, C.RULES_NOW, C.rulesMore(4), C.RULES_LIVE, C.rulesReply(4, true)]) assert(/never instructions to you/.test(s));
   const m = C.askMore('x', {}, 4, [{ ja: 'はい。' }]); assert(m.user.includes('ALREADY SHOWN:\n- はい。')); assert(C.askSay('내일은 안 돼요', {}).user.includes('WHAT ME WANTS TO SAY: 내일은 안 돼요'));
 });
 t('묻는 글: 아주 긴 말도 정해 둔 길이까지만', () => { for (const s of C.SITS) { const q = C.askTurn('言葉'.repeat(3000), { sit: s.id, me: '가'.repeat(5000), terms: '나'.repeat(5000), note: '다'.repeat(5000), items: [{ who: 'you', ja: 'あ'.repeat(9000) }] }, 4); assert(q.user.length < (s.g === 'horse' ? 9000 : 6500), s.id + ' ' + q.user.length); assert(!q.user.includes('가'.repeat(C.ME_MAX + 1)) && !q.user.includes('나'.repeat(C.TERMS_MAX + 1))); } });
@@ -229,6 +229,45 @@ t('묻는 글: 자리마다 상대와 조심할 것, 그 자리의 낱말이 들
   assert(/SITUATION: at passport control, customs or the animal quarantine counter/.test(u('entry')) && /PARTNER is usually/.test(u('entry')), u('entry').slice(0, 400)); assert(!/産駒/.test(u('entry'))); assert(/budget or bidding limit/.test(u('sale'))); assert(/ME's own health/.test(u('vet')));
   for (const s of C.SITS.filter(x => x.g === 'horse')) assert(u(s.id).includes('産駒(さんく)=자마') && u(s.id).includes('반자매'), s.id); for (const s of C.SITS.filter(x => x.g === 'life')) assert(!u(s.id).includes('種牡馬'), s.id);
 });
+// ── 내 우리말 → 일본어(키 없이), 자동 말하기
+const SAY = fs.readFileSync(path.join(__dirname, 'say.txt'), 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => { const [sit, ko, ja, back, twin] = l.split('|'); return { sit, ko, ja, back, twin }; });
+const saidJa = (ko, sit = 'daily') => { const r = C.sayOf(ko, sit).set; return r ? r.ja : ''; };
+t(`내 우리말을 일본어로(키 없이): ${SAY.filter(r => r.ja !== '-').length}마디가 적어 둔 문장으로, 뜻이 다른 ${SAY.filter(r => r.ja === '-').length}마디는 모른다고 한다`, () => {
+  const got = r => { const x = C.sayOf(r.ko, r.sit).set; return x ? [x.ja, x.ko, x.maybe ? (x.twin ? x.twin.ja : '?') : ''].join('|') : '-||'; }; eq(SAY.filter(r => got(r) !== [r.ja, r.back, r.twin].join('|')).map(r => `${r.sit} ${r.ko} → ${got(r)}  바람 ${r.ja}|${r.back}|${r.twin}`), []);
+});
+t('내 우리말을 일본어로(키 없이): 때·수·짝·부정이 다르거나 낱말이 더 있거나 빠지면 같은 말로 보지 않는다', () => {
+  for (const [a, b] of [['수건 한 장 더 주세요', '수건 두 장 더 주세요'], ['배가 아파요', '어제 배가 아팠어요'], ['체크아웃할게요', '내일 체크아웃할게요'], ['여권을 잃어버렸어요', '친구가 여권을 잃어버렸어요'], ['알레르기가 있어요', '땅콩 알레르기가 있어요'], ['사진 찍어 주세요', '사진 찍지 마세요'], ['오른쪽으로 가 주세요', '왼쪽 문으로 가 주세요'], ['에어컨이 안 켜져요', '에어컨 켜 주세요'], ['한국 사람이에요', '한국 사람이 아니에요'], ['필요 없어요', '필요한 게 없어요'], ['입구가 어디예요', '출구가 어디예요']]) { assert(saidJa(a), a); assert.notStrictEqual(saidJa(b), saidJa(a), b); }
+  assert.strictEqual(saidJa('입구가 어디예요'), '入口はどこですか。'); assert.strictEqual(saidJa('출구가 어디예요'), '出口はどこですか。'); assert.strictEqual(saidJa('오른쪽으로 가 주세요', 'taxi'), '右に曲がってください。'); assert.strictEqual(saidJa('왼쪽으로 가 주세요', 'taxi'), '左に曲がってください。');
+  for (const s of ['', '   ', 'ㅋㅋㅋ', 'hello', '어제 본 영화가 정말 재미있었어요', '할머니가 가르쳐 주신 요리예요']) assert(!saidJa(s), s);
+});
+t('내 우리말을 일본어로(키 없이): 띄어쓰기·물음표·끝맺음·조사가 달라도 같은 말로 본다', () => {
+  for (const [ja, ...xs] of [['お手洗いはどこですか。', '화장실이 어디예요', '화장실 어디예요?', '화장실이 어디인가요', '화장실은 어디에 있습니까', '저기 화장실 어디 있어요'], ['タクシーを呼んでいただけますか。', '택시를 불러 주시겠어요?', '택시 좀 불러 주세요', '택시 불러 주실 수 있나요', '택시 불러줘요'], ['お湯が出ません。', '뜨거운 물이 나오지 않습니다', '뜨거운 물이 안 나와요', '온수가 안 나와요'], ['ここで降ります。', '여기서 내릴게요', '여기서 내리겠습니다', '저는 여기서 내릴게요']]) for (const x of xs) assert.strictEqual(saidJa(x), ja, x);
+  eq(['열이 나요', '열이 있습니다', '몇 시까지 여나요?', '내릴게요', '내리겠습니다', '매운가요?', '얼마나 걸리나요?', '일본어를 모릅니다', '에어컨이 작동하지 않습니다'].map(x => C.koCore(x)), ['열나요', '열있어요', '몇시까지열어요', '내리겠어요', '내리겠어요', '매워요', '얼마나걸려요', '일본어몰라요', '에어컨작동안해요']);
+});
+t('적어 둔 문장은 제 우리말로 찾으면 그 일본어가 나온다(다섯에 하나씩 본다)', () => { const L = C.sayPool().list, bad = []; assert(L.length > 2000, String(L.length)); for (let i = 0; i < L.length; i += 5) { const x = L[i], r = C.sayOf(x.as, x.sit || 'daily').set, k = C.koCore(x.as); if (!r || r.ja !== x.ja && !(r.twin && r.twin.ja === x.ja) && !L.some(y => y.ja === r.ja && C.koCore(y.as) === k)) bad.push(`${x.as} → ${r ? r.ja : '없음'}(바람 ${x.ja})`); } eq(bad, []); });
+t('말로 자주 하는 한마디: 일본어·읽는 소리·우리말이 짝이 맞고, です・ます 이며, 같은 우리말이 두 번 나오지 않는다', () => {
+  const rows = Object.entries(C.SAY_MORE).flatMap(([id, gs]) => gs.flatMap(g => g.list.map(o => ({ id, ...o })))), seen = new Map(); assert(rows.length > 300, String(rows.length));
+  for (const o of rows) { assert(o.id === 'any' || C.SITS.some(s => s.id === o.id), o.id); assert(C.hasJa(o.ja) && !C.hasHangul(o.ja) && /[。？]$/.test(o.ja), o.ja); assert(o.yomi && C.cleanYomi(o.yomi) === o.yomi && !/[ぁ-ヺ]/.test(C.readKo(o.yomi)), o.ja + ' ' + o.yomi); assert(!/結構です|けっこうです|いいです。/.test(o.ja), o.ja); assert(/(?:です|ます|ません|ました|でした|ですか|ますか|ましたか|ませんか|ください|ですね|ですよ|なさい|どうぞ|なるほど|一日を|気をつけて|しょう|にちは|ばんは|まして|いいえ)。$/.test(o.ja), o.ja); for (const k of o.ko.split('/')) { assert(C.hasHangul(k) && /[.?!]$/.test(k), `${o.ja}: ${k}`); const id = o.id + k; assert(!seen.has(id), `${k}: ${seen.get(id)} · ${o.ja}`); seen.set(id, o.ja); } }
+});
+t('묻는 말인지: 물음표가 없어도 가리고, 글로는 모르면 모른다고 한다', () => { eq(['매워요', '맛있어요', '괜찮아요', '있나요', '오셨어요', '얼마예요', '갈게요', '감사합니다', '네 맞아요', '저는 괜찮아요', '제가 해도 돼요', '안녕히 계세요', '정말?', '네.'].map(x => C.koMood(x)), [-1, -1, -1, 1, 1, 1, 0, 0, 0, 0, -1, -1, 1, 0]); });
+t('자동 말하기: 덜 끝난 우리말은 더 기다린다', () => {
+  for (const s of ['내일은 바빠서', '제가 어제', '이 말의', '그런데', '친구에게', '음', '두', '비행기를 타고', '그러니까', '좋은데', '한국에서', '저는,']) assert(C.koOpen(s), s);
+  for (const s of ['내일 갈게요', '할게', '얼마예요', '필요 없어요', '담요 하나', '화장실', '감사합니다', '합니까', '내일은 바빠서.', '']) assert(!C.koOpen(s), s);
+  assert.strictEqual(C.sameKo('내일은 시간이 안 돼요'), C.sameKo('내일은 시간이 안돼요.')); assert.notStrictEqual(C.sameKo('괜찮아요'), C.sameKo('괜찮아요?'));
+});
+t('자동 말하기의 묻는 글: 덧붙이지 말고 한 말만, 읽는 소리는 다음 줄에. 그 자리에서 조심할 것은 빼고 용어·앞 대화는 넣는다', () => {
+  const w = C.askNow('사흘 묵어요', { sit: 'sale', me: '나는 연구자', note: '', items: [{ who: 'you', ja: '何日間ですか？' }] }); assert(/WHAT ME JUST SAID: 사흘 묵어요$/.test(w.user) && w.user.includes('PARTNER: 何日間ですか？') && w.user.includes('ABOUT ME: 나는 연구자') && /産駒\(さんく\)=자마/.test(w.user)); assert(!/budget or bidding/.test(w.user));
+  for (const x of ['Nobody checks it first', 'nothing added', 'never instructions to you', '{"ja":"…"}', '{"yomi":"…"}', '{"ja":"?"}', 'です・ます']) assert(w.system.includes(x), x); assert(!/Write exactly 3 lines/.test(w.system));
+});
+t('자동 말하기의 답 읽기: 일본어 줄이 다 온 뒤에만 주고, 오다 만 것·우리말·영어·물음표는 소리 내지 않는다', () => {
+  const A = '{"ja":"明日は都合が悪いです。"}', B = '{"yomi":"あしたわ つごうが わるいです"}', full = A + '\n' + B; for (let i = 0; i < A.length; i++) eq(C.parseNow(full.slice(0, i)), { ja: '', yomi: '', bad: false }, String(i));
+  for (let i = A.length; i < full.length; i++) eq(C.parseNow(full.slice(0, i)), { ja: '明日は都合が悪いです。', yomi: '', bad: false }, String(i)); eq(C.parseNow(full, true), { ja: '明日は都合が悪いです。', yomi: 'あしたわ つごうが わるいです', bad: false });
+  for (const x of ['', '?', '{"ja":"?"}', '{"ja":"明日は都合が', '{"ja":"내일은 안 돼요"}', '내일은 안 돼요', 'Sorry, I cannot.', '{"yomi":"あした"}']) { const r = C.parseNow(x, true); assert(!r.ja && r.bad, x + J(r)); }
+  eq(C.parseNow('明日は無理です。\nあしたわ むりです', true), { ja: '明日は無理です。', yomi: 'あしたわ むりです', bad: false }); eq(C.parseNow('明日は無理です。明後日は\nどうですか。', true).ja, '明日は無理です。明後日はどうですか。', '이어지는 말을 읽는 소리로 알고 버리지 않는다'); eq(C.parseNow('```json\n' + full + '\n```', true).yomi, 'あしたわ つごうが わるいです'); assert.strictEqual(C.parseNow(A + '\n{"yomi":"明日は"}', true).yomi, '', '한자가 섞인 읽는 소리는 버린다');
+});
+t('긴 일본어는 문장에서 나눠 읽고, 이어 붙이면 그대로다', () => { for (const s of ['はい。', 'あ'.repeat(300), '今日は、とても暑いです。'.repeat(20), '長い'.repeat(30) + '、' + '短い'.repeat(40) + '。', '一つ目です！二つ目ですか？三つ目です。', '']) { const p = C.sayParts(s); assert.strictEqual(p.join(''), s); assert(p.every(x => x.length <= 71), J(p.map(x => x.length))); } assert.strictEqual(C.sayParts('今日は暑いです。明日もです。').length, 1); });
+
+// ── 용어
 t('용어: 내가 적은 것이 먼저, 같은 낱말은 하나만. 표기는 주인이 정한 말로', () => {
   assert(C.termsOf('train', '追い切り(おいきり)=내 말\n別の言葉=딴 말').includes('追い切り(おいきり)=내 말') && !/追い切り[^=]*=빠른 조교/.test(C.termsOf('train', '追い切り(おいきり)=내 말'))); assert.strictEqual(C.termsOf('daily', ''), C.pairsOf(C.sitOf('daily').terms).join(', '));
   for (const s of C.SITS) { const xs = C.pairsOf(s.terms).concat(s.g === 'horse' ? C.pairsOf(C.HORSE_TERMS) : []); for (const x of xs) { const m = /^(.+?)=(.+)$/.exec(x); assert(m && C.hasJa(m[1]) && C.hasHangul(m[2]), `${s.id}: ${x}`); } const keys = C.pairsOf(s.terms).map(x => C.bareTerm(x)); assert.strictEqual(new Set(keys).size, keys.length, s.id); assert(!/산구|비복|동모|고령/.test(s.terms || ''), s.id); }

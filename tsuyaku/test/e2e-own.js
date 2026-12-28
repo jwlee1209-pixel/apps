@@ -141,6 +141,15 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
     await p.waitForFunction(() => window.__srLog.length === 1); const g = await T(p, () => [window.__srLog[0].lang, window.__srLog[0].at - window.__at]); assert.strictEqual(g[0], 'ko-KR'); assert(g[1] >= 180, `마이크를 놓고 ${g[1]}ms 뒤`); await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length === 3); await clean(o);
   });
 
+  await t('자동 말하기: 앱 인식기로 듣다가 우리말로 말하면 바로 일본어로 말하고, 다시 앱 인식기로 이어 듣는다', async () => {
+    const o = await open({ set: { auto: true, koAuto: true } }), p = o.page; await listen(p); await say(p, '明日 もう一度 来られますか'); await count_(p, 1); const n = await T(p, () => window.__own.gen()); await T(p, () => window.__sr.push({ say: ['내일은', '내일은 시간이 안 돼요'], gap: 80 })); await p.click('#btnKo');
+    await p.waitForFunction(() => window.__speech.length === 1 && window.__tsuyaku.T.st === 'hear' && window.__tsuyaku.T.open); assert.deepStrictEqual(await T(p, () => window.__speech.map(x => x.text)), ['明日は都合が悪いです。']); await p.waitForFunction(g => window.__own.gen() !== g, n); assert.strictEqual(await T(p, () => window.__srLog.length), 1); assert.strictEqual(await T(p, () => window.__srLive), 0, '브라우저 인식기는 놓았다');
+    await heard(p); await say(p, '金曜日は どうですか'); await count_(p, 3); assert.deepStrictEqual((await items(p)).map(x => x[0]), ['you', 'me', 'you']); assert.strictEqual(await T(p, () => window.__speech.length), 1); await clean(o);
+  });
+  await t('자동 말하기(키 없음): 앱 번역기를 받아 두었어도 내 말은 적어 둔 문장일 때만 저절로 말한다. 바깥으로 보내지 않는다', async () => {
+    const out = [], o = await open({ key: false, out, set: { koAuto: true } }), p = o.page; await listen(p); await say(p, '少々 お待ちください'); await count_(p, 1); await T(p, () => window.__sr.push({ say: ['네 알겠습니다', '네 알겠습니다 감사합니다'], gap: 80 })); await p.click('#btnKo'); await p.waitForFunction(() => window.__speech.length === 1 && window.__tsuyaku.T.st === ''); assert.match(await T(p, () => window.__speech[0].text), /わかりました。ありがとうございます。$/);
+    await T(p, () => window.__sr.push({ say: ['어제 산 우산을 버스에 두고 내린 것 같아요'] })); await p.click('#btnKo'); await p.waitForSelector('.notice'); await wait(300); assert.strictEqual(await T(p, () => window.__speech.length), 1); assert.match(await text(p, '.notice'), /Claude 키를 넣거나/); assert.deepStrictEqual([await T(p, () => window.__api.log.length), out.length], [0, 0], out.join()); await clean(o);
+  });
   await t('인터넷이 끊겨 Claude 에 닿지 않아도: 받아 둔 앱 번역기가 있으면 그것으로 마무리하고 기계 번역이라고 알린다', async () => {
     const o = await open(), p = o.page; await T(p, () => { window.__api.dead = true; }); await listen(p); await say(p, '荷車が もう 着いて います'); await say(p, '今すぐ 荷車を 乗せる ことが できます'); await p.waitForFunction(() => window.__tsuyaku.cur().items.length === 2 && window.__tsuyaku.cur().items.every(x => /^앱뜻/.test(x.ko)), null, { timeout: 15000 }); assert.strictEqual(await p.locator('#btnLines').count(), 0); assert.match(await text(p, '#lineFoot'), /기계 번역이라/); await clean(o);
   });

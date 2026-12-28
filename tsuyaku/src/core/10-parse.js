@@ -23,7 +23,7 @@ function partialField(rest, key) {
 }
 const unquote = s => squash(String(s == null ? '' : s)).replace(/^["“”'「『]+|["“”」』]+$/g, '').trim();
 // 읽는 소리는 가나여야 한다. 한자가 섞였거나 숫자가 남았으면 버린다(틀린 발음을 보이느니 안 보이는 것이 낫다)
-const cleanYomi = s => { const y = unquote(s).replace(/[．.]/g, '').replace(/[、，,]\s*/g, '、 ').trim(); return /[ぁ-ゖァ-ヺ]/.test(y) && /^[ぁ-ゖァ-ヺー\s、。？！?!・+〜]+$/.test(y) ? clip(y, 200) : ''; };
+const cleanYomi = (s, max = 200) => { const y = unquote(s).replace(/[．.]/g, '').replace(/[、，,]\s*/g, '、 ').trim(); return /[ぁ-ゖァ-ヺ]/.test(y) && /^[ぁ-ゖァ-ヺー\s、。？！?!・+〜]+$/.test(y) ? clip(y, max) : ''; };
 function cleanOpt(x) {
   if (!x || typeof x !== 'object') return null;
   const ja = clip(tightJa(unquote(x.ja)), 160), ko = clip(unquote(x.ko), 240), tag = clip(unquote(x.tag), 10);
@@ -75,4 +75,20 @@ function parseLive(text, count = 1) {
 function plainKo(text) {
   const s = squash(String(text || '').replace(/```[a-z]*/gi, ' ')).replace(/^(번역|korean|translation)\s*[:：]\s*/i, '').replace(/^["“”']+|["“”']+$/g, '').trim();
   return hasHangul(s) ? clip(s, 1200) : '';
+}
+// 자동 말하기의 답: {"ja": 소리 낼 일본어} 줄과 {"yomi": 읽는 소리} 줄 → { ja, yomi, bad 소리 내면 안 되는 답(물음표 하나, 우리말·영어로 답함) }
+// ja 는 그 줄이 다 온 뒤에만 준다(오다 만 말을 소리 내지 않게). end 답이 끝났는지: JSON 으로 주지 않고 글로만 준 것은 끝난 뒤에 읽는다(여러 줄이면 이어 붙이고, 맨 끝의 가나뿐인 줄은 읽는 소리)
+const NOW_MAX = 700;
+function parseNow(text, end) {
+  const { objs, rest } = scanObjects(text), got = objs.map(tryJson).filter(o => o && typeof o === 'object'), pick = k => { const o = got.find(x => typeof x[k] === 'string'); return o ? o[k] : null; };
+  let ja = pick('ja'), yomi = pick('yomi');
+  if (ja === null && end) {
+    const rows = String(objs.length ? rest : text || '').replace(/```[a-z]*/gi, '\n').split('\n').map(x => x.replace(/^\s*(?:日本語|翻訳|japanese|translation|ja)\s*[:：]\s*/i, '').trim()).filter(x => x && !/^[{}[\]]+$/.test(x));
+    const last = rows[rows.length - 1] || '', main = rows.slice(0, -1).join(''), flat = x => bareJa(x).replace(/[はわへえをお]/g, '');      // 읽는 소리는 한자로 쓴 글보다 짧지 않다. 짧으면 이어지는 말이다
+    if (main && cleanYomi(last) && bareJa(last).length >= bareJa(main).length && (/[一-鿿]/.test(main) || flat(main) === flat(last))) yomi = rows.pop();
+    ja = rows.some(x => /[{}]|"(?:ja|yomi)"/.test(x)) ? '' : rows.join('');      // 오다 만 JSON 은 말이 아니다
+  }
+  if (ja === null) return { ja: '', yomi: '', bad: !!end };
+  const s = clip(tightJa(unquote(ja)), NOW_MAX), ok = hasJa(s) && !hasHangul(s);
+  return { ja: ok ? s : '', yomi: ok && yomi ? cleanYomi(yomi, NOW_MAX) : '', bad: !ok };
 }

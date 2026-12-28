@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdi
 fs.cpSync(ROOT, at, { recursive: true, filter: f => !/[\\/](dist|out|__pycache__)$/.test(f) });
 for (const d of ['nihongo', 'docs']) fs.symlinkSync(path.join(ROOT, '..', d), path.join(tmp, d));
 const UNIT = 'unit.js', WEB = 'e2e.js', OWN = 'e2e-own.js';
-// [무엇을 망가뜨리는지, 파일, 찾을 글, 바꿀 글, 시험 파일, 잡아낼 시험의 이름]
+// [무엇을 망가뜨리는지, 파일, 찾을 글, 바꿀 글, 시험 파일, 잡아낼 시험의 이름] 찾을 글 자리에 [[찾을 글, 바꿀 글], …] 을 두면 여러 곳을 함께
 const BREAKS = [
   ['한글 발음: 조사 お 를 앞말에 붙여 읽기', 'src/core/05-text.js', "'+お')", "'お')", UNIT, '한글 발음'],
   ['수: 三十三秒八 을 33초로', 'src/core/12-nums.js', '`${a}.${KNUM[b]}${u}`', 'm', UNIT, '수를 숫자로'],
@@ -29,8 +29,34 @@ const BREAKS = [
   ['앱 번역기: 말 용어를 풀지 않기', 'src/core/56-ears.js', '(isHorse(id) ? PLAIN_HORSE : [', '(isHorse(id) ? [] : [', UNIT, '앱 번역기에 넣는 글'],
   ['앱 번역기: 아버지·어머니를 부마·모마로 고치지 않기', 'src/core/56-ears.js', '(isHorse(id) ? [...KO_HORSE, ...KO_JOIN]', '(isHorse(id) ? []', UNIT, '앱 번역기가 낸 우리말'],
   ['묻는 글: 내 예산을 말하지 말라는 것을 빼기', 'src/core/32-sits.js', "Never state ME's budget or bidding limit, even if NOTES or ABOUT ME give one, and never let a reply commit ME to a price. ", '', UNIT, '묻는 글'],
+  ['내 우리말: 수가 달라도 같은 말로 보기', 'src/core/39-say.js', '    if (digitsIn(x.k) !== d) continue;\n', '', UNIT, '적어 둔 문장으로'],
+  ['내 우리말: 하지 않은 낱말이 끼거나 빠져도 같은 말로 보기', 'src/core/39-say.js', ' && !addsWord(mine, x.as) && !losesWord(mine, x.as)', '', UNIT, '적어 둔 문장으로'],
+  ['내 우리말: 때와 짝이 달라도 같은 말로 보기', 'src/core/39-say.js', ' && sameFacts(mine, x.as, true)', '', UNIT, '적어 둔 문장으로'],
+  ['내 우리말: 묻는 말과 알리는 말을 가리지 않기', 'src/core/39-say.js', 'moodFits(m, x.as) && ', '', UNIT, '적어 둔 문장으로'],
+  ['내 우리말: 묻는 말인지 모르는 말을 표시하지 않기', 'src/core/39-say.js', 'set.maybe = !!t ||', 'set.maybe = false &&', UNIT, '적어 둔 문장으로'],
+  ['내 우리말: ‘…지 않습니다’를 ‘안 …’과 다른 말로 보기', 'src/core/39-say.js', "if (n > 1 && /^않/.test(ws[n - 1])", 'if (false && /^않/.test(ws[n - 1])', UNIT, '띄어쓰기·물음표·끝맺음'],
+  ['자동 말하기: ‘제가 어제’에서 끝난 말로 보기', 'src/core/58-korean.js', ' || /\\S\\s(?:어제|오늘|내일|모레|지금|아까|방금)$/.test(s)', '', UNIT, '덜 끝난 우리말'],
+  ['자동 말하기: 오다 만 일본어를 말로 알기', 'src/core/10-parse.js', "rows.some(x => /[{}]|\"(?:ja|yomi)\"/.test(x)) ? '' : rows.join('')", "rows.join('')", UNIT, '일본어 줄이 다 온 뒤에만'],
+  ['자동 말하기: 읽는 소리까지 소리 내기', 'src/core/10-parse.js', 'yomi = rows.pop();', '{}', UNIT, '일본어 줄이 다 온 뒤에만'],
+  ['긴 일본어: 마지막 토막을 잃기', 'src/core/05-text.js', "return out.filter(x => x.trim());", 'return out.slice(0, Math.max(1, out.length - 1));', UNIT, '긴 일본어는 문장에서'],
   ['저장 열쇠: 영어 통역의 키 자리에 적기', 'src/js/30-ai.js', "'tsuyaku.key'", "'talk.key'", UNIT, '빌드한 파일'],
   ['창고: 토막 크기를 다르게', 'src/js/22-kit.js', 'PIECE = 8388608', 'PIECE = 4194304', UNIT, '함께 쓰는 창고'],
+  ['자동 말하기: 처음부터 켜 두기', 'src/js/00-util.js', 'koAuto: false,', 'koAuto: true,', WEB, '처음에는 꺼져 있고'],
+  ['자동 말하기: 칸이 바뀌는 순간에 눌린 답도 말하기', 'src/js/41-auto.js', '    T.pickAt = Date.now();', '    ', WEB, '처음에는 꺼져 있고'],
+  ['자동 말하기: 미리 옮기지 않기', 'src/js/41-auto.js', '  M.ahead = k;\n', '  return;\n', WEB, '미리 옮겨 두어'],
+  ['자동 말하기: 읽는 소리를 기다렸다가 말하기', 'src/js/41-auto.js', 'if (r.ja && !o.ja) {', 'if (r.ja && (r.yomi || end) && !o.ja) {', WEB, '일본어 줄이 다 오면'],
+  ['자동 말하기: 말하면서 읽는 소리를 끊기', 'src/js/41-auto.js', '    M.ctl = null; ', '    ', WEB, '일본어 줄이 다 오면'],
+  ['자동 말하기: 덜 끝난 말도 바로 끝내기', 'src/js/20-mic.js', 'koOpen(t) ? MORE_MS : 0', 'false ? MORE_MS : 0', WEB, '덜 끝난 말이면'],
+  ['자동 말하기: 휴대폰에서 연속 인식을 쓰지 않기', 'src/js/20-mic.js', ' || LONG_OK && !!(o.auto && o.auto())', '', WEB, '덜 끝난 말이면'],
+  ['자동 말하기: 그만둔 말도 말하기(막는 곳 두 겹을 함께)', 'src/js/41-auto.js', [["  if (T.make !== M || job.ctl.signal.aborted || err && err.code === 'cancelled') return;\n", ''], ['max: 2000, signal: sig,', 'max: 2000,']], '', WEB, '그만두면 말하지 않는다'],
+  ['자동 말하기: 화면을 벗어나도 말하기', 'src/js/41-auto.js', "if (o && document.visibilityState === 'visible' && VIEW === 'talk') {", 'if (o) {', WEB, '그만두면 말하지 않는다'],
+  ['자동 말하기: 옮기는 중에 꺼도 말하기', 'src/js/41-auto.js', 'if (!on) makeJapanese(M.text); return;', 'return;', WEB, '그만두면 말하지 않는다'],
+  ['자동 말하기: 우리말로 온 답을 소리 내기', 'src/core/10-parse.js', 'ok = hasJa(s) && !hasHangul(s);', 'ok = !!s;', WEB, '말이 안 되는 소리면'],
+  ['자동 말하기: 간이 번역이 만든 말도 바로 말하기', 'src/js/41-auto.js', "box.src === 'set' && !box.maybe", 'box.opts.length && !box.err && !box.maybe', WEB, '자동 말하기(키 없음)'],
+  ['자동 말하기: 묻는 말인지 모르는 말도 바로 말하기', 'src/js/41-auto.js', "box.src === 'set' && !box.maybe", "box.src === 'set'", WEB, '자동 말하기(키 없음)'],
+  ['자동 말하기: 글로 쓴 말도 바로 말하기', 'src/js/40-talk.js', "  makeJapanese(t);\n}", "  if (koAuto()) sayNow(t); else makeJapanese(t);\n}", WEB, '글로 쓴 말은 늘 고르고'],
+  ['자동 말하기: 아이폰의 소리 길을 열지 않기', 'src/js/40-talk.js', '  if (koAuto()) openSynth();\n', '', WEB, '아이폰은 누른 자리에서'],
+  ['긴 일본어: 나누지 않고 한꺼번에 읽기', 'src/js/10-voice.js', 'sayParts(text).map(', '[text].map(', WEB, '긴 일본어는 나눠서'],
   ['화면: 수 칩을 그리지 않기', 'src/js/40-talk.js', '  if (!ns.length) return null;', '  return null;', WEB, '수 칩'],
   ['화면: 흔한 말도 Claude 에게 묻기', 'src/js/40-talk.js', 'if (!(set.ai && aiOn())) {', 'if (!aiOn()) {', WEB, '틀이 정해진 말은 Claude 에게 묻지 않고'],
   ['화면: 뜻이 갈리는 말을 사전으로 옮기기', 'src/js/40-talk.js', 'return h && !(h.soft && aiOn()) ? h : null;', 'return h;', WEB, '답이 사람마다 다른 물음'],
@@ -53,7 +79,7 @@ try {
   for (const [name, file, from, to, test, which] of BREAKS) {
     if (only && !name.includes(only)) continue;
     count++;
-    const f = path.join(at, file), was = fs.readFileSync(f, 'utf8'), next = was.replace(from, () => to);
+    const f = path.join(at, file), was = fs.readFileSync(f, 'utf8'), pairs = Array.isArray(from) ? from : [[from, to]], next = pairs.every(([a]) => was.includes(a)) ? pairs.reduce((s, [a, b]) => s.replace(a, () => b), was) : was;
     if (next === was) { miss++; console.log('  ??   ', name, '- 바꿀 곳을 찾지 못함(코드가 바뀌었으면 이 표도 고칠 것)'); continue; }
     if (!clean.has(test + which)) { build(); const r = run(test, which); if (!r.ok || !r.n) { miss++; console.log('  ??   ', name, '- 망가뜨리기 전에도 통과하지 못함', r.n, r.fail.slice(0, 200)); continue; } clean.add(test + which); }
     fs.writeFileSync(f, next);

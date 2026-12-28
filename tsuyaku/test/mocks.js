@@ -8,21 +8,22 @@ const SPEECH_MOCK = `(() => {
     { name: 'Kyoko', lang: 'ja-JP', voiceURI: 'Kyoko', localService: true, default: false },
     { name: 'Samantha', lang: 'en-US', voiceURI: 'Samantha', localService: true, default: false },
   ];
-  let speaking = false, cur = null, timer = 0;
+  // 진짜 브라우저처럼 줄을 세워 하나씩 읽는다(긴 말은 여럿으로 나뉘어 온다). __spoken 끝까지 읽은 글
+  let speaking = false, cur = null, timer = 0, queue = []; window.__spoken = [];
+  const next = () => { const u = cur = queue.shift() || null; speaking = !!u; if (!u) return; setTimeout(() => u.onstart && u.onstart({}), 5);
+    timer = setTimeout(() => { cur = null; speaking = queue.length > 0; window.__spoken.push(u.text); u.onend && u.onend({}); if (!cur) next(); }, window.__speechMs || 120); };
   const synth = {
     get speaking() { return speaking; }, get pending() { return false; }, paused: false,
     getVoices: () => voices.slice(),
-    speak(u) { speaking = true; cur = u; log.push({ text: u.text, rate: u.rate, voice: u.voice && u.voice.name, lang: u.lang, at: Date.now(), gesture: !!(navigator.userActivation && navigator.userActivation.isActive) });
-      setTimeout(() => u.onstart && u.onstart({}), 5);
-      timer = setTimeout(() => { speaking = false; cur = null; u.onend && u.onend({}); }, window.__speechMs || 120); },
-    cancel() { if (cur) { clearTimeout(timer); const u = cur; cur = null; speaking = false; u.onerror && u.onerror({ error: 'interrupted' }); } },
+    speak(u) { log.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice && u.voice.name, lang: u.lang, at: Date.now(), gesture: !!(navigator.userActivation && navigator.userActivation.isActive) }); queue.push(u); if (!cur) next(); },
+    cancel() { const all = cur ? [cur, ...queue] : []; clearTimeout(timer); cur = null; queue = []; speaking = false; all.forEach(u => u.onerror && u.onerror({ error: 'interrupted' })); },
     pause() {}, resume() {}, onvoiceschanged: null, addEventListener() {}, removeEventListener() {},
   };
   Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-  window.SpeechSynthesisUtterance = function (text) { this.text = text; this.rate = 1; this.voice = null; this.lang = ''; this.onend = null; this.onerror = null; this.onstart = null; };
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; this.rate = 1; this.volume = 1; this.voice = null; this.lang = ''; this.onend = null; this.onerror = null; this.onstart = null; };
 })();`;
 // 음성 인식: window.__sr 에 넣은 대본을 켤 때마다 하나씩 쓴다. 없으면 아무 말도 안 들린 것
-// { say: ['今日は', '今日はどの辺りを'], gap(조각 사이 ms), error, dup(안드로이드처럼 늘려 가며 겹쳐 줌), noEnd(끝났다는 신호가 없음) }
+// { say: ['今日は', '今日はどの辺りを'], gap(조각 사이 ms), error, dup(안드로이드처럼 늘려 가며 겹쳐 줌), noEnd(끝났다는 신호가 없음), lateEnd(멈추라고 한 뒤 끝났다고 알리기까지 ms) }
 // 계속 듣기는 window.__voice 로: 말하는 사람이 따로 있고(say(글, 낱말 사이 ms)), 인식기는 켜져 있는 동안 들린 낱말만 받는다
 //   · 말하는 동안 글을 늘려 가며 주고(끝 낱말은 가끔 틀렸다가 고침), rest ms 쉬면 굳힌다. 연속이 아니면 거기서 끝난다
 //   · limit ms 마다 스스로 끊긴다(굳히지 않은 채). err 를 넣으면 다음에 켤 때 그 오류, drop(오류) 지금 끊김. got 들은 낱말, lost 못 들은 낱말(켜져 있지 않을 때 한 말)
@@ -71,14 +72,14 @@ const SR_MOCK = `(() => {
     _emit(i) { this.onresult && this.onresult({ resultIndex: i, results: this._res.slice() }); }
     _off() { if (!this._on) return false; this._on = false; if (V.ear === this) V.ear = null; clearTimeout(this._r); window.__srLive--; this._ts.forEach(clearTimeout); return true; }
     _end() { if (this._off()) this.onend && this.onend(); }
-    stop() { if (!this._on || (this._it && this._it.noEnd)) return; if (V.ear === this) V.ear = null; setTimeout(() => { if (this._fin) this._close(); this._end(); }, 10); }
+    stop() { if (!this._on || (this._it && this._it.noEnd)) return; if (V.ear === this) V.ear = null; setTimeout(() => { if (this._fin) this._close(); this._end(); }, (this._it && this._it.lateEnd) || 10); }
     abort() { if (this._off()) setTimeout(() => { if (this.onerror) this.onerror({ error: 'aborted' }); if (this.onend) this.onend(); }, 5); }
   }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
 })();`;
 const NO_SR = `(() => { try { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } catch (e) {} window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; })();`;
 
-// Claude 가 줄 만한 답(지어낸 것). 물음 글로 네 가지를 가려 준다
+// Claude 가 줄 만한 답(지어낸 것). 물음 글로 다섯 가지를 가려 준다
 const BRAIN = `const brain = (prompt, better) => {
   const L = o => JSON.stringify(o);
   // 계속 듣기: ‘번호|일본어’ 토막마다 ‘번호|우리말’ 한 줄. 뜻에는 그 일본어를 넣어 어느 토막의 번역인지 알 수 있게(가나·한자가 든 줄은 앱이 버리므로 꺾쇠 안에)
@@ -97,6 +98,10 @@ const BRAIN = `const brain = (prompt, better) => {
   const rows = xs => xs.map(([tag, ja, yomi, ko]) => L({ tag, ja, yomi, ko })).join('\\n');
   if (/Ready\\?/.test(prompt)) return 'OK';
   if (/Output only the Korean translation/.test(prompt)) return '(빠른) ' + P.ko;
+  // 자동 말하기: 들린 우리말마다 다른 일본어를 주어, 어느 글을 옮긴 것인지 알 수 있게. 말이 안 되는 소리면 물음표 하나. 읽는 소리는 다음 줄에
+  const said = (/WHAT ME JUST SAID: (.*)/.exec(prompt) || [])[1];
+  if (said) { const x = { '내일은': ['明日のことです。', 'あしたの ことです'], '내일은 시간이 안 돼요': ['明日は都合が悪いです。', 'あしたわ つごうが わるいです'], '내일은 시간이 안 돼요 모레 어때요': ['明日は都合が悪いです。明後日はいかがですか？', 'あしたわ つごうが わるいです。 あさってわ いかがですか'], '내일은 시간이 안 되는데': ['明日は都合が悪いのですが。', 'あしたわ つごうが わるいのですが'], '내일은 시간이 안 되는데 모레는 어떠세요': ['明日は都合が悪いのですが、明後日はいかがですか？', 'あしたわ つごうが わるいのですが、 あさってわ いかがですか'], '으어어': ['?'] }[said.trim()] || ['はい、' + said.replace(/[^가-힣]/g, '').length + '文字です。', 'はい、 もじです'];
+    return x.length > 1 ? L({ ja: x[0] }) + '\\n' + L({ yomi: x[1] }) : L({ ja: '?' }); }
   if (/WHAT ME WANTS TO SAY: /.test(prompt)) return rows([['짧게', '明日は無理です。', 'あしたわ むりです', '내일은 안 돼요.'], ['공손하게', '申し訳ありませんが、明日は難しいです。', 'もうしわけ ありませんが、 あしたわ むずかしいです', '죄송하지만 내일은 어렵습니다.'], ['자세히', 'すみません、明日は都合が悪いです。別の日にできますか。', 'すみません、 あしたわ つごうが わるいです。 べつの ひに できますか', '죄송해요, 내일은 어려워요. 다른 날로 할 수 있을까요?']]);
   const n = +(/The (\\d) replies:/.exec(prompt) || [0, 4])[1];
   if (/ALREADY SHOWN:/.test(prompt)) return rows([['차근차근', '一つずつ確認してもいいですか。', 'ひとつずつ かくにんしても いいですか', '하나씩 확인해도 될까요?'], ['고마움', '待ってくださってありがとうございます。', 'まって くださって ありがとう ございます', '기다려 주셔서 감사합니다.'], ['겹침', ...P.r[0].slice(1)], ['전화', 'あとで電話してもいいですか。', 'あとで でんわしても いいですか', '나중에 전화드려도 될까요?'], ['동료', '同僚に確認してみます。', 'どうりょうに かくにんして みます', '동료에게 확인해 보겠습니다.']].slice(0, n + 1));

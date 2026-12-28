@@ -55,3 +55,9 @@ function numSegs(text) {
 const O_ROW = 'おこそとのほもよろごぞどぼぽょオコソトノホモヨロゴゾドボポョ';
 const readWord = w => { const m = /^(.*?)([、。，．.？！?!]*)$/.exec(w); return kanaHangul(m[1].replace(/とおも/g, 'と+おも').replace(new RegExp(`(?<=.[${O_ROW}])お$`), '+お')) + (/[？?]/.test(m[2]) ? '?' : /[。．.！!]/.test(m[2]) ? '.' : m[2] ? ',' : ''); };
 const readKo = yomi => squash(String(yomi || '').trim().split(/\s+/).filter(Boolean).map(readWord).join(' ')).replace(/\.$/, '');
+// 긴 말은 문장에서 나눠 차례로 말하게 한다: 크롬의 온라인 목소리는 15초쯤 지나면 도중에 멎는다
+function sayParts(text, max = 70) {
+  const out = [], cut = x => x.match(new RegExp(`[^、]{1,${max}}、?`, 'g')) || [x];
+  for (const s of (String(text).match(/[^。？！]+[。？！]*/g) || [String(text)]).flatMap(x => (x.length > max ? cut(x) : [x]))) { const last = out.length - 1; if (last >= 0 && out[last].length + s.length <= max) out[last] += s; else out.push(s); }
+  return out.filter(x => x.trim());
+}
