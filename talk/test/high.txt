@@ -1,0 +1,453 @@
+entry|Next, please.|다음, 부탁드립니다.|다음 분, 오세요.
+entry|Good morning. Can I see your passport?|좋은 아침입니다. 여권을 볼 수 있나요?|안녕하세요. 여권을 볼 수 있나요?
+entry|What can I do for you?|내가 너를 위해 무엇을 할 수 있니?|무엇을 도와드릴까요?
+entry|What brings you here today?|오늘 무엇이 당신을 여기 데려 오는가?|무슨 일로 오셨어요?
+entry|How long are you going to stay?|얼마나 오래 머물 것인가?|얼마나 계실 예정이세요?
+entry|Where are you staying?|어디 묵어?|어디에서 묵으세요?
+entry|What do you do for a living?|생계를 위해 무엇을 하는가?|무슨 일을 하세요?
+entry|Let me see your return ticket.|당신의 돌아오는 티켓을 보자.|돌아오는 티켓을 볼게요.
+entry|Put your right hand on the scanner.|오른손을 스캐너에 올려놔|오른손을 스캐너에 올려놓으세요.
+entry|Now your left hand.|이제 당신의 왼손.|이제 왼손이요.
+entry|You can go now. Enjoy your stay.|당신은 지금 갈 수 있습니다. 당신의 체류를 즐기십시오.|선생님은 지금 갈 수 있습니다. 즐겁게 지내다 가세요.
+entry|Step aside, please.|물러나 주세요.|옆으로 비켜 주세요.
+entry|Come with me, please.|나와 함께 가자, 제발.|저와 함께 가시죠.
+entry|You're all set. Welcome to the United States.|당신은 모두 설정되어 있습니다. 미국에 오신 것을 환영합니다.|다 됐습니다. 미국에 오신 것을 환영합니다.
+air|Would you like a window seat or an aisle seat?|당신은 창 좌석 또는 통로 좌석을 좋아합니까?|창 좌석 또는 통로 좌석을 좋아합니까?
+air|Your bag is overweight. You'll have to pay extra.|가방이 과체중입니다. 당신은 추가 비용을 지불해야 합니다.|가방이 과체중입니다. 손님은 추가 비용을 지불해야 합니다.
+air|We can put you on the next flight.|우리는 당신을 다음 비행에 넣을 수 있습니다.|우리는 손님을 다음 비행에 넣을 수 있습니다.
+air|Chicken or beef?|닭고기 또는 쇠고기?|닭고기 또는 쇠고기요?
+air|Take your laptop out of your bag.|당신의 가방에서 노트북을 꺼내십시오.|가방에서 노트북을 꺼내십시오.
+air|Run! The gate is about to close.|달려라! 문이 곧 닫히려고 합니다.|달리세요! 문이 곧 닫히려고 합니다.
+hotel|Can I have your last name?|당신의 성을 가질 수 있습니까?|성이 어떻게 되세요?
+hotel|I can't find your reservation.|나는 당신의 예약을 찾을 수 없습니다.|저는 손님의 예약을 찾을 수 없습니다.
+hotel|Your room isn't ready yet.|당신의 방은 아직 준비되지 않았습니다.|방은 아직 준비되지 않았습니다.
+hotel|Here's your room key. You're in room 512.|여기 당신의 방 열쇠가 있습니다. 당신은 512 방에 있습니다.|여기 방 열쇠가 있습니다. 손님은 512 방에 있습니다.
+hotel|I'll send someone up right away.|나는 즉시 누군가를 보낼 것이다.|저는 즉시 누군가를 보낼 것입니다.
+hotel|How was everything?|모든 것이 어땠나요?|다 괜찮으세요?
+hotel|Did you take anything from the minibar?|미니바에서 가져 가면?|미니바에서 가져 가면요?
+taxi|Where to?|어디로?|어디로 가세요?
+taxi|Is this your first time here?|여기 처음 있는가요?|여기 처음 있나요?
+taxi|Traffic is really bad right now.|교통은 지금 정말 나쁘다.|교통은 지금 정말 나쁩니다.
+taxi|Do you want me to take the highway?|내가 고속도로를 가길 원합니까?|제가 고속도로를 가길 원합니까?
+taxi|Here we are.|여기 우리가 있습니다.|다 왔습니다.
+taxi|That'll be thirty-two dollars.|32달러가 될 거야|32달러가 될 거예요.
+taxi|Go straight and turn left at the light.|똑바로 가서 빛에 좌회전.|똑바로 가서 빛에 좌회전이요.
+taxi|You're going the wrong way.|당신은 잘못된 길을 가고 있습니다.|손님은 잘못된 길을 가고 있습니다.
+taxi|You can't miss it.|당신은 그것을 놓칠 수 없습니다.|쉽게 찾으실 거예요.
+taxi|I can't stop here.|여기서 멈출 수 없다.|여기서 멈출 수 없습니다.
+food|How many in your party?|파티에 몇 명입니까?|몇 분이세요?
+food|Right this way.|바로 이런 식입니다.|이쪽으로 오세요.
+food|Have a seat wherever you like.|원하는 곳 어디든 자리를 잡고 있다.|편하신 자리에 앉으세요.
+food|Are you ready to order?|주문할 준비가 되셨습니까?|주문하시겠어요?
+food|For here or to go?|여기 또는 가기 위하여?|드시고 가세요, 가져가세요?
+food|I'll be right back with your drinks.|나는 당신의 음료와 함께 바로 돌아올 것입니다.|저는 손님의 음료와 함께 바로 돌아올 것입니다.
+food|Can I take this for you?|내가 너를 위해 이것을 가져갈 수 있니?|제가 이것을 가져갈까요?
+food|Enjoy your meal.|식사를 즐기십시오.|맛있게 드세요.
+food|Be careful, the plate is hot.|조심해, 접시가 뜨겁다.|조심하세요, 접시가 뜨겁습니다.
+shop|We don't have that in your size.|우리는 당신의 크기에 그것을 가지고 있지 않습니다.|우리는 손님의 크기에 그것을 가지고 있지 않습니다.
+shop|You can try it on over there.|당신은 그것을 거기에서 시도 할 수 있습니다.|손님은 그것을 거기에서 시도 할 수 있습니다.
+shop|It looks great on you.|그것은 당신에게 멋지게 보입니다.|그것은 손님께 멋지게 보입니다.
+shop|Will that be cash or card?|현금이나 카드가 될까요?|현금으로 하시겠어요, 카드로 하시겠어요?
+health|Lie down here, please.|여기 누워주세요, 제발.|여기 누워주세요.
+health|You have a slight fever.|당신은 약간의 열이 있습니다.|선생님은 약간의 열이 있습니다.
+health|Don't drink alcohol while you're taking this.|당신이 이것을 복용하는 동안 술을 마시지 마십시오.|이것을 복용하는 동안 술을 마시지 마십시오.
+health|You should rest for a few days.|며칠 동안 쉬어야 한다.|며칠 동안 쉬어야 합니다.
+health|You need to go to the emergency room right now.|당장 응급실로 가야 한다.|당장 응급실로 가야 합니다.
+work|Thanks for coming all this way.|이 모든 방법으로 와줘서 고마워.|이 모든 방법으로 와줘서 감사합니다.
+work|How was your flight?|당신의 비행은 어땠나요?|비행은 어땠나요?
+work|Can you hear me okay?|괜찮아도 들려?|제 말 들리세요?
+work|Let's get started.|시작합시다.|시작하시죠.
+work|Could you tell us about your research?|당신의 연구에 대해 말씀해 주시겠습니까?|연구에 대해 말씀해 주시겠습니까?
+work|I'm not sure I understand what you mean.|나는 당신이 무슨 뜻인지 이해하지 못합니다.|저는 선생님이 무슨 뜻인지 이해하지 못합니다.
+work|We need to talk about the budget.|예산에 대해 이야기해야 한다.|예산에 대해 이야기해야 합니다.
+work|I'll think about it and get back to you.|나는 그것에 대해 생각하고 당신에게 돌아갈 것입니다.|저는 그것에 대해 생각하고 선생님께 돌아갈 것입니다.
+work|I totally agree with you.|나는 전적으로 동의한다.|저는 전적으로 동의합니다.
+work|I don't think that's going to work.|나는 그것이 효과가 없을 것이라고 생각한다.|저는 그것이 효과가 없을 것이라고 생각합니다.
+work|Let's take a ten-minute break.|10분 휴식만 해보자.|10분 휴식만 해봅시다.
+daily|Hey, how's it going?|이봐, 어떻게 야?|어떻게 지내세요?
+daily|Long time no see!|오랜 시간 보이지 않는!|오랜만이에요.
+daily|What have you been up to?|당신은 무엇을 위해 일어 났습니까?|그동안 어떻게 지내셨어요?
+daily|Where are you from?|어디서 온 곳이?|어디에서 오셨어요?
+daily|Your English is very good.|당신의 영어는 아주 좋습니다.|영어를 아주 잘하시네요.
+daily|I've always wanted to go to Korea.|나는 항상 한국에 가고 싶었다.|저는 항상 한국에 가고 싶었습니다.
+daily|What time is good for you?|당신에게 좋은 시간은 몇 시간입니까?|선생님께 좋은 시간은 몇 시간입니까?
+daily|I'll pick you up at seven.|7시에 데리러 갈게|7시에 데리러 갈게요.
+daily|Don't worry about it.|그것에 대해 걱정하지 마십시오.|걱정하지 마세요.
+daily|You're welcome.|당신은 환영합니다.|천만에요.
+daily|Hold on a second.|잠시 붙잡아라.|잠시만 기다려 주세요.
+daily|Come on in.|들어와.|들어오세요.
+daily|Make yourself at home.|집에서 자신을 만들어라.|편하게 계세요.
+daily|Watch your step.|당신의 발걸음을 지켜보십시오.|발밑을 조심하세요.
+daily|Follow me.|나를 따르라.|저를 따라오세요.
+daily|I have no idea.|나는 아무 생각이 없다.|잘 모르겠습니다.
+daily|Are you sure?|확실합니까?|확실하세요?
+daily|That's what I thought.|그게 내가 생각한 것입니다.|그게 제가 생각한 것입니다.
+daily|I don't get it.|나는 그것을 얻지 못한다.|저는 그것을 얻지 못합니다.
+daily|Can you say that again?|다시 한 번 말할 수 있을까?|다시 한 번 말할 수 있을까요?
+daily|You did a great job.|당신은 훌륭한 일을했습니다.|정말 잘하셨어요.
+daily|Take care.|주의하세요.|건강하게 잘 지내세요.
+daily|See you tomorrow.|내일 보자.|내일 뵙겠습니다.
+daily|Have a safe trip.|안전한 여행을 떠나세요.|조심히 가세요.
+daily|Do you mind if I open the window?|내가 창문을 열어 가더라도 괜찮습니까?|제가 창문을 열어 가더라도 괜찮습니까?
+daily|I miss my family.|가족이 그립다.|가족이 그립습니다.
+daily|Let me help you.|내가 너를 도와 줄게.|제가 도와드릴게요.
+daily|Give me a minute.|잠시만 주세요.|잠시만 기다려 주세요.
+daily|What's wrong?|무슨 잘못이야?|무슨 일이세요?
+daily|You look tired.|피곤해 보인다.|피곤해 보입니다.
+daily|You must be hungry.|당신은 배고프다.|선생님은 배고픕니다.
+daily|You're right.|당신이 옳습니다.|맞습니다.
+daily|It's up to you.|그것은 당신에게 달려 있습니다.|편하신 대로 하세요.
+daily|You don't have to pay.|당신은 지불 할 필요가 없습니다.|선생님은 지불 할 필요가 없습니다.
+train|Your filly is doing really well.|당신의 암말은 정말 잘하고 있습니다.|선생님의 암말은 정말 잘하고 있습니다.
+train|I think he's ready to run.|나는 그가 달릴 준비가되어 있다고 생각한다.|저는 그가 달릴 준비가되어 있다고 생각합니다.
+train|She doesn't like the dirt.|그녀는 흙을 좋아하지 않는다.|그녀는 흙을 좋아하지 않습니다.
+train|I want to try him on the turf.|나는 잔디에 그를 시도하고 싶다.|저는 잔디에 그를 시도하고 싶습니다.
+train|You bought a nice horse.|당신은 좋은 말을 샀다.|선생님은 좋은 말을 샀습니다.
+train|His left knee is a little puffy.|그의 왼쪽 무릎은 약간 푹신하다.|그의 왼쪽 무릎은 약간 푹신합니다.
+train|I had the vet look at him yesterday.|나는 어제 수의사가 그를 바라 보도록 했다.|저는 어제 수의사가 그를 바라 보도록 했습니다.
+train|The vet said it's nothing to worry about.|수의사는 걱정할 필요가 없다고 말했다.|수의사는 걱정할 필요가 없다고 말했습니다.
+train|We should wait until spring.|우리는 봄까지 기다려야 한다.|우리는 봄까지 기다려야 합니다.
+train|The jockey really liked her.|기수는 그녀를 정말 좋아했다.|기수는 그녀를 정말 좋아했습니다.
+train|I'd run her back in three weeks.|나는 3 주 후에 그녀를 다시 운영 할 것입니다.|저는 3 주 후에 그녀를 다시 운영 할 것입니다.
+train|You're the boss. It's your call.|당신은 보스입니다. 그것은 당신의 전화입니다.|선생님은 보스입니다. 편하신 대로 하세요.
+sale|She vetted clean.|그녀는 수의사 검사를 통과했다.|그녀는 수의사 검사를 통과했습니다.
+sale|We think he'll bring around two hundred thousand.|우리는 그가 약 20만 명을 데려올 것이라고 생각한다.|우리는 그가 약 20만 명을 데려올 것이라고 생각합니다.
+sale|He went through the ring this morning.|그는 오늘 아침 경매를 통해 갔다.|그는 오늘 아침 경매를 통해 갔습니다.
+sale|He didn't meet his reserve.|그는 자신의 최소 가격을 충족하지 않았다.|그는 자신의 최소 가격을 충족하지 않았습니다.
+sale|I'd take a hundred and fifty for him.|나는 그를 위해 150을 가져갈 것입니다.|저는 그를 위해 150을 가져갈 것입니다.
+sale|You should bid on this one.|당신은 이것에 입찰해야 합니다.|선생님은 이것에 입찰해야 합니다.
+sale|Congratulations, you got a nice colt.|축하해, 당신은 좋은 남자 말을 얻었다.|축하합니다, 선생님은 좋은 남자 말을 얻었습니다.
+sale|Who's going to train him for you?|누가 당신을 위해 그를 훈련시킬 것인가?|누가 선생님을 위해 그를 훈련시킬 건가요?
+sale|Is he going to Korea?|그는 한국에 갈 것인가?|그는 한국에 갈 건가요?
+stud|When is your mare due?|당신의 암말은 언제입니까?|선생님의 암말은 언제입니까?
+mare|She's due on March tenth.|그녀는 3월 10일로 예정되어 있다.|그녀는 3월 10일로 예정되어 있습니다.
+mare|She lost her foal last year.|그녀는 작년에 망아지를 잃었다.|그녀는 작년에 망아지를 잃었습니다.
+mare|She's not in foal this year.|그녀는 올해 임신하지 않았다.|그녀는 올해 임신하지 않았습니다.
+mare|You can pet her. She's gentle.|당신은 그녀를 애완 동물로 할 수 있습니다. 그녀는 온화합니다.|선생님은 그녀를 애완 동물로 할 수 있습니다. 그녀는 온화합니다.
+track|Your horse won!|당신의 말이 이겼습니다!|선생님의 말이 이겼습니다!
+track|He ran a big race today.|그는 오늘 큰 경주를 펼쳤다.|그는 오늘 큰 경주를 펼쳤습니다.
+track|The track is sloppy today.|오늘 트랙이 썰렁하다.|오늘 트랙이 썰렁합니다.
+track|Let's go to the winner's circle.|승자의 서클로 가자.|승자의 서클로 갑시다.
+track|The jockey is waiting for you.|기수가 당신을 기다리고 있습니다.|기수가 선생님을 기다리고 있습니다.
+track|He was scratched this morning.|그는 오늘 아침에 물러났다.|그는 오늘 아침에 물러났습니다.
+rehab|The swelling has gone down a lot.|붓기가 많이 내려갔다.|붓기가 많이 내려갔습니다.
+rehab|He's been here for six weeks.|그는 6주 동안 이곳에 있었다.|그는 6주 동안 이곳에 있었습니다.
+rehab|We hand-walk him twice a day.|우리는 하루에 두 번 그를 손으로 걷는다.|우리는 하루에 두 번 그를 손으로 걷습니다.
+rehab|I don't want to rush him.|나는 그를 서두르고 싶지 않다.|저는 그를 서두르고 싶지 않습니다.
+vet|He's lame on the left front.|그는 왼쪽 앞면에 절름발이다.|그는 왼쪽 앞면에 절름발이입니다.
+vet|He needs surgery.|그는 수술이 필요하다.|그는 수술이 필요합니다.
+vet|Don't feed him tonight.|오늘 밤 그를 먹이지 마라.|오늘 밤 그를 먹이지 마세요.
+vet|Give him this twice a day.|하루에 두 번 이것을 줘.|하루에 두 번 이것을 주세요.
+vet|Do you want me to go ahead with the surgery?|내가 수술을 계속하기를 원합니까?|제가 수술을 계속하기를 원합니까?
+horse|Be careful. He bites.|조심하세요. 그는 물다.|조심하세요. 그는 뭅니다.
+horse|He loves carrots.|그는 당근을 사랑한다.|그는 당근을 사랑합니다.
+work|The president said on Tuesday that the government would raise taxes next year.|대통령은 화요일에 정부가 내년에 세금을 인상 할 것이라고 말했다.|대통령은 화요일에 정부가 내년에 세금을 인상 할 것이라고 말했습니다.
+work|When I was a kid, my father used to take me to the track every Saturday.|내가 어렸을 때, 아버지는 매주 토요일에 나를 트랙으로 데려 가곤했다.|제가 어렸을 때, 아버지는 매주 토요일에 저를 트랙으로 데려 가곤했습니다.
+work|My grandmother told me never to give up, and I never forgot that.|할머니는 결코 포기하지 말라고 말했고, 나는 그것을 결코 잊지 않았다.|할머니는 결코 포기하지 말라고 말했고, 저는 그것을 결코 잊지 않았습니다.
+work|There are a lot of people who think that this is impossible, but I don't agree with them.|이것이 불가능하다고 생각하는 사람들이 많이 있지만, 나는 그들과 동의하지 않습니다.|이것이 불가능하다고 생각하는 사람들이 많이 있지만, 저는 그들과 동의하지 않습니다.
+train|If he works well on Saturday, I'd like to run him in a maiden special weight on the fifteenth.|그가 토요일에 잘 작동한다면, 나는 15일 처녀 특별한 체중으로 그를 달리고 싶다.|그가 토요일에 잘 작동한다면, 저는 15일 처녀 특별한 체중으로 그를 달리고 싶습니다.
+train|I know you want to see him run, but if we push him now, we could lose him for the whole year.|나는 당신이 그가 뛰는 것을보고 싶어한다는 것을 알고 있지만, 우리가 지금 그를 밀어 붙이면 우리는 일년 내내 그를 잃을 수 있습니다.|저는 선생님이 그가 뛰는 것을보고 싶어한다는 것을 알고 있지만, 우리가 지금 그를 밀어 붙이면 우리는 일년 내내 그를 잃을 수 있습니다.
+vet|I injected his hocks last week, so you should give him a few easy days.|나는 지난 주에 그의 뒷다리 관절을 주입, 그래서 당신은 그에게 몇 가지 쉬운 일을 제공해야 합니다.|저는 지난 주에 그의 뒷다리 관절을 주입, 그래서 선생님은 그에게 몇 가지 쉬운 일을 제공해야 합니다.
+daily|I used to live in Kentucky, but I moved here when I got married.|나는 켄터키에 살았지만 결혼했을 때 여기로 이사했다.|저는 켄터키에 살았지만 결혼했을 때 여기로 이사했습니다.
+daily|If you have time, you should go see the lake. It's beautiful this time of year.|시간이 있다면 호수를 보러 가야 한다. 이맘때면 아름답습니다.|시간이 있다면 호수를 보러 가야 합니다. 이맘때면 아름답습니다.
+stud|Good morning! Welcome to the farm.|좋은 아침! 농장에 오신 것을 환영합니다.|안녕하세요. 농장에 오신 것을 환영합니다.
+stud|He won the Derby.|그는 더비에서 우승했다.|그는 더비에서 우승했습니다.
+stud|He was a champion sprinter.|그는 챔피언 단거리 선수였다.|그는 챔피언 단거리 선수였습니다.
+stud|He earned over two million dollars.|그는 2백만 달러 이상을 벌었다.|그는 2백만 달러 이상을 벌었습니다.
+mare|She is a maiden mare.|그녀는 처녀 암말이다.|그녀는 처녀 암말입니다.
+mare|Her last foal ran third.|그녀의 마지막 새끼는 세 번째로 달렸다.|그녀의 마지막 새끼는 세 번째로 달렸습니다.
+mare|What is your plan for this mare?|이 암말에 대한 당신의 계획은 무엇입니까?|이 암말에 대한 계획은 무엇입니까?
+mare|She is a maiden mare. What is your plan for her?|그녀는 처녀 암말이다. 그녀를 위한 당신의 계획은 무엇인가?|그녀는 처녀 암말입니다. 그녀를 위한 계획은 무엇인가요?
+mare|Is this your mare?|이게 네 암말인가?|이게 선생님의 암말인가요?
+mare|She is due on March tenth.|그녀는 3월 10일로 예정되어 있다.|그녀는 3월 10일로 예정되어 있습니다.
+mare|She is in foal to a stakes winner.|그녀는 주요 경주의 승자에 의해 임신했다.|그녀는 주요 경주의 승자에 의해 임신했습니다.
+train|Hi, welcome to the farm.|안녕, 농장에 오신 것을 환영합니다.|안녕하세요, 농장에 오신 것을 환영합니다.
+train|He ran fourth on Sunday.|그는 일요일에 4위를 했다.|그는 일요일에 4위를 했습니다.
+train|What are your plans for him?|그에 대한 당신의 계획은 무엇입니까?|그에 대한 계획은 무엇입니까?
+train|What do you think of your horse?|당신의 말에 대해 어떻게 생각하십니까?|선생님의 말에 대해 어떻게 생각하십니까?
+train|How is your horse doing?|당신의 말은 어떻게 지내고 있습니까?|선생님의 말은 어떻게 지내고 있습니까?
+train|Do you want me to go ahead?|내가 앞으로 나아가길 원하는가?|제가 앞으로 나아가길 원하나요?
+train|That is your horse over there.|저기 당신의 말이 있습니다.|저기 선생님의 말이 있습니다.
+train|His shins are a little sore.|그의 정강이는 조금 아프다.|그의 정강이는 조금 아픕니다.
+train|He is doing really well.|그는 정말 잘하고 있다.|그는 정말 잘하고 있습니다.
+train|Your yearling is broke now.|당신의 1세마는 지금 타도록 훈련받습니다.|선생님의 1세마는 지금 타도록 훈련받습니다.
+train|Are you okay with that?|당신은 그것으로 괜찮습니까?|그것으로 괜찮습니까?
+train|Nice to meet you.|만나서 반가워요.|만나서 반갑습니다.
+train|What time works for you tomorrow?|내일 당신에게 어떤 시간이 효과가 있습니까?|내일 선생님께 어떤 시간이 효과가 있습니까?
+rehab|Welcome to our farm. Did you find us okay?|우리 농장에 오신 것을 환영합니다. 우리가 괜찮은 줄 찾았어?|우리 농장에 오신 것을 환영합니다. 우리가 괜찮은 줄 찾았어요?
+rehab|What do you want to do with him after this?|그 후 그와 무슨 일을 하고 싶은가?|그 후 그와 무슨 일을 하고 싶으세요?
+daily|I grew up on a farm in Texas.|나는 텍사스의 한 농장에서 자랐다.|저는 텍사스의 한 농장에서 자랐습니다.
+daily|Is everything all right with your room?|모든 것이 당신의 방과 함께 맞습니까?|모든 것이 방과 함께 맞습니까?
+daily|Is everything okay?|모든 것이 괜찮습니까?|다 괜찮으세요?
+daily|How is everything going?|모든 것이 어떻게 진행되고 있습니까?|어떻게 지내세요?
+daily|We have two horses at home.|집에는 두 마리의 말이 있다.|집에는 두 마리의 말이 있습니다.
+work|Is everything all right?|모든 것이 맞습니까?|다 괜찮으세요?
+food|Is everything okay?|모든 것이 괜찮습니까?|다 괜찮으세요?
+food|How is everything?|모든 것이 어떻게?|다 괜찮으세요?
+hotel|Is everything okay with your room?|당신의 방과 함께 모든 것이 괜찮습니까?|방과 함께 모든 것이 괜찮습니까?
+hotel|How is your room?|당신의 방은 어떤가요?|방은 어떤가요?
+hotel|How is everything with the room?|방의 모든 것이 어떻게?|방의 모든 것이 어떻게요?
+hotel|Is the room comfortable?|방은 편안한가?|방은 편안한가요?
+hotel|Are there any problems with your room?|당신의 방에 문제가 있습니까?|방에 문제가 있습니까?
+hotel|How do you like your room?|당신은 당신의 방을 어떻게 좋아합니까?|방을 어떻게 좋아합니까?
+hotel|Is everything okay?|모든 것이 괜찮습니까?|다 괜찮으세요?
+hotel|How is everything?|모든 것이 어떻게?|다 괜찮으세요?
+hotel|How is the food?|음식은 어때?|음식은 어때요?
+hotel|How was your stay?|당신의 체류는 어땠나요?|체류는 어땠나요?
+hotel|Did you sleep well?|잘 잤어?|잘 잤어요?
+entry|Any farms, ranches or livestock?|농장, 목장 또는 가축?|농장, 목장 또는 가축이요?
+entry|We need to know if you have been near cattle.|우리는 당신이 가축 근처에 있는지 알아야 합니다.|우리는 선생님이 가축 근처에 있는지 알아야 합니다.
+sale|Is everything okay?|모든 것이 괜찮습니까?|다 괜찮으세요?
+sale|How much do you want me to bid?|내가 얼마를 입찰하기를 원합니까?|제가 얼마를 입찰하기를 원합니까?
+sale|The reserve is seventy-five thousand.|최소 가격은 7만5000명이다.|최소 가격은 7만5000명입니다.
+sale|Are you going to bid on him?|당신은 그에게 입찰 할 것인가?|그에게 입찰 할 건가요?
+track|He won the race!|그는 경주에서 이겼다!|그는 경주에서 이겼습니다!
+track|Your horse won by three lengths.|당신의 말은 3 길이로 이겼습니다.|선생님의 말은 3 길이로 이겼습니다.
+track|We won! Come down to the winner's circle.|우리가 이겼다! 승자의 원으로 내려와라.|우리가 이겼습니다! 승자의 원으로 내려오세요.
+track|He finished third.|그는 3위를 했다.|그는 3위를 했습니다.
+track|She ran well but got tired late.|그녀는 잘 달렸지만 늦게 피곤했다.|그녀는 잘 달렸지만 늦게 피곤했습니다.
+track|He was beaten by a neck.|그는 목에 맞았다.|그는 목에 맞았습니다.
+track|The jockey said he did not like the dirt.|기수는 흙이 마음에 안 된다고 했다.|기수는 흙이 마음에 안 된다고 했습니다.
+track|He bled a little after the race.|그는 경주 후 조금 피를 흘렸다.|그는 경주 후 조금 피를 흘렸습니다.
+track|How are your horses doing in Korea?|당신의 말은 한국에서 어떻게 지내고 있습니까?|선생님의 말은 한국에서 어떻게 지내고 있습니까?
+vet|Should we X-ray him again?|다시 엑스레이를 해야 할까?|다시 엑스레이를 해야 할까요?
+vet|Is he still lame?|그는 여전히 절름발이인가?|그는 여전히 절름발이인가요?
+vet|I recommend surgery to take it out.|나는 그것을 꺼내기 위해 수술을 추천한다.|저는 그것을 꺼내기 위해 수술을 추천합니다.
+vet|The surgery did not go well.|수술은 잘 진행되지 않았다.|수술은 잘 진행되지 않았습니다.
+entry|Look straight into the camera. Don't move.|카메라를 똑바로 들여다 보라. 움직이지 마세요.|카메라를 똑바로 들여다 보세요. 움직이지 마세요.
+entry|Is this your bag? Open it for me, please.|이게 네 가방이? 나를 위해 열어주세요.|이게 선생님의 가방인가요? 저를 위해 열어주세요.
+entry|You can't bring this into the country.|당신은 이것을 국내로 가져올 수 없습니다.|선생님은 이것을 국내로 가져올 수 없습니다.
+entry|I have to take this away from you.|나는 이것을 당신에게서 빼앗아야 합니다.|저는 이것을 선생님에게서 빼앗아야 합니다.
+entry|Who packed your bags?|누가 당신의 가방을 포장 했습니까?|누가 가방을 포장 했습니까?
+entry|You should have filled this out on the plane.|당신은 비행기에서 이것을 채워야 했습니다.|선생님은 비행기에서 이것을 채워야 했습니다.
+entry|Did somebody give you anything to carry?|누군가 당신에게 운반 할 것을 주었습니까?|누군가 선생님께 운반 할 것을 주었습니까?
+air|I'm afraid you missed your connection.|나는 당신이 당신의 연결을 놓친 것을 두려워합니다.|저는 손님이 연결을 놓친 것을 두려워합니다.
+air|There's nothing I can do about it.|내가 할 수 있는 일은 아무것도 없다.|제가 할 수 있는 일은 아무것도 없습니다.
+air|You have to check that bag. It's too big.|그 가방을 확인해야 한다. 너무 큽니다.|그 가방을 확인해야 합니다. 너무 큽니다.
+air|Would you mind switching seats with me?|나와 함께 좌석을 바꾸는 게 마음에 나요?|저와 함께 좌석을 바꾸는 게 마음에 나요?
+hotel|The pool closes at ten.|수영장은 10시에 닫는다.|수영장은 10시에 닫습니다.
+hotel|I'll have it fixed by this evening.|나는 오늘 저녁까지 그것을 고칠 것이다.|저는 오늘 저녁까지 그것을 고칠 것입니다.
+taxi|I don't have change for a hundred.|나는 100에 대한 변화가 없다.|저는 100에 대한 변화가 없습니다.
+taxi|You'd better take the subway.|지하철을 타고가는 것이 좋을 거야|지하철을 타고가는 것이 좋을 거예요.
+food|It's really spicy. Are you sure you can handle it?|정말 매운맛이 납니다. 당신은 그것을 처리 할 수 있다고 확신합니까?|정말 매운맛이 납니다. 그것을 처리 할 수 있다고 확신합니까?
+food|I'd recommend the ribeye. Everybody loves it.|ribeye를 추천하고 싶습니다. 모두가 그것을 사랑한다.|ribeye를 추천하고 싶습니다. 모두가 그것을 사랑합니다.
+food|You don't have to wait. I have a table for you now.|기다릴 필요가 없습니다. 나는 지금 당신을 위한 테이블이 있습니다.|기다릴 필요가 없습니다. 저는 지금 손님을 위한 테이블이 있습니다.
+food|It comes with soup or salad. Which one do you want?|그것은 수프 또는 샐러드와 함께 제공됩니다. 어느 쪽을 원하는가?|그것은 수프 또는 샐러드와 함께 제공됩니다. 어느 쪽을 원하나요?
+shop|Show me your ID.|신분증을 보여주주세요.|신분증을 보여주세요.
+shop|We ran out of that color.|우리는 그 색에서 벗어났다.|우리는 그 색에서 벗어났습니다.
+health|You broke your wrist.|당신은 손목을 부러뜨렸다.|선생님은 손목을 부러뜨렸습니다.
+health|Drink a lot of water and get some sleep.|물을 많이 마시고 잠을 좀 자라.|물을 많이 마시고 잠을 좀 주무세요.
+health|You're going to be fine.|넌 괜찮을 거야|선생님은 괜찮을 거예요.
+work|I'm very happy that you came.|네가 온 걸로 정말 기뻐.|선생님이 온 걸로 정말 기뻐요.
+work|Your presentation was wonderful. I learned a lot.|당신의 소개팅은 훌륭했습니다. 나는 많은 것을 배웠다.|선생님의 소개팅은 훌륭했습니다. 저는 많은 것을 배웠습니다.
+work|I wish we had more time.|시간이 더 있었으면 좋겠다.|시간이 더 있었으면 좋겠습니다.
+work|Honestly, I was a little disappointed.|솔직히 조금 실망했다.|솔직히 조금 실망했습니다.
+work|You should talk to Sarah about that.|당신은 그것에 대해 사라와 이야기해야 합니다.|선생님은 그것에 대해 사라와 이야기해야 합니다.
+work|I'm not good at speaking in public.|나는 대중에서 말하는 것을 잘하지 않는다.|저는 대중에서 말하는 것을 잘하지 않습니다.
+daily|I love your jacket. Where did you get it?|나는 당신의 재킷을 사랑합니다. 어디서 냈어?|저는 선생님의 재킷을 사랑합니다. 어디서 냈어요?
+daily|What did you do yesterday?|어제 뭐 했다고?|어제 뭐 했다고요?
+daily|I'm so tired. I couldn't sleep last night.|너무 피곤합니다. 어젯밤에 잠이 못 잤어|너무 피곤합니다. 어젯밤에 잠이 못 잤어요.
+daily|I hope you feel better soon.|곧 기분이 좋아지길 바란다.|곧 기분이 좋아지길 바랍니다.
+daily|I think you're going to like it.|나는 당신이 그것을 좋아할 것이라고 생각합니다.|저는 선생님이 그것을 좋아할 것이라고 생각합니다.
+daily|It's raining. Do you want to borrow my umbrella?|비가 온다. 내 우산을 빌려줄까?|비가 옵니다. 제 우산을 빌려 드릴까요?
+daily|I'm proud of you.|나는 네가 자랑스럽다.|저는 선생님이 자랑스럽습니다.
+daily|Tell me about your family.|가족에 대해 말해줘.|가족에 대해 말해 주세요.
+daily|Whatever you want.|당신이 원하는 것은 무엇이든.|선생님이 원하는 것은 무엇이든이요.
+daily|You left your phone on the table.|당신은 당신의 전화를 테이블 위에 남겨 두었습니다.|선생님은 전화를 테이블 위에 남겨 두었습니다.
+train|Come look at this. Her leg is a little warm.|이걸 봐. 그녀의 다리는 조금 따뜻하다.|이걸 보세요. 그녀의 다리는 조금 따뜻합니다.
+train|I worked him by himself this morning.|나는 오늘 아침 혼자 일했다.|저는 오늘 아침 혼자 일했습니다.
+train|I need to know by Friday if you want to run him.|금요일까지 당신이 그를 운영하고 싶은지 알아야 합니다.|금요일까지 선생님이 그를 운영하고 싶은지 알아야 합니다.
+train|If I were you, I would sell him.|내가 당신이라면, 나는 그를 팔 것이다.|제가 선생님이라면, 저는 그를 팔 것입니다.
+train|I'll take good care of your horse.|나는 당신의 말을 잘 돌볼 것입니다.|저는 선생님의 말을 잘 돌볼 것입니다.
+train|It costs about a hundred and twenty dollars a day.|하루에 약 120달러의 비용이 든다.|하루에 약 120달러의 비용이 듭니다.
+train|He kicked me yesterday.|그는 어제 나를 걷어찼다.|그는 어제 저를 걷어찼습니다.
+train|She loves to run. Watch her ears.|그녀는 달리는 것을 좋아한다. 그녀의 귀를 지켜보세요.|그녀는 달리는 것을 좋아합니다. 그녀의 귀를 지켜보세요.
+sale|I'll be honest with you. He has a throat problem.|솔직히 말해서. 그는 목에 문제가 있다.|솔직히 말해서. 그는 목에 문제가 있습니다.
+sale|You got a good deal.|당신은 좋은 거래를 했습니다.|선생님은 좋은 거래를 했습니다.
+sale|Somebody else is looking at him, too.|다른 누군가도 그를 보고 있다.|다른 누군가도 그를 보고 있습니다.
+sale|Take him out and walk him for this gentleman.|그를 데리고 나가서 이 신사를 위해 걸어라.|그를 데리고 나가서 이 신사를 위해 걸으세요.
+stud|He's the best horse I've ever had.|그는 내가 가진 최고의 말입니다.|그는 제가 가진 최고의 말입니다.
+mare|The foal stood up right away.|새끼는 바로 일어섰다.|새끼는 바로 일어섰습니다.
+track|Hurry up! The race is about to start.|서둘러! 경주가 곧 시작됩니다.|서두르세요! 경주가 곧 시작됩니다.
+track|I can't believe we won!|우리가 이겼다는 걸 믿을 수 없어!|우리가 이겼다는 걸 믿을 수 없어요!
+track|Give me your ticket. I'll cash it for you.|나에게 당신의 티켓을 줘. 나는 너를 위해 그것을 현금화 할 것이다.|저에게 티켓을 주세요. 저는 그것을 현금화 할 것입니다.
+vet|I'm sorry. There's nothing more we can do for him.|미안해. 우리가 그를 위해 할 수 있는 것은 아무것도 없다.|죄송합니다. 우리가 그를 위해 할 수 있는 것은 아무것도 없습니다.
+vet|You need to make a decision quickly.|빨리 결정을 내려야 한다.|빨리 결정을 내려야 합니다.
+vet|Don't ride him until I see him again.|내가 그를 다시 볼 때까지 그를 타지 마라.|제가 그를 다시 볼 때까지 그를 타지 마세요.
+work|and that is why I believe|그래서 나는 믿는다.|그래서 저는 믿습니다.
+work|The company lost almost two billion dollars last year, and its stock price fell by more than thirty percent.|이 회사는 지난해 거의 20억 달러를 잃었고, 주가는 30% 이상 하락했다.|이 회사는 지난해 거의 20억 달러를 잃었고, 주가는 30% 이상 하락했습니다.
+work|When you fail, you learn something that success can never teach you.|당신이 실패 할 때, 당신은 성공이 결코 가르쳐 줄 수 없는 것을 배웁니다.|실패 할 때, 선생님은 성공이 결코 가르쳐 줄 수 없는 것을 배웁니다.
+work|"We are not going to give up," the mayor told reporters on Monday.|"우리는 포기하지 않을 것"이라고 시장은 월요일 기자들에게 말했다.|"우리는 포기하지 않을 것"이라고 시장은 월요일 기자들에게 말했습니다.
+work|But it can tell you when something is wrong before you can see it.|그러나 그것은 당신이 그것을보기 전에 뭔가 잘못되었을 때를 말할 수 있습니다.|그러나 그것은 그것을보기 전에 뭔가 잘못되었을 때를 말할 수 있습니다.
+work|So what does this mean for you?|이것이 당신에게 무엇을 의미합니까?|이것이 선생님께 무엇을 의미합니까?
+work|It means that you should listen to your people and look at your numbers.|그것은 당신이 당신의 사람들의 말을 듣고 당신의 숫자를 보아야 한다는 것을 의미합니다.|그것은 선생님이 사람들의 말을 듣고 선생님의 숫자를 보아야 한다는 것을 의미합니다.
+work|Thank you very much. I'm happy to take any questions.|대단히 감사합니다. 나는 어떤 질문을 기꺼이 받아 들일 수 있습니다.|감사합니다. 저는 어떤 질문을 기꺼이 받아 들일 수 있습니다.
+work|The two leaders will meet in Geneva next week to discuss trade.|두 정상은 다음 주 제네바에서 만나 무역에 대해 논의할 예정이다.|두 정상은 다음 주 제네바에서 만나 무역에 대해 논의할 예정입니다.
+work|He said he had no plans to resign.|그는 사임할 계획이 없다고 말했다.|그는 사임할 계획이 없다고 말했습니다.
+work|The team has lost five games in a row.|팀은 5경기 연속 패했다.|팀은 5경기 연속 패했습니다.
+train|Good morning! You're here early.|좋은 아침! 당신은 일찍 여기 있습니다.|안녕하세요. 선생님은 일찍 여기 있습니다.
+train|To be honest with you, I'm a little worried about her left front.|솔직히 말해서, 나는 그녀의 왼쪽 전선에 대해 조금 걱정하고 있습니다.|솔직히 말해서, 저는 그녀의 왼쪽 전선에 대해 조금 걱정하고 있습니다.
+train|The vet's coming at eleven. Can you stay until then?|수의사는 11시에 올 것입니다. 그때까지 머물 수 있을까?|수의사는 11시에 올 것입니다. 그때까지 머물 수 있을까요?
+train|You should come and see us more often.|더 자주 와서 보자.|더 자주 와서 봅시다.
+sale|Have you decided?|결정하셨습니까?|결정하셨어요?
+food|Have you decided?|결정하셨습니까?|주문하시겠어요?
+health|Anything else?|다른 거?|그 밖에 또 있으세요?
+shop|Anything else?|다른 거?|더 필요하신 것 있으세요?
+work|Is that all?|그게 다요?|그게 다인가요?
+food|Is that all?|그게 다요?|더 필요하신 것 있으세요?
+work|Next.|다음.|다음이요.
+entry|Next.|다음.|다음 분, 오세요.
+taxi|Okay?|알겠죠?|괜찮으세요?
+taxi|Okay.|좋아요.|알겠습니다.
+train|Got it?|알았어?|이해되셨어요?
+train|Got it.|알았어.|알겠습니다.
+daily|Sorry?|미안해?|네? 다시 말씀해 주시겠어요?
+daily|Sorry.|미안해.|죄송합니다.
+daily|Excuse me?|실례합니다?|네? 다시 말씀해 주시겠어요?
+hotel|You too.|너도.|손님도요.
+work|You too.|너도.|선생님도요.
+food|All set?|모두 설정?|다 되셨어요?
+food|All set.|모두 세트.|다 됐습니다.
+shop|Please come again.|다시 오시기 바랍니다.|또 오세요.
+work|Shall we?|우리가 할까요?|가시죠.
+work|Shall we start?|시작할까요?|시작하시죠.
+daily|Good?|좋은?|괜찮으세요?
+daily|No?|아니?|아니요?
+daily|Really?|정말?|정말요?
+daily|Really.|정말.|정말요?
+daily|Sure?|물론이죠?|확실하세요?
+daily|Maybe?|아마?|아마요?
+daily|Me too.|저도.|저도요.
+work|That's all?|그게 다야?|그게 다예요?
+work|That's it?|그게 다야?|그게 다예요?
+work|What?|뭐?|네? 뭐라고 하셨어요?
+work|Why?|왜?|왜요?
+work|Who?|누구?|누구요?
+work|When?|언제?|언제요?
+work|Where?|어딨어?|어디요?
+work|How?|어떻게?|어떻게요?
+work|How so?|어떻게?|어떻게요?
+work|How much?|얼마?|얼마예요?
+work|How long?|얼마나 오래?|얼마나 오래요?
+work|Which one?|어느 쪽?|어느 쪽이요?
+work|What for?|무엇을 위해?|무슨 일로요?
+work|What else?|또 뭐?|그 밖에는요?
+work|Where exactly?|정확히 어디?|정확히 어디요?
+work|Since when?|언제부터?|언제부터요?
+work|With who?|누구와 함께?|누구와 함께요?
+work|For what?|무엇을 위해?|무슨 일로요?
+work|Who is it?|누구지?|누구세요?
+work|What is it?|뭐지?|뭐죠?
+work|Is it?|그게지?|그래요?
+work|Do you?|당신은?|그러세요?
+work|Did you?|그랬어?|그러셨어요?
+work|Are you?|당신은?|그러세요?
+work|Can you?|할 수 있니?|하실 수 있으세요?
+work|Would you?|당신은?|그러시겠어요?
+work|You do?|당신은?|그러세요?
+work|You did?|그랬나요?|그러셨어요?
+work|It is.|그것은.|네, 그렇습니다.
+work|I am.|나는.|네, 그렇습니다.
+work|I can't.|나는 할 수 없다.|저는 할 수 없습니다.
+work|I will.|나는 할 것이다.|그렇게 하겠습니다.
+work|So do I.|나도 그렇게 한다.|저도 그렇게 합니다.
+work|Neither do I.|나도 아니다.|저도 아닙니다.
+work|Too bad.|너무 나쁘다.|안타깝네요.
+work|Of course not.|물론 아니다.|물론 아닙니다.
+work|Not really.|사실은 아니다.|꼭 그렇지는 않아요.
+work|Not at all.|전혀 그렇지 않다.|전혀 그렇지 않습니다.
+work|Not today.|오늘은 아니다.|오늘은 아닙니다.
+work|Fair enough.|충분히 공정합니다.|일리 있는 말씀이네요.
+work|Good point.|좋은 점.|좋은 지적이세요.
+work|Whatever.|무엇이든.|아무거나요.
+work|Oh no.|오, 아니.|이런.
+work|Oh my God.|오 마이 갓.|세상에.
+work|Wow.|와우.|와.
+work|Hmm.|흠.|음.
+work|Actually.|사실.|사실은.
+work|Happy birthday.|생일 축하해.|생일 축하합니다.
+work|Enjoy.|즐겨라.|즐기세요.
+work|Listen.|들어봐.|들어 보세요.
+work|Whoa.|와.|워워.
+work|Hurry.|서둘러.|서두르세요.
+work|Slow down.|천천히.|천천히 하세요.
+work|Trust me.|날 믿어.|저를 믿으세요.
+work|Allow me.|날 허락한다.|제가 해 드릴게요.
+work|Tell me.|말해줘.|말해 주세요.
+work|Forget it.|잊어 버려.|잊어 버리세요.
+work|Stop it.|그만둬.|그만두세요.
+work|Take it.|가져 가라.|가져 가세요.
+work|Over here.|여기로.|이쪽이요.
+work|Over there.|저기.|저쪽이요.
+work|Right here.|바로 여기.|바로 여기요.
+work|Right there.|바로 저기.|바로 저기요.
+work|Right now.|지금 당장.|지금 당장이요.
+work|Right away.|바로.|바로요.
+work|Up here.|여기.|여기요.
+work|Outside.|밖에.|밖에요.
+work|Tomorrow.|내일.|내일이요.
+work|Tonight.|오늘 밤.|오늘 밤이요.
+work|Tomorrow morning.|내일 아침.|내일 아침이요.
+work|Two days.|이틀.|이틀이요.
+work|Ten dollars.|10달러.|10달러요.
+work|Second floor.|2층.|2층이요.
+work|Around the corner.|모퉁이를 돌다.|모퉁이를 돌면 있습니다.
+work|Across the street.|길 건너.|길 건너편에 있습니다.
+work|On the left.|왼쪽.|왼쪽이요.
+work|To the right.|오른쪽으로.|오른쪽으로요.
+work|Straight ahead.|똑바로 앞으로.|똑바로 앞으로요.
+entry|Is this your bag?|이게 네 가방이?|이게 선생님의 가방인가요?
+entry|Are these your bags?|이 가방은 당신의 가방인가요?|이 가방은 선생님의 가방인가요?
+entry|Is she your wife?|그녀는 당신의 아내입니까?|그녀는 선생님의 아내입니까?
+entry|Is he your son?|그는 당신의 아들입니까?|그는 선생님의 아들입니까?
+hotel|Is this your car?|이게 네 차?|이게 손님의 차인가요?
+hotel|That's your room over there.|저기 당신의 방입니다.|저기 손님의 방입니다.
+hotel|This is your key card.|이것은 당신의 열쇠 카드입니다.|이것은 손님의 열쇠 카드입니다.
+hotel|Here is your receipt.|여기 당신의 영수증이 있습니다.|여기 영수증이 있습니다.
+air|Is this your seat?|이게 네 자리인가?|이게 손님의 자리인가요?
+air|I think this is your seat.|나는 이것이 당신의 자리라고 생각합니다.|저는 이것이 손님의 자리라고 생각합니다.
+air|Your seat is in the back.|당신의 자리는 뒤쪽에 있습니다.|자리는 뒤쪽에 있습니다.
+food|Is this your table?|이게 네 테이블이?|이게 손님의 테이블인가요?
+food|How's your food?|당신의 음식은 어때?|음식은 어때요?
+shop|Is this your card?|이게 네 카드인가?|이게 손님의 카드인가요?
+shop|What's your size?|당신의 크기는 무엇입니까?|크기는 무엇입니까?
+taxi|Is this your hotel?|이 호텔이 당신의 호텔인가요?|이 호텔이 손님의 호텔인가요?
+health|What are your symptoms?|당신의 증상은 무엇입니까?|증상은 무엇입니까?
+work|What's your opinion?|당신의 의견은 무엇입니까?|의견은 무엇입니까?
+work|Is this your idea?|이게 당신의 아이디어인가요?|이게 선생님의 아이디어인가요?
+work|I read your paper last night.|어젯밤에 네 논문을 읽었어.|어젯밤에 선생님의 논문을 읽었어요.
+work|I like your idea.|나는 당신의 아이디어를 좋아합니다.|저는 선생님의 아이디어를 좋아합니다.
+work|I got your email.|나는 당신의 이메일을 받았습니다.|저는 선생님의 이메일을 받았습니다.
+work|We received your application.|우리는 당신의 신청을 받았습니다.|우리는 선생님의 신청을 받았습니다.
+work|I'll carry your bag.|네 가방을 들고 다닐게.|선생님의 가방을 들고 다닐게요.
+work|I'll call your name.|나는 당신의 이름을 부를 것입니다.|저는 선생님의 이름을 부를 것입니다.
+work|I put your bag over there.|나는 당신의 가방을 거기에 넣었습니다.|저는 선생님의 가방을 거기에 넣었습니다.
+work|I found your phone.|나는 당신의 전화를 찾았습니다.|저는 선생님의 전화를 찾았습니다.
+daily|I like your hat.|나는 당신의 모자를 좋아합니다.|저는 선생님의 모자를 좋아합니다.
+daily|I love your accent.|나는 당신의 억양을 사랑합니다.|저는 선생님의 억양을 사랑합니다.
+daily|Let me take your coat.|코트를 가져가게 해줘|코트를 가져가게 해 주세요.
+daily|Let me see your ticket.|당신의 티켓을 보자.|티켓을 볼게요.
+daily|Let's take a picture together.|함께 사진을 찍자.|함께 사진을 찍읍시다.
+daily|Let's get something to eat.|먹을 것을 얻자.|먹을 것을 얻읍시다.
+daily|Let's meet at seven.|7시에 만나자.|7시에 만납시다.
+daily|Let's not talk about it.|그것에 대해 이야기하지 말자.|그것에 대해 이야기하지 맙시다.
+daily|Let's wait here.|여기서 기다리자.|여기서 기다립시다.
+daily|Let me do that for you.|내가 너를 위해 그렇게 할 수 있도록.|제가 해 드릴게요.
+daily|Let me introduce myself.|나 자신을 소개하자.|제 소개를 하겠습니다.
+train|Is this your horse?|이게 당신의 말인가요?|이게 선생님의 말인가요?
+train|I rode your horse yesterday.|나는 어제 당신의 말을 탔다.|저는 어제 선생님의 말을 탔습니다.
+train|I'll show you your horse.|나는 당신에게 당신의 말을 보여줄 것입니다.|저는 선생님께 선생님의 말을 보여 드리겠습니다.
+train|How old is your horse?|당신의 말은 몇 살입니까?|선생님의 말은 몇 살입니까?
+train|Is your horse eating well?|당신의 말은 잘 먹고 있습니까?|선생님의 말은 잘 먹고 있습니까?
+train|What's your horse's name?|당신의 말의 이름은 무엇입니까?|선생님의 말의 이름은 무엇입니까?
+train|Cut the apple before you feed him.|당신이 그를 먹이기 전에 사과를 자르십시오.|그를 먹이기 전에 사과를 자르십시오.
+train|Get up.|일어나라.|일어나세요.
+train|Lead him out.|그를 밖으로 이끌어.|그를 밖으로 이끄세요.
+train|Cross the street here.|여기서 길을 건너다.|여기서 길을 건넙니다.
+train|His name is Bob.|그의 이름은 밥이다.|그의 이름은 밥입니다.
+train|Stay with him.|그와 함께 있어라.|그와 함께 계세요.
+train|Follow that truck.|그 트럭을 따라.|그 트럭을 따르세요.
+sale|Is that your final offer?|그게 당신의 마지막 제안인가요?|그게 선생님의 마지막 제안인가요?
+sale|What's your budget?|당신의 예산은 무엇입니까?|선생님의 예산은 무엇입니까?
+sale|Your bid was too low.|당신의 입찰가가 너무 낮습니다.|입찰가가 너무 낮습니다.
+sale|Your agent called me.|당신의 에이전트가 나를 불렀다.|선생님의 에이전트가 저를 불렀습니다.

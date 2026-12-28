@@ -454,6 +454,122 @@ t('이음말에서 나누기: 까닭과 맞섬으로 이어진 긴 말만 끊고
   for (const s of ['사진을 찍어서 보내 주세요', '사진을 찍어서 보내고 싶어요', '체중을 재서 알려 주세요', '초대해 주셔서 정말 감사합니다', '기다리게 해서 정말 죄송합니다', '뭘 먹었는데 배가 아파요', '어디가 아파서 병원에 갔어요', '수입 허가서 좀 보여 주세요']) eq(cut(s), [], s);
   for (const s of ['여기 앉아서 기다려도 돼요', '집에 가서 쉬고 싶어요', '만나서 반갑습니다', '늦어서 죄송합니다', '전화해서 물어봐 주세요', '약을 먹고 나서 좀 나아졌어요', '호텔에서 공항까지 얼마나 걸려요', '비가 와서 못 갔어요', '이거 얼마예요']) eq(cut(s), [], s);
 });
+// ── 앱 번역기의 우리말을 높임말로(v1.8.2). test/high.txt 는 진짜 번역기가 낸 글을 눈으로 읽고 고른 것
+const HIGH = fs.readFileSync(path.join(__dirname, 'high.txt'), 'utf8').split('\n').filter(Boolean).map(l => l.split('|')), POLITE = /(?:니다|니까|[가-힣]요|죠|시오|시다|네)["'”’)]*[.?!…]*$|^(?:와|음|이런|세상에|워워|사실은)\.$/;      // 감탄에는 높임이 없다
+t('높임말: 번역기가 반말투로 맺은 것을 높임말로, 너·당신·나는 손님(선생님)·저로', () => {
+  eq(HIGH.filter(([sit, en, raw, ko]) => C.koHigh(raw, en, sit) !== ko).map(([sit, en, raw, ko]) => `${en} | ${raw} → ${C.koHigh(raw, en, sit)} (바람 ${ko})`), []); assert(HIGH.length > 250);
+  eq(HIGH.flatMap(([, , , ko]) => ko.split(/(?<=[.?!…])["'”’)]*\s+/)).filter(x => !POLITE.test(x) && !/(?:하나, 둘|판매|솔직히 말해서)/.test(x)), []);
+  // 짝: 영어를 모를 때(''), 이름씨(영어·올해·의자)와 이미 높임말인 것
+  for (const [a, b, en = '', sit = 'daily'] of [['내가 너를 위해 무엇을 할 수 있니?', '무엇을 도와드릴까요?', 'What can I do for you?', 'entry'], ['내가 너를 위해 이것을 가져갈 수 있니?', '제가 이것을 가져갈까요?', 'Can I take this for you?', 'food'], ['여기서 멈출 수 없다.', '여기서 멈출 수 없습니다.'], ['그는 의사다.', '그는 의사입니다.'], ['그는 절름발이다.', '그는 절름발이입니다.'], ['정말 비싸다.', '정말 비쌉니다.'], ['그것은 길다.', '그것은 깁니다.'], ['우리는 매일 걷는다.', '우리는 매일 걷습니다.'], ['무엇을 원하는가?', '무엇을 원하나요?'], ['그는 얼마나 큰가?', '그는 얼마나 큰가요?'], ['갈 것인가?', '갈 건가요?'], ['뭐가 문제니?', '뭐가 문제나요?'], ['이해했어?', '이해했어요?'], ['그건 내 거야.', '그건 제 거예요.'], ['서두르지 마.', '서두르지 마세요.'], ['달려라!', '달리세요!'], ['거기 앉아라.', '거기 앉으세요.'], ['문을 열어라.', '문을 여세요.'], ['내 말을 들어라.', '제 말을 들으세요.', 'Listen to me.'], ['이걸 만들어라.', '이걸 만드세요.'],
+    ['여기서 만나자.', '여기서 만납시다.'], ['서두르지 말자.', '서두르지 맙시다.'], ['그건 내 의자.', '그건 제 의자.'], ['내가 시도하자.', '제가 시도할게요.', 'Let me try.'], ['내가 너를 도와 줄게.', '제가 도와드릴게요.'], ['비가 온다, 그래서 못 간다.', '비가 옵니다. 그래서 못 갑니다.'], ['연기 냄새가 나는 방입니다.', '연기 냄새가 나는 방입니다.'], ['30일 내 반품할 수 있습니다.', '30일 내 반품할 수 있습니다.'], ['내일 보여 줄게.', '내일 보여 드릴게요.'], ['문이 네 개 있습니다.', '문이 네 개 있습니다.', 'There are four doors.'], ['그것은 "우리가 이긴다"는 뜻입니다.', '그것은 "우리가 이긴다"는 뜻입니다.'], ['영어.', '영어.'], ['올해.', '올해.'], ['나라.', '나라.'], ['네.', '네.'], ['있습니까?', '있습니까?'], ['좋아요.', '좋아요.'], ['그게 아니다.', '그게 아닙니다.'], ['지난주부터.', '지난주부터요.', 'Since last week.'], ['왼쪽 앞다리에서', '왼쪽 앞다리에서', 'in the left front leg'], ['도와 줄 수 있니?', '도와 주실 수 있나요?', 'Could you help me with this box?'], ['우산을 빌려줄까?', '우산을 빌려 드릴까요?']]) assert.strictEqual(C.koHigh(a, en, sit), b, a);
+  // 가게·호텔·공항에서는 손님, 그 밖에는 선생님. 묻는 말에서는 빼고, 내 영어의 뜻을 볼 때는 늘 선생님
+  for (const [sit, mine, b] of [['hotel', false, '손님은 512호에 있습니다.'], ['train', false, '선생님은 512호에 있습니다.'], ['hotel', true, '선생님은 512호에 있습니다.']]) assert.strictEqual(C.koHigh('당신은 512호에 있습니다.', "You're in room 512 now.", sit, mine), b);
+  assert.strictEqual(C.koHigh('당신은 창가 자리를 좋아합니까?', 'Do you like a window seat?', 'air'), '창가 자리를 좋아합니까?'); assert.strictEqual(C.koHigh('나는 당신의 재킷을 좋아한다.', 'I like your jacket.', 'daily'), '저는 선생님의 재킷을 좋아합니다.'); assert.strictEqual(C.koHigh('당신의 방은 준비되었다.', 'Your room is ready.', 'hotel'), '방은 준비되었습니다.');
+  assert.strictEqual(C.koHigh('나는 그가 준비되었다고 생각한다 …', 'I think he is ready', 'train'), '저는 그가 준비되었다고 생각합니다 …');      // 말하는 도중의 초벌
+});
+// 규칙마다 하나씩: 우리말(번역기) → 높임말 | 영어 | 상황. 영어가 없으면 짝을 모르는 것으로
+const PAIR = `그것은 TV다. > 그것은 TV입니다.
+여기서 길을 건너다. > 여기서 길을 건넙니다.
+그는 매일 배운다. > 그는 매일 배웁니다.
+그는 배우다. > 그는 배우입니다.
+저 사람은 우리 엄마다. > 저 사람은 우리 엄마입니다.
+이것은 김치다. > 이것은 김치입니다.
+하나 골라. > 하나 고르세요. | Pick one.
+이 버튼을 눌러. > 이 버튼을 누르세요. | Press this button.
+의사를 불러. > 의사를 부르세요. | Call a doctor.
+저 차를 따라. > 저 차를 따르세요. | Follow that car.
+나중에 들러. > 나중에 들르세요. | Come by later.
+이걸 잘라. > 이걸 자르세요. | Cut this.
+이 약을 발라. > 이 약을 바르세요. | Put this on.
+이름을 써. > 이름을 쓰세요. | Write your name.
+불을 꺼. > 불을 끄세요. | Turn off the light.
+눈을 떠. > 눈을 뜨세요. | Open your eyes.
+여기 누워. > 여기 누우세요. | Lie down here.
+그를 도와. > 그를 도우세요. | Help him.
+쓰레기를 주워. > 쓰레기를 주우세요. | Pick up the trash.
+조용히 해. > 조용히 하세요. | Be quiet.
+불을 켜. > 불을 켜세요. | Turn on the light.
+많이 먹어. > 많이 드세요. | Eat a lot.
+좀 자라. > 좀 주무세요. | Get some sleep.
+여기 있어. > 여기 계세요. | Stay here.
+열쇠가 여기 있어. > 열쇠가 여기 있어요. | Here is the key.
+도움이 오고 있어. > 도움이 오고 있어요. | Help is on the way.
+그는 여기서 일해. > 그는 여기서 일해요. | He works here.
+일어나라. > 일어나세요. | Get up.
+내가 이걸 만들자. > 제가 이걸 만들게요. | Let me make this.
+이걸 만들자. > 이걸 만듭시다. | Let's make this.
+서로 돕자. > 서로 도웁시다. | Let's help each other.
+내가 돕자. > 제가 도울게요. | Let me lend a hand.
+정말 미안해. > 정말 죄송합니다.
+만나서 반가워. > 만나서 반갑습니다.
+잘 부탁해. > 잘 부탁드립니다.
+물 좀 부탁해? > 물 좀 부탁드려도 될까요?
+이제 알았어. > 이제 알겠습니다.
+난 괜찮아. > 전 괜찮습니다.
+도움이 필요. > 도움이 필요합니다.
+응. > 네.
+그래. > 네.
+물론. > 물론이죠.
+잘 자. > 안녕히 주무세요.
+갈 수 있습니 까? > 갈 수 있습니까?
+그는 절름발이 다. > 그는 절름발이입니다.
+그는 의사가 다. > 그는 의사가 됩니다.
+잘 보여 요. > 잘 보여요.
+신분증을 보여주주세요. > 신분증을 보여주세요.
+그는 뭘 먹고 싶니? > 그는 뭘 먹고 싶은가요?
+뭘 먹고 싶니? > 뭘 먹고 싶으세요?
+화장실은 어디? > 화장실은 어디인가요?
+저 사람은 누구니까? > 저 사람은 누구인가요?
+무엇을 하느냐? > 무엇을 하나요?
+너는 그를 아니? > 그를 아세요? | Do you know him?
+그건 사실 아니? > 그건 사실 아니에요? | Isn't that true?
+이게 뭐니? > 이게 뭔가요?
+얼마니? > 얼마인가요?
+저건 누구니? > 저건 누구인가요?
+저게 네 차이니? > 저게 선생님의 차인가요? | Is that your car?
+네 여권을 보여 줘. > 여권을 보여 주세요. | Show me your passport.
+이게 네 가방이? > 이게 손님의 가방인가요? | Is this your bag? | hotel
+그게 사실? > 그게 사실인가요? | Is that true?
+기분이 좋니? > 기분이 좋은가요?
+배가 고프니? > 배가 고픈가요?
+그는 의사다? > 그는 의사입니까?
+내가 할래. > 제가 할래요.
+그건 사실이 아니야. > 그건 사실이 아니에요.
+시간이 없네. > 시간이 없네요.
+그는 빠른데. > 그는 빠른데요.
+당신들은 어디서 왔습니까? > 여러분은 어디서 왔습니까?
+지금 당신은 512호에 있습니다. > 지금 손님은 512호에 있습니다. | Right now you are in room 512. | hotel
+당신과 함께 가겠습니다. > 선생님과 함께 가겠습니다.
+너와 이야기하고 싶다. > 선생님과 이야기하고 싶습니다.
+나의 말입니다. > 제 말입니다.
+나한테 주세요. > 저한테 주세요.
+나 혼자 갔습니다. > 저 혼자 갔습니다.
+그건 나예요. > 그건 저예요.
+제발 앉아 주세요. > 앉아 주세요.
+문제는 나에게있다. > 문제는 저에게 있습니다.
+미안하지만 문을 닫았습니다. > 죄송하지만 문을 닫았습니다.
+이리 와. 앉아. > 이리 오세요. 앉으세요. | Come over and sit.
+너도. 버스가 늦다. > 손님도요. 버스가 늦습니다. | You too. The bus is late. | hotel
+나는 괜찮아, 걱정하지 마. > 저는 괜찮아요, 걱정하지 마세요. | I'm okay, don't worry.
+방을 보여줄 것이다. > 방을 보여 드리겠습니다. | I'll show you the room.
+방을 보여줄 수 있니? > 방을 보여 드릴 수 있나요? | May I show you the room?
+방을 보여줄 수 있니? > 방을 보여 주실 수 있나요? | Could you show me the room?
+그가 방을 보여줄 수 있니? > 그가 방을 보여 줄 수 있나요? | Can he show the room?
+엉뚱한 번역. > 금방 돌아올게요. | I’ll be right back.`.split('\n').map(l => l.split(/ > | \| ?/));
+t('높임말: 규칙마다 한 짝씩, 쉼표 앞의 한마디도', () => {
+  eq(PAIR.filter(([a, b, en = '', sit = 'daily']) => C.koHigh(a, en, sit) !== b).map(([a, b, en = '', sit = 'daily']) => `${a} → ${C.koHigh(a, en, sit)} (바람 ${b})`), []);
+  for (const w of '고마워 감사합니다/미안해 죄송합니다/축하해 축하합니다/조심해 조심하세요/안녕 안녕하세요/이봐 저기요/아니 아니요/응 네/그래 네/좋아 좋아요/알았어 알겠습니다/물론 물론이죠/맞아 맞아요/봐 보세요/들어봐 들어 보세요/잠깐 잠깐만요/기다려 기다리세요/걱정마 걱정 마세요/글쎄 글쎄요'.split('/')) { const i = w.indexOf(' '); assert.strictEqual(C.koHigh(w.slice(0, i) + ', 문은 열려 있습니다.', 'x, y z.', 'daily'), w.slice(i + 1) + ', 문은 열려 있습니다.', w); }
+});
+t('높임말: 이미 높임말인 우리말 2천여 문장은 그대로 두고, 흔한 한마디는 정해 둔 말로', () => {
+  const L = [...new Set([...C.sayPool().list.map(x => x.ko), ...C.SITS.flatMap(s => (s.drill || []).map(d => d[1]))])].map(s => s.replace(/([가-힣])$/, '$1.')); assert(L.length > 2200);
+  eq(L.filter(s => C.koHigh(s, 'x y z', '') !== s), ['불이야.', '도둑이야.', '그렇구나.']);
+  const seen = new Map(); for (const [k, v] of C.HI_SAY) { assert.strictEqual(C.hiKey(k), k, k); assert(POLITE.test(v) && !/(?:^|\s)(?:너|당신|나)(?:는|를|의)?\s/.test(v), k + ' ' + v); seen.set(k, v); }
+  for (const [en, sit, b] of [["You're welcome.", 'daily', '천만에요.'], ['Follow me, please.', 'hotel', '저를 따라오세요.'], ['Good morning. What can I do for you?', 'entry', '안녕하세요. 무엇을 도와드릴까요?'], ['Are you ready?', 'food', '주문하시겠어요?'], ["What's wrong?", 'health', '어디가 불편하세요?'],
+    // 같은 말도 묻는 말이면, 다른 상황이면 뜻이 다르다
+    ['Okay.', 'taxi', '알겠습니다.'], ['Okay?', 'taxi', '괜찮으세요?'], ['Right.', 'work', '맞습니다.'], ['Right?', 'work', '그렇죠?'], ['Excuse me.', 'daily', '실례합니다.'], ['Excuse me?', 'daily', '네? 다시 말씀해 주시겠어요?'], ['Have you decided?', 'sale', '결정하셨어요?'], ['Have you decided?', 'food', '주문하시겠어요?'], ['How many?', 'food', '몇 분이세요?'], ['How many?', 'shop', '몇 개 드릴까요?'], ['How many?', 'stud', '얼마나 많이요?'], ['Next.', 'entry', '다음 분, 오세요.'], ['You too.', 'hotel', '손님도요.'], ['You too.', 'train', '선생님도요.'], ['Shall we?', 'work', '가시죠.'], ['What?', 'daily', '네? 뭐라고 하셨어요?']]) assert.strictEqual(C.koHigh('엉뚱한 번역.', en, sit), b, en + ' ' + sit);
+  for (const [a, b, en] of [['다음.', '다음이요.', 'Next.'], ['다시 오세요.', '다시 오세요.', 'Come again.'], ['완벽한?', '완벽한?', 'Perfect?'], ['어쨌든.', '어쨌든.', 'Anyway.'], ['예를 들어.', '예를 들어.', 'For example.'], ['건배.', '건배.', 'Cheers.'], ['그게 다야.', '그게 다예요.', 'That was all.'], ['이리 와.', '이리 오세요.', 'Come right here.']]) assert.strictEqual(C.koHigh(a, en, 'work'), b, en);
+  assert.strictEqual(C.koHigh('준비가 됐어?', 'Are you ready?', 'train'), '준비가 됐어요?'); assert.strictEqual(C.koHigh('안녕, 우리 농장에 온 것을 환영해.', 'Hello, welcome to our farm.', 'mare'), '안녕하세요, 우리 농장에 온 것을 환영합니다.');
+});
 t('정해 둔 문장: 띄어쓰기·끝맺음·조사가 달라도 찾고, 때·쪽·수·상황이 다르면 찾지 않는다', () => {
   const got = (ko, sit) => { const r = C.sayOf(ko, sit); return r.set && r.set.en; };
   for (const [ko, sit, en] of [['화장실 어디에요', 'daily', 'Where is the restroom?'], ['계산서 주세요', 'food', 'Could we have the check, please?'], ['여권 여기 있어요', 'entry', "Here's my passport."], ['내일 봬요', 'daily', 'See you tomorrow.'], ['저는 회의에 참석하러 왔습니다', 'entry', "I'm here to attend a meeting."], ['성격이 어때요', 'stud', 'How is his temperament?']]) assert.strictEqual(got(ko, sit), en, ko);

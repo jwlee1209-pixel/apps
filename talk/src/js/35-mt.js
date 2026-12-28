@@ -14,8 +14,9 @@ function mtAsk(t, k = 'ko') {
 }
 // 그 일꾼에게 물어 둔 것을 모두 거둔다. e 가 있으면 안 됐다고 알린다
 function mtDrop(k, e) { for (const [id, q] of [...MTQ]) if (q.k === k) { MTQ.delete(id); if (e) q.no(e); } }
-// 앱 번역기로 한 번. sit 상황(말 이야기면 용어를 쉬운 말로 풀어 넣는다), draft 말하는 도중의 글(끝에 …를 달아 말끝을 짐작해 맺지 않게)
-async function mtOwn(en, sit, draft) {
+// 앱 번역기로 한 번. sit 상황(말 이야기면 용어를 쉬운 말로 풀어 넣는다), draft 말하는 도중의 글(끝에 …를 달아 말끝을 짐작해 맺지 않게), mine 내 영어의 뜻을 볼 때
+// 번역기는 반말투로 자주 맺으므로 높임말로 고쳐 준다(core/57-high.js 의 koHigh)
+async function mtOwn(en, sit, draft, mine) {
   const t0 = Date.now(), p = plainHorse(clip(squash(en), 900), sit), t = draft && !/[.?!]$/.test(p) ? p.replace(/[,;:]$/, '') + ' …' : p;
   try {
     let k = await mtAsk(t);
@@ -23,7 +24,7 @@ async function mtOwn(en, sit, draft) {
     const odd = s => koClump(s) || s.includes('\ufffd');    // 띄어쓰기를 통째로 빼먹거나 깨진 글자(U+FFFD)가 섞이면 한 번 더
     if (odd(k)) { const b = (await mtAsk('- ' + t)).replace(/^\s*[-–—]\s*/, ''); if (b && !odd(b)) k = b; else if (draft) return ''; }
     if (++KOWN.good > 40) KOWN.bad = 0;
-    return horseKo(koTidy(k.replace(/\ufffd+/g, ' ')), sit, en).replace(/\s*(\.{2,}|…)$/, ' …');
+    return horseKo(koHigh(koTidy(k.replace(/\ufffd+/g, ' ')), squash(en), sit, mine), sit, en).replace(/\s*(\.{2,}|…)$/, ' …');
   } catch (e) {                                           // 일꾼이 죽거나 멎었으면 다시 켜고, 세 번째면 그만 쓴다
     kitDrop('ko'); mtDrop('ko'); KOWN.good = 0;
     if (++KOWN.bad > 2) { KIT.ko.st = 'bad'; KIT.ko.err = String((e && e.message) || e); kitPaint(); } else kitLoad('ko');
@@ -51,7 +52,7 @@ async function ownSay(text, live = () => true, quick = false) {
   // 글만으로는 묻는 말인지 알 수 없으면(시간 있어요) 다른 쪽으로 옮길 글. ‘…했어요’처럼 지난 일은 거의 내 이야기라 하는 말로만 본다
   const other1 = (ko, en) => squash(ko).replace(/[.?!]+$/, '') + (asks(en) ? '.' : '?'), flipOf = en => { const one = r.parts.length === 1 && r.parts[0].ko; return one && !koMood(one).sure && !/[가-힣](?<!셨)(?:[었았]어요|했어요|갔어요|왔어요|됐어요|졌어요|렸어요|쳤어요|났어요|냈어요|샀어요|꼈어요)[.!]?$/.test(one) ? other1(one, en) : ''; };
   const turn = async (flip, en) => { const y = await sayLine(flip, hs, terms, enAsk); return live() && asks(y.en) !== asks(en) && wordsDiffer(y.en, en) ? { en: cleanEn(y.en), ko: '' } : null; };
-  const back = async t => { if (!live() || !kitGot('ko') || !(await kitLoad('ko'))) return ''; try { return await mtOwn(t, hs); } catch (e) { return ''; } };
+  const back = async t => { if (!live() || !kitGot('ko') || !(await kitLoad('ko'))) return ''; try { return await mtOwn(t, hs, false, true); } catch (e) { return ''; } };
   if (r.set) {
     let t = r.set.twin ? { en: r.set.twin.en, ko: r.set.twin.ko } : null;
     const flip = t ? other1(r.parts[0].ko, r.set.en) : enHere() ? flipOf(r.set.en) : '';

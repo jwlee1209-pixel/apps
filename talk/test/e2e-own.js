@@ -87,7 +87,7 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     await listen(p); await say(p, 'You can stay in the guest house tonight.'); await p.waitForSelector('.ln .ko.soft'); assert.match(await text(p, '.ln .ko.soft'), /^앱뜻 You can stay in the guest house tonight\.$/); assert.strictEqual((await items(p))[0][2], '', '초벌은 저장하지 않는다');
     await p.waitForFunction(() => /^뜻/.test(document.querySelector('.ln .ko').textContent) && !document.querySelector('.ln .ko.soft'));
     // 초벌을 만들 새도 없이 한꺼번에 온 짧은 말도
-    await say(p, 'Come in.'); await p.waitForFunction(() => { const x = document.querySelectorAll('.ln .ko')[1]; return x && x.classList.contains('soft') && x.textContent === '앱뜻 Come in.'; }, null, { timeout: 1300 }); await p.waitForFunction(() => window.__talk.cur().items.every(x => /^뜻/.test(x.ko))); await clean(o);
+    await say(p, 'Come in.'); await p.waitForFunction(() => { const x = document.querySelectorAll('.ln .ko')[1]; return x && x.classList.contains('soft') && x.textContent === '들어오세요.'; }, null, { timeout: 1300 }); await p.waitForFunction(() => window.__talk.cur().items.every(x => /^뜻/.test(x.ko))); await clean(o);
   });
 
   await t('키 없이: 앱 번역기가 마무리까지 하고, 바깥으로 아무것도 보내지 않는다. ‘키 없이 쓰기’ 안내도 바뀐다', async () => {
@@ -181,6 +181,14 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     assert.strictEqual(await calls(p), 0, '바깥에 묻지 않는다'); assert.strictEqual(await p.locator('#setup').count(), 0, '대화를 시작한 뒤에는 알림이 자리를 차지하지 않는다'); await clean(o);
   });
 
+  await t('앱 번역기의 우리말은 높임말로: 써 넣은 말도, 듣는 중의 초벌도, 끊긴 문장도. 흔한 한마디는 정해 둔 말로. 호텔에서는 손님, 내 영어의 뜻에서는 선생님', async () => {
+    const BAN = { say: [['What can I do', '내가 너를 위해 무엇을 할 수 있니?'], ["can't stop", '너는 여기서 멈출 수 없다.'], ['truck', '큰 트럭이 늦었다.'], ['your umbrella', '나는 당신의 우산을 가지고 있다.']] };
+    const o = await open({ key: false, sit: 'hotel', ko: BAN }), p = o.page, typed = async (s, ko) => { await T(p, s => window.__talk.partnerSaid(s), s); await p.waitForFunction(k => ((document.querySelector('#bKo') || {}).textContent || '').trim() === k, ko); };
+    await typed('Hello. What can I do for you?', '안녕하세요. 무엇을 도와드릴까요?'); await typed("You can't stop here.", '손님은 여기서 멈출 수 없습니다.'); assert.strictEqual((await items(p)).pop()[2], '손님은 여기서 멈출 수 없습니다.', '대화 기록에도 높임말로');
+    await p.click('#btnNew'); await listen(p); await T(p, () => window.__own.say('The big truck is late today and', 0.3, 160)); await p.waitForFunction(() => document.querySelector('#bLiveKo').textContent === '큰 트럭이 늦었습니다.'); await say(p, 'tomorrow.'); await p.waitForFunction(() => window.__talk.cur().items.length === 1 && window.__talk.cur().items[0].ko === '큰 트럭이 늦었습니다.'); await clean(o);
+    const u = await open({ set: { koAuto: true }, sit: 'hotel', en: { say: [['.', 'I have your umbrella.']] }, my: {}, ko: BAN, off: true }); await talkKo(u.page, '선생님 우산은 저한테 있어요'); await said(u.page, 1); await u.page.waitForFunction(() => /저는 선생님의 우산을 가지고 있습니다\./.test((document.querySelector('#said') || {}).textContent || '')); await clean(u);
+  });
+
   await t('묻는 말인지 알 수 없는 말: 자동이면 먼저 말하고 단추 하나로 바꿔 말한다. 자동이 아니면 둘을 나란히 보여 준다', async () => {
     let o = await open({ set: { koAuto: true }, en: MED, my: {}, ko: BACK, off: true }), p = o.page; await talkKo(p, '우산 있어요'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ['Do you have an umbrella?']); assert.strictEqual(await text(p, '#btnFlip'), '하는 말로 다시 말하기');
     await p.click('#btnFlip'); await said(p, 2); assert.strictEqual((await spoke(p))[1], 'I have an umbrella.'); assert.strictEqual(await p.locator('#btnFlip').count(), 0, '한 번 바꾼 것은 확실한 말이다'); assert.strictEqual((await items(p)).pop()[2], '우산 있어요');
@@ -227,7 +235,7 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     const o = await open({ set: { koAuto: true }, sit: 'entry', en: MED, my: {}, ko: BACK, off: true }), p = o.page; await T(p, () => { window.__sr.push({ error: 'network' }); }); await p.click('#btnKo'); await p.waitForFunction(() => window.__my.gen() && window.__sound.includes(window.__my.gen()) && window.__talk.T.open); await T(p, () => window.__my.say('회의에 참석하러 왔습니다.')); await said(p, 1); assert.deepStrictEqual(await spoke(p), ["I'm here to attend a meeting."]);
     const n = await T(p, () => window.__srLog.length); await wait(300); await p.click('#btnKo'); await p.waitForFunction(() => window.__my.gen() && window.__talk.T.open); assert.strictEqual(await T(p, () => window.__srLog.length), n, '30분은 처음부터 앱의 인식기로'); await T(p, () => window.__my.say('허리가 아파서 약을 먹고 있어요')); await said(p, 2);
     // 상대 말 듣기는 그대로 영어 인식기로
-    await listen(p); await say(p, 'How long will you stay?'); await p.waitForFunction(() => window.__talk.cur().items.some(x => x.who === 'you' && /^앱뜻/.test(x.ko))); await p.click('#btnHear'); await done(p); await clean(o);
+    await listen(p); await say(p, 'How long will you stay?'); await p.waitForFunction(() => window.__talk.cur().items.some(x => x.who === 'you' && x.ko === '얼마나 계실 예정이세요?')); await p.click('#btnHear'); await done(p); await clean(o);
     // 받아 두지 않았으면 까닭을 알린다
     const q = await open({ off: true }); await T(q.page, () => { window.__sr.push({ error: 'network' }); }); await q.page.click('#btnKo'); await q.page.waitForFunction(() => /인터넷/.test(document.querySelector('#side').textContent) && /받아 두/.test(document.querySelector('#side').textContent + document.querySelector('#toast').textContent)); await clean(q);
   });
@@ -364,6 +372,12 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
         await setting(p, 'hear'); await p.waitForSelector('#kitTry'); assert.match(await text(p, '#kitStat'), /받아 두었어요\(143MB\)/); await p.click('#kitTry'); await p.waitForFunction(() => /배로 알아들어요/.test((document.querySelector('#trialSt') || {}).textContent || ''), null, { timeout: 60000 }); const tr = await p.$$eval('#trialTx .en', xs => xs.map(x => x.textContent).filter(Boolean)); assert(wer(TRUTH, num(tr)) <= 0.03, tr.join(' | ')); await p.waitForFunction(() => [...document.querySelectorAll('#trialTx > div')].every(r => !r.children[0].textContent || /[가-힣]/.test(r.children[1].textContent))); await p.screenshot({ path: path.join(OUT, 'own-trial.png') });
         await p.click('#trialNo'); await p.click('#kitDel'); await p.screenshot({ path: path.join(OUT, 'own-erase.png') }); await p.click('#delYes'); await p.waitForFunction(() => window.__talk.KIT.ear.st === 'need' && window.__talk.KIT.ko.st === 'need'); assert.strictEqual(await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('gwi-teugi-asr'); q.onsuccess = () => { const r = q.result.transaction('f').objectStore('f').count(); r.onsuccess = () => ok(r.result); }; })), 0); await clean(o);
       }
+    });
+    await t('진짜 앱 번역기: 상대의 말을 모두 높임말로 옮긴다(반말투로 맺던 것들). 듣는 중에 끊긴 토막에는 ‘요’를 붙이지 않는다', async () => {
+      const o = await open({ fake: false, key: false, net: NET('') }), p = o.page; await T(p, () => window.__talk.kitLoad('ko'));
+      const to = (sit, en, draft) => T(p, ([en, sit, draft]) => window.__talk.mtOwn(en, sit, draft), [en, sit, draft]);
+      for (const [sit, en, re] of [['entry', 'What can I do for you?', /^무엇을 도와드릴까요\?$/], ['taxi', "I can't stop here.", /멈출 수 없습니다\.$/], ['hotel', 'The pool closes at ten.', /10시에 닫습니다\.$/], ['food', "It's really hot. Be careful.", /조심하세요\.$/], ['health', 'You broke your wrist.', /^선생님은 손목을 .*니다\.$/], ['health', 'Tell me where it hurts.', /(?:세요|시오)\.$/], ['train', 'He kicked me yesterday.', /저를 .*니다\.$/], ['mare', 'Is this your mare?', /선생님의 .*(?:니까|요)\?$/], ['work', "I'm proud of you.", /^저는 선생님이 자랑스럽습니다\.$/], ['daily', "It's raining. Do you want to borrow my umbrella?", /니다\. 제 우산을 .*\?$/], ['track', 'Which horse do you like?', /(?:니까|요)\?$/]]) { const ko = await to(sit, en); console.log(`        ${en} → ${ko}`); assert.match(ko, re, en); assert(!/(?:^|\s)(?:너|네|당신|나|내)(?:는|를|의|가|을|은|이|에게)?\s/.test(ko), ko); }
+      const mid = await to('train', 'the swelling in the left front', true); console.log('        ' + mid); assert(!/요 …$/.test(mid), mid); await clean(o);
     });
     await t('저절로 받기: 와이파이·컴퓨터에서 ‘상대 말 듣기’를 누르면 브라우저 인식기로 듣기 시작하고, 다 받으면 앱 인식기로 옮긴다', async () => {
       const o = await open({ fake: false, set: { kit: '' }, net: NET('') }), p = o.page; await T(p, () => { window.__voice.on = true; }); await p.click('#btnHear'); await p.waitForFunction(() => window.__srLog.length === 1); await T(p, () => window.__voice.say('we are getting ready', 90)); await p.waitForFunction(() => window.__talk.T.mic && window.__talk.T.mic.own, null, { timeout: 60000 }); await quietEnd(p); const g = await said(p); assert.strictEqual(g[0], 'We are getting ready.'); assert(wer(TRUTH, num(g.slice(1))) <= 0.03, g.join(' | ')); await clean(o);
