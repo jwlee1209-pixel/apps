@@ -2,7 +2,7 @@
 // 영어 통역 v2.8 의 41-auto.js 를 옮긴 것. 켜고 끄기(settings.koAuto, 처음 값은 끔): ‘우리말로 말하기’ 칸의 네모와 설정의 ‘우리말로 말하기’. 켜 두면 마이크 단추에 ‘자동’ 표가 붙는다
 // 차례: 우리말로 말하기를 누름 → 글이 잠깐(AHEAD_MS) 그대로면 미리 옮겨 둠 → 말이 멈추면 그 중국어로 바로 말함 → 저절로 상대 말 듣기
 // 보고 고르는 단계가 없으므로: 덜 끝난 말이면 더 기다리고(20-mic.js 의 auto), 말이 안 되는 소리거나 그새 화면을 벗어났으면 소리 내지 않고 글로 보여 준다
-//  Claude 가 옮긴 말과 적어 둔 문장(39-say.js 의 set)만 바로 말한다. 앱 번역기·간이 번역이 만든 말은 틀리는 일이 잦아 켜 두었어도 뜻을 보고 고르게 한다
+//  Claude 가 옮긴 말과 적어 둔 문장(39-say.js 의 set)만 바로 말한다. 앱 번역기·간이 번역이 만든 말은 틀리는 일이 잦아 켜 두었어도 뜻을 보고 고르게 한다. ‘있어요’처럼 묻는 말인지 답인지 글로는 알 수 없는 말도 고르게 한다
 // 말로 한 것만 바로 말한다. 글로 쓴 말은 늘 하던 대로 고른다
 const koAuto = () => store.settings.koAuto;
 const AHEAD_MS = 450, AHEAD_LONG = 1200, AHEAD_MAX = 6;   // 미리 옮기기: 글이 이만큼 그대로면(덜 끝난 말이면 더 두고 보고), 한 번 말할 때 여섯 번까지
@@ -11,7 +11,7 @@ async function koToZh(ko, sig) {
   const mine = async () => {
     const box = { opts: [], src: '', err: null };
     await makeOwn(box, ko, sig, () => !sig.aborted);
-    if (box.src === 'set') return { zh: box.opts[0].zh, ko: box.opts[0].ko };
+    if (box.src === 'set' && !box.twin) return { zh: box.opts[0].zh, ko: box.opts[0].ko };
     throw { code: 'pick', box };
   };
   if (!aiOn()) return mine();
@@ -59,7 +59,7 @@ async function sayNow(ko) {
     return;
   }
   Object.assign(M, { kind: 'type', busy: false });
-  if (err && err.code === 'pick') Object.assign(M, { opts: err.box.opts, src: err.box.src, err: err.box.err });
+  if (err && err.code === 'pick') Object.assign(M, { opts: err.box.opts, src: err.box.src, twin: err.box.twin, err: err.box.err });
   else if (err) { M.err = err.text ? err : { text: '중국어로 바꾸지 못했어요. 다시 해 보세요.' }; noteKeyErr(err); } else M.opts = [{ tag: '', zh: o.zh, ko: o.ko }];   // 그새 화면을 벗어났으면 돌아와서 눌러 말한다
   if (VIEW === 'talk') renderSide();
 }

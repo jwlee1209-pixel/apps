@@ -36,16 +36,17 @@ async function mtOwn(zh, sit, draft) {
   }
   return { ko: squash(out.join(' ')), by: todo.length ? 'own' : 'set' };
 }
-// 내 우리말 → { opts: [{ tag, zh, ko 뜻 }…], by 'set' 모두 아는 문장 · 'own' 앱 번역기가 섞임 }. 못 하면 null
+// 내 우리말 → { opts: [{ tag, zh, ko 뜻 }…], twin 글자가 같은 물음·말이 둘 다 있음(39-say.js), by 'set' 모두 아는 문장 · 'own' 앱 번역기가 섞임 }. 못 하면 null
 // 아는 문장이면 기다리지 않는다. 번역기가 만든 것은 되옮긴 뜻을 붙이고(되옮길 수 없으면 내가 한 말 그대로), 비슷한 적어 둔 문장을 함께 낸다
 const SAY_TAG = { own: '기계 번역', near: '비슷한 말' };
 async function ownSay(text, sit, live = () => true) {
   const r = sayOf(text, sit), near = r.near.map(x => ({ tag: SAY_TAG.near, zh: x.zh, ko: x.ko }));
-  if (r.set) return { by: 'set', opts: uniqOpts([{ tag: '', zh: r.set.zh, ko: r.set.ko }, ...near], 3) };
+  const t = r.set && r.set.twin, one = o => ({ tag: t ? (isAskKo(o.ko) ? '묻는 말' : '하는 말') : '', zh: o.zh, ko: o.ko });
+  if (r.set) return { by: 'set', twin: !!t, opts: uniqOpts([one(r.set), ...(t ? [one(t)] : []), ...near], 3) };
   if (!zhHere() || !(await kitLoad('zh'))) return near.length ? { by: 'near', opts: near } : null;
   if (!live()) return null;
   const todo = r.parts.filter(p => !p.hit), k = await mtAsk(todo.map(p => plainKoSay(p.ko, sit)), 'zh');
-  const out = r.parts.map(p => (p.hit ? p.hit.zh : tidyZh(k[todo.indexOf(p)]))), zh = cleanZh(out.join(''));
+  const out = r.parts.map(p => (p.hit ? p.hit.zh : clockZh(tidyZh(k[todo.indexOf(p)]), p.ko))), zh = cleanZh(out.join(''));
   if (!hasZh(zh)) return near.length ? { by: 'near', opts: near } : null;
   let ko = '';
   if (live() && koHere() && KIT.ko.st !== 'need' && await kitLoad('ko')) try { ko = (await mtOwn(zh, sit)).ko; } catch (e) { ko = ''; }

@@ -25,7 +25,11 @@ for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js')).sort()) {
 let broken = 0;
 const SRC = path.join(__dirname, '..', 'src');
 for (const f of ['page.html', ...['core', 'js'].flatMap(d => fs.readdirSync(path.join(SRC, d)).map(x => d + '/' + x))]) fs.readFileSync(path.join(SRC, f), 'utf8').split('\n').forEach((l, i) => { if (l.includes('\ufffd')) { broken++; console.log(`${f}:${i + 1}  깨진 글자(U+FFFD)`); } });
+// 모든 파일이 한 함수 안에 이어 붙으므로, 같은 이름의 함수가 둘이면 뒤의 것이 소리 없이 이긴다(소스 시험은 통과하고 화면에서만 틀린다)
+let twice = 0;
+const where = {};
+for (const f of ['core', 'js'].flatMap(d => fs.readdirSync(path.join(SRC, d)).filter(x => x.endsWith('.js')).map(x => d + '/' + x))) for (const m of fs.readFileSync(path.join(SRC, f), 'utf8').matchAll(/^(?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)) { if (where[m[1]]) { twice++; console.log(`함수 이름이 겹침: ${m[1]} — ${where[m[1]]}, ${f}`); } where[m[1]] = f; }
 if (bad) console.log(`\n${bad}곳 — 조건식의 null 을 '' 로`);
 if (broken) console.log(`\n${broken}곳 — 깨진 글자를 지우거나 '\\ufffd' 로`);
-if (!bad && !broken) console.log('모두 통과');
-process.exit(bad || broken ? 1 : 0);
+if (!bad && !broken && !twice) console.log('모두 통과');
+process.exit(bad || broken || twice ? 1 : 0);

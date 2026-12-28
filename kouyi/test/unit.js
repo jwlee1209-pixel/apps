@@ -103,7 +103,7 @@ t('흔한 말 사전: 갈래마다 우리말이 있고(없으면 그 말은 못 
   for (const p of C.ALL_PHRASES()) {
     assert(C.hasHangul(p.ko), p.src); assert(!C.hasZh(p.ko), p.ko);
     const body = C.patKey(p.src), st = [], g = {}; let no = 0;
-    for (let i = 0; i < body.length; i++) { const c = body[i]; if (c === '\\') { i++; continue; } if (c === '{' && /^\{[NTOPSMUL]\}/.test(body.slice(i))) { no++; i += 2; continue; } if (c === '[') { i = body.indexOf(']', i); continue; } if (c === '(') { const cap = !body.startsWith('(?', i); st.push({ i, cap, no: cap ? ++no : 0 }); } else if (c === ')') { const o = st.pop(); if (o.cap) g[o.no] = body.slice(o.i + 1, i); } }
+    for (let i = 0; i < body.length; i++) { const c = body[i]; if (c === '\\') { i++; continue; } if (c === '{' && /^\{[NTOPSMULX]\}/.test(body.slice(i))) { no++; i += 2; continue; } if (c === '[') { i = body.indexOf(']', i); continue; } if (c === '(') { const cap = !body.startsWith('(?', i); st.push({ i, cap, no: cap ? ++no : 0 }); } else if (c === ')') { const o = st.pop(); if (o.cap) g[o.no] = body.slice(o.i + 1, i); } }
     for (const u of new Set((p.ko.match(/\$(\d)/g) || []).map(x => +x[1]))) if (!p.type[u] && g[u]) for (const a of new Set(open(g[u]))) { if (!a || /[\\.{]/.test(a)) continue; k++; const v = C.phVal(a, undefined); if (v === null || v === undefined || C.hasZh(v)) dead.push(`${a} ← ${p.ko}`); }
   }
   eq(dead, []); assert(k > 700, String(k)); for (const r of [...PHR, ...TRIP, ...FRESH, ...SAID]) assert(!C.hasZh(told(r.zh, r.sit)), r.zh);
@@ -117,6 +117,11 @@ const EXACT = [
   ['taxi', '前面堵车', /막혀|막힙니다|밀/], ['food', '这个菜很辣', /맵습니다/], ['food', '这个菜不辣', /안 맵|맵지 않/], ['hotel', '七点到十点', /7시.*10시/],
 ];
 t(`흔한 말 사전: 비슷하지만 뜻이 다른 말을 뭉뚱그리지 않는다(${EXACT.length}문장)`, () => eq(EXACT.filter(([sit, zh, re]) => { const ko = told(zh, sit); return ko && !re.test(ko); }).map(([sit, zh]) => `${sit} ${zh} → ${told(zh, sit)}`), []));
+t('흔한 말 사전: 짧은 토막은 토막일 때만. 쉼표로 이은 말을 붙여 읽지 않고, 때가 붙으면 시키는 말로 옮기지 않는다', () => {
+  eq([['没有人，请坐。', '아무도 없어요. 앉으세요.'], ['好，吃吧。', '네, 알겠습니다. 많이 드세요.'], ['这里有点儿疼。', '여기가 아파요.'], ['明天休息。', '내일은 쉽니다.'], ['不好意思说错了。', '죄송합니다. 잘못 말했어요.'], ['还有五分钟。', '5분 남았어요.']].map(([z, k]) => [z, told(z, 'daily'), k]).filter(x => x[1] !== x[2]), []);
+  for (const z of ['明天开门。', '明天关门。', '今天停车。', '明天来。']) assert(!/주세요|세요\.$/.test(told(z, 'daily')), `${z} → ${told(z, 'daily')}`);
+  assert.strictEqual(told('疼吗？', 'spa'), '세기 괜찮으세요?'); assert.strictEqual(told('疼吗？', 'health'), '아프세요?'); assert.strictEqual(told('真的。', 'shop'), '정품입니다.'); assert.strictEqual(told('真的。', 'daily'), '정말이에요.');
+});
 t('흔한 말 사전: 아는 토막은 사전으로, 모르는 토막만 번역기로 보낸다', () => {
   const p = plain(C.phraseParts('谢谢，您的意思我明白了，请稍等一下。', 'shop')); assert(Array.isArray(p) && p.length >= 2, J(p)); assert(p.some(x => x.ko) && p.every(x => x.ko || C.hasZh(x.zh)), J(p));
   assert.strictEqual(C.phrasesOf('今天有一种很少见的鱼，要不要试试。', 'food') && 1, null);
@@ -177,6 +182,29 @@ t('내 우리말을 중국어로: 때를 빠뜨리거나 짝이 되는 다른 �
   assert(!C.sameFacts('아침 7시에 깨워 주세요', '내일 아침 7시에 깨워 주시겠어요?', true), '내가 하지 않은 때를 더하지 않는다'); for (const [a, b] of [['공항까지 얼마나 걸려요', '공항까지 얼마나 걸려요?'], ['오늘 정말 감사합니다', '정말 감사합니다!'], ['조식 포함인가요', '아침 식사 포함이에요?']]) assert(C.sameFacts(a, b, true), `${a} / ${b}`);
 });
 t('내 우리말을 중국어로: 모르는 말은 아는 척하지 않고(set 없음) 번역기로 보낸다', () => { for (const ko of ['어제 본 영화가 정말 재미있었어요', '할머니가 가르쳐 주신 요리예요', '우주선은 언제 출발하나요', '아', '']) { const r = C.sayOf(ko, 'daily'); assert(!r.set, `${ko} → ${r.set && r.set.zh}`); } });
+t('내 우리말을 중국어로: 묻는 말과 아닌 말이 서로 바뀌지 않는다', () => {
+  for (const [a, b] of [['괜찮아요?', '괜찮아요.'], ['있어요?', '있어요.'], ['맞아요?', '맞아요.'], ['끝났어요?', '끝났어요.'], ['매워요?', '매워요.'], ['가까워요?', '가까워요.']]) { const x = said(a, 'daily'), y = said(b, 'daily'); assert(/？$/.test(x) && y && !/？$/.test(y), `${a} ${x} / ${b} ${y}`); }
+  assert(!said('머리가 아파요?', 'daily'), '상대에게 묻는 말을 내 이야기로 옮기지 않는다'); eq(['매워요', '나요', '만나요', '기침이 나요', '있나요', '오셨어요', '고생하셨어요', '갈게요', '어디 가요', '네.', '정말?'].map(s => C.koMood(s)), [-1, -1, -1, -1, 1, 1, -1, 0, 1, 0, 1]);
+});
+t('내 우리말을 중국어로: 물음표가 없어 어느 쪽인지 모르면 둘 다 낸다', () => {
+  for (const s of ['괜찮아요', '있어요', '맞아요', '매워요', '다 됐어요', '이거 매워요']) { const x = C.sayOf(s, 'food').set; assert(x && x.twin && /？$/.test(x.zh) !== /？$/.test(x.twin.zh), `${s} ${J(x)}`); }
+  for (const s of ['괜찮아요?', '감사합니다', '알겠습니다', '화장실이 어디예요', '물 주세요']) assert(!C.sayOf(s, 'daily').set.twin, s);
+});
+t('내 우리말을 중국어로: 하지 않은 낱말을 끼워 넣지 않는다', () => {
+  for (const [s, no] of [['바꿀 수 있어요?', /房/], ['잃어버렸어요', /票/], ['너무 추워요', /房/], ['어디서 사요?', /票/], ['바꾸고 싶어요', /签|票/], ['다리 괜찮아요?', /可以用/], ['환불돼요?', /票/]]) { const z = said(s, 'shop'); assert(z && !no.test(z), `${s} → ${z}`); }
+  assert(C.addsWord('바꿀 수 있어요', '방을 바꿀 수 있어요?')); for (const [a, b] of [['핸드폰이 없어요', '휴대폰이 없어요.'], ['앉아도 돼요', '여기 앉아도 돼요?'], ['깎아 주세요', '좀 깎아 주실 수 있어요?']]) assert(!C.addsWord(a, b), `${a} / ${b}`);
+});
+t('내 우리말을 중국어로: ‘…는데’로 이은 말은 두 쪽을 다 알 때만 나누고, 필요·담요의 ‘요’에서는 끊지 않는다', () => {
+  eq([['머리가 아픈데 약국이 어디 있어요?', '머리가 아파요.'], ['저는 한국 사람인데 중국어를 못해요', '저는 한국 사람이에요.'], ['현금이 없는데 카드 돼요?', '현금이 없어요.'], ['방이 추운데 이불 주세요', '방이 추워요.'], ['비가 오는데 우산 있어요?', '비가 와요.'], ['버스를 놓쳤는데 어떡해요?', '버스를 놓쳤어요.'], ['이걸 만드는데 얼마나 걸려요?', '이걸 만들어요.'], ['여기서 자는데 불 좀 꺼 주세요', '여기서 잔다.']].map(([s, a]) => [(C.splitDe(s) || [])[0], a]).filter(x => x[0] !== x[1]), []);
+  for (const s of ['가운데 자리로 주세요', '그런데 얼마예요?', '어디 가는데요?']) assert(!C.splitDe(s), s);
+  assert.strictEqual(said('머리가 아픈데 약국이 어디 있어요?', 'daily'), '我头疼。药房在哪儿？'); assert(!C.sayOf('어제 본 영화가 재미있었는데 이름이 뭐예요?', 'daily').set);
+  for (const s of ['길이 미끄러우니까 조심하세요', '봉투는 필요 없어요', '담요 하나 주세요', '이게 제일 중요 합니다']) assert.strictEqual(plain(C.koParts(s)).length, 1, s); assert.strictEqual(plain(C.koParts('미안해요 늦었어요')).length, 2);
+});
+t('내 우리말을 중국어로: 틀에 적힌 낱말은 모두 중국어가 있다(없으면 사람 이름처럼 로마자로 새어 나간다)', () => {
+  const bad = []; let k = 0;
+  for (const p of C.SAYS()) { const src = p.re.source; let no = 0; for (let i = 0; i < src.length; i++) { if (src[i] === '\\') { i++; continue; } if (src[i] !== '(' || src[i + 1] === '?') continue; no++; let d = 1, j = i + 1; for (; d; j++) { if (src[j] === '\\') j++; else if (src[j] === '(') d++; else if (src[j] === ')') d--; } const g = src.slice(i + 1, j - 1); if (p.type[no] || !/^[가-힣0-9|]+$/.test(g)) continue; for (const w of g.split('|')) { k++; const v = C.sayVal(w, p.type[no]); if (!v || /[A-Za-z]/.test(v.zh) || C.hasHangul(v.zh)) bad.push(`${w} → ${v ? v.zh : '없음'}  ← ${p.zh}`); } } }
+  eq(bad, []); assert(k > 100, String(k));
+});
 t('자동 말하기: 덜 끝난 우리말은 더 기다린다', () => { for (const s of ['내일은 바빠서', '제가 어제', '이 말의', '그런데', '친구에게', '음', '두', '비행기를 타고', '그러니까']) assert(C.koOpen(s), s); for (const s of ['내일 갈게요', '할게', '얼마예요', '감사합니다', '어디입니까', '네.', '물 한 병 주세요']) assert(!C.koOpen(s), s); });
 
 // ── 묻는 글
@@ -219,7 +247,11 @@ t('앱 번역기가 낸 우리말: 말 용어를 정해 둔 말로 고치고 토
   assert.strictEqual(C.horseKo('휴대용 충전기를 꺼내 주세요.', 'air'), '보조 배터리를 꺼내 주세요.'); assert.strictEqual(C.horseKo('발목이 아파요.', 'health'), '발목이 아파요.');
   assert.strictEqual(C.tidyOwnKo('당신은 언제 오셨어요?', '您什么时候来的？'), '언제 오셨어요?'); assert.strictEqual(C.tidyOwnKo('가격은 $30입니다.', '30块。'), '가격은 30위안입니다.'); assert.strictEqual(C.tidyOwnKo('500 파운드입니다.', '500公斤。'), '500kg입니다.');
 });
-const HIGH = [['계속 기다려줘서 미안해. 80위안입니다.', '계속 기다려줘서 죄송합니다. 80위안입니다.'], ['고마워.', '감사합니다.'], ['안 돼.', '안 돼요.'], ['이해했어?', '이해했어요?'], ['그건 내 거야.', '그건 내 거예요.'], ['내일 와.', '내일 와요.'], ['어디 가?', '어디 가요?'], ['너무 비싸.', '너무 비싸요.'], ['비가 온다, 그래서 못 간다.', '비가 옵니다. 그래서 못 갑니다.'], ['그는 의사다.', '그는 의사입니다.'], ['걱정하지 마.', '걱정하지 마세요.'], ['무엇을 원하는가?', '무엇을 원하나요?'], ['영어.', '영어.'], ['올해.', '올해.'], ['노래.', '노래.'], ['샤워.', '샤워.'], ['동네.', '동네.'], ['네.', '네.'], ['가운데.', '가운데.'], ['있습니까?', '있습니까?'], ['좋아요.', '좋아요.']];
+const HIGH = [['먹으러 갑시다.', '먹으러 갑시다.'], ['그렇게 하자.', '그렇게 합시다.'], ['번역을 기다리자.', '번역을 기다립시다.'], ['계속 기다려줘서 미안해. 80위안입니다.', '계속 기다려줘서 죄송합니다. 80위안입니다.'], ['고마워.', '감사합니다.'], ['안 돼.', '안 돼요.'], ['이해했어?', '이해했어요?'], ['그건 내 거야.', '그건 내 거예요.'], ['내일 와.', '내일 와요.'], ['어디 가?', '어디 가요?'], ['너무 비싸.', '너무 비싸요.'], ['비가 온다, 그래서 못 간다.', '비가 옵니다. 그래서 못 갑니다.'], ['그는 의사다.', '그는 의사입니다.'], ['걱정하지 마.', '걱정하지 마세요.'], ['무엇을 원하는가?', '무엇을 원하나요?'], ['영어.', '영어.'], ['올해.', '올해.'], ['노래.', '노래.'], ['샤워.', '샤워.'], ['동네.', '동네.'], ['네.', '네.'], ['가운데.', '가운데.'], ['있습니까?', '있습니까?'], ['좋아요.', '좋아요.']];
+t('앱 번역기가 지어낸 오전·오후는 뺀다. 말한 것은 그대로', () => {
+  assert.strictEqual(C.tidyOwnKo('회의는 오후 10시에 시작됩니다.', '会议10点开始。'), '회의는 10시에 시작됩니다.'); assert.strictEqual(C.tidyOwnKo('회의는 오후 3시에 시작됩니다.', '会议下午3点开始。'), '회의는 오후 3시에 시작됩니다.'); assert.strictEqual(C.tidyOwnKo('저녁 식사는 6시간 뒤입니다.', '6个小时后吃饭。'), '저녁 식사는 6시간 뒤입니다.');
+  assert.strictEqual(C.clockZh('会议上午10点开始。', '회의는 10시에 시작해요'), '会议10点开始。'); assert.strictEqual(C.clockZh('会议上午10点开始。', '회의는 오전 10시에 시작해요'), '会议上午10点开始。');
+});
 t('앱 번역기의 반말은 높임으로. 문장 끝이 아닌 곳과 이름씨(영어·올해·노래·샤워)는 그대로', () => eq(wrong(HIGH, s => C.koHigh(s)), []));
 
 // ── 대화·요금

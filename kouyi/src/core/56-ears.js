@@ -48,6 +48,7 @@ function tidyOwnKo(ko, zh, draft) {
   if (/公斤/.test(zh) && !/磅/.test(zh)) s = s.replace(/([\d.]+)\s?파운드/g, '$1kg');
   if (/斤/.test(zh) && !/公斤|磅/.test(zh)) s = s.replace(/파운드/g, '근(500g)');
   s = s.replace(/(^|[.,?!] ?)당신(?:은|이) /g, '$1').replace(/당신의 /g, '손님의 ').replace(/당신을/g, '손님을').replace(/당신(?:에게|께)/g, '손님께').replace(/당신/g, '손님');
+  if (!/[上下中]午|早|晚|凌晨|夜|傍/.test(zh)) s = s.replace(/(?:오전|오후|아침|저녁|밤|새벽) ?(?=(?:약 ?)?\d{1,2}(?:시(?!간)|:\d))/g, '');      // 十点 → ‘오후 10시’처럼 말하지 않은 오전·오후를 지어내는 일이 있다
   s = koHigh(s);
   return draft ? s.replace(/\s*(?:\.{2,}|…|[.,])$/, '') : s;
 }

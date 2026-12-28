@@ -260,7 +260,7 @@ function makeSide() {
   out.push(h('div', { class: 'mkbox' }, ta, h('div', { class: 'row' }, go1, swap, other)));
   out.push(noticeOf(M.err, M.err && M.err.code === 'unsure' ? null : () => (M.mic && koAuto() ? sayNow(M.text) : makeChinese(M.text))));
   if (M.opts.length || M.busy) out.push(h('div', { class: 'opts', id: 'mkOpts' }, M.opts.map((o, i) => optRow(o, i)), M.busy ? ghosts(3 - M.opts.length) : null),
-    h('p', { class: 'hint' }, M.src === 'mt' ? '간이 번역이에요. 우리말 뜻이 맞는지 보고 누르세요.' : M.src === 'own' ? '앱 번역기가 만든 말이에요. 되옮긴 우리말이 내 뜻과 다르면 짧고 쉬운 말로 다시 해 보세요.' : M.src === 'near' ? '꼭 맞는 말이 없어 비슷한 문장을 보여 드려요.' : '우리말 뜻이 맞는지 보고 누르면 중국어로 말해요.'));
+    h('p', { class: 'hint' }, M.src === 'mt' ? '간이 번역이에요. 우리말 뜻이 맞는지 보고 누르세요.' : M.src === 'own' ? '앱 번역기가 만든 말이에요. 되옮긴 우리말이 내 뜻과 다르면 짧고 쉬운 말로 다시 해 보세요.' : M.src === 'near' ? '꼭 맞는 말이 없어 비슷한 문장을 보여 드려요.' : M.twin ? '묻는 말인지 아닌지 글로는 알 수 없어 둘 다 보여 드려요. 맞는 쪽을 누르세요.' : '우리말 뜻이 맞는지 보고 누르면 중국어로 말해요.'));
   if (M.mic) out.push(autoRow());                            // 말로 한 것일 때만: 글로 쓴 말은 늘 고른다
   return out;
 }
@@ -311,7 +311,7 @@ const noChinese = () => (ownCan() && KIT.zh.st === 'need' ? { code: 'off', kit: 
 async function makeOwn(M, ko, sig, live) {
   const r = await ownSay(ko, cur().sit, live);
   if (!live()) return;
-  if (r && (r.by !== 'near' || !mtOn())) { M.src = r.by; M.opts = r.opts; warmVoices(M.opts); if (r.by === 'near') M.err = noChinese(); return; }
+  if (r && (r.by !== 'near' || !mtOn())) { M.src = r.by; M.opts = r.opts; M.twin = !!r.twin; warmVoices(M.opts); if (r.by === 'near') M.err = noChinese(); return; }
   if (!mtOn()) throw noChinese();
   const zh = cleanZh(await mtBack(ko, 'ko', 'zh', sig)), back = live() ? await mtBack(zh, 'zh', 'ko', sig).catch(() => '') : '';
   if (!live()) return;
