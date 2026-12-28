@@ -2,13 +2,15 @@
 // 말혈통정보(studbook.kra.co.kr) 개별말정보 — 마번 하나로 열리는 탭들을 비서용 크롬으로 읽어 표로 정리한다.
 // 마번 찾기: 주인이 준 마번 → K-NICKS 결과 표 → 받아 둔 공공데이터 조교 자료(마명·마번) → K-NICKS III 말 검색 창(로그인 없이)
 //   → 말혈통정보 마명 검색(로그인 필요).
+// 프로필은 탭 안의 ‘전체’ 화면을 읽는다(본마 아래에 부마·외조부마·모마·외조모마·3대모마의 성적과 후대 성적이 이어짐).
 // 프로필 탭(profile.js 가 표를 정리)과 마명 검색은 마사회 로그인이 필요하다 — 로그인 화면으로 넘겨지면 설정에 저장한 아이디·비밀번호로
 // 자동 로그인하고(kra-login.js) 한 번 다시 연다. 저장하지 않았으면 비서용 크롬에서 직접 로그인해 두면 된다.
 const fs = require('fs');
 const path = require('path');
 const browser = require('./browser');
 const kra = require('./kra-login');
-const { parseProfile } = require('./profile');
+const profile = require('./profile');
+const knicks = require('./knicks');
 const training = require('./training');
 const config = require('../config');
 const { dataPath, kstDate, fmtKst, sleep, log, note } = require('../core');
@@ -21,7 +23,7 @@ const TABS = [
   ['majuck', '마적사항', 's_majuck'], ['race', '경주성적', 's_race_result'], ['train', '조교내역', 's_training_list'],
   ['clinic', '진료내역', 's_clinic_list'], ['test', '조교검사', 's_training_test'], ['tame', '육성훈련', 's_tame_list'],
   ['place', '소재변동', 's_po_change'], ['bv', '육종가', 's_bv_list'], ['blood', '혈통표', 's_blood_table'],
-  ['entry', '출주정보', 's_rc_program_I'], ['profile', '프로필', 's_hr_profile'],
+  ['entry', '출주정보', 's_rc_program_I'], ['profile', '프로필', 's_hr_profile_all'],
 ];
 // 종합평가(horse.js)에서만 더 읽는 탭 — collect 의 keys 에 넣을 때만
 const MORE = [['age', '연령별성적', 's_rc_age_idx']];
@@ -66,6 +68,25 @@ async function readPage(url, script = READ) {
     if (turn) return { login: true, url: r.url, why: '로그인한 뒤에도 말혈통정보가 다시 로그인을 요구했습니다' };
     at = r.url;
   }
+}
+
+// 프로필: ‘전체’ 화면을 바로 연다. 열리지 않으면 첫 화면에서 ‘전체’ 단추를 찾아 들어가 보고, 그래도 안 되면 첫 화면(본마)만 쓴다(part)
+async function readProfile(hrNo) {
+  const script = profile.READ(H);
+  let pg = null, err = null;
+  try { pg = await readPage(urlOf('s_hr_profile_all', hrNo), script); } catch (e) { err = e; }
+  if (pg && (pg.login || pg.tables.length)) return pg;
+  await sleep(PACE());
+  const first = await readPage(urlOf('s_hr_profile', hrNo), script);
+  if (first.login) return first;
+  if (!first.tables.length) { if (err) throw err; return first; }
+  const to = String(await browser.evalTrusted(profile.ALL).catch(() => '') || '');
+  if (kra.inside(to) && (!pg || to !== pg.url)) {
+    await sleep(PACE());
+    try { const p2 = await readPage(to, script); if (!p2.login && p2.tables.length) return p2; } catch (e) { err = e; }
+  }
+  log('프로필 ‘전체’ 화면을 못 읽어 첫 화면만 씀', hrNo, err ? err.message : '표 없음');
+  return { ...first, part: true };
 }
 
 // ── 표 다루기
@@ -133,7 +154,7 @@ function parse(key, pg) {
     }
     case 'age': return rowsOf(T, ['연령', 'RI', 'SPR']).map(r => ({ age: r['연령'], year: r['연도'], n: r['출전'], w: r['1위'], p2: r['2위'], big: r['대상우승'], prize: r['수득상금'], awd: r['우승거리'],
       ri: r['RI'], cpi: r['CPI'], spr: r['SPR'], si: r['평균속도지수'], siMax: r['최대속도지수'] }));
-    case 'profile': return { text: pg.text.slice(0, 6000), ...parseProfile(pg, { rowsOf, pairsOf, norm, val }) };
+    case 'profile': return { text: pg.text.slice(0, 6000), ...profile.parseProfile(pg, { rowsOf, pairsOf, norm, val }), ...(pg.part ? { part: true } : {}) };
     default: return null;
   }
 }
@@ -294,7 +315,7 @@ async function collect(hrNo, keys = TABS.map(t => t[0])) {
     if (!keys.includes(k)) continue;
     let pg;
     try {
-      pg = await readPage(urlOf(jsp, hrNo));
+      pg = k === 'profile' ? await readProfile(hrNo) : await readPage(urlOf(jsp, hrNo));
       if (!pg.login && pg.pages && pg.pages.length && ['train', 'clinic', 'race'].includes(k)) {   // 쪽이 나뉜 목록은 두 쪽 더
         const seen = new Set([pg.url]);
         for (const h of pg.pages) {
@@ -326,7 +347,7 @@ async function collect(hrNo, keys = TABS.map(t => t[0])) {
   for (const [k, label, jsp] of tabs) {
     const pg = out.pages[k];
     if (!pg) continue;
-    txt.push(`==================== ${label} (${urlOf(jsp, hrNo)})`);
+    txt.push(`==================== ${label} (${pg.part ? pg.url : urlOf(jsp, hrNo)})`);
     txt.push(pg.login ? '(로그인이 필요한 탭)' : pg.error ? `(읽지 못함: ${pg.error})` : String(pg.text || '').replace(/\n{3,}/g, '\n\n').trim(), '');
   }
   out.file = path.join(DIR(), `${hrNo}_${(out.name || 'horse').replace(/[^\w가-힣]/g, '')}.txt`);
@@ -378,6 +399,7 @@ function brief(h, { at = kstDate(), trn = null } = {}) {
   const bv = (h.data.bv || []);
   const lastYm = bv.length ? bv.map(x => x.ym).sort().pop() : '';
   if (lastYm) L.push(`혈통 육종가(${lastYm}): ` + bv.filter(x => x.ym === lastYm).map(x => `${x.kind} 단거리 ${x.sp}·중장거리 ${x.lg}·전체 ${x.all}`).join(' / '));
+  if (h.data.profile) L.push(...profile.kinText(h.data.profile, knicks.mstnFinder()));
   const ent = (h.data.entry || []).filter(e => e.date >= at);
   if (ent.length) L.push(`출주 예정: ${ent.map(e => `${e.date} ${e.park} ${e.no}경주 ${e.dist}m`).join(', ')}`);
   if (places.length && f.place && !/\d+조/.test(f.place)) L.push(`※ 지금 경마공원 밖(${f.place}${f.placeSince ? `, ${f.placeSince}~` : ''})에 있음`);

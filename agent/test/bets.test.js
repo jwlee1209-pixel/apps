@@ -205,6 +205,9 @@ test('두 번째 예상 프로그램: 알아보고, 새 판만 쓰고, 경마 �
   assert.match(a.races[0].lines[1], /^A 5두 ②③④①⑤ · 추가 후보 ⑥\(A 6위\) ⑧\(하위권 신호\)/);
   assert.match(a.races[0].tables[0].map(x => x.join('|')).join('\n'), /1\|②시험나래\|55.0\|112\(0.50\)\|선발[\s\S]*8\|⑧시험아람\|20.0\|118\(0.50\)\|하위권 신호 · 직전 실전 우승 · 주행심사 1위/);
   assert.match(race.summaryText(r), /■ 경주예측 v2.3.0 — 1경주/);
+  // 판 번호는 숫자로 견줌(10 다음이 11, 9 보다 10 이 새것)
+  const v = n => ({ name: `경주예측_v${n}_시험.html`, mtime: 0 });
+  assert.deepEqual([race.newer(v('1.11.0'), v('1.10.0')), race.newer(v('1.9.0'), v('1.10.0')), race.newer(v('2.0'), v('1.11.0'))], [true, false, true]);
 });
 
 test('텔레그램 “내일 서울 1경주 베팅”: Claude 없이 묶음·사유, 이어서 물으면 Claude 가 앎', { skip: !CHROME }, async () => {
@@ -357,12 +360,26 @@ test('과거 회수율 근거: 텔레그램·‘베팅’ 폴더로 넣고, 맞�
   // 프로그램 옆 ‘베팅’ 폴더: 옛 근거는 넣지 않고, 예상 프로그램은 한 번만
   const d = path.join(home, 'exe', '베팅'); fs.mkdirSync(d, { recursive: true });
   fs.writeFileSync(path.join(d, '베팅근거_옛것.json'), JSON.stringify({ ...R, made: '2098-01-01' }));
-  fs.writeFileSync(path.join(d, '경주예측_v2.4.0_새판.html'), A.replace('v2.3.0', 'v2.4.0'));
-  fs.writeFileSync(path.join(d, '메모.html'), '<p>상관없는 파일</p>');
+  const A2 = A.replace('v2.3.0', 'v2.4.0').replace('end: [] }', 'end: [8], match: 8 }'), put = (n, s) => fs.writeFileSync(path.join(d, n), s);
+  put('경주예측_v2.4.0_새판.html', A2.slice(0, -200));   // 아직 복사 중
+  put('메모.html', '<p>상관없는 파일</p></html>');
   assert.deepEqual(bets.importNear(path.join(home, 'exe')), []);
+  assert.deepEqual(bets.importModels(path.join(home, 'exe')), []);
+  put('경주예측_v2.4.0_새판.html', A2 + '</html>\n');
   assert.deepEqual(bets.importModels(path.join(home, 'exe')), ['경주예측_v2.4.0_새판.html']);
   assert.deepEqual(bets.importModels(path.join(home, 'exe')), []);
   assert.equal(race.models().find(engine.is).name, '경주예측_v2.4.0_새판.html');
+  // 켤 때 폴더를 알려 두면(main.js), 그 뒤 새 판을 넣기만 해도 다음 베팅·예상에서 다시 켜지 않고 쓰인다. 두 규칙이 같은 말을 고르면 ‘일치마’
+  assert.deepEqual(bets.pullNear(path.join(home, 'exe')), []);
+  put('경주예측_v2.10.0_더새판.html', A2.replace('v2.4.0', 'v2.10.0') + '</html>');
+  const n = tg.sent.length, two = await ask('내일 서울 1경주 베팅', /묶음/);
+  assert.match(two, /복병 [^\n]*⑧[^ \n]*\([^)\n]*일치마\)/);
+  assert.ok(tg.sent.slice(n).map(plain).some(x => /‘베팅’ 폴더에서 새 파일을 가져왔습니다: 경주예측_v2\.10\.0_더새판\.html/.test(x)));
+  const f = (await race.forecast({ race: ['내일 서울 1경주'], from: TOM, to: TOM })).results.find(x => /경주예측/.test(x.model));
+  assert.equal(f.title, '경주예측 v2.10.0');
+  assert.match(f.races[0].lines[1], /추가 후보 ⑧\(일치마\) ⑥\(A 6위\)/);
+  const [Q] = await bets._models(TOM, '서울', [1]);
+  assert.deepEqual(Q.a.extra, [[8, '일치마'], [6, 'A 6위']]);
 });
 
 test('큰 예상 프로그램(20MB 넘음)은 넣는 방법을 알려 줌, 하던 일이 있으면 차례를 기다림', async () => {

@@ -124,6 +124,11 @@ const HORSES = {
   },
   '0099006': { s_majuck: majuck({ name: '바람결', en: 'BARAM GYEOL', no: '0099006', born: `${Y - 5}-02-01`, sex: '수' }) },
 };
+// 프로필 첫 화면에는 ‘전체’ 단추(그림)가 있고, ‘전체’ 화면(s_hr_profile_all)은 첫 화면의 표 아래에 선대 다섯이 이어진다
+const KIN = require('./profile-all')({ table, kvRow, capped }, Y);
+for (const [no, kin] of [['0099001', KIN.GAON], ['0099002', KIN.NOEUL], ['0099010', '']]) HORSES[no].s_hr_profile_all = HORSES[no].s_hr_profile + kin;
+const SUBTABS = (no, all) => `<p>${[['경주성적', 's_hr_profile'], ['부마', 's_hr_profile_s'], ...(all ? [['전체', all]] : [])].map(([t, j]) => `<a href="/html/info/ind/${j}.jsp?mabun=${no}"><img alt="${t}" src="data:,"></a>`).join(' ')}</p>`;
+const mode = { all: 's_hr_profile_all' };   // ‘전체’ 화면의 페이지 이름(사이트가 이름을 바꾸거나 없앤 경우를 시험할 때 바꿈, ''이면 단추도 없음)
 // 말 검색 창(이름 앞부분이 같은 말)
 const LOOK = [['0099001', '가온마루', '한국', Y - 3, '거', S1[1], M1[1]], ['0099002', '노을별', '한국', Y - 2, '암', S2[1], M2[1]], ['0099007', '노을별빛', '한국', Y - 9, '암', '다른부마', '다른모마'],
   ['0099003', '쌍둥이별', '한국', Y - 6, '수', S1[1], M1[1]], ['0099004', '쌍둥이별', '한국', Y - 4, '암', S1[1], M1[1]], ['0099005', '옛이름', '한국', 1995, '수', '다른부마', '다른모마'], ['0099008', '옛이름', '한국', Y - 3, '암', S1[1], M1[1]], ['0099006', '바람결', '한국', Y - 5, '수', '', ''], ['0099010', '푸른메아리', '미국', Y - 12, '암', S1[1], M1[1]]];
@@ -198,7 +203,7 @@ async function start() {
       res.writeHead(302, ok ? { 'set-cookie': `SBSESS=${epoch}; Path=/`, location: u.searchParams.get('_returnUrl') } : { location: `${kra.url}/memb/login.do?returnurl=${encodeURIComponent(back)}` });
       return res.end();
     }
-    if (/^(s_hr_profile2?|stud_s_mapil_retrieve|s_select_horse)$/.test(jsp) && cookie(req, 'SBSESS') !== epoch) { res.writeHead(302, { location: `${sso.url}//pmi-sso2.jsp?returl=${encodeURIComponent(back)}` }); return res.end(); }
+    if (/^(s_hr_profile(2|_\w+)?|stud_s_mapil_retrieve|s_select_horse)$/.test(jsp) && cookie(req, 'SBSESS') !== epoch) { res.writeHead(302, { location: `${sso.url}//pmi-sso2.jsp?returl=${encodeURIComponent(back)}` }); return res.end(); }
     if (jsp === 's_sire_simul1') return send('<h4>교배 조건</h4>');
     if (jsp === 's_sire_simul_mamyung') {
       // 주소의 한글은 EUC-KR 로 와야 함(UTF-8 이면 이름이 깨져 아무것도 안 나옴)
@@ -210,6 +215,10 @@ async function start() {
     }
     if (jsp === 's_sire_simul2') { const k = `${u.searchParams.get('hr_name')}|${u.searchParams.get('m_hr_name')}`; return send(MATE[k] || k3page('(0088009) 체중', null)); }
     if (jsp === 's_sire_simul_nick') return send(NICK);
+    if (/^s_hr_profile/.test(jsp) && HORSES[no]) {
+      const all = jsp === mode.all, body = HORSES[no][all ? 's_hr_profile_all' : jsp === 's_hr_profile' ? jsp : ''];
+      return body ? send(SUBTABS(no, mode.all) + body) : send('');   // 없는 화면은 빈 화면
+    }
     send((HORSES[no] || {})[jsp] || NONE);
   });
   pub = await serve((req, res) => {
@@ -237,4 +246,4 @@ const setKey = v => require('../../src/secrets').set({ dataGoKey: v });
 const clean = (txt, where) => { for (const nm of PEOPLE) assert.ok(!txt.includes(nm), `${where}에 ${nm} 이 나옴`); };
 
 
-module.exports = { start, logout, setKey, setLogin, ID, PW, posts, clean, docxText, T0, Y, D, TRAINER, KEY, KN, K3_HEAD, SCALE, hits, looks, api };
+module.exports = { start, mode, logout, setKey, setLogin, ID, PW, posts, clean, docxText, T0, Y, D, TRAINER, KEY, KN, K3_HEAD, SCALE, hits, looks, api };

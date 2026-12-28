@@ -203,6 +203,7 @@ test('파일 이름: 마번 읽기, 이름 없는 사진은 말마다 다르게,
 });
 
 test('실패한 단계는 한 번 이어서, 쓸 수 없는 모델은 기본 모델로, 키 문제는 바로 알림', { skip: !CHROME }, async () => {
+  config.update({ model: 'claude-sonnet-5-5' });   // 기본 두뇌를 이전 판으로 두어, 어느 쪽으로 바뀌었는지 보이게
   cl.script.push(E(404, 'model: claude-opus-5-6 not found', 'not_found_error'), J(LM), E(400, 'bad prompt', 'invalid_request_error'), J(TEXT), J(SCORE), J(TEXT));
   const n0 = cl.calls.length, r = await conf.evaluate({ photo: 'hip_41.png' });
   const m = cl.calls.slice(n0).map(c => `${task(c)} ${c.body.model.replace('claude-', '')}`);

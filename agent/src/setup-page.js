@@ -84,7 +84,7 @@ function html(token) {
 <li class="stop" id="s1"><span class="dot">1</span><h2>Claude API 키</h2><div class="state"></div>
  <ul class="help"><li><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> → API Keys → Create Key 로 만든 키(sk-ant-…)를 넣으세요.</li><li>Billing 에서 크레딧을 충전해야 쓸 수 있습니다. 하루 한도를 넘으면 비서가 멈춥니다.</li></ul>
  <div class="row"><label class="f">API 키<input type="password" id="anthropicKey" autocomplete="off"></label></div>
- <div class="row"><label class="f">두뇌(모델)<select id="model"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (권장·저렴)</option><option value="claude-opus-5-5">Claude Opus 5.5 (가장 똑똑·비쌈)</option></select></label>
+ <div class="row"><label class="f">두뇌(모델)<select id="model"><option value="claude-sonnet-5-6">Claude Sonnet 5.6 (권장·저렴)</option><option value="claude-opus-5-6">Claude Opus 5.6 (가장 똑똑·두 배 값)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (이전 판·5.6과 같은 값)</option><option value="claude-opus-5-5">Claude Opus 5.5 (이전 판·5.6과 같은 값)</option></select></label>
  <label class="f">하루 한도(달러)<input type="number" id="dailyBudgetUsd" min="0.5" max="100" step="0.5"></label>
  <label class="f">부를 이름<input type="text" id="ownerName" placeholder="예: 길동"></label></div>
  <div class="row"><button data-save="1">저장</button><button class="plain" data-test="claude">연결 시험</button><span class="msg" id="m1"></span></div></li>
@@ -167,7 +167,7 @@ function html(token) {
  <label class="check"><input type="checkbox" id="autostart"> 윈도우 시작 시 자동 실행</label><div class="msg" id="m7"></div>
  <div class="help">프로그램 위치: <span class="mono" id="exe"></span></div></li>
 <li class="stop" id="s8"><span class="dot">8</span><h2>경마 예상기</h2><div class="state"></div>
- <ul class="help"><li>직접 만든 출마표 예상 HTML 파일(예: 출마표_예상_S4·C)을 넣으면, 텔레그램에서 “이번 주 경마 예상”이라고 할 때 말혈통정보의 출전마분석정보를 모아 이 예상기로 계산해 보내 줍니다.</li><li>텔레그램으로 HTML 파일을 비서에게 보내도 저장됩니다(20MB 까지. 더 큰 파일은 여기서 ‘넣기’). 같은 예상기의 여러 판이 있으면 가장 새 판(v 번호·날짜)을 씁니다.</li><li>다른 예상 프로그램 ‘경주예측’ HTML 도 넣을 수 있습니다. 예상에 A 로 나란히 나오고, 베팅 조합에서는 S4 와 섞어 씁니다.</li><li><b>최신 조교 반영(선택)</b>: 공공데이터포털(data.go.kr)에서 「한국마사회_소속조훈련정보」를 활용신청하고 받은 <b>일반 인증키</b>를 넣으면, 서울 경주를 예상할 때 전날까지의 일별 조교(습보·구보·조교 시간)를 예상기 조교표에 채워 ‘조교 반영’ 계수로 계산합니다(조교표가 든 예상기, 예: S4 v1.32).</li><li>‘조교 자료 확인’은 예상기에 이미 들어 있는 조교표를 공공데이터로 다시 계산해 맞는지 봅니다. 처음에는 두세 달치를 받느라 몇 분 걸립니다.</li>
+ <ul class="help"><li>직접 만든 출마표 예상 HTML 파일(예: 출마표_예상_S4·C)을 넣으면, 텔레그램에서 “이번 주 경마 예상”이라고 할 때 말혈통정보의 출전마분석정보를 모아 이 예상기로 계산해 보내 줍니다.</li><li>텔레그램으로 HTML 파일을 비서에게 보내도 저장됩니다(20MB 까지. 더 큰 파일은 여기서 ‘넣기’). 같은 예상기의 여러 판이 있으면 가장 새 판(v 번호·날짜)을 씁니다.</li><li>다른 예상 프로그램 ‘경주예측’ HTML 도 넣을 수 있습니다. 예상에 A 로 나란히 나오고, 베팅 조합에서는 S4 와 섞어 씁니다.</li><li><b>새 판이 나오면</b> 아래 ‘넣기’로 넣거나, 비서 프로그램(exe) 옆 <b>베팅</b> 폴더에 파일을 두기만 하면 됩니다. 다음 예상·베팅 때 비서가 스스로 가져가 판 번호가 가장 높은 것을 씁니다(다시 켜지 않아도 됨).</li><li><b>최신 조교 반영(선택)</b>: 공공데이터포털(data.go.kr)에서 「한국마사회_소속조훈련정보」를 활용신청하고 받은 <b>일반 인증키</b>를 넣으면, 서울 경주를 예상할 때 전날까지의 일별 조교(습보·구보·조교 시간)를 예상기 조교표에 채워 ‘조교 반영’ 계수로 계산합니다(조교표가 든 예상기, 예: S4 v1.32).</li><li>‘조교 자료 확인’은 예상기에 이미 들어 있는 조교표를 공공데이터로 다시 계산해 맞는지 봅니다. 처음에는 두세 달치를 받느라 몇 분 걸립니다.</li>
  <li><b>베팅 조합(선택)</b>: 같은 포털에서 「한국마사회_경마시행당일_확정배당율종합」도 활용신청하면 같은 인증키로 승식별 배당을 받아, “서울 5경주 베팅”이라고 할 때 기대 회수율이 아래 기준 이상인 조합 묶음과 사유를 셈해 보냅니다(확률을 읽을 수 있는 예상기, 예: S4 필요). ‘배당 자료 확인’은 지난 경주일의 배당을 받아 봅니다. 마권을 사는 기능은 없습니다.</li></ul>
  <div class="row"><input type="file" id="modelFiles" accept=".html,.htm" multiple><button class="plain" id="addModels">넣기</button></div>
  <ul class="log" id="models"></ul>
@@ -226,8 +226,8 @@ function html(token) {
  <ul class="log" id="calls"></ul>
  <div class="help" id="noAiHead" hidden>AI 전화를 원하지 않은 곳(비서가 다시 걸지 않음)</div><ul class="log" id="noAi"></ul></li>
 <li class="stop" id="s13"><span class="dot">13</span><h2>이퀴미터 조교 분석</h2><div class="state"></div>
- <ul class="help"><li>텔레그램으로 <b>이퀴미터(Equimetre) 리포트</b> PDF·사진을 보내면, 말혈통정보(studbook.kra.co.kr)에서 그 말의 마적·혈통·경주성적·조교·진료·소재를 모으고 K-NICKS 결과와 공공데이터 조교(8번 인증키)를 붙여 <b>조교 분석 Word 보고서</b>를 보내 줍니다. 보고서에 사람 이름은 조교사만 씁니다.</li>
- <li><b>말 종합평가(마명만 보내기)</b>: 리포트 없이 텔레그램으로 마명만 보내도 말혈통정보(마적·프로필·5대 혈통표·도시지·경주성적·조교·진료)와 교배정보 K-NICKS III(부마×모마로 추정한 스피드유전자형·등급), K-NICKS 결과 표, 공공데이터 조교(8번 인증키)를 모아 <b>종합평가 Word 보고서</b>를 보내 줍니다. 프로필(3대 조상 성적·거리별 기록·자마 성적)은 로그인이 필요해 아래에 저장한 정보로 비서가 스스로 로그인해 읽습니다. 로그인이 안 되면 그 부분만 빼고 까닭을 적습니다.</li>
+ <ul class="help"><li>텔레그램으로 <b>이퀴미터(Equimetre) 리포트</b> PDF·사진을 보내면, 말혈통정보(studbook.kra.co.kr)에서 그 말의 마적·혈통·선대와 후대 성적·경주성적·조교·진료·소재를 모으고 K-NICKS 결과와 공공데이터 조교(8번 인증키)를 붙여 <b>조교 분석 Word 보고서</b>를 보내 줍니다. 보고서에 사람 이름은 조교사만 씁니다.</li>
+ <li><b>말 종합평가(마명만 보내기)</b>: 리포트 없이 텔레그램으로 마명만 보내도 말혈통정보(마적·프로필·5대 혈통표·도시지·경주성적·조교·진료)와 교배정보 K-NICKS III(부마×모마로 추정한 스피드유전자형·등급), K-NICKS 결과 표, 공공데이터 조교(8번 인증키)를 모아 <b>종합평가 Word 보고서</b>를 보내 줍니다. 프로필 ‘전체’ 화면(3대 조상·선대와 후대 성적·거리별 기록·자마 성적)은 로그인이 필요해 아래에 저장한 정보로 비서가 스스로 로그인해 읽습니다. 로그인이 안 되면 그 부분만 빼고 까닭을 적습니다.</li>
  <li><b>K-NICKS 결과 표</b>(DB에서 받은 엑셀 .xls·.xlsx 또는 CSV — 첫 줄에 HR_NO·BV_S·MSTN 등)를 텔레그램으로 보내거나 아래에서 넣으면, 마번·마명으로 MSTN·종합육종가·BayesB 지수를 찾아 씁니다.</li>
  <li><b>비교 기준</b>: 예전 리포트들을 텔레그램으로 보내며 “비교 기준으로 넣어 줘”라고 하면 측정 모음에 쌓아 새 측정과 견줍니다(리포트 하나에 Claude 사용료 약 5~10센트). 새로 분석한 리포트도 저절로 쌓입니다.</li>
  <li><b>기준값</b>은 이 PC에만 저장됩니다(프로그램·저장소에는 들어 있지 않음). 비워 둔 기준은 판정하지 않습니다. 텔레그램으로 “이퀴미터 기준: V200 ○○, 55% 회복 ○:○○ …”처럼 보내도 됩니다.</li>

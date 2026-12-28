@@ -82,11 +82,11 @@ function dosageLean(di, cd) {
 const dpText = v => (v && v.length === 5 && v.every(x => x != null) ? ['B', 'I', 'C', 'S', 'P'].map((k, i) => `${k}${v[i]}`).join(' ') : '');
 
 // 이름이 같은 다른 말을 붙이지 않게 생년까지 맞을 때만 MSTN 을 붙인다
-function mstnOf(name, born) {
-  const k = knicks.find({ name });
-  if (!k || !k.mstn) return '';
-  const by = knicks.birthYear(k), b = +String(born || '').slice(0, 4);
-  return !b || !isFinite(by) || by === b ? k.mstn : '';
+const mstnOf = (name, born) => knicks.mstnFinder()(name, born);
+// 선대 이름에 붙일 MSTN: K-NICKS 결과 표에 없으면 부마·모마는 K-NICKS III 화면의 값
+function kinTag(A) {
+  const f = knicks.mstnFinder(), k = A.k3 || {};
+  return (name, born, role) => f(name, born) || (role === '부마' && k.sire && k.sire.mstn) || (role === '모마' && k.dam && k.dam.mstn) || '';
 }
 
 function meetOf(sb, kn, R, team = '') {
@@ -128,7 +128,8 @@ async function evaluate({ name, hr_no } = {}, { progress } = {}) {
       else { k.sire.name = A.facts.sire; k.dam.name = A.facts.dam || k.dam.name; k.similar = k.nickUrl ? (await knicks3.similar(k.nickUrl, { name: horse.name, born })) : []; delete k.nickUrl; A.k3 = k; }
     }
   } catch (e) { A.why.k3 = e.message; }
-  if (A.k3) for (const x of A.k3.similar) x.mstn = x.self ? '' : mstnOf(x.name, x.born);
+  const mstnBy = knicks.mstnFinder();
+  if (A.k3) for (const x of A.k3.similar) x.mstn = x.self ? '' : mstnBy(x.name, x.born);
   // K-NICKS 결과 표(본마)
   const kn = knicks.find({ hrNo: horse.hrNo, name: '' }) || (mstnOf(horse.name, born) ? knicks.find({ name: horse.name }) : null);
   A.kn = kn; A.rank = knicks.rankOf(kn);
@@ -174,7 +175,7 @@ async function evaluate({ name, hr_no } = {}, { progress } = {}) {
     const { text, ...p } = D.profile, F = p.foals || {};
     A.prof = p;
     A.awd = profile.ancestorAwd(p.anc);
-    for (const x of [...(p.anc || []), ...((F.list && F.list.list) || []), ...((F.listAbroad && F.listAbroad.list) || [])]) x.mstn = mstnOf(x.name, x.born);
+    for (const x of [...(p.anc || []), ...((F.list && F.list.list) || []), ...((F.listAbroad && F.listAbroad.list) || [])]) x.mstn = mstnBy(x.name, x.born);
     if (!facts.damSire && p.anc) facts.damSire = p.anc.find(a => a.pos === '외조부').name;   // 혈통표 탭이 비었을 때
   }
   else A.why.prof = sb.login.includes('프로필') ? sb.loginWhy || '로그인이 필요함' : (sb.failed.find(x => /^프로필/.test(x)) || '프로필 화면에서 표를 찾지 못함').replace(/^프로필\((.*)\)$/, '$1');
@@ -305,7 +306,7 @@ function pack(A) {
   for (const r of A.races.slice(0, 10)) L.push(`  ${r.date} ${r.park} ${r.dist ? ko(r.dist) : '-'}m ${r.grade || '등급 표시 없음'} ${r.rank ? `${r.rank}착` : r.rankText}/${r.runners ?? '-'}두(차 ${r.margin || '-'}) ${r.time} · S1F ${r.s1f} · G3F ${r.g3f} · G1F ${r.g1f} · ${r.track} · 부담 ${r.wt || '-'} · 마체중 ${r.body ?? '-'}`);
   if (S.dist.length) L.push('거리별: ' + S.dist.map(d => `${ko(d.dist)}m ${d.n}전 ${d.w}-${d.p2}-${d.p3}${d.avg != null ? `, 평균 ${d.avg}착/${d.field}두` : ''}${d.best ? `, 최고 ${d.best}` : ''}`).join(' / '));
   if (A.ages.length) L.push('연령별 지수: ' + A.ages.map(x => `${x.age}${/^\d{4}$/.test(x.year) ? `(${x.year})` : ''} ${x.n}전 ${x.w}승 RI ${x.ri || '-'}·CPI ${x.cpi || '-'}·SPR ${x.spr || '-'}·속도지수 평균 ${x.si || '-'}/최대 ${x.siMax || '-'}`).join(' / '));
-  if (A.prof) L.push(...profText(A.prof, A.awd));
+  if (A.prof) L.push(...profText(A.prof, A.awd), ...profile.kinText(A.prof, kinTag(A)));
   else L.push(`프로필 탭: 못 읽음 — ${A.why.prof}`);
   L.push(`조교 4주(새 주부터): ${A.weeks.map(w => `${w.from.slice(5)}~${w.to.slice(5)} 말혈통 ${w.days}일 ${w.min}분${w.swim ? ` 수영 ${w.swim}회` : ''}${A.trn ? ` · 공공데이터 ${w.gDays}일 ${w.gMin}분 구보 ${w.c}·습보 ${w.g}` : ''}`).join(' / ')}`);
   if (A.trn && A.trn.sessions) L.push(`공공데이터 조교 28일: ${A.trn.days}일·${A.trn.minutes}분·구보 ${A.trn.canters}회·습보 ${A.trn.gallops}회 · 기승 ${ridersText(A.trn.riders)} · 마지막 습보 ${A.trn.lastGallop || '없음'}${A.herd ? ` · ${A.meet} ${A.herd.n}두 가운데값: 습보 ${A.herd.med.gallops}·구보 ${A.herd.med.canters}·${A.herd.med.minutes}분` : ''}`);
@@ -330,9 +331,10 @@ const GUIDE = `[평가 쓰는 법] 위 자료로 평가 글을 써서 horse_repo
 - 거리 적성: 실제 거리별 성적 → MSTN(GG 단거리, AG 중거리, AA 장거리) → 부모·비슷한 말들의 평균우승거리·K-NICKS 거리 지수 → 도시지(DI 4·CD 1 이상이면 스피드 쪽)가 같은 방향인지 봄.
 - 조교: 습보·구보·시간의 흐름과 같은 경마장 가운데값. 조교 양이 곧 능력은 아님. 공백·수영 위주면 진료·소재와 함께 봄.
 - 프로필 자료: 거리별 평균·최고 기록과 S1F·G3F, 주로상태별·등급별 성적도 근거로 씀(출전 5번 미만인 칸은 경향이라고 하지 않음). 조상의 평균우승거리는 거리 적성의 보조 근거(실제 성적·MSTN 다음). 번식마는 본마 성적과 자마 성적을 나누어 쓰고, 뛴 자마가 적으면 잠정이라고 밝힘. 프로필을 못 읽었으면 답에 까닭을 한 줄로 알림.
+- 선대·후대 성적(프로필 ‘전체’): 부마·외조부마 자마의 국내 거리별·연령별·주로별 승률은 거리 적성·성숙 시기(2세와 4세 이후)·주로 적성의 보조 근거, 형제자매 성적과 외조모마·3대모마 계열의 대상경주 입상마는 모계의 힘을 보는 근거로 씀. 자마 전체의 평균이라 본마의 실제 기록·실측 MSTN 보다 앞세우지 않고, 출전 30회 미만은 경향이라고 하지 않음. 뛴 자마가 본마뿐이면 근거로 쓰지 않음.
 - 건강·이력: 근골격 진료, 휴양, 조교검사 불합격·재검, 마체중 변화. 병을 진단하지 않음.
 - 문체: 개조식 ‘~임·~함’. 마명 뒤에 MSTN 을 괄호로(실측이 없으면 ‘미확인’). 사람 이름은 조교사만(마주·생산자·기수 이름은 쓰지 않음). 마권 구매나 말 매매를 권하지 않음. 자료에 없는 숫자는 쓰지 않음.
-- summary 는 첫 줄에 한 문장 결론, 이어 근거 3~5줄. sections 는 ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지)’, ‘조교 상태’, ‘건강·이력’, ‘자마 성적’(번식마), ‘전망·확인할 점’ 순서(해당 없는 것은 빼도 됨).`;
+- summary 는 첫 줄에 한 문장 결론, 이어 근거 3~5줄. sections 는 ‘경주능력’, ‘거리 적성’, ‘혈통·유전(K-NICKS III·도시지·선대와 후대 성적)’, ‘조교 상태’, ‘건강·이력’, ‘자마 성적’(번식마), ‘전망·확인할 점’ 순서(해당 없는 것은 빼도 됨).`;
 
 function lastEvaluation(name) {
   const list = (readJson(LAST(), null) || {}).list || [];
@@ -348,4 +350,4 @@ function onlyName(text) {
   return k && k.name === t ? { name: k.name, hrNo: k.hrNo || '' } : null;
 }
 
-module.exports = { evaluate, pack, board, notes, ebvOf, profText, recOf, raceList, raceStats, weeks, dosageLean, dpText, ridersText, lastEvaluation, onlyName, GUIDE, KEYS, RIDER, horseTag, topText };
+module.exports = { evaluate, kinTag, pack, board, notes, ebvOf, profText, recOf, raceList, raceStats, weeks, dosageLean, dpText, ridersText, lastEvaluation, onlyName, GUIDE, KEYS, RIDER, horseTag, topText };

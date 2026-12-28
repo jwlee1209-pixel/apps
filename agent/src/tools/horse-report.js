@@ -7,8 +7,9 @@ const docx = require('docx');
 const horse = require('./horse');
 const knicks3 = require('./knicks3');
 const equimetre = require('./equimetre');
-const { clock, stakesOf } = require('./profile');
+const { clock, stakesOf, kinMissing } = require('./profile');
 const R = require('./equimetre-report');
+const { kinBlocks } = require('./kin-report');
 const { knBlocks, wordOf, prose, P, run, H1, H2, cap, bullet, dash, W, FONT } = R;
 const { dataPath, fmtKst, note } = require('../core');
 
@@ -153,6 +154,10 @@ async function build(A, { summary = '', sections = [], title } = {}) {
 
   K.push(...ancestorBlocks(A));
 
+  // 선대와 후대 성적(프로필 ‘전체’ 화면): 부마·외조부마·모마·외조모마·3대모마
+  const kin = kinBlocks({ ...R, grid }, A.prof && A.prof.kin, { mstn: horse.kinTag(A), anc: A.prof && A.prof.anc, races: false });
+  if (kin.length) K.push(H1(`${n++}. 선대와 후대 성적`), ...kin);
+
   // K-NICKS III
   K.push(H1(`${n++}. K-NICKS III 교배프로그램(부마×모마)`));
   if (k) {
@@ -255,7 +260,8 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     '스피드유전자형(MSTN): GG 단거리, AG 중거리, AA 장거리 성향. 소문자에 +가 붙은 추정형은 g+가 GG·AG 반반, ag+가 GG 25%·AG 50%·AA 25%, a+가 AA·AG 반반.',
     '근거의 무게: 실제 경주 > 본마를 직접 평가한 값(실측 MSTN·종합육종가) > 부모 조합 추정(K-NICKS III) > 도시지.',
     `말혈통정보 원문은 집 PC의 horses 폴더(${path.basename(A.file || '')})에 저장됨.`,
-    A.prof ? '' : `프로필 탭(3대 조상 성적·거리별 기록·주로상태별·자마 성적)은 읽지 못해 빠졌음: ${A.why.prof || '-'}`,
+    A.prof ? '' : `프로필 탭(3대 조상·선대와 후대 성적·거리별 기록·주로상태별·자마 성적)은 읽지 못해 빠졌음: ${A.why.prof || '-'}`,
+    A.prof ? kinMissing(A.prof) : '',
     lost.length ? `읽지 못한 탭: ${lost.join(', ')}` : '',
     '이 평가는 공개 자료와 통계로 본 참고 의견이며 수의학적 진단이나 마권·매매 권유가 아님.',
   ].filter(Boolean);

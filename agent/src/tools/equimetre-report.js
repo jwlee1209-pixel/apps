@@ -7,6 +7,8 @@ const docx = require('docx');
 const eq = require('./equimetre');
 const knicks = require('./knicks');
 const { bodyBlocks } = require('./report');
+const { kinBlocks } = require('./kin-report');
+const { kinMissing } = require('./profile');
 const { dataPath, fmtKst, note } = require('../core');
 
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle, LevelFormat, AlignmentType, VerticalAlign } = docx;
@@ -237,7 +239,11 @@ async function build(A, { summary = '', sections = [], title } = {}) {
   // 7. K-NICKS
   if (kn) K.push(H1(`${sec++}. K-NICKS 유전 평가`), ...knBlocks(kn, A.rank, A.q90));
 
-  // 8. 경주·조교·진료 이력
+  // 8. 선대와 후대 성적(말혈통정보 프로필 ‘전체’ 화면)
+  const prof = (A.sb && A.sb.data && A.sb.data.profile) || {}, kinRows = kinBlocks({ grid: (r, o) => grid(r, { keep: r.length <= 16 ? 'all' : false, ...o }), H2, cap, bullet }, prof.kin, { mstn: knicks.mstnFinder(), anc: prof.anc });
+  if (kinRows.length) K.push(H1(`${sec++}. 선대와 후대 성적`), ...kinRows);
+
+  // 9. 경주·조교·진료 이력
   if (A.sb) {
     const D = A.sb.data || {};
     K.push(H1(`${sec++}. 경주·조교·진료 이력`));
@@ -270,7 +276,7 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     K.push(bullet(`공공데이터 조교(${A.trn.from}~${A.trn.to}): ${A.trn.days}일·${A.trn.minutes}분 · 습보 ${A.trn.gallops}회 · 구보 ${A.trn.canters}회 · 마지막 습보 ${A.trn.lastGallop || '없음'}`));
   }
 
-  // 9. 분석 의견
+  // 10. 분석 의견
   const secs = [].concat(sections || []).filter(s => s && (s.body || s.text));
   if (secs.length) {
     K.push(H1(`${sec++}. 분석 의견`));
@@ -284,6 +290,7 @@ async function build(A, { summary = '', sections = [], title } = {}) {
     'V200: 200m 구간의 심박·속도에서 심박 200bpm 때의 속도(구간 사이 보간, 범위 밖이면 10bpm 안에서만 직선으로 늘려 잡음).',
     '60km/h 환산 보빈도: ① 45km/h 보빈도로 회귀식 ② 가장 빠른 구간(52km/h 넘을 때) 값에서 속도 차이만큼 늘려 잡음 — ②를 우선함. 계수는 주인 설정값.',
     '클래스(경주능력)는 브리즈(최대노력) 측정의 스피드로만 판정하며, 한 번의 측정은 잠정 판단임.',
+    kinMissing(prof),
     A.sb ? `말혈통정보 원문은 집 PC의 horses 폴더(${path.basename(A.sb.file || '')})에 저장됨.` : '',
   ].filter(Boolean)) K.push(bullet(t));
 

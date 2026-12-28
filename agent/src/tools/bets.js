@@ -166,19 +166,30 @@ function importNear(d0) {
   }
   return done;
 }
-// 옆 ‘베팅’ 폴더에 둔 예상 프로그램(HTML)을 예상기로 넣는다 — 20MB 가 넘는 파일은 텔레그램으로 보낼 수 없어서. 같은 파일은 한 번만
+// 옆 ‘베팅’ 폴더에 둔 예상 프로그램(HTML)을 예상기로 넣는다 — 20MB 가 넘는 파일은 텔레그램으로 보낼 수 없어서. 같은 파일은 한 번만.
+// 끝이 </html> 이 아니면 아직 복사 중인 것으로 보고 다음에 다시 본다
+const ended = (f, size) => { const fd = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(300, size)); try { fs.readSync(fd, b, 0, b.length, size - b.length); } finally { fs.closeSync(fd); } return /<\/html>\s*$/i.test(b.toString('latin1')); };
 function importModels(d0) {
   const d = path.join(d0, '베팅'), had = readJson(FILE('imported.json'), {}), done = [];
   let names = []; try { names = fs.readdirSync(d); } catch { return done; }
   for (const f of names.filter(x => /\.html?$/i.test(x))) {
     try {
       const full = path.join(d, f), st = fs.statSync(full), k = `${f}|${st.size}|${Math.round(st.mtimeMs)}`;
-      if (had[k] || !st.isFile()) continue;
+      if (had[k] || !st.isFile() || !st.size) continue;
+      if (!ended(full, st.size)) { log('예상 프로그램이 아직 다 복사되지 않음', f); continue; }
       if (second.is({ path: full, size: st.size, mtime: st.mtimeMs }) || /analyzeText/.test(fs.readFileSync(full, 'utf8'))) { race.saveModel(f, fs.readFileSync(full)); done.push(f); }
       had[k] = Date.now(); writeJson(FILE('imported.json'), had);
     } catch (e) { log('예상 프로그램 가져오기 실패', f, e.message); }
   }
   return done;
+}
+// ‘베팅’ 폴더 다시 보기: 켤 때(main.js 가 프로그램 폴더를 알려 줌)와 경마 예상·베팅을 할 때마다 — 새 판을 폴더에 넣기만 하면 다시 켜지 않아도 쓰인다
+let home = '';
+function pullNear(dir) {
+  if (dir) home = dir;
+  const got = [];
+  if (home) for (const f of [importNear, importModels]) { try { got.push(...f(home)); } catch (e) { log('베팅 폴더 가져오기 실패', e.message); } }
+  return got;
 }
 const inR = (v, r) => !r || (v != null && v >= r[0] && v <= r[1]);
 function evidence(t, X) {
@@ -201,6 +212,9 @@ function view(R, odds) {   // 순위·이름 등 사유에 쓰는 것
     s1r: Object.fromEntries(R.run.map(h => [h.no, h.s1 > 0 ? (h.s1 === min ? 1 : 2) : null])), h: Object.fromEntries(R.run.map(h => [h.no, h])) };
 }
 const nameOf = (X, no) => { const h = X.h[no] || {}; return `${circ(no)}${h.name || ''}${h.mstn ? `(${h.mstn})` : ''}`; };
+// 복병 줄의 이름: 경주예측의 두 규칙이 함께 고른 말이면 ‘일치마’라고 붙인다(참고 — 셈에는 넣지 않음)
+const both = (X, no) => /일치마/.test(X.from[no] || '');
+const darkName = (X, no) => { const s = nameOf(X, no); return !both(X, no) ? s : s.endsWith(')') ? `${s.slice(0, -1)}·일치마)` : `${s}(일치마)`; };
 // 예상평에서 그 말의 강점 한 가지(예상기가 쓴 글 그대로, 다만 ‘능검’은 ‘주행심사’로 적음)
 const strong = (X, no) => said(X, no).replace(/능검/g, '주행심사');
 function said(X, no) {
@@ -260,14 +274,14 @@ function reason(t, S) {
 function horseLines(S) {
   const { X, b } = S, use = new Map();
   for (const t of b.list) t.nos.forEach((x, i) => use.set(x, (use.get(x) || 0) + t.u * (i ? 1 : 1.01)));
-  return [...use].sort((p, q) => q[1] - p[1]).slice(0, 5).map(([x]) => { const s = strong(X, x); return `- ${nameOf(X, x)} ${X.from[x] && X.dark.includes(x) ? '복병, ' : ''}${ranks(X, x)}${s ? ` — ${s}` : ''}`; });
+  return [...use].sort((p, q) => q[1] - p[1]).slice(0, 5).map(([x]) => { const s = strong(X, x); return `- ${nameOf(X, x)} ${X.from[x] && X.dark.includes(x) ? `복병${both(X, x) ? '(일치마)' : ''}, ` : ''}${ranks(X, x)}${s ? ` — ${s}` : ''}`; });
 }
 const five = l => l.slice(0, 5).map(circ).join('');
 function headLines(S, meta = {}) {
   const { X } = S, R = X.R, ax = R.order[0], h = X.h[ax], lf = minutes(R), left = lf == null ? null : Math.round(lf), mk = X.nos.filter(x => X.pop[x]).sort((a, b) => X.pop[a] - X.pop[b]);
   const L = [`**${R.venue} ${md(R.date)}(${wd(R.date)}) ${R.no}경주** ${[R.cls, R.dist ? R.dist + 'm' : '', `${X.nos.length}두`, R.start ? `${R.start} 출발` : ''].filter(Boolean).join(' · ')}`];
   if (meta.at) L.push(`배당 ${hm(meta.at)}(${meta.src})${left != null && left > 0 && left < 600 ? ` · 출발 ${left}분 전` : ''}`);
-  L.push(`축마 ${nameOf(X, ax)} 우승 ${pct(h.pw)}${X.dark.length ? ` · 복병 ${X.dark.map(x => nameOf(X, x)).join(' ')}` : ''}`);
+  L.push(`축마 ${nameOf(X, ax)} 우승 ${pct(h.pw)}${X.dark.length ? ` · 복병 ${X.dark.map(x => darkName(X, x)).join(' ')}` : ''}`);
   L.push(`5두 ${lab(R)} ${five(R.order)}${R.a ? ` · A(경주예측) ${five(R.a.order)}` : ''}${R.c ? ` · C ${five(R.c)}` : ''}${mk.length ? ` · 시장 ${five(mk)}` : ''}`);
   return L;
 }
@@ -427,6 +441,8 @@ function scoreText(extra = {}) {
 async function run(o = {}, io) {
   const live = () => { if (io.signal && io.signal.aborted) throw new Error('멈춤'); }, say = async t => { live(); await io.send(t); }, step = async t => { live(); if (io.progress) await io.progress(t); };
   if (o.what === 'score') { await step('모의 장부를 채점하는 중…'); const r = await settle().catch(e => ({ left: 0, why: e.message })); const t = scoreText(r); await say(t); return t; }
+  const fresh = pullNear();
+  if (fresh.length) await say(`‘베팅’ 폴더에서 새 파일을 가져왔습니다: ${fresh.join(', ')}`);
   const specs = o.specs || [].concat(o.race || []).filter(Boolean).map(x => parse(x)), sp0 = specs[0] || { venue: null, date: null, nos: [] };
   const target = o.target >= 50 && o.target <= 200 ? +o.target : null;
   if (o.what === 'sheet' || !specs.some(s => s.nos.length)) return sheet(specs.length ? specs : [sp0], { target, say, step, io });
@@ -517,4 +533,4 @@ function status() {
   return { ...cfg(), other: a ? a.name : '', key: training.hasKey(), calls: O.callsToday(), rules: r ? { n: r.rules.length, made: r.made || '' } : null, engine: e ? e.name : '', log: l.length, done: l.filter(x => x.done).length };
 }
 
-module.exports = { isCall, parse, run, set, status, checkOdds: O.check, isRules, importRules, rulesText, importNear, importModels, settle, scoreText, solve, plan, pickText, evidence, view, record, READ, _models: models, _won: won, _clock: clock };
+module.exports = { isCall, parse, run, set, status, checkOdds: O.check, isRules, importRules, rulesText, importNear, importModels, pullNear, settle, scoreText, solve, plan, pickText, evidence, view, record, READ, _models: models, _won: won, _clock: clock };

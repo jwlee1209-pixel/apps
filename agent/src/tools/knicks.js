@@ -122,6 +122,16 @@ function birthYear(r, year = thisYear()) {
   if (r.birth) return +String(r.birth).replace(/\D/g, '').slice(0, 4);
   return r.age !== '' && r.age != null ? year - +r.age : NaN;
 }
+// 마명으로 MSTN 을 찾는 함수를 돌려준다(여러 마리를 볼 때 표를 한 번만 펼침). 이름이 같은 다른 말을 붙이지 않게 생년까지 맞을 때만
+function mstnFinder() {
+  const t = table();
+  return (name, born) => {
+    const k = t && name ? t.findByName(name) : null;
+    if (!k || !k.mstn) return '';
+    const by = birthYear(k), b = +String(born || '').slice(0, 4);
+    return !b || !isFinite(by) || by === b ? k.mstn : '';
+  };
+}
 // 같은 해 태어난 ‘분석마’ 무리: 표에 유전체 분석 여부(GEBV_CHK) 열이 있으면 유전체 분석마만
 function cohort(by, t = data()) {
   if (!t || !t.rows || !isFinite(by)) return null;
@@ -166,4 +176,4 @@ function loadText(t) {
     `이퀴미터 분석 때 마번·마명으로 MSTN·종합육종가·BayesB 지수를 찾아 씁니다(이 표는 집 PC에만 저장).`;
 }
 
-module.exports = { looksLike, loadText, load, table, find, q90TwoYear, q90Of, birthYear, rankOf, status, LABEL, COLS, headerOf, mstnOf, dateOf, meetOf };
+module.exports = { looksLike, loadText, load, table, find, mstnFinder, q90TwoYear, q90Of, birthYear, rankOf, status, LABEL, COLS, headerOf, mstnOf, dateOf, meetOf };

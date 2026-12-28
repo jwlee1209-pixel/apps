@@ -92,7 +92,7 @@ test.before(async () => {
   sb = await serve((req, res) => {
     const u = new URL(req.url, 'http://x');
     sbHits.push(u.pathname + u.search);
-    if (u.pathname.endsWith('s_hr_profile.jsp')) { res.writeHead(302, { location: '/memb/login.do?r=1' }); return res.end(); }
+    if (/s_hr_profile(_all)?\.jsp$/.test(u.pathname)) { res.writeHead(302, { location: '/memb/login.do?r=1' }); return res.end(); }
     const jsp = (u.pathname.match(/\/(s_\w+)\.jsp$/) || [])[1];
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     if (u.pathname.startsWith('/memb/')) return res.end('<!doctype html><title>로그인</title><form>아이디 <input name=id></form>');

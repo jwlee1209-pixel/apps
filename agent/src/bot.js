@@ -228,7 +228,7 @@ class Bot {
           const d = m.document, fname = d.file_name || 'file', mime = d.mime_type || '';
           if (/\.html?$/i.test(fname)) {
             if (d.file_size > TG_MAX) {   // 큰 예상 프로그램(경주예측 등)은 텔레그램이 봇에게 내주지 않는다
-              await say(`‘${fname}’(${mb(d.file_size)})은 텔레그램이 봇에게 내주는 크기(20MB)를 넘어 받지 못했습니다. 집 PC 설정 화면 ⑧의 ‘넣기’에서 이 파일을 고르거나, 비서 프로그램 옆 ‘베팅’ 폴더에 넣고 프로그램을 다시 실행해 주세요.`);
+              await say(`‘${fname}’(${mb(d.file_size)})은 텔레그램이 봇에게 내주는 크기(20MB)를 넘어 받지 못했습니다. 집 PC 설정 화면 ⑧의 ‘넣기’에서 이 파일을 고르거나, 비서 프로그램 옆 ‘베팅’ 폴더에 두세요(다음 예상·베팅 때 스스로 가져갑니다).`);
               notes.push(`[예상 프로그램 ${fname} 은 20MB 를 넘어 받지 못함 — 넣는 방법을 이미 안내했음]`);
               continue;
             }

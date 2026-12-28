@@ -6,7 +6,7 @@ const path = require('path');
 const { dataPath, readJsonInfo, keepCopy, writeJson, log } = require('./core');
 
 const DEFAULTS = {
-  model: 'claude-sonnet-5-5',
+  model: 'claude-sonnet-5-6',   // 처음 설치할 때의 두뇌(이미 쓰던 PC 는 config.json 에 적힌 것 그대로)
   dailyBudgetUsd: 3,
   ownerName: '',
   telegram: { ownerChatId: null, ownerName: '', pairCode: '', pairUntil: 0, offset: 0 },

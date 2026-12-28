@@ -40,21 +40,21 @@ async function createMessage(key, body, { signal, beta } = {}) {
   }
 }
 
-// ── 비용(추정): 백만 토큰당 달러
+// ── 비용(추정): 백만 토큰당 달러(2026-12-28 공식 요금표). 캐시 쓰기(5분)는 입력의 1.25배, 캐시 읽기(read)는 모델마다 다름
 const PRICES = {
-  'claude-sonnet-5-6': { in: 2, out: 10 },
-  'claude-opus-5-6': { in: 4, out: 20 },
-  'claude-sonnet-5-5': { in: 2, out: 10 },
-  'claude-opus-5-5': { in: 4, out: 20 },
-  'claude-haiku-5-5': { in: 1, out: 5 },
+  'claude-sonnet-5-6': { in: 2, out: 10, read: 0.1 },
+  'claude-opus-5-6': { in: 4, out: 20, read: 0.2 },
+  'claude-sonnet-5-5': { in: 2, out: 10, read: 0.1 },
+  'claude-opus-5-5': { in: 4, out: 20, read: 0.2 },
+  'claude-haiku-5-5': { in: 0.1, out: 0.5, read: 0.01 },
 };
 const SEARCH_USD = 0.01;
 function costOf(model, u = {}) {
-  const p = PRICES[model] || PRICES['claude-sonnet-5-5'];
+  const p = PRICES[model] || PRICES['claude-sonnet-5-6'];
   const M = 1e6;
   const searches = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
   return ((u.input_tokens || 0) * p.in + (u.cache_creation_input_tokens || 0) * p.in * 1.25 +
-    (u.cache_read_input_tokens || 0) * p.in * 0.1 + (u.output_tokens || 0) * p.out) / M + searches * SEARCH_USD;
+    (u.cache_read_input_tokens || 0) * p.read + (u.output_tokens || 0) * p.out) / M + searches * SEARCH_USD;
 }
 
 const USAGE = () => dataPath('usage.json');

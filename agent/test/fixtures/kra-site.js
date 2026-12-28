@@ -79,13 +79,13 @@ async function start() {
     const loggedIn = has(req, `SBSESS=${epoch}`);
     // 첫 방문: 쿠키만 심고 곧바로 다시 여는 빈 화면
     if (jsp && mode.first && !has(req, `${mode.first}=1`)) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(`<html><script>document.cookie = '${mode.first}=1; path=/'; setTimeout(function () { location.reload(); }, 700);</script></html>`); }
-    if (['s_hr_profile', 'stud_s_mapil_retrieve', 's_select_horse'].includes(jsp) && !loggedIn && mode.sso) { res.writeHead(302, { location: viaSso(sb.url + u.pathname + u.search) }); return res.end(); }
-    if (['s_hr_profile', 'stud_s_mapil_retrieve', 's_select_horse'].includes(jsp) && !loggedIn) {
+    if (['s_hr_profile', 's_hr_profile_all', 'stud_s_mapil_retrieve', 's_select_horse'].includes(jsp) && !loggedIn && mode.sso) { res.writeHead(302, { location: viaSso(sb.url + u.pathname + u.search) }); return res.end(); }
+    if (['s_hr_profile', 's_hr_profile_all', 'stud_s_mapil_retrieve', 's_select_horse'].includes(jsp) && !loggedIn) {
       const ret = `${sb.url}/login_proc.jsp?_returnUrl=${encodeURIComponent(sb.url + u.pathname + u.search)}`;
       res.writeHead(302, { location: `${kra.url}/memb/login.do?returnurl=${encodeURIComponent(ret)}` });
       return res.end();
     }
-    if (jsp === 's_hr_profile') return send('말혈통정보', `<div id=contents><p>프로필 — 가짜말 강한 끝걸음</p><table><tr><th>마명</th><td>가짜말</td></tr></table></div>`);
+    if (/^s_hr_profile(_all)?$/.test(jsp)) return send('말혈통정보', `<div id=contents><p>프로필 — 가짜말 강한 끝걸음</p><table><tr><th>마명</th><td>가짜말</td></tr></table></div>`);
     if (jsp === 'stud_s_mapil_retrieve') return send('말혈통정보', `<div id=contents><form name=form action="s_select_horse.jsp" method=get>마명 <input name=mabun>
       <input type=radio name=sel value=1><input type=radio name=sel value=2><input type=submit value="검색"></form></div>`);
     if (jsp === 's_select_horse') return send('말혈통정보', `<div id=contents><p>검색어 : ${esc(u.searchParams.get('mabun') || '')}</p><table><tr><th>마명</th><th>마번</th><th>생년</th><th>성별</th><th>생산국</th><th>부마</th><th>모마</th><th>용도</th></tr>
@@ -106,7 +106,7 @@ async function stop() {
 }
 
 const api = (p, body) => fetch(base + p, { method: body ? 'POST' : 'GET', headers: { 'x-token': app.server.token, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(r => r.json());
-const profile = () => `${sb.url}/html/info/ind/s_hr_profile.jsp?mabun=0099001`;
+const profile = () => `${sb.url}/html/info/ind/s_hr_profile_all.jsp?mabun=0099001`;
 const studbook = () => require('../../src/tools/studbook');
 const browser = () => require('../../src/tools/browser');
 // 데이터 폴더(비서용 크롬 프로필 제외) 어디에도 비밀번호가 글자 그대로 남지 않음

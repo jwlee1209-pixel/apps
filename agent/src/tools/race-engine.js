@@ -24,6 +24,7 @@ function is(m) {
 }
 const isBuf = buf => /RACING_BUNDLE\s*=|RacingEngine\s*=/.test(buf.subarray(0, 400000).toString('utf8'));
 
+// 표시: ‘일치마’(v1.11부터)는 하위권 신호와 종반 빠름, 두 규칙이 같은 말을 고른 것. 한 말에 하나만 붙이므로 맨 앞에 둔다
 // 출마표 글의 ‘줄바꿈 없는 빈칸’은 이 프로그램이 못 읽어 보통 빈칸으로 바꿔 넣는다(화면에서 복사해 붙이면 저절로 바뀌는 글자)
 const READ = `(text, ex) => {
   if (typeof RacingEngine === 'undefined' || !RacingEngine || typeof RacingEngine.predictRace !== 'function') return null;
@@ -39,7 +40,7 @@ const READ = `(text, ex) => {
       const why = {}; for (const r of (w && w.rows) || []) why[r.number] = (r.reasons || []).slice(0, 2);
       const u = (w && w.watch) || {};
       out.push({ ...g, run: on.map(h => ({ no: h.number, name: h.name, score: num(h.score), p3: num(h.classifierScore), bv: num(h.bv), cd: num(h.cd) })), five: p.selectedNumbers, d10,
-        extra: [...(u.six || []).map(n => [n, 'A 6위']), ...(u.rule || []).map(n => [n, '하위권 신호']), ...(u.end || []).map(n => [n, '종반 빠름'])], why, noHist: !race.runners.some(h => (h.history || []).length) });
+        extra: [...(u.match ? [[u.match, '일치마']] : []), ...(u.six || []).map(n => [n, 'A 6위']), ...(u.rule || []).map(n => [n, '하위권 신호']), ...(u.end || []).map(n => [n, '종반 빠름'])], why, noHist: !race.runners.some(h => (h.history || []).length) });
     } catch (e) { out.push({ ...g, error: String((e && e.message) || e).slice(0, 160) }); }
   }
   return out;

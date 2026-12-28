@@ -113,6 +113,29 @@ test('도구 쓰고 답하기(예약 알림)·진행 글·출처', async () => {
   assert.match(first.body.messages[0].content[1].text, /치과 가라고/);
 });
 
+test('두뇌 고르기: 5.6 두 모델이 목록 맨 앞에 있고, 바꾸면 다음 일부터 그 모델로 부르고 그 요금으로 셈함', async () => {
+  const claude = require('../src/claude'), config = require('../src/config'), was = config.get().model;
+  const html = await (await fetch(app.server.url())).text(), ids = [...html.match(/<select id="model">([\s\S]*?)<\/select>/)[1].matchAll(/value="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids, ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-sonnet-5-5', 'claude-opus-5-5']);
+  for (const id of ids) assert.ok(claude.PRICES[id], id);
+  const r = await (await api('/api/save', { model: 'claude-opus-5-6' })).json();
+  assert.equal(r.state.model, 'claude-opus-5-6');
+  const n = cl.calls.length;
+  cl.script.push(() => ({ ...cl.reply('5.6으로 답합니다.')(), usage: { input_tokens: 1000, output_tokens: 2000, cache_creation_input_tokens: 4000, cache_read_input_tokens: 100000 } }));
+  const usd = claude.todayUsd();
+  tg.msg(OWNER, '안녕');
+  await until(() => texts().some(t => t === '5.6으로 답합니다.'), 8000, '답');
+  const c = cl.calls[n];
+  assert.equal(c.body.model, 'claude-opus-5-6');
+  // 5.6 이 받지 않는 것(강제 도구·온도·생각 끄기·앞에 적어 둔 답)을 보내지 않음, 지난 차례의 생각 블록이 어긋나면 API 가 버리게
+  assert.ok(!('tool_choice' in c.body) && !('temperature' in c.body) && c.body.messages.at(-1).role === 'user');
+  assert.deepEqual([c.body.thinking.type, c.body.thinking.block_binding.prefix_mismatch_behavior, c.headers['anthropic-beta']], ['adaptive', 'drop_block', 'thinking-binding-controls-2026-08-01']);
+  // 요금: 입력 4·출력 20·캐시 쓰기 5·캐시 읽기 0.2 달러(백만 토큰당)
+  assert.ok(Math.abs(claude.todayUsd() - usd - (1000 * 4 + 2000 * 20 + 4000 * 5 + 100000 * 0.2) / 1e6) < 1e-4);
+  assert.equal(+claude.costOf('claude-sonnet-5-6', { input_tokens: 1e6, output_tokens: 1e6, cache_creation_input_tokens: 1e6, cache_read_input_tokens: 1e6 }).toFixed(6), 14.6);
+  await api('/api/save', { model: was });
+});
+
 test('생각 블록 서명 오류·묶음 설정 거부에서 스스로 회복', async () => {
   const sig = { type: 'thinking', thinking: '생각', signature: 'SIG1' };
   const err = message => () => ({ status: 400, json: { type: 'error', error: { type: 'invalid_request_error', message } } });
