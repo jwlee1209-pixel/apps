@@ -15,7 +15,7 @@ function renderSide() {
   else if (key === 'live') side.replaceChildren(h('p', { class: 'hint' }, '말이 멈추면 번역과 답 보기가 나와요.'));
   else if (key === 'ex') side.replaceChildren(sideHead(), ...exList());
   else if (key === 'flow') side.replaceChildren(...[sideHead(), h('p', { class: 'hint' }, store.settings.flowAsk ? '상대가 묻거나 말을 멈추면 여기에 답 보기가 나와요. 바로 답하려면 ‘듣는 중’ 단추를 누르세요.' : '답하려면 ‘듣는 중’ 단추를 누르세요. 듣기를 끝내고 답 보기를 만들어요.'), !aiOn() ? setupCard(true) : null].filter(Boolean));
-  else if (key === 'start') { side.offer = offerNow(); side.replaceChildren(...startSide(side.offer).flat().filter(Boolean)); }
+  else if (key === 'start') { const offer = offerNow(); side.offer = offer + netOff(); side.replaceChildren(...startSide(offer).flat().filter(Boolean)); }
   else { side.replaceChildren(sideHead(), h('div', { id: 'sNote' }), h('div', { id: 'sDrill' }), h('div', { class: 'opts', id: 'opts' }), h('div', { id: 'sFoot' })); paintReply(); }
 }
 // 두 목록의 이름. 오른쪽 끝(#sMore)은 ‘다른 답’ 자리

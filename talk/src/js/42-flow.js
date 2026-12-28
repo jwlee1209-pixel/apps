@@ -113,7 +113,7 @@ async function replyTalk() {
   } catch (e) {
     noteKeyErr(e);
     if (!live()) return;
-    T.err = e && e.text ? e : { code: 'odd', text: '답 보기를 만들지 못했어요. 다시 해 보세요.' };
+    T.err = ownTook(e) ? null : e && e.text ? e : { code: 'odd', text: '답 보기를 만들지 못했어요. 다시 해 보세요.' };
     bank();
   }
   if (!live()) return;

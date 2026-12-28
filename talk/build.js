@@ -14,7 +14,7 @@ const pagesArg = opt('--pages');
 const pagesDir = pagesArg ? path.resolve(pagesArg) : null;
 const appId = opt('--id') || '/apps/talk/';
 const ver = args.find((a, i) => !used.has(i) && !a.startsWith('--')) || pkg.appVersion;
-const DESC = '상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱';
+const DESC = '상대가 영어로 말하면 영어 문장과 우리말 번역을 보여 주고, 상황에 맞는 답 보기 가운데 하나를 누르면 영어로 말해 주는 통역 앱. 받아 두면 인터넷이 없어도 돼요';
 const THEME = '#0A4A4E';
 const SHOTS = JSON.parse(fs.readFileSync(path.join(root, 'src', 'web', 'shots.json'), 'utf8'));
 
@@ -27,8 +27,8 @@ const priv = fs.existsSync(privFile) ? JSON.parse(fs.readFileSync(privFile, 'utf
 const js = s => JSON.stringify(s).replace(/</g, '\\u003c');
 const privJs = priv ? `// ── 개인 설정(아티팩트 판에만)\nMY_ME = ${js(String(priv.intro || ''))};\nMY_TERMS = ${js(String(priv.terms || ''))};` : '';
 // 앱 인식기·번역기(웹 판만): 일꾼 코드는 화면 코드에 글로 넣고, 실행기 파일은 asr/ 에 둔다(지문은 압축을 푼 것으로 견준다)
-const asrDir = path.join(root, 'src', 'asr'), asrFiles = ['ort.mjs', 'ort.bin', 'mt.mjs', 'mt.bin', 'news.mp3'], asrText = f => fs.readFileSync(path.join(asrDir, f), 'utf8');
-const kit = { ear: asrText('ear-worker.js'), mt: asrText('mt-worker.js'), pcm: asrText('pcm-worklet.js'), files: Object.fromEntries(asrFiles.map(f => { const b = fs.readFileSync(path.join(asrDir, f)); return [f, { n: b.length, sha: crypto.createHash('sha256').update(b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).digest('hex') }]; })) };
+const asrDir = path.join(root, 'src', 'asr'), asrFiles = ['ort.mjs', 'ort.bin', 'mt.mjs', 'mt.bin', 'vad.bin', 'news.mp3'], asrText = f => fs.readFileSync(path.join(asrDir, f), 'utf8');
+const kit = { ear: asrText('ear-worker.js'), mt: asrText('mt-worker.js'), en: asrText('en-worker.js'), my: asrText('my-worker.js'), pcm: asrText('pcm-worklet.js'), files: Object.fromEntries(asrFiles.map(f => { const b = fs.readFileSync(path.join(asrDir, f)); return [f, { n: b.length, sha: crypto.createHash('sha256').update(b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).digest('hex') }]; })) };
 const mkCode = (extra, withKit) => {
   const c = `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...read('src/core'), ...(extra ? [extra] : []), ...read('src/js')].join('\n;\n'))}\n})();`;
   for (const k of ['ICON', 'QR', 'KIT']) if (!c.includes(`'/*@${k}@*/'`)) throw new Error(`자리 없음 /*@${k}@*/`);

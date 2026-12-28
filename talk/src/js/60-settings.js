@@ -16,9 +16,10 @@ const setIt = (k, v, after) => { store.settings[k] = v; save(); if (after) after
 
 // 칸 { id(열 때 쓰는 이름), name, body 내용, now 목록에 보일 지금 값 }. 묶음마다 사이를 띄운다
 const SETS = [
-  [{ id: 'ai', name: '번역과 답 보기', body: () => aiSection(), now: () => `${IN_CLAUDE ? (aiOn() ? '내 Claude 계정' : CL.sampleReady ? '쓸 수 없음' : '연결하는 중') : AI.key ? (AI.err ? '키 확인 필요' : 'Claude 연결됨') : koNow() || koSoon() ? '앱 번역기' : mtOn() ? '간이 번역' : '연결 안 됨'} · ${aiMode() === 'best' ? '꼼꼼하게' : '빠르게'}` },
+  [{ id: 'ai', name: '번역과 답 보기', body: () => aiSection(), now: () => `${IN_CLAUDE ? (aiOn() ? '내 Claude 계정' : CL.sampleReady ? '쓸 수 없음' : '연결하는 중') : AI.key ? (AI.err ? '키 확인 필요' : aiRest() ? '이 기기 안에서(인터넷 없음)' : 'Claude 연결됨') : koNow() || koSoon() ? '앱 번역기' : mtOn() ? '간이 번역' : '연결 안 됨'} · ${aiMode() === 'best' ? '꼼꼼하게' : '빠르게'}` },
     { id: 'hear', name: '듣기', body: () => listenSection(), now: () => `${store.settings.listen === 'flow' ? '계속 듣기' : '한마디씩'} · ${{ dict: 'Claude 음성 입력', own: '앱 인식기', sr: '브라우저 인식기' }[micKind('en')] || '마이크 못 씀'}` },
     { id: 'ko', name: '우리말로 말하기', body: () => koSection(), now: () => `자동 말하기 ${store.settings.koAuto ? '켜짐' : '꺼짐'}` },
+    { id: 'off', name: '인터넷 없이 쓰기', body: () => offSection(), now: () => (!ownCan() ? '웹 판에서 돼요' : JOB.on ? '받는 중' : !KIT.ear.st ? '' : KITS.every(kitGot) ? '받아 둠' : KITS.some(kitGot) ? '일부만 받아 둠' : '받지 않음') },
     { id: 'voice', name: '영어 목소리', body: () => voiceSection(), now: () => `${{ claude: 'Claude', gc: '구글' }[engine()] || '기기'} · ${store.settings.rate.toFixed(2)}배` },
     { id: 'me', name: '내 소개와 용어', body: () => meSection(), now: () => (store.settings.me.trim() || store.settings.terms.trim() ? '적어 둠' : '비어 있음') }],
   [{ id: 'look', name: '화면', body: () => lookSection(), now: () => `글자 ${{ m: '보통', l: '크게', xl: '아주 크게' }[store.settings.size]} · ${{ auto: '밝기 자동', light: '밝게', dark: '어둡게' }[store.settings.theme] || '밝기 자동'}` },
@@ -33,7 +34,7 @@ function viewSettings(arg, again) {
   if (one) pageOf('settings', one.name, h('div', { class: 'set', id: 'set-' + one.id }, one.body()));
   else pageOf('settings', '설정', SETS.map(g => h('div', { class: 'setlist' }, g.map(x => h('button', { class: 'setrow', type: 'button', dataset: { set: x.id }, onclick: () => go('settings', true, x.id) }, h('b', null, x.name), h('small', null, x.now()), icEl('next', 18))))),
     h('p', { class: 'fine foot' }, `영어 통역 v${APP_VER}`));
-  if (!KIT.ear.st) kitCheck(); else paintKitSet();
+  if (!KIT.ear.st) kitCheck(); else { paintKitSet(); paintOff(); }
   if (arg === 'key' && !again) { const k = $('#aiKey'); if (k) { k.scrollIntoView({ block: 'center' }); k.focus({ preventScroll: true }); } }
 }
 function lookSection() {
@@ -121,8 +122,9 @@ function listenSection() {
 function koSection() {
   const mic = !!micKind('ko') || IN_CLAUDE && !CL.dictReady;
   return [mic ? null : h('p', { class: 'muted' }, '이 화면에서는 우리말을 알아들을 수 없어요. 크롬에서 열거나 ‘글로 쓰기’를 쓰세요.'),
+    myReady() && SR_CLASS ? setRow('알아듣기', store.settings.mine === 'own' ? '앱의 우리말 인식기가 이 기기 안에서 알아들어요. 소리가 밖으로 나가지 않아요.' : `브라우저 인식기가 ${SRV}로 보내 알아들어요. 인터넷이 없어 안 되면 앱의 우리말 인식기로 들어요.`, seg('우리말 알아듣기', [['', '브라우저 먼저'], ['own', '앱 인식기']], store.settings.mine, v => setIt('mine', v))) : null,
     toggleRow('optKoAuto', '자동 말하기', '켜면 우리말이 멈추자마자 영어로 말해요. 끄면 영어 문장 셋을 보여 드리고, 고른 것을 말해요.', 'koAuto'),
-    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 글로 쓴 말은 늘 고른 뒤에 말해요.')];
+    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 글로 쓴 말은 늘 고른 뒤에 말해요. 인터넷이 없을 때는 기계 번역이라 더 자주 틀려요. 어긋나 보이는 문장은 말하지 않고 먼저 보여 드려요.')];
 }
 
 // 상대 말을 무엇으로 알아들을지: 앱 인식기(이 기기 안) · 브라우저 인식기. 받아 둔 것과 시험해 보기
@@ -130,7 +132,7 @@ const SRV = /Edg\//.test(navigator.userAgent) ? '마이크로소프트 서버' :
 function paintKitSet() {
   const box = $('#kitSet'), S = store.settings, E = KIT.ear, O = KIT.ko;
   if (!box || !E.st) return;
-  const web = !ownCan() || SR_CLASS && S.eng === 'web', busy = [E, O].find(K => K.st === 'load' || K.st === 'boot'), bad = [E, O].find(K => K.st === 'bad'), need = E.st === 'need' || O.st === 'need', key = [web, busy && kitWord(busy), bad && bad.err, need && kitMiss(), E.st === 'ok', KIT.slow].join('|');
+  const web = !ownCan() || SR_CLASS && S.eng === 'web', busy = [E, O].find(K => K.st === 'load' || K.st === 'boot') || (JOB.on ? KIT[JOB.list.find(k => KIT[k].st === 'load')] : null), bad = [E, O].find(K => K.st === 'bad'), need = E.st === 'need' || O.st === 'need', key = [web, busy && kitWord(busy), bad && bad.err, need && kitMiss(), kitDisk(), E.st === 'ok', KIT.slow].join('|');
   if (box.key === key) return;
   box.key = key;
   const btn = (id, label, f, cls = '') => h('button', { id, class: 'btn small ' + cls, type: 'button', onclick: f }, label);
@@ -139,15 +141,44 @@ function paintKitSet() {
       ownCan() && SR_CLASS ? seg('알아듣기', [['', '앱 인식기'], ['web', '브라우저 인식기']], S.eng === 'web' ? 'web' : '', v => { KIT.slow = false; setIt('eng', v); }) : null),
     !ownCan() ? h('p', { class: 'fine' }, '이 브라우저에서는 앱 인식기를 쓸 수 없어요. 새 크롬·엣지·사파리에서 웹 주소로 열면 쓸 수 있어요.')
       : web ? null : h('div', { class: 'kitst' },
-        h('p', { class: 'stat' + (bad ? ' bad' : busy || need ? '' : ' good'), id: 'kitStat', role: 'status' }, bad ? `앱 ${bad.name}를 받거나 켜지 못했어요(${bad.err}).` : busy ? kitWord(busy) + (busy.st === 'load' ? '. 다른 화면에 있어도 이어서 받아요.' : '') : need ? `${E.st === 'need' ? '아직 받지 않았어요' : '앱 번역기를 받으면 우리말 초벌이 바로 나와요'}. 처음 한 번 약 ${kitMiss()}MB이니 와이파이에서 받으세요.` : KIT.slow ? '이 기기에서는 말을 따라가지 못해 이번에는 브라우저 인식기로 들어요.' : `받아 두었어요(${KIT_DISK}MB). 인터넷이 없어도 알아듣고 옮겨요.`),
+        h('p', { class: 'stat' + (bad ? ' bad' : busy || need ? '' : ' good'), id: 'kitStat', role: 'status' }, bad ? `${kitMine(bad === E ? 'ear' : 'ko')}를 받거나 켜지 못했어요(${bad.err}).` : busy ? kitWord(busy) + (busy.st === 'load' ? '. 다른 화면에 있어도 이어서 받아요.' : '') : need ? `${E.st === 'need' ? '아직 받지 않았어요' : '앱 번역기를 받으면 우리말 초벌이 바로 나와요'}. 처음 한 번 약 ${kitMiss()}MB이니 와이파이에서 받으세요.` : KIT.slow ? '이 기기에서는 말을 따라가지 못해 이번에는 브라우저 인식기로 들어요.' : `받아 두었어요(${kitDisk()}MB). 인터넷이 없어도 상대 말을 알아듣고 옮겨요.${enHere() ? '' : ' 내 우리말까지 옮기려면 ‘인터넷 없이 쓰기’에서 더 받으세요.'}`),
         h('div', { class: 'row' }, bad || need && !busy ? btn('kitGo2', bad ? '다시 받기' : '받기', kitGet, 'primary') : null, E.st === 'have' || E.st === 'ok' ? btn('kitTry', '시험해 보기', openTrial) : null, !busy && !need && !bad ? btn('kitDel', '받아 둔 것 지우기', askErase, 'ghost danger') : null)),
-    web ? null : h('details', { class: 'howto' }, h('summary', null, '앱 인식기에 쓰인 것'), h('p', { class: 'fine' }, '음성 인식은 Kroko ASR Community 영어 모형(Banafo, CC BY-SA)과 ONNX Runtime(MIT), 번역은 Mozilla Firefox Translations 영한 모형과 Bergamot(MPL 2.0)이에요. 모형은 허깅페이스에서 받아요. 영어 귀 트기와 함께 써서 한쪽에서 받아 두면 다시 받지 않아요. ', linkTo('asr/NOTICE.txt', '자세한 목록')))].filter(Boolean));
+    web ? null : h('details', { class: 'howto' }, h('summary', null, '앱 인식기에 쓰인 것'), h('p', { class: 'fine' }, '음성 인식은 Kroko ASR Community 영어 모형(Banafo, CC BY-SA)과 ONNX Runtime(MIT), 번역은 Mozilla Firefox Translations 영한·한영 모형과 Bergamot(MPL 2.0), 우리말 인식은 k2 zipformer(KsponSpeech, Apache 2.0)와 Silero VAD(MIT)예요. 모형은 허깅페이스에서 받아요. 영어 귀 트기와 함께 써서 한쪽에서 받아 두면 다시 받지 않아요. ', linkTo('asr/NOTICE.txt', '자세한 목록')))].filter(Boolean));
+}
+// ── 인터넷 없이 쓰기 ── 받아 둘 것 넷과 지금 상태, 기기에 든 영어 목소리, 떠나기 전에 해 볼 것
+function offSection() {
+  if (!ownCan()) return [h('p', { class: 'muted' }, IN_CLAUDE ? '이 창(Claude 판)은 인터넷이 있어야 해요. 휴대폰에서 웹 판을 열어 받아 두면 비행기 안에서도 쓸 수 있어요.' : '이 브라우저나 파일 판에서는 받아 둘 수 없어요. 휴대폰의 크롬에서 웹 판을 여세요. 예시 문구와 앱에 든 문장은 여기서도 인터넷 없이 돼요.'), h('div', { class: 'row' }, h('a', { class: 'btn small', href: WEB_URL, target: '_blank', rel: 'noopener' }, '웹 판 열기'))];
+  return [h('p', { class: 'muted' }, '받아 두면 비행기 안이나 로밍을 끈 곳에서도 상대 말을 알아듣고, 내 우리말을 영어로 말해요. 떠나기 전에 와이파이에서 받으세요.'),
+    h('div', { id: 'offSet' }), offVoice(),
+    h('details', { class: 'howto', open: true }, h('summary', null, '떠나기 전에 해 볼 것'), h('ol', null, h('li', null, '위에서 ‘모두 받아 두기’를 눌러 다 받아요.'), h('li', null, '비행기 모드를 켜고 와이파이도 끈 뒤, 이 앱을 닫았다가 다시 열어요.'), h('li', null, '‘우리말로 말하기’를 눌러 한마디 해 보고, 영어 소리가 나는지 들어요.'))),
+    h('details', { class: 'howto' }, h('summary', null, '인터넷이 없을 때 되는 것과 안 되는 것'), h('ul', { class: 'where' }, h('li', null, '되는 것: 상대 영어 듣고 우리말로 보기, 우리말을 영어로 바꿔 말하기, 예시 문구, 기본 답 보기, 기기 목소리.'), h('li', null, '안 되는 것: Claude의 번역과 답 보기, 구글 목소리, 간이 번역.'), h('li', null, '기계 번역이라 Claude보다 자주 틀려요. 특히 길거나 낯선 문장이 그래요. 짧게 끊어 말하면 나아져요.')))];
+}
+function paintOff() {
+  const box = $('#offSet');
+  if (!box || !KIT.ear.st) return;
+  const st = k => { const K = KIT[k]; return kitDied(k) ? 'died' : K.st === 'load' && K.miss || JOB.on && JOB.list.includes(k) && K.st === 'need' ? 'load' : K.st === 'bad' ? 'bad' : kitGot(k) ? 'have' : 'need'; }, sts = KITS.map(st), need = KITS.filter((k, i) => sts[i] === 'need' || sts[i] === 'bad' && KIT[k].miss || sts[i] === 'load'), busy = JOB.on || sts.includes('load'), K0 = KITS.map(k => KIT[k]).find(K => K.st === 'load' && K.miss);
+  const key = sts.join() + (busy && K0 ? kitWord(K0) : '') + kitMiss(KITS);
+  if (box.key === key) return;
+  box.key = key;
+  const size = {}, seen = new Set();                       // 여럿이 함께 쓰는 실행기는 처음 것에만 센다 → 더하면 단추의 크기와 같다
+  for (const k of KITS) { size[k] = mb(KIT[k].files.reduce((a, f) => a + (seen.has(f.sha) ? 0 : f.miss === undefined ? f.dl : f.miss), 0)); for (const f of KIT[k].files) seen.add(f.sha); }
+  const word = (k, x) => ({ have: '받아 둠', load: KIT[k].st === 'load' ? `받는 중 ${kitPct(KIT[k])}%` : '기다리는 중', bad: KIT[k].miss ? '받다가 멈춤' : '켜지 못함', died: '켜지 못함', need: `${size[k]}MB` })[x];
+  box.replaceChildren(h('ul', { class: 'packs' }, KITS.map((k, i) => h('li', { dataset: { k, st: sts[i] } }, h('div', null, h('b', null, kitMine(k)), h('small', null, KIT_FOR[k])), h('span', null, sts[i] === 'have' ? icEl('check', 18) : null, word(k, sts[i]))))),
+    h('p', { class: 'stat' + (sts.includes('bad') || sts.includes('died') ? ' bad' : !need.length ? ' good' : ''), id: 'offStat', role: 'status' }, busy ? `${K0 ? kitWord(K0) : '받는 중'}. 다른 화면에 있어도 이어서 받아요.` : sts.includes('died') ? '켜다가 화면이 꺼진 적이 있어 쓰지 않고 있어요. 이 기기의 기억 자리가 모자랄 수 있어요. 다른 앱을 닫고 ‘다시 해 보기’를 누르세요.'
+      : sts.includes('bad') ? `${KITS.map(k => KIT[k]).find(K => K.st === 'bad').err}. 다시 해 보세요. 받은 데서 이어서 받아요.` : need.length ? '' : `모두 받아 두었어요(${kitDisk()}MB). 인터넷이 없어도 돼요.`),
+    busy ? '' : h('div', { class: 'row' }, need.length || sts.includes('bad') || sts.includes('died') ? h('button', { id: 'offGo', class: 'btn primary', type: 'button', onclick: () => { store.settings.eng = ''; kitPack(); paintOff(); } }, sts.includes('died') || !need.length ? '다시 해 보기' : `모두 받아 두기(약 ${kitMiss(KITS)}MB)`) : null, KITS.some(kitGot) ? h('button', { id: 'offDel', class: 'btn small ghost danger', type: 'button', onclick: askErase }, '받아 둔 것 지우기') : null),
+    !busy && need.length && cellNow() ? h('p', { class: 'fine' }, '지금은 휴대폰 데이터로 이어져 있어요. 와이파이에서 받는 것이 좋아요.') : '');
+}
+// 인터넷이 없을 때 쓸 영어 목소리가 이 기기에 들어 있는지
+function offVoice() {
+  const n = nearVoices(), play = () => { const v = n.find(x => x.voiceURI === store.settings.dvoice) || n[0]; if (!v) { toast('이 기기에 든 영어 목소리를 찾지 못했어요.'); return; } stopSpeak(); PLAY.on = true; devSay(TRY, store.settings.rate, PLAY.gen, v); };
+  return setRow('영어 목소리', !hasSynth ? '이 브라우저는 소리를 낼 수 없어요.' : n.length ? `이 기기의 목소리로 말해요(${voiceLabel(n[0])}). 비행기 모드에서도 소리가 나는지 한번 들어 보세요.` : '이 기기에 든 영어 목소리를 찾지 못했어요. 휴대폰 설정에서 ‘글자 읽어주기(TTS)’를 찾아 영어 음성을 내려받아 두세요.', n.length ? h('button', { id: 'offVoice', class: 'btn small', type: 'button', onclick: play }, icEl('sound', 17), '들어 보기') : null);
 }
 function askErase() {
   openDialog(h('div', { class: 'dlgbox', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'delT' }, h('h2', { id: 'delT' }, '받아 둔 것을 지울까요?'),
-    h('p', null, `앱 인식기와 앱 번역기(${KIT_DISK}MB)를 이 브라우저에서 지워요. 영어 귀 트기와 함께 쓰는 것이라 그 앱에서도 다시 받아야 해요. 대화와 설정은 그대로예요.`),
+    h('p', null, `인식기와 번역기(${kitDisk()}MB)를 이 브라우저에서 모두 지워요. 인터넷이 없으면 쓸 수 없게 돼요. 앱 인식기와 앱 번역기는 영어 귀 트기와 함께 쓰는 것이라 그 앱에서도 다시 받아야 해요. 대화와 설정은 그대로예요.`),
     h('div', { class: 'dlgbtns' }, h('button', { id: 'delNo', class: 'btn', type: 'button', onclick: closeDialog }, '그대로 두기'),
-      h('button', { id: 'delYes', class: 'btn danger', type: 'button', onclick: async () => { closeDialog(); store.settings.kit = 'no'; save(); await kitErase(); toast('지웠어요. 다시 쓰려면 ‘받기’를 누르세요.', 4000); } }, '지우기'))));
+      h('button', { id: 'delYes', class: 'btn danger', type: 'button', onclick: async () => { closeDialog(); store.settings.kit = store.settings.pack = 'no'; save(); await kitErase(); toast('지웠어요. 다시 쓰려면 ‘받기’를 누르세요.', 4000); } }, '지우기'))));
 }
 // 시험해 보기: 지어낸 뉴스 20초를 틀면서 그 소리를 그대로 인식기에 넣는다(마이크를 쓰지 않고 저장하지 않는다). 이 기기가 빠른 말을 따라가는지 알려 준다
 async function openTrial() {
@@ -252,7 +283,7 @@ function recordSection() {
 function whereSection() {
   return h('ul', { class: 'where' },
     IN_CLAUDE ? [h('li', null, '소리는 Claude의 음성 입력이 글로 바꿔요. 이 화면은 소리를 받지 않아요.'), h('li', null, '글과 최근 여덟 마디, 내 소개·메모는 번역과 답 보기를 만들려고 Claude로 보내요.')]
-      : [h('li', null, '상대 말: 앱 인식기를 받아 두었으면 소리가 이 기기 밖으로 나가지 않아요. 브라우저 인식기로 들을 때는 브라우저가 소리를 구글 같은 회사의 서버로 보내 글로 바꿔요.'), h('li', null, '내 우리말: 늘 브라우저 인식기가 맡아요.'), h('li', null, 'Claude 키를 넣었으면 글과 최근 여덟 마디, 내 소개·메모를 번역과 답 보기를 만들려고 Claude로 보내요. 앱 번역기는 이 기기 안에서 옮겨요.'), h('li', null, '간이 번역을 켰을 때만 문장이 MyMemory로, 구글 목소리를 켰을 때만 말할 영어가 구글로 가요.')],
+      : [h('li', null, '상대 말: 앱 인식기를 받아 두었으면 소리가 이 기기 밖으로 나가지 않아요. 브라우저 인식기로 들을 때는 브라우저가 소리를 구글 같은 회사의 서버로 보내 글로 바꿔요.'), h('li', null, '내 우리말: 브라우저 인식기가 먼저 맡아요. 인터넷이 없어 앱의 우리말 인식기로 들을 때는 소리가 밖으로 나가지 않아요.'), h('li', null, 'Claude 키를 넣었으면 글과 최근 여덟 마디, 내 소개·메모를 번역과 답 보기를 만들려고 Claude로 보내요. 앱 번역기와 우리말→영어 번역기는 이 기기 안에서 옮겨요.'), h('li', null, '간이 번역을 켰을 때만 문장이 MyMemory로, 구글 목소리를 켰을 때만 말할 영어가 구글로 가요.')],
     h('li', null, IN_CLAUDE ? '대화 기록과 설정은 이 브라우저에만 있어요.' : '대화 기록·키·설정은 이 브라우저에만 있어요.'), h('li', null, '상대에게 통역 앱을 쓴다고 먼저 알려 주세요. 첫 화면의 ‘통역 앱을 쓴다고 알리기’를 누르면 앱이 대신 말해요.'));
 }
 
@@ -266,7 +297,7 @@ function askFirst(title, lines, yes, f, more) {
 function dropTalks() { for (const c of [store.cur, ...store.past]) if (c) GONE.add(c); resetTurn(); store.past = []; store.cur = newConv(store.sit, Date.now()); }
 const askWipe = () => askFirst('대화를 모두 지울까요?', [`지금 대화와 지난 대화, 모두 ${allTalks().length}개를 이 브라우저에서 지워요. 되돌릴 수 없어요.`, IN_CLAUDE ? '설정은 그대로예요.' : '설정과 키는 그대로예요.'], '모두 지우기', () => { dropTalks(); save(); toast('대화를 모두 지웠어요.'); redraw(); });
 // 처음 값과 다른 설정의 이름들
-const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', koAuto: '자동 말하기', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
+const SET_NAME = { mode: '번역 방식', nopt: '답 보기 수', mt: '간이 번역', eng: '알아듣기', kit: '', listen: '상대 말 듣기', flowAsk: '듣는 중에도 답 보기', auto: '저절로 다시 듣기', koAuto: '자동 말하기', mine: '우리말 알아듣기', pack: '', accent: '상대 영어', vSrc: '목소리', dvoice: '목소리', cvoice: '목소리', gvoice: '목소리', rate: '말하는 빠르기', size: '글자 크기', theme: '밝기', keep: '기록 남기기' };
 const firstSet = () => freshStore({}).settings, KEPT = IN_CLAUDE ? '대화, 내 소개와 용어는 그대로예요.' : '대화, 내 소개와 용어, 키는 그대로예요.';
 const setDiff = () => { const d = firstSet(); return [...new Set(Object.keys(SET_NAME).filter(k => store.settings[k] !== d[k]).map(k => SET_NAME[k]).filter(Boolean))]; };
 function afterReset() { T.autoOff = false; KIT.slow = false; applyLook(); loadVoices(); save(); }
@@ -299,5 +330,5 @@ function resetSection() {
     row('rsLogs', '대화 기록 모두 지우기', n ? `지금 대화와 지난 대화, 모두 ${n}개를 지워요.` : '지울 대화가 없어요.', askWipe, !n),
     row('rsSet', '설정을 처음 값으로', `번역 방식, 듣기, 목소리, 화면이 처음 값으로 돌아가요. ${KEPT}`, askSettings),
     row('rsAll', '모두 지우고 처음부터', '대화, 설정, 내 소개와 용어, 오늘 메모를 모두 지워요.', askAll, false, 'danger'),
-    ownCan() && KIT.ear.st !== 'need' ? h('p', { class: 'fine' }, `받아 둔 앱 인식기(${KIT_DISK}MB)는 지우지 않아요. 지우려면 설정의 ‘듣기’에서 ‘받아 둔 것 지우기’를 누르세요.`) : null];
+    ownCan() && KIT.ear.st !== 'need' ? h('p', { class: 'fine' }, `받아 둔 앱 인식기(${kitDisk()}MB)는 지우지 않아요. 지우려면 설정의 ‘듣기’에서 ‘받아 둔 것 지우기’를 누르세요.`) : null];
 }

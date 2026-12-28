@@ -2,25 +2,39 @@
 // 아티팩트 판은 내 Claude 계정으로(sample), 웹 판은 내 API 키로 api.anthropic.com 에 바로 묻는다. 키는 이 브라우저에만 둔다
 const KEY_STORE = 'talk.key', API_URL = 'https://api.anthropic.com/v1/messages';
 const AI = {
-  key: '', err: '',
+  key: '', err: '', nap: 0,                               // nap 방금 닿지 않아 이때까지는 묻지 않는다
   load() { try { const x = JSON.parse(localStorage.getItem(KEY_STORE) || 'null'); if (x && typeof x === 'object') { this.key = String(x.key || ''); this.err = String(x.err || ''); } } catch (e) { /* 무시 */ } },
   keep() { try { if (this.key) localStorage.setItem(KEY_STORE, JSON.stringify({ key: this.key, err: this.err })); else localStorage.removeItem(KEY_STORE); } catch (e) { /* 무시 */ } },
 };
-const aiOn = () => (IN_CLAUDE ? !!CL.sample && !CL.sampleOff : !!AI.key && !AI.err);
+const aiHas = () => (IN_CLAUDE ? !!CL.sample && !CL.sampleOff : !!AI.key && !AI.err);
+// 인터넷이 없거나 방금 닿지 않았으면, 받아 둔 앱 번역기가 있을 때는 묻지 않고 바로 그것으로 옮긴다
+const aiRest = () => !IN_CLAUDE && (netOff() || Date.now() < AI.nap) && kitGot('ko');
+const aiOn = () => aiHas() && !aiRest();
+// Claude 에 닿지 않았을 때: 앱 번역기가 있으면 2분 동안 그것이 맡는다
+function noteNet(e) {
+  if (IN_CLAUDE || !e || !['net', 'slow'].includes(e.code) || !kitGot('ko')) return;
+  const was = Date.now() < AI.nap;
+  AI.nap = Date.now() + 120000;
+  if (!was) toast(netOff() ? '인터넷이 없어 이 기기 안에서 옮길게요.' : 'Claude에 닿지 않아 2분 동안 이 기기 안에서 옮길게요.', 4000);
+  kitWarm();
+}
+// 방금 닿지 않아 앱 번역기가 맡기 시작했는지: 그러면 토막 알림(noteNet)으로 넉넉하고, 틀렸다는 칸은 띄우지 않는다
+const ownTook = e => !!e && ['net', 'slow'].includes(e.code) && aiHas() && aiRest();
 // 번역 방식: fast 한 번에(가장 빠름, 처음 값), best 번역 먼저 + 답 보기는 더 나은 모델로
 const aiMode = () => store.settings.mode || 'fast';
 const mainTier = () => (aiMode() === 'best' ? 'default' : 'quick');
 
-// q { system, user } → 답 글. o { tier, max, signal, onText(지금까지 글) }. 안 되면 { code, text 알릴 말, fatal 설정을 고쳐야 함 }
+const FIRST_MS = 20000, FIRST_OWN = 7000;                 // 첫 글자를 기다리는 시간. 이 기기 안에서도 옮길 수 있으면 짧게(비행기 와이파이처럼 붙어는 있는데 오지 않는 인터넷)
+// q { system, user } → 답 글. o { tier, max, signal, onText(지금까지 글), first 첫 글자를 기다릴 ms }. 안 되면 { code, text 알릴 말, fatal 설정을 고쳐야 함 }
 async function ask(q, o) {
   if (IN_CLAUDE) return askClaude(q, o);
   let got = false;
   const run = () => askApi(q, Object.assign({}, o, { onText: t => { got = true; if (o.onText) o.onText(t); } }));
   try { return await run(); } catch (e) {
-    if (!e || !e.again || got) throw e;
+    if (!e || !e.again || got || netOff()) { noteNet(e); throw e; }
     await new Promise(r => setTimeout(r, 700));   // 잠깐 막힌 것이면 한 번만 더
     if (o.signal && o.signal.aborted) throw { code: 'cancelled', text: '' };
-    return run();
+    try { return await run(); } catch (e2) { noteNet(e2); throw e2; }
   }
 }
 // ── 아티팩트 판
@@ -81,7 +95,7 @@ async function askApi(q, o) {
   const use = { i: 0, o: 0 };
   let text = '', stop = '', bad = null, res;
   try {
-    wait(20000);
+    wait(o.first || FIRST_MS);
     try {
       res = await fetch(API_URL, { method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl.signal, body: JSON.stringify(body),
         headers: { 'content-type': 'application/json', 'x-api-key': o.key || AI.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });

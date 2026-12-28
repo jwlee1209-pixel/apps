@@ -15,7 +15,9 @@ function loadVoices() {
   VOX.list = vs.sort((a, b) => voiceQ(a) + reg(a) - voiceQ(b) - reg(b));
   for (const f of [...VOX.watch]) try { f(); } catch (e) { /* 무시 */ }
 }
-function devVoice() { return VOX.list.find(v => v.voiceURI === store.settings.dvoice) || VOX.list[0] || null; }
+// 인터넷이 없으면 서버에서 만드는 목소리(localService 가 아닌 것)는 소리가 나지 않는다 → 기기에 든 것 가운데서
+const nearVoices = () => VOX.list.filter(v => v.localService);
+function devVoice() { const near = netOff() ? nearVoices() : [], vs = near.length ? near : VOX.list; return vs.find(v => v.voiceURI === store.settings.dvoice) || vs[0] || null; }
 const voiceLabel = v => `${String(v.name).replace(/^(Microsoft|Google)\s+/i, '').replace(/\s+Online\s+\(Natural\)/i, ' (Natural)').replace(/\s*-\s*English.*$/i, '')} · ${String(v.lang).replace('_', '-')}`;
 
 // ── 구글 클라우드 목소리(내 키). 키는 이 브라우저에만 두고, 말할 영어 문장만 texttospeech.googleapis.com 으로 보낸다
@@ -36,7 +38,7 @@ const GC = {
   ready() { return !!this.key && this.voices.length > 0; },
   used() { return this.use[monthKey()] || 0; },
   full() { return this.used() >= GC_CAP; },
-  on() { return !IN_CLAUDE && store.settings.vSrc === 'gc' && this.ready() && !this.err && !this.full() && Date.now() > this.hold; },
+  on() { return !IN_CLAUDE && store.settings.vSrc === 'gc' && this.ready() && !this.err && !this.full() && !netOff() && Date.now() > this.hold; },
   lang() { return store.settings.accent === 'gb' ? 'en-GB' : 'en-US'; },
   voice() { const want = store.settings.gvoice, vs = this.voices.filter(v => v.name.startsWith(this.lang())); return (vs.find(v => v.name === want) || vs[0] || this.voices[0] || {}).name || ''; },
   async req(path, body, key) {
@@ -118,9 +120,9 @@ function stopSpeak(replacingClaude) {
   if (CL.tts && !replacingClaude) try { if (CL.tts.active()) CL.tts.stop().catch(() => {}); } catch (e) { /* 무시 */ }
   PLAY.on = false;
 }
-function devSay(text, rate, my) {
+function devSay(text, rate, my, voice) {
   return new Promise(res => {
-    const v = devVoice();
+    const v = voice || devVoice();
     let done = false;
     const fin = ok => { if (done) return; done = true; clearTimeout(timer); res(ok); };
     const timer = setTimeout(() => fin(true), 4000 + text.length * 120 / rate);   // 끝났다는 신호가 안 오는 기기가 있다

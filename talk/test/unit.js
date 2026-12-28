@@ -425,6 +425,70 @@ t('앱 설명서: 크롬이 설치를 권하는 데 드는 것과 설치 창 사
   assert(form.narrow.size === 1 && form.wide.size === 1);
 });
 
+// ── 인터넷이 없을 때: 우리말 → 영어(36-say.js · 36-words.js · 37-koen.js) ──
+t('우리말 수 → 숫자: 세는 말만 바꾸고, 수로 잘못 읽기 쉬운 말은 그대로 둔다. 소리대로 적힌 것도 고친다', () => {
+  for (const [a, b] of [['사흘 동안 두 명이요', '3일 동안 2명이요'], ['오만 달러예요', '50000달러예요'], ['세 시 반에요', '3시 반에요'], ['천 이백 원', '1200원'], ['열두 살이에요', '12살이에요'], ['체중은 사백팔십 킬로예요', '체중은 480킬로예요'], ['유월 십오일에 왔어요', '6월 15일에 왔어요'], ['만 이천 원이에요', '12000원이에요'],
+    ['삼 층이에요', '3층이에요'], ['오 분만 기다려 주세요', '5분만 기다려 주세요'], ['혈압은 백삼십에 팔십이에요', '혈압은 130에 80이에요'], ['팔십일이에요', '81이에요'], ['쪼금만 주세요', '조금만 주세요'], ['몇일이에요', '며칠이에요'], ['내일 갈께요', '내일 갈게요'], ['제 거에요', '제 거예요'],
+    ...['구두가 낡았어요', '공원이 어디예요', '이 경주가 끝나면 가요', '네 알겠습니다', '어서 오세요', '천만에요', '이번 주에 와요', '한 번 해 볼게요', '몇 살까지 뛰어요'].map(x => [x, x])]) assert.strictEqual(C.numKo(a), b, a);
+});
+t('묻는 말인지: 끝맺음으로 확실한 것과 짐작인 것을 가른다', () => {
+  const is = (s, q, sure) => { const m = C.koMood(s); assert(!!m.q === !!q && !!m.sure === !!sure, s + JSON.stringify(m)); };
+  for (const s of ['화장실이 어디예요', '여기 앉아도 돼요', '도와주실 수 있어요', '어디 가세요', '언제 오셨어요', '이 말은 몇 살이에요', '갈까요', '괜찮으세요']) is(s, 1, 1);
+  for (const s of ['잠깐만 기다려 주세요', '몇 가지 물어볼게요', '어디인지 모르겠어요', '내일 갈게요', '비싸네요', '고생하셨어요']) is(s, 0, 1);
+  for (const s of ['시간 있어요', '이거 파는 거예요', '빈 방 있어요']) is(s, 1, 0);
+  for (const s of ['이 약은 허리가 아파서 먹는 거예요', '이건 선물로 산 거예요', '제가 할 수 있어요', '회의가 있어요', '예약했어요']) is(s, 0, 0);
+});
+t('문장 나누기: 부호 없이 이어 온 말도 끝맺음에서, 소수점에서는 나누지 않는다', () => {
+  eq(C.koParts('네 맞아요 저는 한국에서 왔어요'), ['네 맞아요', '저는 한국에서 왔어요']); eq(C.koParts('담요 하나 더 주세요 추워요'), ['담요 하나 더 주세요', '추워요']); eq(C.koParts('3.5킬로예요. 괜찮아요?'), ['3.5킬로예요.', '괜찮아요?']); eq(C.koParts('저는요 내일 가요'), ['저는요 내일 가요']);
+});
+t('정해 둔 문장: 띄어쓰기·끝맺음·조사가 달라도 찾고, 때·쪽·수·상황이 다르면 찾지 않는다', () => {
+  const got = (ko, sit) => { const r = C.sayOf(ko, sit); return r.set && r.set.en; };
+  for (const [ko, sit, en] of [['화장실 어디에요', 'daily', 'Where is the restroom?'], ['계산서 주세요', 'food', 'Could we have the check, please?'], ['여권 여기 있어요', 'entry', "Here's my passport."], ['내일 봬요', 'daily', 'See you tomorrow.'], ['저는 회의에 참석하러 왔습니다', 'entry', "I'm here to attend a meeting."], ['성격이 어때요', 'stud', 'How is his temperament?']]) assert.strictEqual(got(ko, sit), en, ko);
+  for (const [ko, sit] of [['제품은 저희가 반씩 부담하는 게 어떨까요', 'work'], ['성격이 어때요', 'daily'], ['오늘 봬요', 'daily'], ['저는 두 명 예약했어요', 'food'], ['오른쪽 뒷다리를 다쳤어요', 'vet']]) assert.strictEqual(got(ko, sit), null, ko);
+  // 묻는 말로도 하는 말로도 볼 수 있으면 둘 다
+  const r = C.sayOf('맛있어요', 'food').set; assert(r.twin && /\?$/.test(r.en) !== /\?$/.test(r.twin.en), JSON.stringify(r));
+});
+t('정해 둔 문장: 표에 빠진 칸이나 한글이 섞인 영어가 없고, 스스로를 찾는다', () => {
+  const L = C.sayList(); assert(L.length > 700, String(L.length));
+  for (const x of L) { assert(x.ko && x.en && !C.hasHangul(x.en) && C.hasHangul(x.ko), JSON.stringify(x)); assert(/[.?!]$/.test(x.en), x.en); assert(x.at === null || x.at.length && x.at.every(id => C.SITS.some(s => s.id === id)), JSON.stringify(x)); }
+  const lost = L.filter(x => { const r = C.sayOf(x.ko, x.at ? x.at[0] : 'daily'); return !r.set || C.wordsDiffer(r.set.en, x.en) && !(r.set.twin && !C.wordsDiffer(r.set.twin.en, x.en)) && C.koCore(r.set.ko) !== C.koCore(x.ko); });
+  eq(lost.map(x => x.ko), []);
+});
+t('인식기가 덧붙인 토막은 버리고(감사합니다 내게), 소리가 거의 같은 정해 둔 문장은 되물을 수 있게 찾는다', () => {
+  assert.strictEqual(C.sayOf('감사합니다 내게', 'entry').set.en, 'Thank you.'); eq(C.noScrap(['네', '맞아요']), ['네', '맞아요']); eq(C.noScrap(['네']), ['네']);
+  assert.strictEqual(C.misheard('참가자리로 바꿔주세요', 'air').ko, '창가 자리로 바꿔 주세요'); for (const s of ['물 주세요', '제 가방이 안 나왔어요', '이 버스는 시내로 가나요']) assert.strictEqual(C.misheard(s, 'daily'), null, s);
+  assert(C.sameSound('참가', '창가') >= 0.8 && C.sameSound('참가', '창가') < 1 && C.sameSound('가', '가') === 1);
+});
+t('번역기에 넣을 꼴: 수는 영어로 적는 꼴로, 헷갈리는 말은 쉬운 말이나 영어 낱말로, 말(馬)은 말 이야기에서만', () => {
+  for (const [ko, sit, to] of [['교배료가 칠만 오천 달러예요', 'stud', 'stud fee가 $75,000예요.'], ['이 암말은 임신했어요', 'mare', '이 mare는 임신했어요.'], ['임신했나요', 'mare', 'the mare는 임신했나요?'], ['백이십삼번 탑승구가 어디예요', 'air', 'gate 123이 어디예요?'], ['옷을 다려 주세요', 'hotel', '옷을 다림질해 주세요.'], ['기다려 주셔서 고마워요', 'daily', '기다려 주셔서 고마워요.'],
+    ['두통약을 먹었어요', 'health', 'headache medicine를 복용했어요.'], ['주로 화요일에 해요', 'track', '주로 화요일에 해요.'], ['주로가 젖었어요', 'track', 'track가 젖었어요.'], ['제 말은 그게 아니에요', 'stud', '제 말은 그게 아니에요.']]) assert.strictEqual(C.forEn(ko, sit, ''), to, ko);
+  assert.strictEqual(C.forEn('푸른목장에 가요', 'daily', 'Blue Farm=푸른목장'), 'Blue Farm에 가요.'); // 내가 적은 용어
+  for (const [ko, sit, to] of [['이 말은 작년에 무릎 수술을 받았나요', 'entry', 'mare'], ['그 말은 무슨 뜻이에요', 'entry', 'entry'], ['거짓말이에요', 'entry', 'entry'], ['저는 말을 천천히 해요', 'daily', 'daily'], ['주말에 다리가 아팠어요', 'health', 'health'], ['이 말은 몇 살이에요', 'track', 'track']]) assert.strictEqual(C.sitSay(ko, sit), to, ko);
+});
+t('옮긴 영어가 어긋났는지: 수·날짜·쪽·‘아니다’·묻는 말·낱말이 빠지면 까닭을 준다', () => {
+  const bad = (k, e, re) => assert.match(C.sayDoubt(k, e), re, k + ' | ' + e), ok = (k, e) => assert.strictEqual(C.sayDoubt(k, e), '', k + ' | ' + e);
+  bad('세 시에 와요', 'Come at four.', /숫자 ‘3’이/); bad('삼월 십일이요', 'April 10th.', /3월/); bad('왼쪽이 아파요', 'My right side hurts.', /왼쪽/); bad('가지 않을 거예요', "I'm going.", /아니다/); bad('갈 거예요', "I'm not going.", /끼어들었/); bad('이거 얼마예요', 'This is it.', /묻는 말이 아니게/); bad('저는 갈게요', 'Will I go?', /묻는 말이 되었/); bad('오만 달러예요', "It's five hundred dollars.", /50000/); bad('네 알겠습니다', '알겠습니다', /바뀌지 않은/);
+  ok('세 시에 와요', 'Come at three.'); ok('가지 않을 거예요', "I won't go."); ok('오만 달러예요', "It's $50,000."); ok('내일 오전 열 시에 와요', 'Come tomorrow at 10 a.m.');
+  const lost = (k, e, s) => C.lostWords(k, e, s).map(x => x.ko); eq(lost('공원에 어떻게 가요', 'How do I get there?', 'daily'), ['공원']); eq(lost('공원에 어떻게 가요', 'How do I get to the park?', 'daily'), []); eq(lost('장제사를 불러 주세요', 'Please call the doctor.', 'rehab'), ['장제사']); eq(lost('저는 말 산업을 연구하는 사람이에요', "I'm a researcher of the horse industry.", 'entry'), []);
+  // 낯 뜨거운 말은 점잖게 바꾸거나 소리 내지 않게. 말(馬) 이야기에서 임자 없는 몸은 말의 몸으로
+  assert.strictEqual(C.tidySay('Your ass looks strong.', '엉덩이가 힘 있어 보여요', 'sale'), 'His hindquarters looks strong.'); assert.strictEqual(C.tidySay('My ass hurts.', '엉덩이가 아파요', 'health'), 'My hip hurts.'); bad('이게 뭐야', 'What the fuck is this?', /거친 말/); ok('선생님은 도착하셨어요?', 'Has the teacher arrived?');
+  assert.strictEqual(C.tidySay("How's your neck?", '목 상태는 어때요', 'vet'), "How's his neck?"); assert.strictEqual(C.tidySay('My back hurts.', '제 허리가 아파요', 'vet'), 'My back hurts.'); assert.strictEqual(C.tidySay('My back hurts.', '허리가 아파요', 'health'), 'My back hurts.');
+  // 되옮긴 우리말에 내 말의 낱말이 없으면
+  assert.strictEqual(C.backLost('손잡이가 헐거워요', '손잡이가 느슨해요', 'hotel'), '헐거워요'); assert.strictEqual(C.backLost('방이 추워요', '방이 추워요', 'hotel'), '');
+});
+t('정해 둔 문장과 예시 문구를 스스로 견주면: 맞는 짝을 틀렸다고 하는 것이 열에 하나를 넘지 않는다', () => {
+  let n = 0, bad = 0; for (const s of C.SITS) for (const [, xs] of C.PHRASES[s.id] || []) for (const [en, ko] of xs) { n++; if (C.lostWords(ko, en, s.id).length || C.sayDoubt(ko, en)) bad++; }
+  assert(n > 400 && bad / n < 0.1, `${bad}/${n}`);
+});
+const live = [];
+const ta = (name, fn) => live.push(async () => { n++; try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', (e.message || e).split('\n').slice(0, 6).join(' | ')); } });
+ta('옮겨 보고 어긋나면 고쳐 다시 옮긴다: 빠진 낱말을 영어로 넣고, 임자말을 넣고, 공손한 끝으로. 가장 덜 어긋난 것을 쓴다', async () => {
+  const run = (map, seen = []) => Object.assign(async s => { seen.push(s); for (const [re, en] of map) if (re.test(s)) return en; return ''; }, { seen });
+  let r = run([[/post office/, 'How do I get to the post office?'], [/우체국/, 'How do I get there?']]), x = await C.sayRun('우체국에 어떻게 가요', 'daily', '', r); assert.strictEqual(x.en, 'How do I get to the post office?'); assert.strictEqual(x.why, ''); assert(r.seen.length >= 2 && r.seen.length <= 4);
+  r = run([[/./, 'My left front leg hurts.']]); x = await C.sayRun('오른쪽 앞다리가 아파요', 'vet', '', r); assert.match(x.why, /오른쪽/); assert(r.seen.length <= 4, '끝없이 되묻지 않는다');
+  r = run([[/./, 'I live in Korea.']]); x = await C.sayRun('저는 한국에 살아요', 'daily', '', r); assert.strictEqual(r.seen.length, 1, '맞으면 한 번만'); assert.strictEqual(x.why, '');
+});
+
 // 빌드한 파일: 공개 판에 개인 설정이 없는지, 아티팩트 판에만 있는지
 t('공개 판에 개인 설정이 들어가지 않는다', () => {
   const dist = path.join(__dirname, '..', 'dist'), priv = path.join(__dirname, '..', 'private', 'personal.json');
@@ -439,5 +503,8 @@ t('공개 판에 개인 설정이 들어가지 않는다', () => {
   assert(/^MY_ME = /m.test(art)); for (const v of Object.values(JSON.parse(fs.readFileSync(priv, 'utf8'))).filter(Boolean)) for (const p of pub) assert(!p.includes(String(v).slice(0, 24)));
   assert(words.length >= 0);
 });
-console.log(fails ? `\n${fails}개 실패 / ${n}개` : `\n모두 통과(${n}개)`);
-process.exit(fails ? 1 : 0);
+(async () => {
+  for (const f of live) await f();
+  console.log(fails ? `\n${fails}개 실패 / ${n}개` : `\n모두 통과(${n}개)`);
+  process.exit(fails ? 1 : 0);
+})();

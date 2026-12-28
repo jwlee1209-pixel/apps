@@ -1,12 +1,13 @@
 // ───────────────────────── 듣기: 앱 인식기(이 기기 안) ─────────────────────────
 // 마이크 소리를 그대로 일꾼에게 흘려보내고, 1.28초마다 글조각을 받는다. 인식기를 켜는 동안의 소리도 일꾼이 담아 두었다가 몰아서 적는다(말하는 것보다 몇 배 빠르다)
 // 듣기를 끊어도(답을 누름, 글로 쓰기, 새 대화) 그때까지 난 소리는 끝까지 적는다: cancel() 뒤에도 onLine 이 잠깐 더 온다
-const OWN = new Map();                                    // 일꾼이 적고 있는 듣기: 번호 → 받는 함수(끊긴 것도 다 적을 때까지)
+// 내 우리말(k 'my')은 인터넷이 없을 때만: 말하는 동안에는 고칠 수 있는 초벌이, 말을 쉬면 굳은 글이 온다(hearMy)
+const OWN = new Map();                                    // 일꾼이 적고 있는 듣기: 번호 → 받는 함수(끊긴 것도 다 적을 때까지). 함수의 k 는 어느 인식기인지
 let ownGen = 0;
 async function pcmInto(cx) { const u = URL.createObjectURL(new Blob([KIT_SRC.pcm], { type: 'text/javascript' })); try { await cx.audioWorklet.addModule(u); } finally { URL.revokeObjectURL(u); } }
-// o { words 귀 기울일 용어, track 마이크 대신 들을 소리, onOpen, onVol(크기), onHeard(글조각, 어디까지 들었나(초)), onTick(때때로), onEnd(까닭) }
+// o { k 'ear' 상대의 영어·'my' 내 우리말, words 귀 기울일 용어, track 마이크 대신 들을 소리, onOpen, onVol(크기), onHeard(글조각, 어디까지 들었나(초), 온 것 그대로), onTalk(말소리가 시작됨, my 만), onTick(때때로), onEnd(까닭) }
 function ownMic(o) {
-  const K = KIT.ear, gen = ++ownGen, t0 = Date.now();
+  const k = o.k || 'ear', K = KIT[k], gen = ++ownGen, t0 = Date.now();
   let over = false, stopping = 0, how = '', ctx = null, mic = null, src = null, node = null, opened = 0, fresh = t0, lag = 0, rtf = 0, sec = 0;
   const hush1 = () => { try { if (src) src.disconnect(); if (node) node.disconnect(); } catch (e) { /* 무시 */ } if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; MIC.freeAt = Date.now() + 250; } if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
   const finish = code => {
@@ -17,13 +18,14 @@ function ownMic(o) {
     if (K.w) K.w.postMessage({ drop: gen });
     o.onEnd(code);
   };
-  OWN.set(gen, m => {
+  OWN.set(gen, Object.assign(m => {
     if (m.fail) { finish('own-fail'); return; }
     if (m.v != null) { if (o.onVol) o.onVol(m.v); return; }
-    if (m.w) { lag = m.lag; rtf = m.rtf; sec += 1.28; fresh = Date.now(); o.onHeard(m.w, m.till); }
+    if (m.w) { lag = m.lag; rtf = m.rtf; sec += 1.28; fresh = Date.now(); o.onHeard(m.w, m.till, m); } else if (m.on && o.onTalk) { fresh = Date.now(); o.onTalk(); }
     if (m.over) finish(how);
-  });
-  K.hear = m => { if (m.fail) { K.st = 'bad'; K.err = m.fail; kitDrop('ear'); for (const f of [...OWN.values()]) f(m); kitPaint(); } else { const f = OWN.get(m.gen); if (f) f(m); } };
+  }, { k }));
+  K.at = Date.now();
+  K.hear = m => { if (m.fail) { K.st = 'bad'; K.err = m.fail; kitDrop(k); for (const f of [...OWN.values()]) if (f.k === k) f(m); kitPaint(); } else { const f = OWN.get(m.gen); if (f) f(m); } };
   const stop = code => {                                  // 소리는 그만 받고, 받아 둔 소리는 끝까지 적는다
     if (code === 'aborted') how = code;
     if (over || stopping) return;
@@ -31,7 +33,7 @@ function ownMic(o) {
     hush1();
     if (opened && K.w && (K.st === 'ok' || K.st === 'boot' || K.st === 'load' && !K.all)) setTimeout(() => { if (!over && K.w) K.w.postMessage({ end: gen }); }, 120); else finish(how);     // 넘어가는 중인 마지막 소리까지
   };
-  const eta = () => (K.st === 'ok' ? (lag + 3) * Math.max(rtf, 0.05) * 1400 + 1500 : 20000);
+  const eta = () => (K.st === 'ok' ? (lag + (k === 'my' ? 12 : 3)) * Math.max(rtf, k === 'my' ? 0.1 : 0.05) * 1400 + 1500 : 20000);
   try { ctx = new AC({ sampleRate: 16000, latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }     // 누른 자리에서 만들어야 소리가 돈다(아이폰)
   if (ctx.resume) ctx.resume().catch(() => {});
   const wake = () => { if (!over && !stopping && ctx && ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') ctx.resume().catch(() => {}); };      // 전화를 받거나 화면을 벗어났다 오면 소리 장치가 멎어 있기도 하다
@@ -52,7 +54,7 @@ function ownMic(o) {
       if (over || stopping) { hush1(); return; }
       node = new AudioWorkletNode(ctx, 'gwi-pcm', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
       const ch = new MessageChannel();
-      kitWorker('ear').postMessage({ open: { gen, rate: ctx.sampleRate, port: ch.port1, words: o.words || [] } }, [ch.port1]);
+      kitWorker(k).postMessage({ open: { gen, rate: ctx.sampleRate, port: ch.port1, words: o.words || [] } }, [ch.port1]);
       node.port.postMessage(ch.port2, [ch.port2]);
       src.connect(node); node.connect(ctx.destination);
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -60,7 +62,7 @@ function ownMic(o) {
       opened = Date.now();
       if (o.onOpen) o.onOpen();
     } catch (e) { K.err = String((e && e.message) || e); finish('own-fail'); return; }
-    if (!(await kitLoad('ear'))) finish('own-fail');
+    if (!(await kitLoad(k))) finish('own-fail');
   })();
   return { stop, lag: () => lag, rtf: () => rtf, sec: () => sec };
 }
@@ -104,6 +106,40 @@ function hearOwn(o) {
     onHeard: (w, till) => { if (w.length) last = w[w.length - 1][1]; cut.add(w); cut.till(till); if (o.onText && text()) o.onText(text()); if (!off && text() && till - last > SIL_MS / 1000 + 0.3) { off = true; m.stop('stopped'); } },
     onEnd: code => { cut.flush(); const t = code === 'aborted' ? '' : text(), c = t ? '' : code === 'stopped' ? 'stopped' : code || 'no-speech'; resolve({ text: t, err: c, msg: endMsg(c) }); } });
   return { own: true, done, stop: () => { off = true; m.stop('stopped'); }, cancel: () => { off = true; m.stop('aborted'); }, lag: m.lag };
+}
+// ── 내 우리말 한마디(인터넷이 없을 때): 일꾼이 말소리를 가려 0.5초 쉬면 굳힌 글을 준다. 거기서 1초 더 기다려 보고 끝낸다(자동 말하기에서 덜 끝난 말이면 1.5초 더)
+const koJoin = w => squash(w.map(x => x[0]).join('').replace(/▁/g, ' ')).replace(/\s+([,.?!])/g, '$1');      // 글조각들 → 글. 낱말 앞에 ▁ 가 붙어 온다
+function hearMy(o) {
+  const K = KIT.my, lines = [], t0 = Date.now();
+  let part = '', opened = 0, ready = 0, talk = false, restAt = 0, off = false, resolve;
+  const done = new Promise(r => { resolve = r; }), text = () => squash([...lines, part].join(' ')), end = why => { off = true; m.stop(why); };
+  const m = ownMic({ k: 'my', onOpen: () => { opened = Date.now(); if (o.onOpen) o.onOpen(); }, onTalk: () => { talk = true; },
+    onTick: now => {
+      if (off) return;
+      if (!ready) { if (K.st === 'ok') ready = now; else return; }      // 켜는 동안에는 기다린다(그동안 한 말도 담아 두었다가 적는다)
+      if (text() ? !talk && restAt && now - restAt > 1000 + moreMs(o, text()) : !talk && now - Math.max(opened, ready) > WAIT_MS) end(text() ? 'stopped' : 'no-speech'); else if (now - Math.max(t0, ready) > 90000) end('stopped');
+    },
+    onHeard: (w, till, x) => {
+      const s = koJoin(w);
+      talk = !!x.on;
+      if (x.fin) { if (s) lines.push(s); part = ''; if (!x.on) restAt = Date.now(); } else if (s) part = s;
+      if (o.onText && text()) o.onText(text());
+    },
+    onEnd: code => { const t = code === 'aborted' ? '' : text(), c = t ? '' : code === 'stopped' ? 'stopped' : code || 'no-speech'; resolve({ text: t, err: c, msg: endMsg(c) }); } });
+  return { own: true, done, stop: () => end('stopped'), cancel: () => end('aborted') };
+}
+// 내 우리말은 브라우저 인식기가 먼저(휴대폰에 우리말 음성이 내려받아져 있으면 인터넷이 없어도 된다). 서버에 닿지 못하면 그 자리에서 앱의 우리말 인식기로, 그 뒤 30분은 처음부터
+function hearKo(o) {
+  if (micKind('ko') === 'own') return hearMy(o);
+  let c = hearWeb(o), off = false, resolve;
+  const done = new Promise(r => { resolve = r; }), end = r => { if (r.err === 'network' && !myReady() && ownCan()) r.msg = MIC_MSG['no-net']; resolve(r); };
+  c.done.then(r => {
+    if (off || !['network', 'service-not-allowed', 'language-not-supported'].includes(r.err) || !myReady()) { end(r); return; }
+    MIC.koOwn = Date.now() + 1800000;
+    c = hearMy(o);
+    c.done.then(end);
+  });
+  return { done, get own() { return !!c.own; }, stop: () => c.stop(), cancel: () => { off = true; c.cancel(); } };
 }
 // ── 무엇으로 들을지 고르고, 듣는 중에도 옮긴다
 //  · 받아 두었으면 앱 인식기. 아직이면 브라우저 인식기로 듣다가, 다 받아 켜지면 말이 쉴 때(쉬지 않으면 15초 뒤) 앱 인식기로

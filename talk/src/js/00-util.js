@@ -60,8 +60,9 @@ function freshStore(d) {
   // size 글자 크기, theme 밝기, rate 읽는 빠르기, vSrc 'dev'·'gc'·'claude', vSet 목소리를 직접 골랐는지, dvoice·cvoice·gvoice 고른 목소리
   // me 내 소개, terms 용어, keep 대화 기록 남기기, mt 간이 번역(무료 번역 서버)을 켰는지
   // eng 상대 말 알아듣기(''=앱 인식기·web 브라우저 인식기), kit 앱 인식기 받기(''=권하고 저절로 받음·no 권하지 않음)
+  // mine 내 우리말 알아듣기(''=브라우저가 먼저·own 앱의 우리말 인식기), pack 인터넷 없이 쓸 것 받아 두기(''=권함·no 권하지 않음)
   d.settings = Object.assign({ accent: 'us', auto: true, koAuto: false, listen: 'flow', flowAsk: false, nopt: 4, mode: '', size: 'm', theme: 'auto', rate: 1, vSrc: 'dev', vSet: false, dvoice: '', cvoice: 'buttery', gvoice: '',
-    me: null, terms: null, keep: true, mt: false, eng: '', kit: '' }, obj(d.settings));
+    me: null, terms: null, keep: true, mt: false, eng: '', kit: '', mine: '', pack: '' }, obj(d.settings));
   const S = d.settings;
   if (!['us', 'gb'].includes(S.accent)) S.accent = 'us';
   if (!['flow', 'turn'].includes(S.listen)) S.listen = 'flow';
@@ -71,6 +72,8 @@ function freshStore(d) {
   if (!['', 'fast', 'best'].includes(S.mode)) S.mode = '';
   if (S.eng !== 'web') S.eng = '';
   if (S.kit !== 'no') S.kit = '';
+  if (S.mine !== 'own') S.mine = '';
+  if (S.pack !== 'no') S.pack = '';
   S.koAuto = S.koAuto === true;
   // 내 소개·용어: 한 번도 고치지 않았으면 기본값(아티팩트 판에만 개인 설정이 들어 있음)
   if (typeof S.me !== 'string') S.me = MY_ME;
@@ -115,6 +118,7 @@ function applyLook() {
   r.dataset.theme = t === 'dark' || t === 'light' ? t : '';
   r.dataset.size = store.settings.size;
 }
+const netOff = () => typeof navigator !== 'undefined' && navigator.onLine === false;      // 인터넷이 끊긴 것이 분명한지(비행기 모드). 붙어는 있는데 안 되는 와이파이는 물어보고서야 안다(30-ai.js 의 nap)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 async function copyText(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg, 3500); return true; }

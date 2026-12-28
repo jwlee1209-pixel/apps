@@ -1,17 +1,18 @@
 // ───────────────────────── 듣기: 상대의 영어, 내 우리말을 글로 ─────────────────────────
-// 웹 판에서 상대의 영어는 앱 인식기(24-own.js, 이 기기 안)가 맡고, 아직 받지 않았거나 안 되면 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다). 내 우리말은 늘 브라우저 음성 인식. 아티팩트 판은 Claude 음성 입력
+// 웹 판에서 상대의 영어는 앱 인식기(24-own.js, 이 기기 안)가 맡고, 아직 받지 않았거나 안 되면 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다). 내 우리말은 브라우저 음성 인식이 먼저이고, 인터넷이 없어 안 되면 앱의 우리말 인식기(24-own.js 의 hearKo). 아티팩트 판은 Claude 음성 입력
 // 한마디씩: hear({ lang 'en'·'ko', onText(지금까지 글), onOpen(), auto() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
 //   auto() 가 참이면(자동 말하기) 끝난 글이 바로 영어로 나간다: 말이 덜 끝나 보이면(koOpen) 더 기다리고, 조용한 시간은 글이 마지막으로 바뀐 때부터 센다(같은 글을 굳혀 다시 보내느라 늦어지지 않게)
 // 계속 듣기: hear({ lang, flow: true, onLine(문장이 된 글, 도중에 끊었는지), onText(아직 말하는 중인 글), onWait(잠깐 못 듣는 까닭, 다시 들리면 ''), quiet 이만큼 조용하면 끝, split }) — stop()·cancel() 할 때까지
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
 const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
-const MIC = { h: null, granted: false, quiet: 600000, freeAt: 0 };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간, freeAt 앱 인식기가 놓은 마이크를 브라우저 인식기가 잡을 수 있는 때
+const MIC = { h: null, granted: false, quiet: 600000, freeAt: 0, koOwn: 0 };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간, freeAt 앱 인식기가 놓은 마이크를 브라우저 인식기가 잡을 수 있는 때, koOwn 브라우저 인식기가 서버에 닿지 못해 이때까지는 우리말도 앱 인식기로
 const srLang = l => (l === 'ko' ? 'ko-KR' : store.settings.accent === 'gb' ? 'en-GB' : 'en-US');
 // 듣기 방식: 'dict' Claude 음성 입력, 'own' 앱 인식기(영어만), 'sr' 브라우저, '' 없음
 function micKind(lang) {
   if (IN_CLAUDE) return CL.dict && !CL.dictOff && !CL.dictBad[lang || 'en'] ? 'dict' : '';
-  if (lang !== 'ko' && ownReady()) return 'own';
-  return SR_CLASS ? 'sr' : lang !== 'ko' && ownOk() ? 'own' : '';
+  if (lang === 'ko') return myReady() && (!SR_CLASS || store.settings.mine === 'own' || Date.now() < MIC.koOwn) ? 'own' : SR_CLASS ? 'sr' : '';
+  if (ownReady()) return 'own';
+  return SR_CLASS ? 'sr' : ownOk() ? 'own' : '';
 }
 const MIC_MSG = {
   'not-allowed': '마이크가 꺼져 있어요. 주소창 왼쪽 단추(사이트 설정)에서 마이크를 ‘허용’으로 바꿔 주세요.',
@@ -19,6 +20,7 @@ const MIC_MSG = {
   'no-speech': '말소리가 들리지 않았어요. 단추를 누르고 다시 말해 보세요.',
   'audio-capture': '마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.',
   network: '음성 인식 서버에 닿지 않아요. 인터넷 연결을 확인하거나 글로 써 주세요.',
+  'no-net': '인터넷이 없어 우리말을 알아듣지 못했어요. 인터넷이 될 때 설정의 ‘인터넷 없이 쓰기’에서 우리말 인식기를 받아 두거나, 글로 써 주세요.',
   'language-not-supported': '이 기기에서 이 말의 음성 인식을 쓸 수 없어요. 글로 써 주세요.',
   busy: '마이크를 다른 곳에서 쓰고 있어요. 잠시 뒤 다시 눌러 보세요.',
   not_granted: '음성 입력이 꺼져 있어요. 아티팩트의 권한 메뉴에서 켜 주세요.',
@@ -37,7 +39,7 @@ const QUIET = ['', 'aborted', 'stopped', 'viewer_stopped', 'hidden'];   // 알�
 
 function hear(o) {
   if (MIC.h) MIC.h.cancel();
-  const kind = micKind(o.lang), c = kind === 'dict' ? (o.flow ? flowClaude(o) : hearClaude(o)) : o.lang === 'ko' ? hearWeb(o) : o.flow ? anyFlow(o, flowOwn, flowWeb, true) : anyFlow(o, hearOwn, hearWeb, false);
+  const kind = micKind(o.lang), c = kind === 'dict' ? (o.flow ? flowClaude(o) : hearClaude(o)) : o.lang === 'ko' ? hearKo(o) : o.flow ? anyFlow(o, flowOwn, flowWeb, true) : anyFlow(o, hearOwn, hearWeb, false);
   MIC.h = c;
   c.done.then(() => { if (MIC.h === c) MIC.h = null; });
   return c;

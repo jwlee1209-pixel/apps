@@ -66,6 +66,19 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (lockWant) keepAwake(); } else if (T.flow) save(); else if (T.mic) { quitMic(); if (T.make && T.make.kind === 'ko') dropMake(); if (VIEW === 'talk') renderAll(); } });
 
+// 인터넷이 끊기거나 이어지면 옮기는 쪽이 바뀐다(30-ai.js 의 aiRest). 말하거나 듣는 중이면 그대로 두고, 쉬는 화면만 새로 그린다
+// 와이파이에서 데이터로 넘어갈 때처럼 잠깐 끊긴 것은 알리지 않는다
+let netWas = netOff(), netT = 0;
+for (const ev of ['online', 'offline']) window.addEventListener(ev, () => {
+  AI.nap = 0; MIC.koOwn = 0; kitAgain();
+  if (VIEW === 'settings') refreshView(); else if (VIEW === 'talk') { paintKit(); kitWarm(); }
+  clearTimeout(netT);
+  netT = setTimeout(() => {
+    if (netOff() === netWas) return;
+    netWas = netOff();
+    if (VIEW === 'talk' && !IN_CLAUDE && aiHas() && kitGot('ko')) toast(netWas ? '인터넷이 끊겨 이 기기 안에서 통역할게요.' : '인터넷이 이어져 다시 Claude가 옮겨요.', 3500);
+  }, 1500);
+});
 AI.load();
 applyLook();
 initVoice();
@@ -89,7 +102,7 @@ if (IN_CLAUDE) try {
   if (hot && hot.ready) hot.ready(d => { const m = d && d.make; if (m && m.text && MAKE_HEAD[m.kind] && !T.make && VIEW === 'talk') openMake(m.kind, String(m.text)); });
 } catch (e) { /* 없는 화면 */ }
 // 시험·디버깅용
-window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, OWN, KOWN, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV, INST };
+window.__talk = { get store() { return store; }, T, CL, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, KITS, JOB, ROOM, HEAP, OWN, KOWN, MTQ, ownSay, kitPack, kitSave, kitGot, netOff, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, A2ENV, INST };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

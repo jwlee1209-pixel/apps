@@ -1,8 +1,8 @@
 // 영어 통역 service worker. The page is network-first (the newest version when online, the saved
-// copy when offline); icons and manifest are cache-first. Only files directly in this folder are
+// copy when offline or when the network does not answer within 3.5 s); icons and manifest are cache-first. Only files directly in this folder are
 // handled, so sibling apps on the same site (/apps/chego/, /apps/ppt/ ...) are never touched.
 // Conversations and keys live in the page's localStorage, never in this cache.
-const CACHE = 'talk-v1.7.1';
+const CACHE = 'talk-v1.8';
 const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,11 +23,15 @@ self.addEventListener('fetch', e => {
   const isPage = rest === '' || rest === 'index.html';
   if (!isPage && req.mode === 'navigate') return;
   if (isPage) {
-    // 서버가 오류로 답해도(와이파이 로그인 화면 등) 저장해 둔 화면을 쓴다
-    e.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./', copy)); return res; }
-      return caches.match('./').then(hit => hit || res);
-    }).catch(() => caches.match('./')));
+    // 서버가 오류로 답해도(와이파이 로그인 화면 등) 저장해 둔 화면을 쓴다. 인터넷이 붙어만 있고 오지 않으면 3.5초 뒤 저장해 둔 화면으로
+    e.respondWith(caches.match('./').then(old => {
+      const net = fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); return caches.open(CACHE).then(c => c.put('./', copy)).then(() => res, () => res); }
+        return old || res;
+      });
+      e.waitUntil(net.catch(() => {}));                    // 늦게 온 새 판도 저장해 다음에 쓴다
+      return old ? Promise.race([net.catch(() => old), new Promise(ok => setTimeout(ok, 3500, old))]) : net;
+    }));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));

@@ -1,10 +1,10 @@
 // 앱 인식기·앱 번역기 시험(웹 판): node test/e2e-own.js [고를 글자]   먼저 node build.js
 //  1부 흉내 일꾼(own-mocks.js): 언제 무슨 글이 오는지 시험이 정해, 까다로운 때를 본다 — 듣기를 끊고 답하기, 도중에 고장, 받는 중에 옮겨 가기, 인터넷 끊김
 //  2부 진짜 모형·진짜 소리: 모형은 처음 한 번 허깅페이스에서 받아 임시 폴더(gwi-teugi-kit, 약 110MB, 영어 귀 트기 시험과 함께 씀)에 둔다. 마이크는 크롬의 가짜 마이크에 소리 파일을 넣는다. ffmpeg 필요
-//    소리: src/asr/news.mp3(지어낸 뉴스 19초, 분당 216낱말) · test/horse.mp3(지어낸 말 이야기, Kokoro TTS 로 합성)
+//    소리: src/asr/news.mp3(지어낸 뉴스 19초, 분당 216낱말) · test/horse.mp3(지어낸 말 이야기, Kokoro TTS 로 합성) · test/ko.mp3(지어낸 우리말 두 마디, Supertonic 3 으로 합성)
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os'), zlib = require('zlib'), crypto = require('crypto'), assert = require('assert'), { execFileSync } = require('child_process');
-const { SPEECH_MOCK, SR_MOCK, NO_SR, API_MOCK } = require('./mocks'), { FAKE_EAR, FAKE_MT, OWN_PAGE, SPY } = require('./own-mocks');
+const { SPEECH_MOCK, SR_MOCK, NO_SR, API_MOCK } = require('./mocks'), { FAKE_EAR, FAKE_MT, FAKE_EN, FAKE_MY, OWN_PAGE, SPY } = require('./own-mocks');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out'), WEB = path.join(ROOT, 'dist', 'web', 'talk'), BASE = 'https://jwlee1209-pixel.github.io/apps/talk/', KITDIR = path.join(os.tmpdir(), 'gwi-teugi-kit'), KEY = 'sk-ant-test-0000000000000000000000';
 fs.mkdirSync(OUT, { recursive: true });
 const only = process.argv[2] || '';
@@ -15,7 +15,8 @@ const TYPE = { html: 'text/html; charset=utf-8', json: 'application/json', js: '
 let browser;
 // key Claude 키, fake 흉내 일꾼(false 면 진짜), net 모형을 나눠 주는 흉내 서버의 상태
 async function open(o = {}) {
-  const seed = { 'talk.v1': { settings: Object.assign({ auto: false, listen: 'flow', kit: 'no' }, o.set), sit: o.sit || 'daily', note: o.note || '' } };
+  const seed = { 'talk.v1': { settings: Object.assign({ auto: false, listen: 'flow', kit: 'no', pack: 'no' }, o.set), sit: o.sit || 'daily', note: o.note || '' } };
+  if (o.store) Object.assign(seed['talk.v1'], o.store);
   if (o.key !== false) seed['talk.key'] = { key: KEY, err: '' };
   const ctx = o.ctx || await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, colorScheme: o.dark ? 'dark' : 'light', locale: 'ko-KR', userAgent: o.ua, isMobile: !!o.ua, hasTouch: !!o.ua, permissions: o.deny ? [] : ['microphone'] });
   if (!o.ctx) {
@@ -25,6 +26,14 @@ async function open(o = {}) {
     await ctx.route(BASE + '**', r => { const f = new URL(r.request().url()).pathname.replace('/apps/talk/', '') || 'index.html', fp = path.join(WEB, f); if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: 'nf' }); if (o.log && /^asr/.test(f)) o.log.push(f); return r.fulfill({ status: 200, headers: { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) }); });
     const N = o.net || { bad: 'fail' };
     await ctx.route('https://huggingface.co/**', async r => {
+      const big = N.big && N.big[r.request().url()];       // 인터넷 없이 쓸 큰 파일: 토막(Range)으로 준다. cut 이만큼 준 뒤로는 끊긴다
+      if (big) {
+        const g = /bytes=(\d+)-(\d+)/.exec(r.request().headers().range || ''), H = { 'access-control-allow-origin': '*', 'content-type': 'application/octet-stream' };
+        if (N.cut !== undefined && N.sent >= N.cut) return r.abort('connectionreset').catch(() => {});
+        N.sent = (N.sent || 0) + 1; (N.parts = N.parts || []).push(big.name + (g ? '@' + g[1] : ''));
+        if (N.lag) await wait(N.lag);
+        const b = big.data || (big.data = fs.readFileSync(big.file)); return r.fulfill(g ? { status: 206, headers: H, body: b.subarray(+g[1], +g[2] + 1) } : { status: 200, headers: H, body: b }).catch(() => {});
+      }
       const u = r.request().url(), n = new URL(u).pathname.split('/').pop().replace(/\.gz$/, ''), H = { 'access-control-allow-origin': '*', 'content-type': 'application/octet-stream' }, first = /csukuangfj|mukowaty/.test(u), mode = N.bad === 'first' ? (first ? 'fail' : '') : N.bad === 'junk' ? (first ? 'junk' : '') : N.bad;
       if (o.log) o.log.push(n + (first ? '' : '(둘째)'));
       if (N.slow) await wait(N.slow);
@@ -41,11 +50,13 @@ async function open(o = {}) {
   await page.goto(BASE); await page.waitForSelector('#talk'); await page.waitForFunction(() => window.__talk.KIT.ear.st);
   await page.evaluate(OWN_PAGE);
   await page.evaluate(() => Object.assign(window.__talk.PACE, { beat: 330, haste: 130, rest: 60, own: 40 }));      // 시험의 말은 빠르다 → 묻는 박자도 그만큼
-  if (o.fake !== false) await fake(page, o.ear, o.ko);
+  if (o.fake !== false) await fake(page, o.ear, o.ko, '', o.en, o.my);
+  if (o.off) { await ctx.setOffline(true); await page.waitForFunction(() => window.__talk.netOff()); }
   return { ctx, page, errors };
 }
-async function fake(p, ear, ko, st) {
-  await p.evaluate(([e, k, s]) => { const { KIT, KIT_SRC } = window.__talk; KIT_SRC.ear = e; KIT_SRC.mt = k; for (const K of [KIT.ear, KIT.ko]) { K.files = []; K.st = ''; } window.__fakeSt = s; }, [FAKE_EAR(ear), FAKE_MT(ko), st || '']);
+// en·my 를 주면 인터넷 없이 쓰는 둘도 받아 둔 것으로 본다. ear 를 false 로 주면 앱 인식기도 받지 않은 것
+async function fake(p, ear, ko, st, en, my) {
+  await p.evaluate(([e, k, s, n, m]) => { const { KIT, KIT_SRC } = window.__talk; KIT_SRC.ear = e; KIT_SRC.mt = k; if (n) KIT_SRC.en = n; if (m) KIT_SRC.my = m; for (const K of [KIT.ear, KIT.ko, ...(n ? [KIT.en] : []), ...(m ? [KIT.my] : [])]) { K.files = []; K.st = ''; } window.__fakeSt = s; }, [FAKE_EAR(ear), FAKE_MT(ko), st || '', en ? FAKE_EN(en) : '', my ? FAKE_MY(my) : '']);
   await p.evaluate(async () => { await window.__talk.kitCheck(); const { KIT } = window.__talk; if (window.__fakeSt === 'no-ko') { KIT.ko.st = 'need'; KIT.ko.miss = 4e7; } });
 }
 const T = (p, f, a) => p.evaluate(f, a), items = p => T(p, () => window.__talk.cur().items.map(x => [x.who, x.en, x.ko]));
@@ -158,6 +169,115 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     await heard(p); await say(p, 'How about Friday?'); await p.waitForFunction(() => window.__talk.cur().items.length === 3); assert.deepStrictEqual((await items(p)).map(x => x[0]), ['you', 'me', 'you']); assert.strictEqual(await T(p, () => window.__speech.length), 1); await clean(o);
   });
 
+  // ── 인터넷이 없을 때: 우리말 → 영어
+  const MED = { say: [['약을|medicine', "My back hurts, so I'm taking medicine."], ['우산 있어요\\?', 'Do you have an umbrella?'], ['(?:우산|umbrella) 있어요\\.', 'I have an umbrella.'], ['시간 있어요\\.', 'I have time.'], ['세 시|3시', 'I will come at four.'], ['Seoul', 'I lived in Seoul.']] }, BACK = { say: [['taking medicine', '허리가 아파서 약을 먹고 있습니다.'], ['Do you have an umbrella', '우산이 있나요?'], ['I have an umbrella', '우산이 있습니다.'], ['I have time', '시간이 있습니다.'], ['at four', '네 시에 오겠습니다.']] };
+  const talkKo = async (p, s) => { await T(p, s => { window.__sr.push({ say: [s] }); }, s); await p.click('#btnKo'); }, spoke = p => T(p, () => window.__speech.map(x => x.text)), calls = p => T(p, () => window.__api.log.length), said = (p, n) => p.waitForFunction(n => window.__speech.length === n && window.__talk.T.st !== 'say', n), txt = (p, q) => p.$eval(q, e => e.innerText.replace(/\s+/g, ' ').trim());
+
+  await t('비행기 모드 + 자동 말하기: 우리말로 말하면 이 기기 안에서 옮겨 바로 영어로 말한다. 정해 둔 문장은 그대로, 옮긴 것은 뜻을 보여 준다', async () => {
+    const o = await open({ set: { koAuto: true }, sit: 'entry', en: MED, my: {}, ko: BACK, off: true }), p = o.page; assert.match(await txt(p, '#setup'), /인터넷이 없어 이 기기 안에서 통역해요.*틀릴 수 있어요/); assert(await p.$eval('#kitBar', e => e.hidden));
+    await talkKo(p, '회의에 참석하러 왔습니다'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ["I'm here to attend a meeting."]); assert.strictEqual(await p.locator('#said').count(), 0, '정해 둔 문장에는 되옮긴 뜻을 붙이지 않는다'); assert.strictEqual(await T(p, () => (window.__asked || []).length), 0);
+    await talkKo(p, '감사합니다 내게'); await said(p, 2); assert.strictEqual((await spoke(p))[1], 'Thank you.');
+    await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await said(p, 3); assert.strictEqual((await spoke(p))[2], "My back hurts, so I'm taking medicine."); assert.match(await txt(p, '#said'), /영어의 뜻 허리가 아파서 약을 먹고 있습니다\./); assert.deepStrictEqual((await items(p)).pop(), ['me', "My back hurts, so I'm taking medicine.", '허리가 아파서 약을 먹고 있어요']);
+    assert.strictEqual(await calls(p), 0, '바깥에 묻지 않는다'); assert.strictEqual(await p.locator('#setup').count(), 0, '대화를 시작한 뒤에는 알림이 자리를 차지하지 않는다'); await clean(o);
+  });
+
+  await t('묻는 말인지 알 수 없는 말: 자동이면 먼저 말하고 단추 하나로 바꿔 말한다. 자동이 아니면 둘을 나란히 보여 준다', async () => {
+    let o = await open({ set: { koAuto: true }, en: MED, my: {}, ko: BACK, off: true }), p = o.page; await talkKo(p, '우산 있어요'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ['Do you have an umbrella?']); assert.strictEqual(await text(p, '#btnFlip'), '하는 말로 다시 말하기');
+    await p.click('#btnFlip'); await said(p, 2); assert.strictEqual((await spoke(p))[1], 'I have an umbrella.'); assert.strictEqual(await p.locator('#btnFlip').count(), 0, '한 번 바꾼 것은 확실한 말이다'); assert.strictEqual((await items(p)).pop()[2], '우산 있어요');
+    // 앱에 든 문장도: 짝이 앱에 있으면 그것으로, 없으면 번역기로
+    await talkKo(p, '시간 있어요'); await said(p, 3); await p.click('#btnFlip'); await said(p, 4); assert.deepStrictEqual((await spoke(p)).slice(2), ['Do you have a minute?', 'I have time.']); await talkKo(p, '비싸요'); await said(p, 5); await p.click('#btnFlip'); await said(p, 6); assert.deepStrictEqual((await spoke(p)).slice(4), ["It's expensive.", 'Is it expensive?']); await clean(o);
+    o = await open({ en: MED, my: {}, ko: BACK, off: true }); p = o.page; await talkKo(p, '우산 있어요'); await p.waitForSelector('#side .opt[data-i="1"]'); assert.deepStrictEqual(await p.$$eval('#side .opt[data-i] .tag', a => a.map(e => e.textContent)), ['묻는 말', '하는 말']); assert.deepStrictEqual(await spoke(p), []);
+    assert.match(await text(p, '#mkHint'), /인터넷이 없어 이 기기 안에서 옮긴 기계 번역/); await p.click('#side .opt[data-i="1"] .say'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ['I have an umbrella.']); await clean(o);
+  });
+
+  await t('어긋나 보이는 번역은 자동이어도 소리 내지 않고, 까닭과 함께 보여 주고 고르게 한다', async () => {
+    const o = await open({ set: { koAuto: true }, en: MED, my: {}, ko: BACK, off: true }), p = o.page; await talkKo(p, '저는 세 시에 올게요'); await p.waitForSelector('#mkWhy'); assert.match(await text(p, '#mkWhy'), /숫자 ‘3’이 달라졌을 수 있어요/); assert.deepStrictEqual(await spoke(p), []); assert.strictEqual(await p.$eval('#mkText', e => e.value), '저는 세 시에 올게요');
+    await p.click('#side .opt[data-i="0"] .say'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ['I will come at four.']); await clean(o);
+    // 되옮긴 뜻에 내 낱말이 없어도
+    const u = await open({ set: { koAuto: true }, sit: 'hotel', en: { say: [['.', 'The handle is big.']] }, my: {}, ko: { say: [['handle', '손잡이가 커요.']] }, off: true }); await talkKo(u.page, '손잡이가 헐거워요'); await u.page.waitForSelector('#mkWhy'); assert.match(await text(u.page, '#mkWhy'), /‘헐거워요’의 뜻이 달라졌을 수/); assert.deepStrictEqual(await spoke(u.page), []); await clean(u);
+    // 소리가 비슷한 정해 둔 문장이 있으면 되묻는다
+    const q = await open({ set: { koAuto: true }, sit: 'air', en: { say: [['.', 'Please change to participant.']] }, my: {}, off: true }); await talkKo(q.page, '참가자리로 바꿔주세요'); await q.page.waitForSelector('#mkWhy'); assert.match(await text(q.page, '#mkWhy'), /‘창가 자리로 바꿔 주세요’라고 하셨나요/); assert.match(await txt(q.page, '#side'), /비슷한 말 창가 자리로 바꿔 주세요/); await clean(q);
+  });
+
+  await t('글로 쓴 우리말도 인터넷 없이. 내 용어를 쓰고, 영어로 쓴 것은 그대로 말한다', async () => {
+    const o = await open({ set: { terms: 'Blue Farm=푸른목장' }, en: { say: [['Blue Farm', 'I am going to Blue Farm.']] }, my: {}, ko: { say: [['Blue Farm', '푸른목장에 가요.']] }, off: true }), p = o.page; await p.click('#btnType'); await p.fill('#mkText', '푸른목장에 가요'); await p.click('#mkGo'); await p.waitForSelector('#side .opt[data-i="0"]'); assert(await T(p, () => window.__asked.some(x => /Blue Farm에 가요/.test(x))));
+    await p.click('#side .opt[data-i="0"] .say'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ['I am going to Blue Farm.']); await p.click('#btnType'); await p.fill('#mkText', 'see you at noon'); await p.click('#mkGo'); await said(p, 2); assert.strictEqual((await spoke(p))[1], 'See you at noon.'); assert.strictEqual(await calls(p), 0); await clean(o);
+  });
+
+  await t('받아 두지 않았으면: 앱에 든 문장은 그대로 말하고, 다른 말은 까닭과 받는 곳을 알린다. 받으라는 띠는 인터넷이 있을 때만', async () => {
+    const o = await open({ set: { koAuto: true, pack: '' }, sit: 'entry' }), p = o.page; await p.waitForFunction(() => /인터넷이 없어도 우리말을 영어로.*약 1[67]\dMB/.test(document.querySelector('#kitBar').textContent)); await o.ctx.setOffline(true); await p.waitForFunction(() => document.querySelector('#kitBar').hidden && /받아 두지 않아/.test((document.querySelector('#setup') || {}).textContent || ''));
+    await talkKo(p, '감사합니다'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ['Thank you.']); await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await p.waitForSelector('#side .notice'); assert.match(await txt(p, '#side .notice'), /인터넷이 없어요.*‘인터넷 없이 쓰기’에서 받아 두면.*설정 열기/); assert.strictEqual(await calls(p), 0);
+    await p.click('#side .notice .btn'); await p.waitForSelector('#offSet .packs li'); assert.deepStrictEqual(await p.$$eval('#offSet .packs li', a => a.map(e => e.dataset.st)), ['have', 'have', 'need', 'need']); assert.match(await text(p, '#offGo'), /모두 받아 두기\(약 1[67]\dMB\)/); await clean(o);
+    // 아무것도 받지 않았을 때
+    const z = await open({ key: false, set: { pack: '' }, off: true }); assert(await z.page.$eval('#kitBar', e => e.hidden), '키가 없어도 인터넷이 없으면 권하지 않는다'); await clean(z);
+    const q = await open({ fake: false, sit: 'entry', off: true }); await q.page.waitForFunction(() => /인터넷이 없어요.*앱에 든 문장만/.test((document.querySelector('#setup') || {}).textContent || '')); await clean(q);
+  });
+
+  await t('인터넷이 붙어만 있고 Claude 에 닿지 않으면: 이 기기 안에서 옮겨 말하고, 2분 동안은 묻지 않는다. 다시 이어지면 Claude 로', async () => {
+    const o = await open({ set: { koAuto: true }, en: MED, my: {}, ko: BACK }), p = o.page; await T(p, () => { window.__api.dead = true; window.__talk.partnerSaid('The barn is closed today'); }); await p.waitForFunction(() => /^앱뜻 The barn/.test((document.querySelector('#bKo') || {}).textContent || '') && !window.__talk.T.busy); assert.strictEqual(await p.locator('#sNote .notice').count(), 0, '앱 번역기가 이어받았으면 틀렸다는 칸은 없다'); assert(await p.locator('#opts .opt[data-i]').count() >= 3); await T(p, () => { window.__talk.AI.nap = 0; }); await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await said(p, 1); assert.deepStrictEqual(await spoke(p), ["My back hurts, so I'm taking medicine."]); assert.match(await text(p, '#toast'), /Claude에 닿지 않아 2분 동안/); const n = await calls(p); assert(n >= 1);
+    await talkKo(p, '우산 있어요'); await said(p, 2); assert.strictEqual(await calls(p), n, '쉬는 동안에는 묻지 않는다'); assert.strictEqual(await T(p, () => window.__talk.aiOn()), false);
+    await T(p, () => { window.__api.dead = false; window.dispatchEvent(new Event('online')); }); assert.strictEqual(await T(p, () => window.__talk.aiOn()), true); await talkKo(p, '내일은 시간이 안 돼요'); await said(p, 3); assert.strictEqual((await spoke(p))[2], "I can't make it tomorrow."); assert(await calls(p) > n); await clean(o);
+  });
+
+  await t('인터넷이 아주 느리면 7초만 기다리고 이 기기 안에서 옮긴다', async () => {
+    const o = await open({ set: { koAuto: true }, en: MED, my: {}, ko: BACK }), p = o.page; await T(p, () => { window.__api.first = 60000; }); const t0 = Date.now(); await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await p.waitForFunction(() => window.__speech.length === 1, null, { timeout: 15000 }); const ms = Date.now() - t0; assert(ms > 6000 && ms < 12000, ms + 'ms'); await clean(o);
+  });
+
+  await t('우리말 알아듣기: 브라우저 인식기가 서버에 닿지 못하면 그 자리에서 앱의 우리말 인식기로 듣고, 다음부터는 바로 그것으로', async () => {
+    const o = await open({ set: { koAuto: true }, sit: 'entry', en: MED, my: {}, ko: BACK, off: true }), p = o.page; await T(p, () => { window.__sr.push({ error: 'network' }); }); await p.click('#btnKo'); await p.waitForFunction(() => window.__my.gen() && window.__sound.includes(window.__my.gen()) && window.__talk.T.open); await T(p, () => window.__my.say('회의에 참석하러 왔습니다.')); await said(p, 1); assert.deepStrictEqual(await spoke(p), ["I'm here to attend a meeting."]);
+    const n = await T(p, () => window.__srLog.length); await wait(300); await p.click('#btnKo'); await p.waitForFunction(() => window.__my.gen() && window.__talk.T.open); assert.strictEqual(await T(p, () => window.__srLog.length), n, '30분은 처음부터 앱의 인식기로'); await T(p, () => window.__my.say('허리가 아파서 약을 먹고 있어요')); await said(p, 2);
+    // 상대 말 듣기는 그대로 영어 인식기로
+    await listen(p); await say(p, 'How long will you stay?'); await p.waitForFunction(() => window.__talk.cur().items.some(x => x.who === 'you' && /^앱뜻/.test(x.ko))); await p.click('#btnHear'); await done(p); await clean(o);
+    // 받아 두지 않았으면 까닭을 알린다
+    const q = await open({ off: true }); await T(q.page, () => { window.__sr.push({ error: 'network' }); }); await q.page.click('#btnKo'); await q.page.waitForFunction(() => /인터넷/.test(document.querySelector('#side').textContent) && /받아 두/.test(document.querySelector('#side').textContent + document.querySelector('#toast').textContent)); await clean(q);
+  });
+
+  await t('우리말 알아듣기를 ‘앱 인식기’로 고르면 인터넷이 있어도 소리를 밖으로 보내지 않는다. 아무 말 없으면 끝낸다', async () => {
+    const o = await open({ en: MED, my: {}, ko: BACK }), p = o.page; await setting(p, 'ko'); await p.click('.seg button:has-text("앱 인식기")'); assert.strictEqual(await T(p, () => window.__talk.store.settings.mine), 'own'); await p.click('#btnBack'); await p.click('#btnBack'); await p.waitForSelector('#talk'); await p.click('#btnKo'); await p.waitForFunction(() => window.__my.gen() && window.__talk.T.open); assert.strictEqual(await T(p, () => window.__srLog.length), 0);
+    await T(p, () => window.__my.say('내일은 시간이 안 돼요')); await p.waitForSelector('#side .opt[data-i="2"]'); assert.strictEqual(await calls(p), 1, '번역은 Claude 가'); await clean(o);
+    const q = await open({ set: { mine: 'own' }, my: {} }); await T(q.page, () => { window.__talk.KIT.my.st = 'have'; }); await q.page.click('#btnKo'); await q.page.waitForFunction(() => window.__my.gen() && window.__talk.T.open && window.__talk.KIT.my.w); await T(q.page, () => window.__talk.KIT.my.w.postMessage({ die: 1 })); await q.page.waitForFunction(() => window.__talk.T.st === ''); assert.deepStrictEqual(await spoke(q.page), []); await clean(q);
+  });
+
+  await t('우리말→영어 번역기가 멎으면 다시 켜고, 세 번 잇달아면 그만 쓴다. 정해 둔 문장은 그대로 된다', async () => {
+    const o = await open({ set: { koAuto: true }, sit: 'entry', en: Object.assign({ die: 1 }, MED), my: {}, ko: BACK, off: true }), p = o.page; await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await said(p, 1); await talkKo(p, '배가 아파서 약을 먹었어요'); await p.waitForSelector('#side .notice'); assert.match(await txt(p, '#side .notice'), /번역기가 멈췄어요.*다시/); assert.strictEqual(await T(p, () => window.__talk.KIT.en.st), 'have');
+    await p.click('#btnMkClose'); await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await said(p, 2);
+    const q = await open({ set: { koAuto: true }, sit: 'entry', en: { fail: true }, my: {}, off: true }), b = q.page; await talkKo(b, '허리가 아파서 약을 먹고 있어요'); await b.waitForSelector('#side .notice'); assert.strictEqual(await T(b, () => window.__talk.KIT.en.st), 'bad'); await b.click('#btnMkClose'); await talkKo(b, '감사합니다'); await said(b, 1); await clean(q); await clean(o);
+    const r = await open({ set: { koAuto: true }, sit: 'entry', en: { die: 0.5 }, my: {}, off: true }), d = r.page; for (const st of ['have', 'have', 'bad']) { await talkKo(d, '허리가 아파서 약을 먹고 있어요'); await d.waitForSelector('#side .notice'); assert.strictEqual(await T(d, () => window.__talk.KIT.en.st), st); await d.click('#btnMkClose'); } await talkKo(d, '허리가 아파서 약을 먹고 있어요'); await d.waitForSelector('#side .notice'); assert.match(await txt(d, '#side .notice'), /인터넷 없이 쓰기/); await clean(r);
+  });
+
+  await t('켜다가 화면이 통째로 꺼진 적이 있으면 그 번역기는 쓰지 않고 알리며, ‘다시 해 보기’로 푼다. 스스로 닫은 것은 치지 않는다', async () => {
+    const o = await open({ set: { koAuto: true }, sit: 'entry', store: { kitBoot: { en: 1 } }, en: MED, my: {}, ko: BACK, off: true }), p = o.page; assert.deepStrictEqual(await T(p, () => [window.__talk.store.kitDied, window.__talk.store.kitBoot]), [{ en: 1 }, null].map(x => x || undefined)); await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await p.waitForSelector('#side .notice'); await p.click('#btnMkClose');
+    await setting(p, 'off'); assert.match(await text(p, '#offStat'), /기억 자리가 모자랄 수/); await p.click('#offGo'); await p.waitForFunction(() => !window.__talk.store.kitDied || !window.__talk.store.kitDied.en); await p.waitForFunction(() => /모두 받아 두었어요/.test(document.querySelector('#offStat').textContent)); await p.click('#btnBack'); await p.click('#btnBack'); await talkKo(p, '허리가 아파서 약을 먹고 있어요'); await said(p, 1); assert.strictEqual(await T(p, () => window.__talk.store.kitBoot), undefined); await clean(o);
+  });
+
+  await t('저장 공간이 모자라면 받기 전에 알리고, 받지 않는다', async () => {
+    const net = {}, o = await open({ net, log: [], pre: () => { navigator.storage.estimate = () => Promise.resolve({ quota: 2e8, usage: 1.2e8 }); } }), p = o.page; await setting(p, 'off'); await p.click('#offGo'); await p.waitForFunction(() => /저장 공간이 모자라요. 1[67]\dMB쯤/.test((document.querySelector('#toast') || {}).textContent || '')); assert.deepStrictEqual(await T(p, () => [window.__talk.JOB.on, window.__talk.KIT.en.st]), [false, 'need']); await clean(o);
+  });
+
+  await t('인터넷이 없으면 서버 목소리 대신 기기에 든 목소리로 말하고, 구글 클라우드 목소리에는 묻지 않는다', async () => {
+    const o = await open({ set: { koAuto: true, dvoice: 'net' }, my: {}, en: {} }), p = o.page; await T(p, () => { const [a] = window.__talk.VOX.list; window.__talk.VOX.list = [Object.assign(Object.create(a), { name: 'Cloud Voice', voiceURI: 'net', localService: false }), Object.assign(Object.create(a), { name: 'Inside Voice', voiceURI: 'in', localService: true })]; Object.defineProperty(speechSynthesis, 'getVoices', { value: () => window.__talk.VOX.list, configurable: true }); });
+    await T(p, () => window.__talk.say({ en: 'Thank you.', ko: '감사합니다' })); await said(p, 1); await o.ctx.setOffline(true); await p.waitForFunction(() => window.__talk.netOff()); await talkKo(p, '감사합니다'); await said(p, 2); assert.deepStrictEqual(await T(p, () => window.__speech.map(x => x.voice)), ['Cloud Voice', 'Inside Voice']);
+    await T(p, () => { const { GC } = window.__talk; Object.assign(GC, { key: 'AIzaTest', voices: [{ name: 'en-US-Neural2-F' }], err: '', hold: 0 }); window.__talk.store.settings.vSrc = 'gc'; }); assert.strictEqual(await T(p, () => window.__talk.GC.on()), false); await clean(o);
+  });
+
+  await t('켜는 동안에는 표시를 남겨, 그새 화면이 꺼지면 다음에 알 수 있게 한다. 화면을 벗어난 것은 치지 않는다', async () => {
+    const o = await open({ en: { boot: 700 }, my: {}, off: true }), p = o.page; await T(p, () => { window.__talk.kitDrop('en'); window.__p = window.__talk.kitLoad('en'); }); await p.waitForFunction(() => window.__talk.KIT.en.st === 'boot'); assert.deepStrictEqual(await T(p, () => JSON.parse(JSON.stringify(window.__talk.store.kitBoot || null))), { en: 1 }); await T(p, () => window.__p); assert.strictEqual(await T(p, () => window.__talk.store.kitBoot), undefined);
+    await T(p, () => { window.__talk.kitDrop('en'); window.__p = window.__talk.kitLoad('en'); }); await p.waitForFunction(() => !!window.__talk.store.kitBoot); await T(p, () => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); assert.strictEqual(await T(p, () => window.__talk.store.kitBoot), undefined); await clean(o);
+  });
+
+  await t('기억 자리가 적은 기기: 넷을 함께 켜지 않고, 쓸 것을 그때그때 켠다. 듣기와 말하기를 번갈아 해도 이어진다', async () => {
+    const o = await open({ set: { koAuto: true, mine: 'own' }, sit: 'entry', en: MED, my: {}, ko: BACK, off: true, pre: () => Object.defineProperty(navigator, 'deviceMemory', { value: 4, configurable: true }) }), p = o.page, on = () => T(p, () => { const { KIT, HEAP, KITS, ROOM } = window.__talk; return KITS.filter(k => KIT[k].st === 'ok' || KIT[k].st === 'boot').reduce((a, k) => a + HEAP[k], 0) <= ROOM.cap; });
+    for (let i = 0; i < 2; i++) { await listen(p); await say(p, `How long will you stay, part ${i + 1}?`); await p.waitForFunction(n => window.__talk.cur().items.filter(x => x.who === 'you' && /^앱뜻/.test(x.ko)).length === n, i + 1); await p.click('#btnHear'); await done(p); assert(await on(), '듣고 난 뒤'); await wait(300); await p.click('#btnKo'); await p.waitForFunction(() => window.__my.gen() && window.__talk.T.open && window.__talk.KIT.my.st === 'ok'); assert(await on(), '내 말을 듣는 중'); await T(p, () => window.__my.say('허리가 아파서 약을 먹고 있어요')); await said(p, i + 1); assert(await on(), '말한 뒤'); }
+    assert(await T(p, () => window.__talk.ROOM.cap) <= 1100); await clean(o);
+  });
+
+  await t('받아 두라는 띠: ×로 닫으면 다시 권하지 않는다. 설정에서는 언제든 받을 수 있고, 지우면 넷이 모두 지워진다. 휴대폰 데이터면 알린다', async () => {
+    const o = await open({ set: { pack: '' }, pre: () => Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', saveData: false, addEventListener() {} }, configurable: true }) }), p = o.page; await p.waitForFunction(() => /인터넷이 없어도 우리말을 영어로.*휴대폰 데이터예요/.test(document.querySelector('#kitBar').textContent)); await p.click('#kitNo'); assert(await p.$eval('#kitBar', e => e.hidden)); assert.strictEqual(await T(p, () => window.__talk.store.settings.pack), 'no');
+    await setting(p, 'off'); assert.match(await txt(p, '#offSet'), /지금은 휴대폰 데이터로 이어져/); assert.deepStrictEqual(await p.$$eval('#offSet .packs li', a => a.map(e => e.dataset.st)), ['have', 'have', 'need', 'need']); assert.match(await txt(p, '#side, .page, main'), /떠나기 전에 해 볼 것/); await p.click('#offDel'); await p.click('#delYes'); await p.waitForFunction(() => window.__talk.KIT.en.st === 'need' || window.__talk.KIT.ear.st === 'have'); await clean(o);
+    // 듣는 중이거나 대화를 시작한 뒤에는 권하지 않는다
+    const q = await open({ set: { pack: '' }, store: { talks: [] } }); await q.page.waitForFunction(() => !document.querySelector('#kitBar').hidden); await listen(q.page); await say(q.page, 'Can you come tomorrow?'); await q.page.waitForFunction(() => window.__talk.cur().items.length === 1); await q.page.click('#btnHear'); await done(q.page); assert(await q.page.$eval('#kitBar', e => e.hidden)); await clean(q);
+  });
+
   await t('인터넷이 끊겨 Claude 에 닿지 않아도: 앱 번역기의 번역으로 마무리해 통역이 이어진다', async () => {
     const o = await open(), p = o.page; await T(p, () => { window.__api.dead = true; }); await listen(p); await say(p, 'The truck is here. We can load him now.'); await p.waitForFunction(() => window.__talk.cur().items.length === 2 && window.__talk.cur().items.every(x => /^앱뜻/.test(x.ko)), null, { timeout: 12000 }); assert.strictEqual(await p.locator('#btnLines').count(), 0); assert.strictEqual(await p.locator('.ln .ko.soft').count(), 0); await clean(o);
   });
@@ -218,10 +338,10 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     const quietEnd = p => p.waitForFunction(() => { const F = window.__talk.T.flow; return F && F.n >= 4 && !window.__talk.T.live && Date.now() - F.heard > 3500; }, null, { timeout: 60000 });
     // 모형 준비: 앱에 적힌 주소와 지문으로
     browser = await launch();
-    const z = await open({ fake: false }), files = await z.page.evaluate(() => [window.__talk.KIT.ear, window.__talk.KIT.ko].flatMap(K => K.files.map(f => ({ sha: f.sha, dl: f.dl, at: f.at })))); await z.ctx.close();
-    const map = {}; fs.mkdirSync(KITDIR, { recursive: true });
+    const z = await open({ fake: false }), files = await z.page.evaluate(() => window.__talk.KITS.flatMap(k => window.__talk.KIT[k].files.map(f => ({ sha: f.sha, dl: f.dl, at: f.at, big: !!f.big })))); await z.ctx.close();
+    const map = {}, big = {}, KIT2 = path.join(os.tmpdir(), 'kouyi-kit'); fs.mkdirSync(KITDIR, { recursive: true });      // 큰 파일은 중국어 통역 시험이 받아 둔 것이 있으면 그것을 쓴다
     for (const f of files.filter(x => /^https/.test(x.at[0]))) {
-      const fp = path.join(KITDIR, f.sha); map[f.at[0].split('/').pop().replace(/\.gz$/, '')] = f.sha;
+      const fp = f.big && fs.existsSync(path.join(KIT2, f.sha)) ? path.join(KIT2, f.sha) : path.join(KITDIR, f.sha); if (f.big) big[f.at[0]] = { name: f.at[0].split('/').pop(), file: fp }; else map[f.at[0].split('/').pop().replace(/\.gz$/, '')] = f.sha;
       if (!fs.existsSync(fp)) { console.log('  모형 받기 ' + f.at[0].split('/').pop()); execFileSync('curl', ['-fsSL', '--retry', '3', '-o', fp + '.part', f.at[0]]); fs.renameSync(fp + '.part', fp); }
       const b = fs.readFileSync(fp); assert.strictEqual(crypto.createHash('sha256').update(plain(b)).digest('hex'), f.sha, '모형 파일이 적어 둔 것과 다름 ' + f.at[0]); assert.strictEqual(b.length, f.dl);
     }
@@ -265,6 +385,30 @@ const clean = o => { assert.deepStrictEqual(o.errors, []); return o.ctx.close();
     browser = await launch(wavOf('one', path.join(__dirname, 'horse.mp3'), 'atrim=0:4.2,adelay=900,apad=pad_dur=30'));
     await t('한마디씩: 진짜 소리에서 말이 멈추면 저절로 끝난다', async () => {
       const o = await open({ fake: false, key: false, sit: 'mare', set: { listen: 'turn' }, net: NET('') }), p = o.page; await T(p, async () => { await window.__talk.kitLoad('ear'); await window.__talk.kitLoad('ko'); }); const t0 = Date.now(); await p.click('#btnHear'); await p.waitForFunction(() => window.__talk.T.item && window.__talk.T.st === '', null, { timeout: 15000 }); const sec = (Date.now() - t0) / 1000; assert(sec < 9.5, `누른 뒤 ${sec.toFixed(1)}초(말은 5초에 끝남)`); assert.match((await said(p)).join(' '), /in foal to Not This Time,? with a February cover date\.$/); await clean(o);
+    });
+    await browser.close();
+
+    // ── 인터넷 없이: 우리말 소리 → 우리말 인식기 → 우리말→영어 번역기 → 영어로 말하기
+    const KO = path.join(__dirname, 'ko.mp3'), ALL = () => ({ map, big, bad: '' }), off = async o => { await o.ctx.setOffline(true); await o.page.waitForFunction(() => window.__talk.netOff()); };
+    browser = await launch(wavOf('ko1', KO, 'atrim=0:2.6,adelay=1200,apad=pad_dur=30'));
+    await t('인터넷 없이 쓸 것 받기: 토막으로 받고, 도중에 끊기면 받은 데서 이어 받는다. 다시 열어 비행기 모드로 두고 우리말로 말하면 영어로 말한다', async () => {
+      const net = Object.assign(ALL(), { cut: 9 }), o = await open({ fake: false, set: { pack: '', kit: '', koAuto: true }, sit: 'entry', net, h: 1000 }), p = o.page;
+      // 중국어 통역이 받아 둔 같은 토막이 있으면 거기서 읽는다(그 창고는 그대로 둔다)
+      const join = files.find(f => /joiner-epoch/.test(f.at[0])), bin = fs.readFileSync(big[join.at[0]].file).toString('base64'); await T(p, async ([key, b64]) => { const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await new Promise((ok, no) => { const q = indexedDB.open('kouyi-asr', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('f', 'readwrite'); t.objectStore('f').put(new Blob([u]), key); t.oncomplete = () => { q.result.close(); ok(); }; }; }); }, [join.sha + ':0', bin]); await p.reload(); await p.waitForSelector('#talk'); await p.waitForFunction(() => window.__talk.KIT.my.st === 'need');
+      await setting(p, 'off'); assert.match(await text(p, '#offGo'), /약 2[89]\dMB/); await p.click('#offGo'); await p.waitForFunction(() => /받는 중/.test(document.querySelector('#offSet').textContent)); await p.waitForFunction(() => (document.querySelector('#offSet li[data-k=en]') || { dataset: {} }).dataset.st === 'bad', null, { timeout: 90000 });
+      assert.deepStrictEqual(await p.$$eval('#offSet .packs li', a => a.map(e => e.dataset.st)), ['have', 'have', 'bad', 'need']); const had = new Set(net.parts); assert.strictEqual(had.size, 9); net.parts = []; const left = await text(p, '#offGo'); assert.match(left, /다시|약 \d+MB/);
+      // 눌러서 이어 받다가 또 끊겨도, 인터넷이 이어지면 저절로 잇는다
+      net.cut = 13; await p.click('#offGo'); await p.waitForFunction(() => document.querySelector('#offSet li[data-k=en]').dataset.st === 'load'); await p.waitForFunction(() => !window.__talk.JOB.on, null, { timeout: 90000 }); assert.strictEqual(net.parts.length, 4, net.parts.join()); net.cut = undefined; await T(p, () => window.dispatchEvent(new Event('online'))); await p.waitForFunction(() => window.__talk.KITS.every(window.__talk.kitGot) && !window.__talk.JOB.on, null, { timeout: 120000 }); assert(net.parts.every(x => !had.has(x)), '받은 토막은 다시 받지 않는다 ' + net.parts.filter(x => had.has(x)).join()); assert(net.parts.some(x => /^encoder-epoch/.test(x)) && !net.parts.some(x => /^joiner-epoch/.test(x)), net.parts.join()); await p.waitForFunction(() => /모두 받아 두었어요\(3\d\dMB\)/.test(document.querySelector('#offStat').textContent)); await p.screenshot({ path: path.join(OUT, 'off-set.png') });
+      net.parts = []; await p.reload(); await p.waitForSelector('#talk'); await p.waitForFunction(() => window.__talk.KITS.every(window.__talk.kitGot)); await off(o); await T(p, () => { window.__sr.push({ error: 'network' }); }); await p.click('#btnKo'); await p.waitForFunction(() => window.__speech.length === 1, null, { timeout: 60000 }); assert.deepStrictEqual(await spoke(p), ['I lost my passport.']); assert.match((await items(p))[0][2], /여권을 잃어버렸어요/); assert.deepStrictEqual(net.parts, []); await p.screenshot({ path: path.join(OUT, 'off-said.png') }); await clean(o);
+    });
+    await browser.close();
+    browser = await launch(wavOf('ko2', KO, 'atrim=6:11.4,asetpts=PTS-STARTPTS,adelay=1200,apad=pad_dur=30'));
+    await t('진짜 우리말→영어 번역기: 말로 한 것도 글로 쓴 것도 수·사람·때·말 용어가 맞고, 모두 1.5초 안에 옮긴다', async () => {
+      const o = await open({ fake: false, set: { koAuto: true, mine: 'own' }, sit: 'daily', net: ALL() }), p = o.page; await T(p, () => window.__talk.kitPack()); await p.waitForFunction(() => window.__talk.KITS.every(window.__talk.kitGot), null, { timeout: 90000 }); await off(o); await p.click('#btnKo'); await p.waitForFunction(() => window.__speech.length === 1, null, { timeout: 60000 }); const one = (await spoke(p))[0]; console.log('        ' + one); assert(/tomorrow/i.test(one) && /\b(?:9|nine)/i.test(one) && /\b(?:3|three)\b/i.test(one), one); assert.match(await text(p, '#said'), /영어의 뜻/);
+      const CASES = [['daily', '저는 서울에서 오래 살았습니다', /lived in Seoul/], ['daily', '제 가방이 파란색이고 바퀴가 네 개 달렸어요', /blue.*(?:4|four) wheels/i], ['hotel', '옷을 다려야 하는데 어디서 할 수 있어요', /iron.*where.*\?/i], ['health', '어제부터 배가 아프고 열이 나요', /(?:stomach|belly).*fever|fever.*(?:stomach|belly)/i], ['taxi', '공항까지 사십 분 안에 갈 수 있을까요', /airport.*(?:40|forty) minutes.*\?|(?:40|forty) minutes.*airport.*\?/i], ['work', '계약서는 다음 주 화요일까지 보내 드리겠습니다', /contract.*Tuesday/i], ['food', '이 소스는 따로 담아 주세요', /sauce/i], ['shop', '이 신발 이백칠십 있어요', /270/],
+        ['stud', '교배료가 칠만 오천 달러예요', /\$75,000/], ['mare', '이 암말은 작년에 암망아지를 낳았어요', /mare.*filly.*last year|last year.*filly/i], ['train', '왼쪽 앞다리 발목이 부었어요', /swelling in the left front ankle/i], ['track', '우리 말은 다섯 번째 경주에 나와요', /(?:5th|fifth) race|race 5/i], ['entry', '이 말은 작년에 무릎 수술을 받았나요', /horse.*knee surgery last year\?/i]];
+      const slow = []; for (const [sit, ko, re] of CASES) { const [ms, r] = await T(p, async ([sit, ko]) => { window.__talk.cur().sit = sit; const t0 = performance.now(), r = await window.__talk.ownSay(ko, () => true, true); return [performance.now() - t0, r]; }, [sit, ko]); assert(r && r.opts.length && re.test(r.opts[0].en), `${ko} → ${r && r.opts.length ? r.opts[0].en : '없음'}`); slow.push(ms); }
+      slow.sort((a, b) => a - b); console.log(`        ${CASES.length}문장, 가운뎃값 ${Math.round(slow[slow.length >> 1])}ms, 가장 긴 것 ${Math.round(slow[slow.length - 1])}ms`); assert(slow[slow.length >> 1] < 1500, slow.map(Math.round).join()); await clean(o);
     });
     await browser.close();
   }
