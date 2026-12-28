@@ -1,0 +1,514 @@
+// 답 보기 은행: [갈래] 조건 / ? 독일어 || 스페인어 || 불어 || 이탈리아어 || 인도네시아어 || 영어 (정규식: 작은 글자, 스페인어·불어는 악센트 뺌) / 꼬리표 | 우리말 | 독일어 | 스페인어 | 불어
+// 조건: ask 물을 때만, say 묻지 않을 때만, in:상황 그 상황에서만(horses 말 자리, life 나머지), type 문장 모양으로 고르는 것
+[quick] type
+다시 한번 | 죄송하지만 다시 한번 말씀해 주세요. | Entschuldigung, könnten Sie das bitte noch einmal sagen? | Perdone, ¿puede repetirlo, por favor? | Pardon, vous pouvez répéter, s'il vous plaît ? | Scusi, può ripetere, per favore? | Maaf, bisa tolong diulang?
+천천히 | 천천히 말씀해 주세요. | Bitte sprechen Sie etwas langsamer. | Más despacio, por favor. | Plus lentement, s'il vous plaît. | Più lentamente, per favore. | Tolong pelan-pelan, ya.
+잠깐만요 | 잠깐만 기다려 주세요. | Einen Moment, bitte. | Un momento, por favor. | Un instant, s'il vous plaît. | Un momento, per favore. | Tunggu sebentar, ya.
+네 | 네. | Ja. | Sí. | Oui. | Sì. | Ya.
+아니요 | 아니요. | Nein. | No. | Non. | No. | Tidak.
+감사합니다 | 감사합니다. | Vielen Dank. | Muchas gracias. | Merci beaucoup. | Grazie mille. | Terima kasih banyak.
+그렇게 해 주세요 | 네, 그렇게 해 주세요. | Ja, machen wir es so. | Sí, hagámoslo así. | Oui, faisons comme ça. | Sì, facciamo così. | Ya, begitu saja.
+잘 모르겠어요 | 죄송하지만 잘 못 알아들었어요. | Entschuldigung, ich habe das nicht verstanden. | Lo siento, no he entendido. | Excusez-moi, je n'ai pas compris. | Mi dispiace, non ho capito. | Maaf, saya kurang mengerti.
+괜찮아요 | 괜찮아요. | Das ist in Ordnung. | Está bien. | C'est bon. | Va bene. | Tidak apa-apa.
+죄송합니다 | 죄송합니다. | Es tut mir leid. | Lo siento. | Je suis <désolé/désolée>. | Mi dispiace. | Maaf.
+적어 주세요 | 여기에 적어 주시겠어요? | Können Sie das bitte hier aufschreiben? | ¿Me lo puede escribir aquí? | Vous pouvez l'écrire ici, s'il vous plaît ? | Me lo può scrivere qui? | Bisa tolong ditulis di sini?
+얼마예요 | 얼마예요? | Was kostet das? | ¿Cuánto cuesta? | Ça coûte combien ? | Quanto costa? | Berapa harganya?
+어디예요 | 어디예요? | Wo ist das? | ¿Dónde está? | C'est où ? | Dov'è? | Di mana?
+[intro] type
+통역 앱 안내 | 안녕하세요, 통역 앱으로 이야기하겠습니다. 평소처럼 말씀하시고, 제가 답할 때 잠시만 기다려 주세요. | Guten Tag, ich benutze eine Übersetzungs-App. Sprechen Sie ganz normal. Wenn ich antworte, warten Sie bitte einen Moment. | Hola, uso una aplicación de traducción. Hable con normalidad. Cuando yo conteste, espere un momento, por favor. | Bonjour, j'utilise une application de traduction. Parlez normalement. Quand je réponds, patientez un instant, s'il vous plaît. | Buongiorno, uso un'app per tradurre. Parli pure normalmente. Quando rispondo, aspetti un momento, per favore. | Halo, saya memakai aplikasi penerjemah. Silakan bicara seperti biasa. Waktu saya menjawab, tolong tunggu sebentar.
+통역 앱 안내 | 안녕하세요, 통역 앱으로 이야기하겠습니다. 한 문장씩 말씀해 주세요. | Guten Tag, ich benutze eine Übersetzungs-App. Bitte sprechen Sie einen Satz nach dem anderen. | Hola, uso una aplicación de traducción. Hable frase por frase, por favor. | Bonjour, j'utilise une application de traduction. Parlez phrase par phrase, s'il vous plaît. | Buongiorno, uso un'app per tradurre. Dica una frase alla volta, per favore. | Halo, saya memakai aplikasi penerjemah. Tolong bicara satu kalimat demi satu kalimat.
+[yesno] type
+네 | 네, 맞아요. | Ja, genau. | Sí, así es. | Oui, c'est ça. | Sì, esatto. | Ya, betul.
+아니요 | 아니요. | Nein, leider nicht. | No, lo siento. | Non, <désolé/désolée>. | No, mi dispiace. | Tidak, maaf.
+모름 | 잘 모르겠어요. | Das weiß ich nicht genau. | No estoy <seguro/segura>. | Je ne sais pas exactement. | Non lo so di preciso. | Saya kurang tahu.
+되묻기 | 무슨 뜻인지 다시 설명해 주시겠어요? | Können Sie mir das noch einmal erklären? | ¿Me lo puede explicar otra vez? | Vous pouvez m'expliquer encore une fois ? | Me lo può spiegare un'altra volta? | Bisa tolong dijelaskan sekali lagi?
+[wh] type
+생각할 시간 | 잠깐만 생각해 볼게요. | Einen Moment, ich überlege kurz. | Un momento, déjeme pensar. | Un instant, je réfléchis. | Un momento, ci penso. | Sebentar, saya pikir dulu.
+모름 | 잘 모르겠어요. | Das weiß ich leider nicht. | No lo sé, lo siento. | Je ne sais pas, <désolé/désolée>. | Non lo so, mi dispiace. | Maaf, saya tidak tahu.
+되묻기 | 예를 들면 어떤 거요? | Zum Beispiel? | ¿Por ejemplo? | Par exemple ? | Per esempio? | Misalnya apa?
+적어 주세요 | 여기에 적어 주시겠어요? | Können Sie das bitte aufschreiben? | ¿Me lo puede escribir, por favor? | Vous pouvez l'écrire, s'il vous plaît ? | Me lo può scrivere, per favore? | Bisa tolong ditulis?
+[want] type
+네 | 네, 부탁드려요. | Ja, bitte. | Sí, por favor. | Oui, s'il vous plaît. | Sì, grazie. | Ya, boleh.
+사양 | 괜찮아요, 감사합니다. | Nein danke. | No, gracias. | Non merci. | No, grazie. | Tidak, terima kasih.
+나중에 | 나중에 할게요. | Vielleicht später. | Quizá más tarde. | Peut-être plus tard. | Magari più tardi. | Mungkin nanti.
+되묻기 | 얼마예요? | Was kostet das? | ¿Cuánto cuesta? | Ça coûte combien ? | Quanto costa? | Berapa harganya?
+[can] type
+네 | 네, 괜찮아요. | Ja, das geht. | Sí, está bien. | Oui, c'est possible. | Sì, va bene. | Ya, boleh.
+어려움 | 죄송하지만 그건 어려워요. | Das geht leider nicht. | Lo siento, no puede ser. | <Désolé/Désolée>, ce n'est pas possible. | Mi dispiace, non è possibile. | Maaf, tidak bisa.
+잠깐 | 잠깐만요, 확인해 볼게요. | Einen Moment, ich schaue nach. | Un momento, voy a mirar. | Un instant, je vérifie. | Un momento, controllo. | Sebentar, saya cek dulu.
+[either] type
+첫째 | 첫 번째 것으로 할게요. | Das Erste, bitte. | Lo primero, por favor. | Le premier, s'il vous plaît. | Il primo, per favore. | Yang pertama.
+둘째 | 두 번째 것으로 할게요. | Das Zweite, bitte. | Lo segundo, por favor. | Le deuxième, s'il vous plaît. | Il secondo, per favore. | Yang kedua.
+상관없음 | 아무거나 괜찮아요. | Mir ist beides recht. | Me da igual. | Ça m'est égal. | Per me è uguale. | Yang mana saja boleh.
+되묻기 | 뭐가 달라요? | Was ist der Unterschied? | ¿Cuál es la diferencia? | Quelle est la différence ? | Qual è la differenza? | Apa bedanya?
+[request] type
+네 | 네, 알겠습니다. | Ja, mache ich. | Sí, ahora mismo. | Oui, d'accord. | Sì, subito. | Ya, baik.
+여기 | 여기 있습니다. | Bitte schön. | Aquí tiene. | Tenez. | Ecco qui. | Ini.
+잠깐 | 잠깐만요. | Einen Moment, bitte. | Un momento, por favor. | Un instant, s'il vous plaît. | Un momento, per favore. | Tunggu sebentar, ya.
+되묻기 | 어떻게 하면 돼요? | Wie genau mache ich das? | ¿Cómo lo hago? | Comment je fais ? | Come devo fare? | Caranya bagaimana?
+[say] type
+네 | 네, 알겠습니다. | Alles klar. | De acuerdo. | D'accord. | Va bene. | Baik.
+맞장구 | 그렇군요. | Ach so. | Ah, ya veo. | Ah, je vois. | Ah, capisco. | Oh, begitu.
+자세히 | 좀 더 자세히 말씀해 주시겠어요? | Können Sie mir mehr darüber erzählen? | ¿Me puede contar un poco más? | Vous pouvez m'en dire un peu plus ? | Me ne può parlare un po' di più? | Bisa diceritakan lebih lanjut?
+다시 | 죄송하지만 다시 한번 말씀해 주세요. | Entschuldigung, könnten Sie das bitte noch einmal sagen? | Perdone, ¿puede repetirlo, por favor? | Pardon, vous pouvez répéter, s'il vous plaît ? | Scusi, può ripetere, per favore? | Maaf, bisa tolong diulang?
+// ── 어디서나 ──
+[hello]
+? (?:guten (?:tag|morgen|abend)|hallo|gruss gott|moin|servus)$ || (?:hola|buenos dias|buenas tardes|buenas noches|buenas)$ || (?:bonjour|bonsoir|salut)$ || (?:buon ?giorno|buona ?sera|salve|ciao|buon pomeriggio)$ || (?:selamat (?:pagi|siang|sore|malam)|halo|hai|permisi)$ || (?:hello|hi|good (?:morning|afternoon|evening|day))[.!]?$
+인사 | 안녕하세요. | Guten Tag. | Buenos días. | Bonjour. | Buongiorno. | Selamat siang.
+부탁 | 안녕하세요. 좀 도와주시겠어요? | Guten Tag. Können Sie mir bitte helfen? | Hola. ¿Me puede ayudar, por favor? | Bonjour. Vous pouvez m'aider, s'il vous plaît ? | Buongiorno. Mi può aiutare, per favore? | Selamat siang. Bisa tolong bantu saya?
+못해요 | 안녕하세요. 저는 외국어를 조금만 해요. | Guten Tag. Ich spreche nur wenig Deutsch. | Hola. Hablo solo un poco de español. | Bonjour. Je parle juste un peu français. | Buongiorno. Parlo solo un po' di italiano. | Selamat siang. Saya hanya bisa sedikit bahasa Indonesia.
+[how] ask
+? wie geht(?: es|'?s)|geht es ihnen gut|alles gut || como (?:esta|le va|estan)|que tal || (?:comment allez|ca va|vous allez bien) || come (?:sta|va|state)|tutto bene || apa kabar|bagaimana kabar|sehat || how are you|how's it going
+좋아요 | 잘 지내요. 어떻게 지내세요? | Danke, gut. Und Ihnen? | Muy bien, gracias. ¿Y usted? | Très bien, merci. Et vous ? | Bene, grazie. E lei? | Baik, terima kasih. Anda sendiri bagaimana?
+피곤 | 조금 피곤하지만 괜찮아요. | Etwas müde, aber gut. | Un poco <cansado/cansada>, pero bien. | Un peu <fatigué/fatiguée>, mais ça va. | Un po' <stanco/stanca>, ma bene. | Agak capek, tapi baik.
+[from] ask
+? woher (?:kommen|sind)|wo kommen sie her|aus welchem land || de donde (?:es|viene|son)|de que pais || (?:vous venez d'ou|d'ou (?:venez|etes)|de quel pays|vous etes d'ou) || di dov'? ?e|da dove (?:viene|venite|arriva)|(?:di|da) (?:che|quale) paese|di dove siete || (?:dari|asal) ?(?:nya)? ?(?:mana|negara mana)|orang mana|asalnya || where are you from|where do you come from|which country
+한국 | 한국에서 왔어요. | Ich komme aus Korea. | Soy de Corea. | Je viens de Corée. | Vengo dalla Corea. | Saya dari Korea.
+서울 | 한국 서울에서 왔어요. | Ich komme aus Seoul in Korea. | Soy de Seúl, en Corea. | Je viens de Séoul, en Corée. | Vengo da Seul, in Corea. | Saya dari Seoul, Korea.
+되묻기 | 한국에서 왔어요. 한국에 와 보셨어요? | Aus Korea. Waren Sie schon einmal dort? | De Corea. ¿Ha estado alguna vez? | De Corée. Vous y êtes déjà allé ? | Dalla Corea. Ci è mai <stato/stata>? | Dari Korea. Pernah ke sana?
+[first] ask
+? (?:zum )?ersten mal|schon (?:einmal|oefter|öfter)|waren sie schon || primera vez|ha estado (?:antes|aqui) || premiere fois|deja venu || prima volta|gia stat[oa] (?:qui|in) || pertama kali|pernah ke (?:sini|bali|indonesia)|sudah pernah || first time|been here before
+처음 | 네, 처음이에요. | Ja, zum ersten Mal. | Sí, es la primera vez. | Oui, c'est la première fois. | Sì, è la prima volta. | Ya, ini pertama kali.
+아니요 | 아니요, 전에 와 본 적이 있어요. | Nein, ich war schon einmal hier. | No, ya he estado aquí antes. | Non, je suis déjà <venu/venue>. | No, sono già <stato/stata> qui. | Tidak, saya sudah pernah ke sini.
+[stay] in:life ask
+? wie lange (?:bleiben|sind|bleibt)|wie viele (?:tage|nächte|wochen) || cuanto (?:tiempo )?(?:se )?(?:va a )?(?:queda|estar)|cuantos dias|cuantas noches || (?:vous (?:restez|etes la)|combien de (?:temps|jours|nuits)|jusqu'a quand) || quanto (?:tempo )?(?:si ferma|resta|rimane|vi fermate)|quanti giorni|quante notti || berapa (?:lama|hari|malam|minggu)(?: .*(?:di sini|tinggal|menginap|liburan))?|sampai kapan di || how long (?:are you|will you|do you) (?:stay|staying|be)|how many (?:days|nights)
+사흘 | 사흘 있을 거예요. | Ich bleibe drei Tage. | Me quedo tres días. | Je reste trois jours. | Resto tre giorni. | Saya di sini tiga hari.
+일주일 | 일주일 있을 거예요. | Ich bleibe eine Woche. | Me quedo una semana. | Je reste une semaine. | Resto una settimana. | Saya di sini seminggu.
+열흘 | 열흘 있을 거예요. | Ich bleibe zehn Tage. | Me quedo diez días. | Je reste dix jours. | Resto dieci giorni. | Saya di sini sepuluh hari.
+모름 | 아직 정하지 않았어요. | Das steht noch nicht fest. | Todavía no lo sé. | Je ne sais pas encore. | Non lo so ancora. | Belum pasti.
+[job] ask
+? was machen sie (?:beruflich|von beruf)|was sind sie von beruf || a que se dedica|en que trabaja || (?:vous faites quoi|quel est votre (?:metier|travail)|que faites) || che lavoro|di che cosa si occupa|di cosa si occupa || kerja (?:apa|di mana)|pekerjaan || what do you do|your job|for a living|work do you do
+말 | 말과 관련된 일을 해요. | Ich arbeite mit Pferden. | Trabajo con caballos. | Je travaille avec les chevaux. | Lavoro con i cavalli. | Saya bekerja dengan kuda.
+회사 | 회사에 다녀요. | Ich arbeite in einer Firma. | Trabajo en una empresa. | Je travaille dans une entreprise. | Lavoro in un'azienda. | Saya kerja di perusahaan.
+휴가 | 지금은 휴가 중이에요. | Ich bin im Urlaub hier. | Estoy de vacaciones. | Je suis en vacances. | Sono in vacanza. | Saya sedang liburan.
+[like] ask
+? (?:gefällt|schmeckt) (?:es |ihnen|das)|wie finden sie || le gusta|le ha gustado|les ha gustado|que le parece || (?:ca vous (?:plait|a plu)|vous aimez|vous trouvez) || (?:le|vi) (?:piace|e piaciut|sono piaciut)|come (?:trova|le sembra) || suka|bagaimana .*(?:indonesia|bali|makanannya)|enak || do you like|did you like|enjoy
+네 | 네, 정말 좋아요. | Ja, sehr gut. | Sí, me gusta mucho. | Oui, beaucoup. | Sì, moltissimo. | Ya, suka sekali.
+최고 | 정말 훌륭해요. | Es ist wirklich wunderbar. | Es realmente fantástico. | C'est vraiment magnifique. | È davvero magnifico. | Benar-benar luar biasa.
+그럭저럭 | 나쁘지 않아요. | Es ist nicht schlecht. | No está mal. | Ce n'est pas mal. | Non è male. | Lumayan.
+[speak] ask
+? sprechen sie|verstehen sie (?:deutsch|mich)|können sie deutsch || habla (?:espanol|ingles)|entiende || (?:vous parlez|vous comprenez|parlez) || parla (?:italiano|inglese)|capisce|mi capisce || bisa (?:bahasa|berbahasa|ngomong)|mengerti|ngerti|paham || do you speak|do you understand
+조금 | 조금만 해요. | Nur ein bisschen. | Solo un poco. | Juste un peu. | Solo un po'. | Cuma sedikit.
+영어 | 영어는 조금 해요. | Ich spreche etwas Englisch. | Hablo un poco de inglés. | Je parle un peu anglais. | Parlo un po' di inglese. | Saya bisa sedikit bahasa Inggris.
+앱 | 이 앱이 통역해 줘요. 천천히 말씀해 주세요. | Diese App übersetzt für mich. Bitte sprechen Sie langsam. | Esta aplicación me traduce. Hable despacio, por favor. | Cette application traduit pour moi. Parlez lentement, s'il vous plaît. | Questa app traduce per me. Parli piano, per favore. | Aplikasi ini menerjemahkan untuk saya. Tolong bicara pelan-pelan.
+[name] ask
+? wie heissen|ihr name|wie ist ihr|auf welchen namen|unter welchem namen || como se llama|su nombre|a nombre de|a que nombre || (?:comment vous appelez|votre nom|a quel nom|c'est a quel nom|quel est votre nom) || come si chiama|il suo nome|a che nome|a nome di chi || nama(?:nya)? ?(?:siapa)?|siapa nama|atas nama || your name|what name|whose name|under which name
+성 | 김이라고 해요. | Mein Name ist Kim. | Me llamo Kim. | Je m'appelle Kim. | Mi chiamo Kim. | Nama saya Kim.
+적기 | 제가 적어 드릴게요. | Ich schreibe es Ihnen auf. | Se lo escribo. | Je vous l'écris. | Glielo scrivo. | Saya tuliskan, ya.
+여권 | 여권에 있어요. 여기요. | Er steht im Reisepass, bitte. | Está en el pasaporte, aquí tiene. | Il est sur mon passeport, tenez. | È sul passaporto, ecco. | Ada di paspor, ini.
+[passport]
+? (?:reise)?(?:pass|pässe|passes)(?![a-zäöüß])|personalausweis|(?:ihren )?ausweis || pasaporte|documento|identificacion || passeport|piece d'identite || passaporto|documento|carta d'identita || paspor|ktp|identitas || passport|identification|\bid\b
+여기 | 여기 있습니다. | Hier, bitte. | Aquí tiene. | Voici. | Ecco qui. | Ini.
+호텔 | 여권은 호텔에 두고 왔어요. | Mein Pass ist im Hotel. | Tengo el pasaporte en el hotel. | Mon passeport est à l'hôtel. | Il passaporto è in albergo. | Paspor saya ada di hotel.
+사본 | 사본만 있어요. 괜찮아요? | Ich habe nur eine Kopie dabei. Geht das? | Solo tengo una copia. ¿Vale? | Je n'ai qu'une copie. Ça ira ? | Ho solo una copia. Va bene? | Saya cuma bawa fotokopinya. Boleh?
+[price] say
+? (?:das (?:macht|kostet|wären|sind)|kostet|insgesamt|zusammen) .*(?:€|euro) || (?:son|cuesta|vale|serian|es un total|en total) .*(?:€|euro|peso) || (?:ca (?:fait|coute)|c'est|vous devez|total) .*(?:€|euro) || (?:sono|fa|viene|costa|in tutto|totale) .*(?:€|euro) || (?:harganya|totalnya|semuanya|jadi|jadinya)? ?.*(?:rupiah|ribu|juta|rp) || (?:that|it).*(?:euros|€)
+카드 | 카드로 할게요. | Mit Karte, bitte. | Con tarjeta, por favor. | Par carte, s'il vous plaît. | Con la carta, per favore. | Saya bayar pakai kartu.
+현금 | 현금으로 낼게요. | Ich zahle bar. | Pago en efectivo. | Je paie en espèces. | Pago in contanti. | Saya bayar tunai.
+영수증 | 영수증도 주세요. | Und eine Quittung, bitte. | Y un recibo, por favor. | Et un reçu, s'il vous plaît. | E lo scontrino, per favore. | Minta struknya juga.
+확인 | 얼마라고요? 적어 주시겠어요? | Wie viel? Können Sie es aufschreiben? | ¿Cuánto? ¿Me lo puede escribir? | Combien ? Vous pouvez l'écrire ? | Quanto? Me lo può scrivere? | Berapa? Bisa tolong ditulis?
+[pay] ask
+? bar oder|mit karte|karte oder|wie (?:möchten|wollen) sie (?:be)?zahlen|zahlen sie || efectivo|con tarjeta|como (?:va a|quiere|desea) pagar|paga || carte ou|especes|vous payez|vous reglez|comment (?:voulez|souhaitez).*(?:payer|regler) || contanti|con la carta|carta o|come (?:paga|vuole pagare|desidera pagare)|paga || tunai atau|kartu atau|bayar(?:nya)? (?:pakai|dengan|bagaimana)|cash atau|qris || cash or|by card|pay by|how (?:would|do) you (?:like to )?pay|card or
+카드 | 카드로 할게요. | Mit Karte, bitte. | Con tarjeta, por favor. | Par carte, s'il vous plaît. | Con la carta, per favore. | Pakai kartu.
+현금 | 현금으로 낼게요. | Bar, bitte. | En efectivo, por favor. | En espèces, s'il vous plaît. | In contanti, per favore. | Tunai.
+휴대폰 | 휴대폰으로 결제할 수 있어요? | Kann ich mit dem Handy bezahlen? | ¿Puedo pagar con el {móvil/celular}? | Je peux payer avec mon téléphone ? | Posso pagare con il telefono? | Bisa bayar pakai HP?
+[nocard]
+? nur (?:bargeld|bar|barzahlung)|keine karten|karte (?:wurde|geht|funktioniert).*(?:nicht|abgelehnt) || solo (?:efectivo|en efectivo|se puede pagar en)|no (?:aceptamos|admitimos) tarjeta|tarjeta (?:no|ha sido) || (?:que|seulement) (?:les |en |des )?especes|on ne prend pas la carte|carte (?:ne passe|est refusee|refusee) || solo (?:contanti|in contanti)|non (?:accettiamo|prendiamo) carte|carta (?:non|e stata) || (?:hanya|cuma) (?:bisa |terima )?(?:tunai|cash)|tidak (?:bisa|terima) (?:pakai )?kartu|kartu(?:nya)? (?:tidak bisa|ditolak) || cash only|only cash|don't accept cards|card (?:was|is) (?:declined|rejected)|not accept(?:ed)? card
+현금 | 그럼 현금으로 낼게요. | Dann zahle ich bar. | Entonces pago en efectivo. | Alors je paie en espèces. | Allora pago in contanti. | Kalau begitu saya bayar tunai.
+다른 카드 | 다른 카드로 해 볼게요. | Ich versuche es mit einer anderen Karte. | Pruebo con otra tarjeta. | J'essaie avec une autre carte. | Provo con un'altra carta. | Saya coba kartu lain.
+인출기 | 근처에 현금 인출기가 있어요? | Gibt es in der Nähe einen Geldautomaten? | ¿Hay un cajero cerca? | Il y a un distributeur près d'ici ? | C'è un bancomat qui vicino? | Ada ATM di dekat sini?
+[sign]
+? unterschr|unterzeichn || firm(?:e|ar|a aqui) || sign(?:er|ez|ature) || firm[ai]|una firma || tanda ?tangan || sign (?:here|this|the)|signature
+네 | 네, 여기에 하면 돼요? | Ja, hier? | Sí, ¿aquí? | Oui, ici ? | Sì, qui? | Ya, di sini?
+설명 | 먼저 설명해 주시겠어요? | Können Sie mir das bitte erst erklären? | ¿Me lo puede explicar primero? | Vous pouvez d'abord m'expliquer ? | Me lo può spiegare prima? | Bisa dijelaskan dulu?
+나중에 | 읽어 보고 서명할게요. | Ich möchte es erst lesen. | Quiero leerlo antes de firmar. | Je voudrais d'abord le lire. | Prima vorrei leggerlo. | Saya mau baca dulu.
+[receipt] ask
+? quittung|beleg|(?:kassen)?bon(?![a-zäöüß])|rechnung || recibo|tique|ticket|factura || recu|ticket|facture || ricevuta|scontrino|fattura || kuitansi|struk|nota(?!ris)|bon(?![a-z]) || receipt|invoice
+네 | 네, 주세요. | Ja, bitte. | Sí, por favor. | Oui, s'il vous plaît. | Sì, grazie. | Ya, boleh.
+아니요 | 아니요, 괜찮아요. | Nein, danke. | No, gracias. | Non merci. | No, grazie. | Tidak usah, terima kasih.
+[help] ask
+? (?:kann|darf|können) (?:ich|wir) (?:ihnen )?(?:helfen|weiterhelfen|behilflich)|was kann ich für sie|was darf (?:es|ich)|brauchen sie hilfe|womit kann || (?:le|les) (?:puedo ayudar|ayudo|atiendo)|en que (?:le )?puedo|necesita ayuda|puedo ayudar|que desea || (?:je peux|puis-je|je puis) vous (?:aider|renseigner)|vous (?:cherchez|avez besoin)|je vous ecoute|vous desirez || (?:posso|possiamo) (?:aiutarla|esserle utile|fare)|come posso aiutarla|cosa (?:posso|desidera)|(?:ha|avete) bisogno|mi dica || ada yang bisa (?:saya )?bantu|bisa saya bantu|perlu bantuan|cari apa|butuh (?:apa|bantuan) || (?:can|may|could) i help|what can i do for you|need (?:any )?help
+네 | 네, 좀 도와주세요. | Ja, bitte. | Sí, por favor. | Oui, s'il vous plaît. | Sì, grazie. | Ya, tolong.
+둘러보기 | 그냥 둘러보는 거예요. | Ich schaue mich nur um, danke. | Solo estoy mirando, gracias. | Je regarde seulement, merci. | Sto solo guardando, grazie. | Saya lihat-lihat saja, terima kasih.
+찾는 중 | 이걸 찾고 있어요. | Ich suche das hier. | Estoy buscando esto. | Je cherche ceci. | Cerco questo. | Saya cari yang ini.
+길 | 길을 잃었어요. | Ich habe mich verlaufen. | Me he perdido. | Je suis <perdu/perdue>. | Mi sono <perso/persa>. | Saya tersesat.
+[else] ask
+? (?:sonst )?noch (?:etwas|einen wunsch|was)|ausserdem|darf es (?:sonst|noch) || algo mas|alguna cosa mas|desea algo mas || autre chose|avec ceci|ce sera tout || altro|qualcos'altro|basta cosi|e poi || ada (?:lagi|yang lain|tambahan)|apa lagi|itu saja|cukup || anything else|something else|will that be all
+없어요 | 아니요, 그게 다예요. | Nein danke, das ist alles. | No, eso es todo. Gracias. | Non merci, c'est tout. | No, basta così. Grazie. | Itu saja, terima kasih.
+있어요 | 네, 이것도 주세요. | Ja, das hier auch, bitte. | Sí, esto también, por favor. | Oui, ça aussi, s'il vous plaît. | Sì, anche questo, per favore. | Ya, tambah yang ini.
+물 | 물도 한 병 주세요. | Noch eine Flasche Wasser, bitte. | Una botella de agua también, por favor. | Une bouteille d'eau aussi, s'il vous plaît. | Anche una bottiglia d'acqua, per favore. | Tambah satu botol air putih.
+[wait]
+? (?:einen|kleinen) (?:moment|augenblick)|warten sie|bitte warten|sofort|gleich(?!e| (?:um|rechts|links|hier|da|dort|neben|gegenüber|hinter|an|am|im|bei)) || (?:un|espere|dame un|deme un) (?:momento|segundo|minuto)|espere|ahora mismo|enseguida || (?:un|une) (?:instant|moment|minute|seconde)|patientez|attendez|j'arrive|tout de suite || (?:un|solo un) (?:attimo|momento|secondo|minuto)|aspetti|attenda|arrivo|subito || (?:tunggu|sebentar|mohon tunggu|ditunggu) || (?:one|just a|a) (?:moment|second|minute)|please wait|right away|wait here
+네 | 네, 천천히 하세요. | Ja, kein Problem. | Sí, sin prisa. | Oui, prenez votre temps. | Sì, faccia con calma. | Ya, santai saja.
+얼마나 | 얼마나 기다려야 해요? | Wie lange muss ich warten? | ¿Cuánto tengo que esperar? | Je dois attendre combien de temps ? | Quanto devo aspettare? | Harus tunggu berapa lama?
+[thanks]
+? (?:vielen |herzlichen )?dank|danke || (?:muchas )?gracias || merci(?! de (?!votre|notre)(?:ne pas|bien|[a-z]+(?:er|ir|re)(?![a-z]))) || grazie || terima ?kasih|makasih || thank
+천만에요 | 천만에요. | Gern geschehen. | De nada. | Je vous en prie. | Prego. | Sama-sama.
+저도 | 저도 감사합니다. | Ich danke Ihnen. | Gracias a usted. | C'est moi qui vous remercie. | Grazie a lei. | Saya juga terima kasih.
+[sorry]
+? (?:tut mir|es tut mir) leid|entschuldig|verzeih || lo siento|perdon|disculp || (?:je suis )?desole|excusez|pardon || mi (?:di|dis)piace|scus[ai]|mi scusi || maaf|mohon maaf || sorry|apolog
+괜찮아요 | 괜찮아요. | Kein Problem. | No pasa nada. | Ce n'est pas grave. | Non fa niente. | Tidak apa-apa.
+방법 | 그럼 어떻게 하면 돼요? | Was machen wir jetzt? | ¿Y qué podemos hacer? | Alors, qu'est-ce qu'on fait ? | E allora come facciamo? | Jadi, bagaimana sebaiknya?
+[bye] say
+? auf wieder|tschüss|schönen (?:tag|abend|aufenthalt)|gute reise|bis (?:bald|dann|morgen) || adios|hasta (?:luego|pronto|manana)|(?:buen viaje|que (?:tenga|tengan|descanse|descansen|pase|vaya)) || au revoir|bonne (?:journee|soiree)|bon (?:voyage|sejour)|a (?:bientot|demain|tout a l'heure) || arrivederci|buona (?:giornata|serata|notte)|buon viaggio|a (?:presto|domani|dopo) || sampai (?:jumpa|besok|nanti|ketemu)|selamat (?:jalan|tinggal|berlibur)|hati-hati|semoga (?:hari|perjalanan|sukses) || goodbye|bye|see you|have a (?:nice|good)
+인사 | 안녕히 계세요. | Auf Wiedersehen. | Adiós, hasta luego. | Au revoir. | Arrivederci. | Sampai jumpa.
+고맙습니다 | 감사합니다. 좋은 하루 보내세요. | Danke, Ihnen auch einen schönen Tag. | Gracias, que tenga un buen día. | Merci, bonne journée à vous aussi. | Grazie, buona giornata anche a lei. | Terima kasih, semoga harinya menyenangkan.
+[invite] ask
+? (?:möchten|wollen) sie (?:.*(?:mitkommen|mit uns|kaffee|vorbeikommen))|haben sie lust|darf ich sie einladen || (?:quiere|le apetece|le gustaria) (?:venir|tomar|cenar|comer|un cafe) || (?:vous voulez|ca vous dit) (?:.*(?:venir|boire|prendre|diner|dejeuner))|je vous invite || (?:vuole|le va|le andrebbe|viene) .*(?:con noi|caffe|bere|cena|pranzo|venire) || mau (?:ikut|makan|minum|ngopi|mampir)|ayo || would you like to (?:come|join|have|drink)|can i invite
+네 | 네, 좋아요. | Ja, sehr gerne. | Sí, con mucho gusto. | Oui, avec plaisir. | Sì, volentieri. | Ya, boleh sekali.
+사양 | 고맙지만 오늘은 어려워요. | Danke, aber heute geht es leider nicht. | Gracias, pero hoy no puedo. | Merci, mais aujourd'hui je ne peux pas. | Grazie, ma oggi non posso. | Terima kasih, tapi hari ini tidak bisa.
+언제 | 몇 시에 만날까요? | Um wie viel Uhr treffen wir uns? | ¿A qué hora quedamos? | On se retrouve à quelle heure ? | A che ora ci vediamo? | Ketemu jam berapa?
+[phone] ask
+? telefonnummer|handynummer|wie kann ich sie erreichen || numero de telefono|su telefono|su movil|contacto || numero de telephone|vous joindre || numero di telefono|suo numero|come posso contattarla || nomor (?:telepon|hp|wa|whatsapp)|bisa dihubungi || phone number|reach you|contact you
+적기 | 여기에 적어 드릴게요. | Ich schreibe sie Ihnen auf. | Se lo escribo aquí. | Je vous l'écris ici. | Glielo scrivo qui. | Saya tuliskan di sini.
+이메일 | 이메일로 연락 주세요. | Bitte per E-Mail. | Mejor por correo, por favor. | Plutôt par mail, s'il vous plaît. | Meglio per e-mail, per favore. | Lebih baik lewat email.
+호텔 | 제 호텔 전화번호예요. | Hier ist die Nummer von meinem Hotel. | Este es el teléfono de mi hotel. | Voici le numéro de mon hôtel. | Questo è il numero del mio albergo. | Ini nomor telepon hotel saya.
+[closed] say
+? geschlossen|zu haben|ruhetag|macht .*zu || cerrad|cierra || ferme|c'est ferme || chius[oi]|chiudiamo || tutup|libur || closed|closes
+언제 | 언제 다시 열어요? | Wann öffnen Sie wieder? | ¿Cuándo vuelven a abrir? | Vous rouvrez quand ? | Quando riaprite? | Kapan buka lagi?
+다른 곳 | 근처에 연 곳이 있어요? | Hat hier in der Nähe etwas offen? | ¿Hay algo abierto cerca? | Il y a quelque chose d'ouvert près d'ici ? | C'è qualcosa di aperto qui vicino? | Ada yang buka di dekat sini?
+네 | 알겠습니다, 감사합니다. | Alles klar, danke. | De acuerdo, gracias. | D'accord, merci. | Va bene, grazie. | Baik, terima kasih.
+[direct] say
+? geradeaus|(?:nach )?(?:links|rechts)|um die ecke|gegenüber|die (?:erste|zweite|dritte) strasse || recto|a la (?:izquierda|derecha)|esquina|enfrente|segunda calle || tout droit|a (?:gauche|droite)|au coin|en face|rue || (?:sempre )?dritto|a (?:sinistra|destra)|angolo|di fronte|seconda strada || lurus|belok (?:kiri|kanan)|(?:sebelah|di) (?:kiri|kanan)|di seberang|pertigaan|perempatan || straight ahead|turn (?:left|right)|on the (?:left|right)|around the corner|opposite
+네 | 네, 감사합니다. | Alles klar, vielen Dank. | De acuerdo, muchas gracias. | D'accord, merci beaucoup. | Va bene, grazie mille. | Baik, terima kasih banyak.
+거리 | 걸어서 얼마나 걸려요? | Wie lange dauert es zu Fuß? | ¿Cuánto se tarda andando? | C'est à combien de temps à pied ? | Quanto ci vuole a piedi? | Jalan kaki berapa lama?
+지도 | 지도에서 보여 주시겠어요? | Können Sie es mir auf der Karte zeigen? | ¿Me lo enseña en el mapa? | Vous pouvez me montrer sur la carte ? | Me lo può mostrare sulla mappa? | Bisa tunjukkan di peta?
+// ── 공항·입국 ──
+[checkbag] in:air ask
+? (?:gepäck|koffer).*(?:aufgeben|aufzugeben|einchecken)|wie viele (?:koffer|gepäck) || (?:maletas?|equipaje) .*(?:facturar)|factura|cuantas maletas || (?:bagages?|valises?) .*(?:enregistrer|soute)|combien de (?:bagages|valises) || (?:bagagli|valigi[ae]) .*(?:imbarcare|stiva)|quant[ei] (?:valigie|bagagli) || bagasi|koper .*(?:titip|dititip)|berapa (?:koper|tas) || (?:check in|checked|luggage|bags|suitcases)
+하나 | 네, 하나예요. | Ja, einen Koffer. | Sí, una maleta. | Oui, une valise. | Sì, una valigia. | Ya, satu koper.
+둘 | 네, 두 개예요. | Ja, zwei Koffer. | Sí, dos maletas. | Oui, deux valises. | Sì, due valigie. | Ya, dua koper.
+없어요 | 아니요, 들고 탈게요. | Nein, nur Handgepäck. | No, solo equipaje de mano. | Non, juste un bagage cabine. | No, solo il bagaglio a mano. | Tidak, cuma bawaan kabin.
+[seat] in:air ask
+? fenster|gang(?:platz)?|sitzplatz || ventanilla|pasillo|asiento || hublot|fenetre|couloir|place || finestrino|corridoio|posto || jendela|lorong|kursi|tempat duduk || window|aisle|seat
+창가 | 창가로 주세요. | Am Fenster, bitte. | Ventanilla, por favor. | Côté hublot, s'il vous plaît. | Finestrino, per favore. | Dekat jendela.
+통로 | 통로 쪽으로 주세요. | Am Gang, bitte. | Pasillo, por favor. | Côté couloir, s'il vous plaît. | Corridoio, per favore. | Di lorong.
+아무 데나 | 아무 데나 괜찮아요. | Das ist mir egal. | Me da igual. | Ça m'est égal. | Per me è uguale. | Yang mana saja boleh.
+[liquid] in:air ask
+? flüssigkeit|akku|batterie|laptop|powerbank|elektronisch || liquidos|baterias?|portatil|ordenador|electronic || liquides?|batteries?|ordinateur|electronique || liquidi|batteri[ae]|computer|portatile|elettronic || cairan|baterai|laptop|power ?bank|elektronik || liquid|batter|laptop|power bank|electronic
+없어요 | 아니요, 없어요. | Nein, nichts davon. | No, nada de eso. | Non, rien de tout ça. | No, niente di tutto questo. | Tidak ada.
+배터리 | 보조 배터리가 하나 있어요. | Ich habe eine Powerbank. | Llevo una batería externa. | J'ai une batterie externe. | Ho un power bank. | Ada satu power bank.
+약 | 제 약이 들어 있어요. | Da sind meine Medikamente drin. | Llevo mis medicinas. | J'ai mes médicaments dedans. | Ci sono le mie medicine. | Ada obat saya di dalamnya.
+[purpose] in:entry ask
+? zweck|grund ihrer|warum (?:reisen|sind|kommen)|was machen sie (?:in|hier) || motivo|a que viene|por que viene || but de|motif|raison de|pourquoi (?:venez|vous venez) || motivo|perche (?:viene|venite)|scopo || tujuan|dalam rangka apa|untuk apa || purpose|reason for|why are you
+관광 | 관광이에요. | Tourismus. | Turismo. | Tourisme. | Turismo. | Wisata.
+출장 | 출장이에요. | Geschäftsreise. | Viaje de trabajo. | Voyage d'affaires. | Viaggio di lavoro. | Urusan kerja.
+행사 | 말 경매를 보러 왔어요. | Ich besuche eine Pferdeauktion. | Vengo a una subasta de caballos. | Je viens pour une vente de chevaux. | Vengo per un'asta di cavalli. | Saya datang untuk melihat lelang kuda.
+[lodge] in:entry,air,daily,taxi ask
+? wo (?:übernachten|wohnen|bleiben|schlafen)|welches hotel|in welchem hotel || donde (?:se aloja|se queda|se hospeda|va a dormir)|que hotel|en que hotel|en cual hotel || (?:vous logez|ou (?:logez|dormez|restez)|quel hotel) || dove (?:alloggia|dorme|soggiorna|sta)|quale albergo|che hotel || (?:menginap|tinggal|nginap|nginep) di mana|hotel (?:yang )?(?:apa|mana) || where (?:are you|will you|do you) (?:stay|staying)|which hotel
+호텔 | 호텔에서 묵어요. 여기 예약서요. | Im Hotel. Hier ist die Reservierung. | En un hotel. Aquí tiene la reserva. | À l'hôtel. Voici la réservation. | In albergo. Ecco la prenotazione. | Di hotel. Ini bukti pemesanannya.
+친구 | 친구 집에서 지내요. | Bei Freunden. | En casa de unos amigos. | Chez des amis. | Da amici. | Di rumah teman.
+주소 | 이 주소예요. | An dieser Adresse. | En esta dirección. | À cette adresse. | A questo indirizzo. | Di alamat ini.
+[ticketback] in:entry ask
+? rückflug|rückreise|weiterreise|wann (?:fliegen|reisen) sie zurück || (?:billete|boleto|vuelo) de vuelta|de regreso|cuando (?:vuelve|regresa) || (?:billet|vol) (?:de )?retour|quand (?:repartez|vous repartez) || (?:biglietto|volo) di ritorno|quando (?:torna|riparte) || tiket (?:pulang|balik|kembali)|kapan pulang || return (?:ticket|flight)|when (?:are you|do you) (?:leav|return|fly)
+네 | 네, 여기 있어요. | Ja, hier bitte. | Sí, aquí tiene. | Oui, le voici. | Sì, eccolo. | Ada, ini.
+휴대폰 | 휴대폰에 있어요. 잠깐만요. | Auf dem Handy, einen Moment. | Lo tengo en el {móvil/celular}, un momento. | Il est sur mon téléphone, un instant. | È sul telefono, un momento. | Ada di HP, sebentar.
+[declare] in:entry ask
+? verzollen|anmelden|waren|lebensmittel|fleisch|bargeld|wie viel geld || declarar|alimentos|comida|carne|dinero || declarer|marchandises|nourriture|viande|argent || dichiarare|alimentari|cibo|carne|contanti|quanti soldi || dilaporkan|makanan|daging|barang bawaan|uang tunai|berapa uang || declare|food|meat|cash|how much money
+없어요 | 아니요, 없어요. | Nein, nichts. | No, nada. | Non, rien. | No, niente. | Tidak ada.
+선물 | 작은 선물만 있어요. | Nur kleine Geschenke. | Solo unos regalos pequeños. | Juste quelques petits cadeaux. | Solo qualche piccolo regalo. | Cuma oleh-oleh kecil.
+카드 | 현금 조금하고 카드가 있어요. | Etwas Bargeld und Kreditkarten. | Algo de efectivo y tarjetas. | Un peu d'espèces et des cartes. | Un po' di contanti e le carte. | Sedikit uang tunai dan kartu.
+보여 주기 | 가방을 열어 볼까요? | Soll ich den Koffer öffnen? | ¿Abro la maleta? | J'ouvre ma valise ? | Apro la valigia? | Mau saya buka kopernya?
+[delay]
+? verspät|(?<!bis )später|abgesagt|(?:zug|flug).*(?:fällt|ausfällt|gestrichen|annulliert)|fällt .*aus || retras|con retraso|cancelad || retard|annule|supprime || ritardo|cancellat|soppress || terlambat|telat|delay|ditunda|(?:di)?batal(?:kan)? || delay|late|cancel
+얼마나 | 얼마나 늦어요? | Wie lange dauert es noch? | ¿Cuánto tarda? | Il y a combien de retard ? | Quanto ritardo ha? | Terlambat berapa lama?
+다른 편 | 다른 편이 있어요? | Gibt es eine andere Verbindung? | ¿Hay otra opción? | Il y a une autre solution ? | C'è un'altra soluzione? | Ada pilihan lain?
+네 | 알겠습니다. 기다릴게요. | Alles klar, ich warte. | De acuerdo, espero. | D'accord, j'attends. | Va bene, aspetto. | Baik, saya tunggu.
+[drink] in:air,food,work,daily ask
+? (?:zu|etwas) trinken|getränk|was trinken|wasser|kaffee|wein|bier || beber|bebida|agua|cafe|vino|cerveza || boire|boisson|eau|cafe|vin|biere|aperitif || bere|bevanda|acqua|caffe|vino|birra|aperitivo || minum|air|kopi|teh|bir|jus || drink|water|coffee|wine|beer
+물 | 물 주세요. | Ein Wasser, bitte. | Agua, por favor. | De l'eau, s'il vous plaît. | Acqua, per favore. | Air putih saja.
+커피 | 커피 주세요. | Einen Kaffee, bitte. | Un café, por favor. | Un café, s'il vous plaît. | Un caffè, per favore. | Kopi satu.
+맥주 | 맥주 한 잔 주세요. | Ein Bier, bitte. | Una cerveza, por favor. | Une bière, s'il vous plaît. | Una birra, per favore. | Bir satu.
+괜찮아요 | 괜찮아요, 감사합니다. | Nein danke. | Nada, gracias. | Non merci. | Niente, grazie. | Tidak usah, terima kasih.
+// ── 기차·택시·차 ──
+[ticket] in:rail
+? (?:fahrkarten?|tickets?|fahrschein|fahrscheine)|fahrkartenkontrolle || (?:billetes?|boletos?)|revision || (?:billets?|titres? de transport)|controle || bigliett[oi]|controllo || tiket(?:nya)?|karcis || tickets?
+여기 | 여기 있어요. | Hier, bitte. | Aquí tiene. | Voici. | Ecco qui. | Ini.
+휴대폰 | 휴대폰에 있어요. 잠깐만요. | Auf dem Handy, einen Moment. | Lo tengo en el {móvil/celular}, un momento. | Il est sur mon téléphone, un instant. | È sul telefono, un momento. | Ada di HP, sebentar.
+못 샀어요 | 표를 못 샀어요. 지금 살 수 있어요? | Ich habe keine Fahrkarte. Kann ich hier eine kaufen? | No tengo {billete/boleto}. ¿Puedo comprarlo ahora? | Je n'ai pas de billet. Je peux l'acheter maintenant ? | Non ho il biglietto. Posso comprarlo adesso? | Saya belum punya tiket. Bisa beli sekarang?
+[oneway] in:rail,air ask
+? einfach|hin und zurück || ida y vuelta|solo ida || aller[- ]retour|aller simple|retour || andata e ritorno|solo andata || pulang pergi|sekali jalan|pp || one[- ]way|round trip|return|single
+왕복 | 왕복이요. | Hin und zurück, bitte. | Ida y vuelta, por favor. | Aller-retour, s'il vous plaît. | Andata e ritorno, per favore. | Pulang pergi.
+편도 | 편도요. | Einfach, bitte. | Solo ida, por favor. | Aller simple, s'il vous plaît. | Solo andata, per favore. | Sekali jalan.
+[when] in:rail,air,car ask
+? wann (?:möchten|wollen|fahren|reisen|fliegen|bringen|geben)|für wann|an welchem tag || cuando (?:quiere|desea|viaja|sale|devuelve)|para cuando|que dia || quand (?:voulez|partez)|vous partez quand|pour quand|quel jour|vous rendez || quando (?:vuole|parte|riporta|desidera)|per quando|che giorno || kapan (?:.*)?(?:mau|berangkat|dikembalikan|pulang|kembali)|tanggal berapa|hari apa || when (?:do|would|will|are) you|which day|for when
+지금 | 바로 다음 것으로요. | Mit dem nächsten, bitte. | En el próximo, por favor. | Le prochain, s'il vous plaît. | Con il prossimo, per favore. | Yang berikutnya.
+오늘 | 오늘이요. | Heute. | Hoy. | Aujourd'hui. | Oggi. | Hari ini.
+내일 | 내일 아침이요. | Morgen früh. | Mañana por la mañana. | Demain matin. | Domani mattina. | Besok pagi.
+[change] say
+? umsteigen|anschluss || transbordo|cambiar de tren|hacer enlace || changer|correspondance || cambiare|coincidenza || ganti (?:kereta|bus)|transit|pindah kereta || change (?:trains|at)|transfer|connection
+어디 | 몇 번 승강장이에요? | Welches Gleis ist das? | ¿Qué andén es? | C'est quel quai ? | Che binario è? | Di peron berapa?
+시간 | 시간이 충분해요? | Reicht die Zeit? | ¿Da tiempo? | On a assez de temps ? | C'è abbastanza tempo? | Waktunya cukup?
+네 | 네, 감사합니다. | Alles klar, danke. | De acuerdo, gracias. | D'accord, merci. | Va bene, grazie. | Baik, terima kasih.
+[whereto] in:taxi,rail,air ask
+? wohin|wo (?:möchten|wollen|soll) .*hin|welche adresse|was ist ihr ziel || adonde|a donde|que direccion || ou (?:allez|va|voulez)|vous allez ou|quelle adresse|on va ou || dove (?:va|andiamo|vuole andare|la porto)|che indirizzo|qual e l'indirizzo || (?:mau |pergi )?ke mana|alamat(?:nya)? (?:di mana|mana|apa)|tujuannya || where (?:to|are you going|would you like to go|do you want to go)|what address|your destination
+이 주소 | 이 주소로 가 주세요. | Zu dieser Adresse, bitte. | A esta dirección, por favor. | À cette adresse, s'il vous plaît. | A questo indirizzo, per favore. | Ke alamat ini.
+역 | 중앙역이요. | Zum Hauptbahnhof, bitte. | A la estación central, por favor. | À la gare centrale, s'il vous plaît. | Alla stazione centrale, per favore. | Ke stasiun pusat.
+공항 | 공항이요. | Zum Flughafen, bitte. | Al aeropuerto, por favor. | À l'aéroport, s'il vous plaît. | All'aeroporto, per favore. | Ke bandara.
+호텔 | 제 호텔이요. 여기 주소요. | Zu meinem Hotel. Hier ist die Adresse. | A mi hotel. Aquí tiene la dirección. | À mon hôtel. Voici l'adresse. | Al mio albergo. Ecco l'indirizzo. | Ke hotel saya. Ini alamatnya.
+[route] in:taxi
+? stau|autobahn|(?:schneller|kürzer)|mautstrecke || trafico|atasco|autopista|peaje || bouchon|embouteillage|autoroute|peage || traffico|coda|autostrada|pedaggio || macet|tol|jalan (?:tol|lain|tikus) || traffic|highway|motorway|toll
+빠르게 | 제일 빠른 길로 가 주세요. | Bitte den schnellsten Weg. | Por el camino más rápido, por favor. | Le chemin le plus rapide, s'il vous plaît. | La strada più veloce, per favore. | Tolong lewat jalan yang paling cepat.
+맡김 | 알아서 가 주세요. | Entscheiden Sie bitte. | Como a usted le parezca mejor. | Comme vous voulez. | Faccia lei. | Terserah Anda saja.
+시간 | 얼마나 걸려요? | Wie lange dauert es dann? | ¿Cuánto tardaremos? | Ça prendra combien de temps ? | Quanto ci vorrà? | Jadi berapa lama?
+[stophere] in:taxi ask
+? hier (?:halten|anhalten|aussteigen|rauslassen|recht)|(?:wo|soll ich).*(?:halten|anhalten) || (?:le dejo|paro|aqui (?:esta|le va)) || (?:je (?:vous )?(?:depose|laisse|m'arrete)|ici (?:ca|c'est)) || (?:la lascio|mi fermo|va bene) qui || (?:berhenti|turun|stop) (?:di )?sini|di sini saja || (?:stop|drop you|let you out|here) .*(?:here|okay|fine)?
+네 | 네, 여기서 내려 주세요. | Ja, hier bitte. | Sí, aquí está bien. | Oui, ici c'est parfait. | Sì, qui va bene. | Ya, di sini saja.
+조금 더 | 조금만 더 가 주세요. | Bitte noch ein Stück weiter. | Un poco más adelante, por favor. | Un peu plus loin, s'il vous plaît. | Un po' più avanti, per favore. | Maju sedikit lagi.
+[licence] in:car
+? führerschein|fahrzeugpapiere|papiere || carne de conducir|licencia|documentacion|papeles || permis|papiers || patente|documenti|libretto || sim|stnk|surat-surat || (?:driving|driver's) licen[cs]e|papers|documents
+여기 | 네, 여기 있어요. | Ja, hier bitte. | Sí, aquí tiene. | Oui, le voici. | Sì, ecco. | Ya, ini.
+국제 | 한국 면허증과 국제면허증이에요. | Mein koreanischer und mein internationaler Führerschein. | Mi carné coreano y el internacional. | Mon permis coréen et le permis international. | La mia patente coreana e quella internazionale. | SIM Korea dan SIM internasional saya.
+[insure] in:car
+? (?:zusatz|kasko|voll|haftpflicht|reise|kranken)?versicherung|selbstbeteiligung|vollkasko || seguro|franquicia|cobertura || assurance|franchise|rachat || assicurazione|franchigia|copertura || asuransi || insurance|deductible|excess|coverage
+필요 없음 | 추가 보험은 필요 없어요. | Ich brauche keine Zusatzversicherung. | No necesito seguro adicional. | Je n'ai pas besoin d'assurance complémentaire. | Non mi serve un'assicurazione supplementare. | Saya tidak perlu asuransi tambahan.
+설명 | 무엇이 포함되고 얼마예요? | Was ist enthalten und was kostet es? | ¿Qué incluye y cuánto cuesta? | Qu'est-ce que ça couvre et combien ça coûte ? | Che cosa copre e quanto costa? | Menanggung apa saja dan berapa harganya?
+네 | 네, 넣어 주세요. | Ja, bitte dazu. | Sí, póngalo, por favor. | Oui, ajoutez-la, s'il vous plaît. | Sì, la aggiunga, per favore. | Ya, tolong ditambahkan.
+[fast] in:car
+? zu schnell|geschwindigkeit|bussgeld|strafe|rote ampel || rapido|velocidad|multa|semaforo || trop vite|vitesse|amende|feu rouge || troppo (?:forte|veloce)|velocita|multa|semaforo || terlalu (?:cepat|kencang)|ngebut|kecepatan|tilang|denda|lampu merah || too fast|speed|fine|red light
+죄송 | 죄송합니다. 몰랐어요. | Es tut mir leid, das wusste ich nicht. | Lo siento, no lo sabía. | Je suis <désolé/désolée>, je ne savais pas. | Mi dispiace, non lo sapevo. | Maaf, saya tidak tahu.
+벌금 | 벌금은 어떻게 내요? | Wie bezahle ich das Bußgeld? | ¿Cómo pago la multa? | Comment je paie l'amende ? | Come pago la multa? | Bagaimana cara bayar dendanya?
+서류 | 서류로 받을 수 있어요? | Bekomme ich etwas Schriftliches? | ¿Me da un documento por escrito? | Je peux avoir un document écrit ? | Mi dà un documento scritto? | Boleh minta surat resminya?
+[pump] in:car ask
+? säule|tanken|diesel oder|super || surtidor|gasolina|diesel || pompe|essence|gazole || pompa|benzina|diesel|gasolio || pompa|bensin|solar|pertalite|pertamax|isi berapa || pump|fuel|petrol|diesel
+3번 | 3번이요. | Nummer drei. | El número tres. | La trois. | La tre. | Nomor tiga.
+가득 | 가득 넣어 주세요. | Volltanken, bitte. | Lleno, por favor. | Le plein, s'il vous plaît. | Il pieno, per favore. | Isi penuh.
+// ── 호텔 ──
+[booked] in:hotel,food,car,sight,health ask
+? reservier|gebucht|reservierung|einen termin|vorbestellt || reserva|cita|ha reservado || reserv|rendez-vous || prenotat|prenotazione|appuntamento || (?:sudah |ada |punya )?(?:booking|reservasi)|sudah pesan|janji || reserv|booked|booking|appointment
+네 | 네, 예약했어요. | Ja, ich habe reserviert. | Sí, tengo reserva. | Oui, j'ai réservé. | Sì, ho prenotato. | Ya, sudah pesan.
+김 씨 | 김 씨 이름으로 했어요. | Auf den Namen Kim. | A nombre de Kim. | Au nom de Kim. | A nome Kim. | Atas nama Kim.
+아니요 | 아니요, 예약 안 했어요. | Nein, leider nicht. | No, no tengo reserva. | Non, je n'ai pas réservé. | No, non ho prenotato. | Belum, saya belum pesan.
+인터넷 | 인터넷으로 예약했어요. 여기요. | Online, hier ist die Bestätigung. | Por internet, aquí tiene la confirmación. | En ligne, voici la confirmation. | Online, ecco la conferma. | Lewat internet, ini buktinya.
+[form]
+? formular|ausfüllen|füllen sie || formulario|rellen || formulaire|rempli || modulo|compil || formulir|diisi|tolong isi || fill (?:in|out)|form
+네 | 네, 볼펜 좀 빌려주세요. | Ja. Haben Sie einen Stift? | Sí. ¿Me deja un bolígrafo? | Oui. Vous avez un stylo ? | Sì. Mi presta una penna? | Ya. Boleh pinjam pulpen?
+도움 | 이 칸에는 뭘 써요? | Was schreibe ich hier hin? | ¿Qué pongo aquí? | Qu'est-ce que je mets ici ? | Che cosa scrivo qui? | Di sini ditulis apa?
+[breakfast] in:hotel
+? frühstück || desayuno || petit[- ]dejeuner || colazione || sarapan || breakfast
+네 | 네, 먹을게요. | Ja, mit Frühstück bitte. | Sí, con desayuno, por favor. | Oui, avec petit-déjeuner. | Sì, con la colazione, per favore. | Ya, dengan sarapan.
+얼마 | 얼마예요? | Was kostet das Frühstück? | ¿Cuánto cuesta el desayuno? | Il coûte combien ? | Quanto costa la colazione? | Sarapannya berapa?
+어디 | 어디에서 먹어요? | Wo ist der Frühstücksraum? | ¿Dónde se desayuna? | C'est où ? | Dove si fa colazione? | Sarapannya di mana?
+아니요 | 아침은 필요 없어요. | Ohne Frühstück, bitte. | Sin desayuno, por favor. | Sans petit-déjeuner, s'il vous plaît. | Senza colazione, per favore. | Tanpa sarapan.
+[deposit] in:hotel,car
+? kaution|anzahlung|kreditkarte || deposito(?! (?:lleno|de gasolina|vacio))|fianza|tarjeta de credito || caution|acompte|carte de credit|carte bancaire || cauzione|deposito|acconto|carta di credito || deposit|jaminan|uang muka|kartu kredit || deposit|credit card
+카드 | 네, 카드 여기 있어요. | Ja, hier ist meine Karte. | Sí, aquí tiene mi tarjeta. | Oui, voici ma carte. | Sì, ecco la mia carta. | Ya, ini kartu saya.
+언제 | 언제 돌려받아요? | Wann bekomme ich sie zurück? | ¿Cuándo me la devuelven? | On me la rend quand ? | Quando me la restituite? | Kapan dikembalikan?
+얼마 | 얼마예요? | Wie hoch ist sie? | ¿De cuánto es? | Elle est de combien ? | Di quanto è? | Berapa depositnya?
+[minibar] in:hotel ask
+? minibar || minibar || minibar || minibar|frigobar || minibar || minibar
+아니요 | 아니요, 안 썼어요. | Nein, nichts. | No, nada. | Non, rien. | No, niente. | Tidak ada.
+물 | 물 한 병 마셨어요. | Ja, eine Flasche Wasser. | Sí, una botella de agua. | Oui, une bouteille d'eau. | Sì, una bottiglia d'acqua. | Ya, satu botol air.
+[luggage] in:hotel,sight ask
+? gepäck|koffer|rucksack || maletas?|equipaje|mochila || bagages?|valises?|sac || bagagli|valigi[ae]|zaino || koper|tas|barang|bagasi|ransel || luggage|bags?|suitcase|backpack
+네 | 네, 맡길게요. | Ja, gerne. | Sí, por favor. | Oui, s'il vous plaît. | Sì, grazie. | Ya, boleh.
+아니요 | 괜찮아요, 제가 들고 갈게요. | Nein danke, das geht schon. | No, gracias, lo llevo yo. | Non merci, je le garde. | No, grazie, faccio da <solo/sola>. | Tidak usah, saya bawa sendiri.
+저녁 | 저녁 6시쯤 찾으러 올게요. | Ich hole es gegen 18 Uhr ab. | Lo recojo sobre las 6 de la tarde. | Je viens le chercher vers 18 heures. | Li ritiro verso le 18. | Saya ambil sekitar jam 6 sore.
+[roomready] in:hotel say
+? zimmer.*(?:noch nicht|fertig|bereit|ab)|schlüssel || habitacion.*(?:todavia|lista|libre)|llave || chambre.*(?:pas encore|prete)|cle || camera.*(?:non e ancora|pronta|libera)|chiave || kamar.*(?:belum siap|sudah siap|belum|siap)|kunci || room.*(?:ready|not yet)|key
+짐 | 그때까지 짐을 맡겨도 돼요? | Kann ich so lange mein Gepäck hier lassen? | ¿Puedo dejar aquí las maletas mientras tanto? | Je peux laisser mes bagages en attendant ? | Posso lasciare i bagagli nel frattempo? | Boleh titip koper dulu?
+몇 층 | 몇 층이에요? | In welchem Stock ist es? | ¿En qué planta está? | C'est à quel étage ? | A che piano è? | Di lantai berapa?
+네 | 네, 감사합니다. | Alles klar, danke. | De acuerdo, gracias. | D'accord, merci. | Va bene, grazie. | Baik, terima kasih.
+// ── 식당 ──
+[howmany] in:food,sight,taxi,hotel,rail ask
+? wie viele (?:personen|leute|gäste)|zu wievielt|für wie viele|wie viele (?:sind|karten) || cuantos (?:son|van|sois|billetes)|para cuant[oa]s|cuantas (?:personas|entradas) || combien (?:de personnes|etes|de billets|de places)|vous etes combien|pour combien || (?:in )?quanti (?:siete|sono|biglietti)|quante persone|per quanti|per quante || (?:untuk )?berapa orang|berapa (?:tiket|orangnya) || how many (?:people|persons|of you|tickets|guests)|table for how many
+한 명 | 한 명이에요. | Ich bin allein. | Soy <yo solo/yo sola>. | Je suis <seul/seule>. | Sono <solo/sola>. | Satu orang.
+두 명 | 두 명이에요. | Wir sind zu zweit. | Somos dos. | Nous sommes deux. | Siamo in due. | Dua orang.
+네 명 | 네 명이에요. | Wir sind zu viert. | Somos cuatro. | Nous sommes quatre. | Siamo in quattro. | Empat orang.
+[order] in:food ask
+? (?:haben sie )?(?:schon )?(?:gewählt|ausgesucht|entschieden)|was (?:möchten|darf|hätten|nehmen)(?!.*(?:trinken|getränk))|bestellen|was bekommen || (?:ya )?(?:han|ha) (?:elegido|decidido)|que (?:van a|va a|quieren|desean|le pongo|les pongo|toman)|(?:van a|quieren) pedir || vous avez choisi|(?:que|qu'est-ce que) (?:prenez|desirez|vous (?:prenez|desirez|voulez))|je vous ecoute|commander || (?:avete|ha) (?:scelto|deciso)|(?:cosa|che cosa) (?:prende|prendete|desidera|vi porto|le porto)|(?:volete|vuole) ordinare || (?:mau |sudah |siap )?pesan(?:annya)?(?: apa)?|mau makan apa|silakan dipilih || (?:ready to order|decided|chosen)|what (?:would|will|can|do) (?:you|i)|take your order
+이거 | 이걸로 주세요. | Ich nehme das hier, bitte. | Quiero esto, por favor. | Je prends ça, s'il vous plaît. | Prendo questo, per favore. | Saya pesan yang ini.
+추천 | 뭐가 맛있어요? | Was empfehlen Sie? | ¿Qué me recomienda? | Qu'est-ce que vous me conseillez ? | Che cosa mi consiglia? | Apa yang enak di sini?
+아직 | 조금만 더 볼게요. | Noch einen Moment, bitte. | Un momento más, por favor. | Encore un instant, s'il vous plaît. | Ancora un momento, per favore. | Sebentar lagi, ya.
+오늘 메뉴 | 오늘의 메뉴로 주세요. | Das Tagesgericht, bitte. | El menú del día, por favor. | Le plat du jour, s'il vous plaît. | Il piatto del giorno, per favore. | Menu hari ini saja.
+[water] in:food ask
+? (?:still|mit kohlensäure|ohne kohlensäure|sprudel) || (?:con|sin) gas || (?:plate|gazeuse|petillante|carafe) || (?:naturale|frizzante|gassata|liscia) || (?:dingin atau|air (?:mineral|putih)|pakai es|soda) || still or|sparkling|with gas|carbonated
+탄산 없이 | 탄산 없는 것으로 주세요. | Still, bitte. | Sin gas, por favor. | Plate, s'il vous plaît. | Naturale, per favore. | Yang biasa, tanpa soda.
+탄산 | 탄산 있는 것으로 주세요. | Mit Kohlensäure, bitte. | Con gas, por favor. | Gazeuse, s'il vous plaît. | Frizzante, per favore. | Yang pakai soda.
+[steak] in:food ask
+? (?:wie möchten sie|steak|medium|durchgebraten|rosa) .*(?:steak|fleisch|gebraten)?|englisch|medium || (?:la carne|al punto|poco hecha|muy hecha|punto) || cuisson|saignant|a point|bien cuit || cottura|al sangue|media|ben cotta|come (?:la vuole|vuole la carne) || matang|setengah matang|dimasak bagaimana|pedas || rare|medium|well done|how would you like (?:your|the) (?:steak|meat)
+미디엄 | 중간쯤 익혀 주세요. | Medium, bitte. | Al punto, por favor. | À point, s'il vous plaît. | Media, per favore. | Setengah matang.
+바싹 | 바싹 익혀 주세요. | Durchgebraten, bitte. | Muy hecha, por favor. | Bien cuit, s'il vous plaît. | Ben cotta, per favore. | Matang sekali.
+살짝 | 살짝만 익혀 주세요. | Rosa, bitte. | Poco hecha, por favor. | Saignant, s'il vous plaît. | Al sangue, per favore. | Matang sedikit saja.
+[allergy] ask
+? allergi|unverträglich || alergi|intoleran || allergi|intoleran || allergi|intolleran || alergi || allerg|intoleran
+없어요 | 아니요, 없어요. | Nein, keine. | No, ninguna. | Non, aucune. | No, nessuna. | Tidak ada.
+땅콩 | 땅콩을 못 먹어요. | Gegen Erdnüsse. | A los {cacahuetes/cacahuates}. | Aux cacahuètes. | Alle arachidi. | Alergi kacang.
+해산물 | 조개·새우를 못 먹어요. | Gegen Meeresfrüchte. | Al marisco. | Aux fruits de mer. | Ai frutti di mare. | Alergi makanan laut.
+페니실린 | 페니실린이 안 맞아요. | Gegen Penicillin. | A la penicilina. | À la pénicilline. | Alla penicillina. | Alergi penisilin.
+[dessert] in:food ask
+? nachtisch|dessert|nachspeise || postre || dessert|cafe gourmand|fromage || dolce|dessert || (?:makanan )?penutup|pencuci mulut|dessert || dessert
+커피 | 커피만 주세요. | Nur einen Kaffee, bitte. | Solo un café, por favor. | Juste un café, s'il vous plaît. | Solo un caffè, per favore. | Kopi saja.
+메뉴 | 뭐가 있어요? | Was haben Sie denn? | ¿Qué tienen? | Qu'est-ce que vous avez ? | Che cosa avete? | Ada apa saja?
+사양 | 괜찮아요, 배불러요. | Nein danke, ich bin satt. | No, gracias, estoy <lleno/llena>. | Non merci, j'ai assez mangé. | No, grazie, sono <sazio/sazia>. | Tidak, terima kasih, sudah kenyang.
+계산 | 계산서 주세요. | Die Rechnung, bitte. | La cuenta, por favor. | L'addition, s'il vous plaît. | Il conto, per favore. | Minta bonnya, ya.
+[taste] in:food ask
+? geschmeckt|schmeckt|war alles (?:recht|in ordnung|gut)|alles in ordnung || (?:les|le) ha gustado|que tal (?:todo|estaba)|todo bien || vous a plu|c'etait bon|tout (?:va|se passe) bien|ca (?:a ete|vous a plu)|vous avez bien mange || (?:le|vi) e piaciut|tutto bene|com'era|era buon || enak|bagaimana (?:makanannya|rasanya) || (?:did you like|was everything|is everything|how was|did it taste|taste good)
+맛있어요 | 정말 맛있었어요. | Es war sehr gut, danke. | Estaba muy rico, gracias. | C'était très bon, merci. | Era molto buono, grazie. | Enak sekali, terima kasih.
+계산 | 맛있었어요. 계산해 주세요. | Sehr gut. Die Rechnung, bitte. | Muy bueno. La cuenta, por favor. | Très bon. L'addition, s'il vous plaît. | Buonissimo. Il conto, per favore. | Enak sekali. Minta bonnya, ya.
+[split] in:food ask
+? zusammen oder|getrennt || (?:todo )?junto|separado || (?:ensemble|separe|additions?) || (?:conto )?(?:unico|insieme)|separat || (?:jadi satu|digabung|terpisah|dipisah|sendiri-sendiri) || together or|separate|split
+같이 | 같이 계산할게요. | Zusammen, bitte. | Todo junto, por favor. | Ensemble, s'il vous plaît. | Tutto insieme, per favore. | Jadi satu saja.
+따로 | 따로 계산할게요. | Getrennt, bitte. | Por separado, por favor. | Séparément, s'il vous plaît. | Separati, per favore. | Terpisah, ya.
+[togo] in:food ask
+? (?:zum )?mitnehmen|hier essen|zum hier || para llevar|tomar aqui|comer aqui || (?:sur place|a emporter|emporter) || (?:da )?(?:portare via|asporto)|(?:mangia|consuma) qui || (?:makan|minum) (?:di )?sini|dibungkus|bawa pulang|take ?away || (?:for here|to go|take ?away|eat here|eat in)
+여기서 | 여기서 먹을게요. | Zum Hieressen, bitte. | Para tomar aquí. | Sur place, s'il vous plaît. | Lo mangio qui. | Makan di sini.
+포장 | 가져갈게요. | Zum Mitnehmen, bitte. | Para llevar, por favor. | À emporter, s'il vous plaît. | Da portare via, per favore. | Tolong dibungkus.
+[full] in:food,hotel,rail,sight say
+? (?:voll|ausgebucht|ausverkauft|kein (?:tisch|zimmer|platz)|nichts (?:mehr )?frei|reserviert) || (?:lleno|completo|agotad|no (?:hay|quedan|tenemos) (?:mesas?|habitaciones|plazas|sitio|entradas)) || (?:complet|plus de (?:place|table|chambre|billets)|epuise) || (?:al completo|pieno|esaurit|non (?:ci sono|abbiamo) (?:tavoli|camere|posti)|tutto (?:occupato|prenotato)) || (?:penuh|habis|sold out|tidak ada (?:kamar|meja|tempat)) || (?:full|fully booked|sold out|no (?:tables?|rooms?|seats?) (?:available|left|free))
+기다림 | 기다리면 자리가 날까요? | Wird vielleicht noch etwas frei? | ¿Puede quedar algo libre si espero? | Il y aura peut-être de la place si j'attends ? | Se aspetto si libera qualcosa? | Kalau saya tunggu, apa bisa dapat?
+다른 시간 | 다른 시간은 돼요? | Geht es zu einer anderen Zeit? | ¿Y a otra hora? | Et à une autre heure ? | E a un'altra ora? | Kalau jam lain bisa?
+다른 곳 | 다른 곳을 추천해 주시겠어요? | Können Sie mir etwas anderes empfehlen? | ¿Me recomienda otro sitio? | Vous pouvez me conseiller un autre endroit ? | Mi può consigliare un altro posto? | Bisa rekomendasikan tempat lain?
+// ── 쇼핑·관광 ──
+[size] in:shop ask
+? (?:welche )?grösse|schuhgrösse || talla|numero (?:calza|usa)|que numero || taille|pointure || taglia|misura|numero (?:porta|di scarpe) || ukuran|nomor (?:berapa|sepatu)|size || size
+미디엄 | 미디엄이요. | Größe M. | La talla M. | Du M. | La M. | Ukuran M.
+큰 것 | 라지로 주세요. | Größe L, bitte. | La talla L, por favor. | Du L, s'il vous plaît. | La L, per favore. | Ukuran L.
+모름 | 잘 몰라요. 좀 재 주시겠어요? | Ich weiß es nicht. Können Sie bitte messen? | No lo sé. ¿Me puede medir? | Je ne sais pas. Vous pouvez mesurer ? | Non lo so. Mi può misurare? | Saya tidak tahu. Bisa tolong diukur?
+[tryon] in:shop ask
+? anprobieren|umkleide || probar|probador || essayer|cabine || provar|camerino || (?:mau )?(?:dicoba|coba)|kamar pas || try (?:it|this|them) on|fitting room
+네 | 네, 입어 볼게요. | Ja, gerne. | Sí, me lo pruebo. | Oui, je veux bien. | Sì, lo provo. | Ya, saya coba.
+아니요 | 아니요, 괜찮아요. | Nein danke. | No, gracias. | Non merci. | No, grazie. | Tidak usah.
+어디 | 탈의실이 어디예요? | Wo ist die Umkleide? | ¿Dónde está el probador? | Où est la cabine ? | Dov'è il camerino? | Kamar pasnya di mana?
+[bag] in:shop,food ask
+? tüte|tasche || bolsa || sac|sachet || sacchetto|busta|borsa || kantong|plastik|tas belanja || bag
+네 | 네, 하나 주세요. | Ja, bitte. | Sí, por favor. | Oui, s'il vous plaît. | Sì, grazie. | Ya, minta satu.
+아니요 | 아니요, 가방이 있어요. | Nein danke, ich habe eine Tasche. | No, gracias, tengo bolsa. | Non merci, j'ai un sac. | No, grazie, ho la borsa. | Tidak usah, saya bawa tas.
+[member] in:shop ask
+? kundenkarte|payback|punkte || tarjeta (?:de cliente|de puntos|de socio) || carte (?:de fidelite|du magasin) || (?:carta|tessera) (?:fedelta|punti|soci|clienti) || (?:kartu )?(?:member|anggota|poin) || (?:customer|loyalty|member(?:ship)?) card|points
+아니요 | 아니요, 없어요. | Nein, habe ich nicht. | No, no tengo. | Non, je n'en ai pas. | No, non ce l'ho. | Tidak punya.
+[gift] in:shop ask
+? geschenk|einpacken || regalo|envolver || cadeau|offrir|emballer || regalo|incartare|pacchetto || hadiah|kado|dibungkus || gift|present|wrap
+네 | 네, 선물이에요. 포장해 주세요. | Ja, als Geschenk bitte. | Sí, para regalo, por favor. | Oui, pour offrir, s'il vous plaît. | Sì, è un regalo. | Ya, untuk hadiah. Tolong dibungkus.
+아니요 | 아니요, 제가 쓸 거예요. | Nein, es ist für mich. | No, es para mí. | Non, c'est pour moi. | No, è per me. | Bukan, untuk saya sendiri.
+[nophoto] in:sight,horses,shop
+? (?:fotografieren|fotos?|blitz) || (?:fotos?|flash) || (?:photos?|flash) || foto(?:grafi[ae])?(?! radio)|flash|fotograf || foto(?! ?(?:rontgen|ronsen))|blitz|flash|kamera || photo|picture|flash
+네 | 네, 알겠습니다. 죄송해요. | Alles klar, entschuldigen Sie. | De acuerdo, perdone. | D'accord, excusez-moi. | Va bene, mi scusi. | Baik, maaf.
+플래시 | 플래시 없이는 괜찮아요? | Geht es ohne Blitz? | ¿Y sin flash? | Et sans flash ? | E senza flash? | Kalau tanpa blitz?
+[audioguide] in:sight ask
+? audioguide|führung || audioguia|visita guiada || audioguide|visite guidee || audioguida|visita guidata || audio ?guide|pemandu|tur || audio ?guide|guided tour
+한국어 | 한국어로 된 것이 있어요? | Gibt es das auf Koreanisch? | ¿Lo hay en coreano? | Ça existe en coréen ? | C'è in coreano? | Ada yang bahasa Korea?
+네 | 네, 영어로 주세요. | Ja, auf Englisch bitte. | Sí, en inglés, por favor. | Oui, en anglais, s'il vous plaît. | Sì, in inglese, per favore. | Ya, yang bahasa Inggris.
+아니요 | 괜찮아요, 감사합니다. | Nein danke. | No, gracias. | Non merci. | No, grazie. | Tidak usah, terima kasih.
+[student] in:sight,rail ask
+? student|ermässigung|alter|senior || estudiante|descuento|jubilado || etudiant|reduction|tarif reduit || studente|sconto|riduzione|anziani || pelajar|mahasiswa|diskon|lansia || student|discount|senior
+아니요 | 아니요, 어른이에요. | Nein, Erwachsener. | No, adulto. | Non, plein tarif. | No, adulto. | Bukan, dewasa.
+노인 | 65세가 넘어요. 할인돼요? | Ich bin über 65. Gibt es eine Ermäßigung? | Tengo más de 65 años. ¿Hay descuento? | J'ai plus de 65 ans. Il y a une réduction ? | Ho più di 65 anni. C'è una riduzione? | Umur saya di atas 65. Ada diskon?
+// ── 병원·긴급 ──
+[wherehurt] in:health,help ask
+? wo (?:tut|haben sie .*(?:schmerz|weh)|schmerz)|was fehlt|was haben sie für|welche beschwerden || donde le duele|que le (?:pasa|duele)|que sintomas || (?:ou avez|vous avez mal|qu'est-ce qui ne va pas|quels symptomes) || dove (?:le fa|ha) male|(?:che cosa (?:ha|si sente|sente)(?! pers)|che disturbi)|quali sintomi || (?:sakit|sakitnya) (?:di mana|apa|mana)|keluhan(?:nya)?|kenapa|gejala || where does it hurt|what(?:'s| is) (?:wrong|the matter)|symptoms
+배 | 배가 아파요. | Ich habe Bauchschmerzen. | Me duele el estómago. | J'ai mal au ventre. | Ho mal di pancia. | Perut saya sakit.
+머리 | 머리가 아파요. | Ich habe Kopfschmerzen. | Me duele la cabeza. | J'ai mal à la tête. | Ho mal di testa. | Kepala saya pusing.
+열 | 열이 나고 추워요. | Ich habe Fieber und Schüttelfrost. | Tengo fiebre y escalofríos. | J'ai de la fièvre et des frissons. | Ho la febbre e i brividi. | Saya demam dan menggigil.
+여기 | 여기가 아파요. | Hier tut es weh. | Me duele aquí. | J'ai mal ici. | Mi fa male qui. | Di sini sakit.
+[since] in:health,vet,help ask
+? seit wann|wie lange haben || desde cuando|cuanto tiempo (?:lleva|hace) || depuis (?:quand|combien)|ca fait combien de temps || da quando|da quanto tempo || (?:sejak|dari) kapan|sudah berapa (?:lama|hari) || since when|how long have|how long has
+오늘 | 오늘 아침부터요. | Seit heute Morgen. | Desde esta mañana. | Depuis ce matin. | Da stamattina. | Sejak tadi pagi.
+어제 | 어제부터요. | Seit gestern. | Desde ayer. | Depuis hier. | Da ieri. | Sejak kemarin.
+며칠 | 사흘 됐어요. | Seit drei Tagen. | Desde hace tres días. | Depuis trois jours. | Da tre giorni. | Sudah tiga hari.
+[fever] in:health ask
+? fieber|temperatur || fiebre|temperatura || fievre|temperature || febbre|temperatura || demam|panas|suhu || fever|temperature
+네 | 네, 열이 있어요. | Ja, ich habe Fieber. | Sí, tengo fiebre. | Oui, j'ai de la fièvre. | Sì, ho la febbre. | Ya, saya demam.
+38 | 38도였어요. | Ich hatte 38 Grad. | Tenía 38 grados. | J'avais 38. | Avevo 38. | Tadi 38 derajat.
+아니요 | 아니요, 열은 없어요. | Nein, kein Fieber. | No, fiebre no. | Non, pas de fièvre. | No, niente febbre. | Tidak, tidak demam.
+[medicine] in:health ask
+? medikament|nehmen sie .*(?:tabletten|etwas ein)|vorerkrank|operiert || medicament|toma (?:algo|alguna)|enfermedad|operad || medicament|traitement|maladie|opere || medicin|farmac|malattie|operat || obat|penyakit|dioperasi|riwayat || medic(?:ine|ation)|taking any|illness|surger
+없어요 | 아니요, 없어요. | Nein, keine. | No, ninguno. | Non, aucun. | No, nessuno. | Tidak ada.
+혈압 | 혈압약을 먹어요. | Ja, gegen Bluthochdruck. | Sí, para la tensión. | Oui, pour la tension. | Sì, per la pressione. | Ya, obat darah tinggi.
+당뇨 | 당뇨약을 먹어요. | Ja, gegen Diabetes. | Sí, para la diabetes. | Oui, pour le diabète. | Sì, per il diabete. | Ya, obat diabetes.
+[dose] in:health say
+? (?:tablette|mal täglich|mal am tag|nach dem essen|vor dem essen|nehmen sie) || (?:pastilla|veces al dia|cada .*horas|despues de|antes de|tome) || (?:comprime|fois par jour|apres (?:les repas|manger)|avant|prenez) || (?:compress|volte al giorno|dopo i pasti|prima dei pasti|prenda|ogni .*ore) || (?:tablet|kali sehari|(?:sesudah|setelah|sebelum) makan|diminum|minum) || (?:tablet|pill|times a day|after (?:meals|eating)|before (?:meals|eating)|take)
+네 | 네, 알겠습니다. | Alles klar. | De acuerdo. | D'accord. | Va bene. | Baik.
+부작용 | 부작용이 있어요? | Gibt es Nebenwirkungen? | ¿Tiene efectos secundarios? | Il y a des effets secondaires ? | Ci sono effetti collaterali? | Ada efek sampingnya?
+적기 | 봉투에 적어 주시겠어요? | Können Sie es auf die Packung schreiben? | ¿Me lo puede escribir en la caja? | Vous pouvez l'écrire sur la boîte ? | Me lo può scrivere sulla scatola? | Bisa tolong ditulis di kemasannya?
+[insurance] in:health ask
+? versichert|versicherung || seguro || assurance|assure|carte vitale || assicura|tessera sanitaria || asuransi|bpjs || insur
+여행자 | 여행자 보험이 있어요. | Ich habe eine Reiseversicherung. | Tengo un seguro de viaje. | J'ai une assurance voyage. | Ho un'assicurazione di viaggio. | Saya punya asuransi perjalanan.
+내가 | 제가 먼저 낼게요. | Ich bezahle selbst. | Lo pago yo. | Je paie moi-même. | Pago io. | Saya bayar sendiri.
+[what] in:help,car ask
+? was ist (?:passiert|geschehen|los) || que (?:ha pasado|paso|le ha pasado|ocurre) || (?:que s'est-il|qu'est-ce qui s'est) passe|que se passe || (?:che )?(?:cosa|che) (?:e successo|succede|le e successo)|qual e il problema || ada apa|apa yang terjadi|kenapa|ada masalah apa || what happened|what's (?:wrong|going on)
+분실 | 지갑을 잃어버렸어요. | Ich habe mein Portemonnaie verloren. | He perdido la cartera. | J'ai perdu mon portefeuille. | Ho perso il portafoglio. | Dompet saya hilang.
+도난 | 가방을 도둑맞았어요. | Meine Tasche wurde gestohlen. | Me han robado el bolso. | On m'a volé mon sac. | Mi hanno rubato la borsa. | Tas saya dicuri.
+사고 | 사고가 났어요. | Es gab einen Unfall. | Ha habido un accidente. | Il y a eu un accident. | C'è stato un incidente. | Ada kecelakaan.
+길 | 길을 잃었어요. | Ich habe mich verlaufen. | Me he perdido. | Je suis <perdu/perdue>. | Mi sono <perso/persa>. | Saya tersesat.
+[hurt] in:help,car ask
+? verletzt|krankenwagen|geht es ihnen gut|brauchen sie einen arzt || herid|ambulancia|se encuentra bien|necesita un medico || blesse|ambulance|vous allez bien|besoin d'un medecin || ferit[oa]|ambulanza|sta bene|si e fatt[oa] male|serve un medico || terluka|luka|ambulans|tidak apa-apa|baik-baik saja|perlu dokter || hurt|injured|ambulance|are you (?:ok|okay|all right|alright)|need a doctor
+괜찮아요 | 저는 괜찮아요. | Mir geht es gut. | Estoy bien. | Je vais bien. | Sto bene. | Saya tidak apa-apa.
+네 | 네, 구급차를 불러 주세요. | Ja, bitte rufen Sie einen Krankenwagen. | Sí, llame a una ambulancia, por favor. | Oui, appelez une ambulance, s'il vous plaît. | Sì, chiami un'ambulanza, per favore. | Ya, tolong panggil ambulans.
+[lost] in:help ask
+? (?:was|wo|wann) haben sie .*(?:verloren|gesehen|gelassen)|wie sieht || (?:que|donde|cuando) (?:ha perdido|lo (?:vio|perdio))|como es || (?:qu'avez|qu'est-ce que vous avez|ou l'avez|quand l'avez) .*(?:perdu|vu)|il est comment || (?:cosa|dove|quando) (?:ha perso|l'ha (?:persa|perso|vist))|com'e fatt || (?:apa|di mana|kapan) .*(?:hilang|terakhir|ketinggalan)|ciri-ciri || what did you lose|where did you|when did you|what does it look like
+기차 | 기차에 두고 내렸어요. | Ich habe es im Zug vergessen. | Lo he dejado en el tren. | Je l'ai oublié dans le train. | L'ho dimenticato sul treno. | Ketinggalan di kereta.
+모름 | 어디서 잃어버렸는지 모르겠어요. | Ich weiß nicht, wo ich es verloren habe. | No sé dónde lo he perdido. | Je ne sais pas où je l'ai perdu. | Non so dove l'ho perso. | Saya tidak tahu hilangnya di mana.
+검은색 | 검은색이고 이만해요. | Es ist schwarz und etwa so groß. | Es negro y más o menos así de grande. | C'est noir et à peu près grand comme ça. | È nero e grande più o meno così. | Warnanya hitam, besarnya kira-kira segini.
+// ── 회의 ──
+[meet] say
+? freut mich|angenehm|schön,? sie || encantad|mucho gusto|un placer || enchante|ravi|plaisir de vous || piacere|molto lieto|lieta || senang (?:bertemu|berkenalan|bisa) || nice to meet|pleased to meet|pleasure
+저도 | 저도 반갑습니다. | Ganz meinerseits. | Igualmente. | De même. | Piacere mio. | Saya juga senang.
+명함 | 반갑습니다. 제 명함이에요. | Freut mich. Hier ist meine Karte. | Mucho gusto. Aquí tiene mi tarjeta. | <Enchanté/Enchantée>. Voici ma carte. | Piacere. Ecco il mio biglietto da visita. | Senang bertemu. Ini kartu nama saya.
+[trip] ask
+? (?:gute|gut).*(?:reise|flug|angekommen|geflogen)|wie war (?:die reise|der flug)|gut hergefunden || (?:buen|que tal el) (?:viaje|vuelo) || (?:bon|fait bon) voyage|bien arrive|le (?:vol|voyage) s'est || (?:buon|com'e andato il|fatto buon) (?:viaggio|volo) || (?:bagaimana )?perjalanan(?:nya)?|penerbangannya|lancar || (?:good|nice|how was) (?:your |the )?(?:trip|flight|journey)
+네 | 네, 편하게 왔어요. | Ja, danke, sehr gut. | Sí, muy bien, gracias. | Oui, très bien, merci. | Sì, molto bene, grazie. | Lancar, terima kasih.
+피곤 | 길었지만 괜찮았어요. | Lang, aber angenehm. | Largo, pero bien. | Long, mais agréable. | Lungo, ma è andato bene. | Lama, tapi lancar.
+[meeting] in:work,horses ask
+? wann (?:passt|können wir|treffen)|passt (?:es )?ihnen|nächst(?:e|er|es|en) (?:woche|termin|treffen) || cuando (?:le viene|podemos|nos vemos)|le viene bien || (?:quand|ca) (?:vous arrange|vous convient)|quand (?:est-ce qu'on|pouvons) || quando (?:le va|possiamo|ci vediamo)|le va bene || kapan (?:bisa|ada waktu|waktu|kita)|cocok || when (?:would|does|can|is) (?:it|we|you)|suit you|convenient
+내일 | 내일 오전이 좋아요. | Morgen Vormittag passt gut. | Mañana por la mañana me viene bien. | Demain matin, ça me va. | Domani mattina mi va bene. | Besok pagi bisa.
+다음 주 | 다음 주가 좋겠어요. | Nächste Woche wäre gut. | La semana que viene me viene bien. | La semaine prochaine, ce serait bien. | La settimana prossima andrebbe bene. | Minggu depan bisa.
+확인 | 확인하고 알려 드릴게요. | Ich schaue nach und melde mich. | Lo miro y le digo. | Je vérifie et je vous dis. | Controllo e le faccio sapere. | Saya cek dulu, nanti saya kabari.
+[terms] in:work,horses ask
+? einverstanden|bedingungen|angebot|vertrag || de acuerdo|condiciones|oferta|contrato|presupuesto || d'accord|conditions|offre|contrat|devis || d'accordo|condizioni|offerta|contratto|preventivo || setuju|syarat|penawaran|kontrak || agree|terms|conditions|offer|contract|quote
+검토 | 검토하고 답을 드릴게요. | Wir prüfen das und melden uns. | Lo estudiamos y le contestamos. | Nous étudions cela et nous vous répondons. | Valutiamo e le rispondiamo. | Kami pertimbangkan dulu, nanti kami jawab.
+서면 | 서면으로 보내 주시겠어요? | Können Sie uns das schriftlich schicken? | ¿Nos lo puede enviar por escrito? | Vous pouvez nous l'envoyer par écrit ? | Ce lo può mandare per iscritto? | Bisa dikirim secara tertulis?
+네 | 네, 좋습니다. | Ja, einverstanden. | Sí, de acuerdo. | Oui, c'est d'accord. | Sì, d'accordo. | Ya, setuju.
+가격 | 가격을 조금 조정할 수 있을까요? | Ist beim Preis noch etwas möglich? | ¿Se puede ajustar un poco el precio? | On peut discuter un peu du prix ? | Possiamo rivedere un po' il prezzo? | Bisa harganya disesuaikan sedikit?
+// ── 말 ──
+[hygiene] in:horses
+? desinfizier|schuhe|stiefel|(?:anderen|andere) (?:gestüt|hof|stall)|hygiene || desinfect|botas|zapatos|otra (?:yeguada|finca|cuadra) || desinfect|bottes|chaussures|autre (?:haras|ecurie|elevage) || disinfett|stivali|scarpe|altr[oi] (?:allevament|scuderi) || disinfeksi|sepatu|(?:peternakan|kandang) lain || disinfect|boots|shoes|another (?:farm|stud|stable)
+안 갔어요 | 아니요, 다른 목장에는 안 갔어요. | Nein, ich war auf keinem anderen Hof. | No, no he estado en otra finca. | Non, je n'ai visité aucun autre haras. | No, non sono <stato/stata> in altri allevamenti. | Tidak, saya tidak ke peternakan lain.
+갔어요 | 네, 며칠 전에 다녀왔어요. | Ja, vor ein paar Tagen. | Sí, hace unos días. | Oui, il y a quelques jours. | Sì, qualche giorno fa. | Ya, beberapa hari yang lalu.
+소독 | 네, 소독할게요. | Ja, ich desinfiziere sie. | Sí, las desinfecto. | Oui, je les désinfecte. | Sì, li disinfetto. | Ya, saya disinfeksi.
+[show] in:horses ask
+? welche(?:n|s)? (?:hengst|stute|pferd|nummer|fohlen)(?!.*(?:import|kauft|züchte))|möchten sie .*(?:sehen|anschauen)|soll (?:ich|er|sie) .*(?:holen|laufen|vorführen) || que (?:semental|yegua|caballo|numero|potro)(?!.*(?:import|compra|cria))|quiere (?:ver|que)|lo (?:saco|hago) || quel (?:etalon|cheval|numero|poulain)(?!.*(?:import|achet|elev))|quelle (?:jument|pouliche)|voulez voir|je (?:le|la) (?:sors|fais) || quale (?:stallone|cavall[oa]|numero|puledr)(?!.*(?:import|compra|allev))|vuole (?:vedere|che)|lo (?:faccio|porto) || (?:kuda|pejantan|induk|nomor) (?:yang )?(?:mana|berapa)(?!.*(?:impor|beli|ternak))|mau lihat|saya (?:keluarkan|jalankan) || which (?:stallion|mare|horse|number|foal)|(?:want|like) to see|shall i|should i
+이 말 | 이 말을 보고 싶어요. | Dieses Pferd, bitte. | Este caballo, por favor. | Ce cheval, s'il vous plaît. | Questo cavallo, per favore. | Kuda yang ini.
+걷기 | 걷는 걸 보고 싶어요. | Bitte im Schritt vorführen. | Quiero verlo andar, por favor. | Je voudrais le voir marcher. | Vorrei vederlo camminare. | Saya mau lihat dia berjalan.
+사진 | 사진을 찍어도 돼요? | Darf ich Fotos machen? | ¿Puedo hacer fotos? | Je peux prendre des photos ? | Posso fare delle foto? | Boleh ambil foto?
+됐어요 | 됐습니다, 감사합니다. | Danke, das reicht. | Ya está, gracias. | C'est bon, merci. | Va bene così, grazie. | Cukup, terima kasih.
+[studfee] in:horses
+? decktaxe|deckgeld|zahlbar || (?:tarifa|precio) .*(?:cubricion|monta)|cubricion (?:cuesta|vale)|potro vivo || saillie|poulain vivant || (?:tassa|prezzo) di monta|monta (?:costa|e di)|puledro vivo || biaya (?:kawin|pemacekan)|anak(?:nya)? lahir hidup || stud fee|live foal
+조건 | 살아 있는 망아지가 태어나야 내는 조건인가요? | Gilt das nur bei lebendem Fohlen? | ¿Es con garantía de potro vivo? | C'est aux conditions poulain vivant ? | È con garanzia di puledro vivo? | Bayarnya hanya kalau anaknya lahir hidup?
+언제 | 돈은 언제 내요? | Wann ist das Geld fällig? | ¿Cuándo se paga? | On paie quand ? | Quando si paga? | Bayarnya kapan?
+생각 | 생각해 보고 연락드릴게요. | Ich überlege es mir und melde mich. | Lo pienso y le llamo. | Je réfléchis et je vous rappelle. | Ci penso e la chiamo. | Saya pikirkan dulu, nanti saya hubungi.
+[mareinfo] in:horses ask
+? (?:ihre|eigene) stute|wie viele (?:stuten|pferde)|(?:haben|besitzen) sie (?:.*(?:pferde|stuten)) || su yegua|cuant[oa]s (?:yeguas|caballos)|tiene (?:caballos|yeguas) || votre jument|combien de (?:juments|chevaux)|vous avez (?:des|combien de) (?:chevaux|juments) || sua cavalla|quant[ei] (?:cavall[ei]|fattrici)|ha (?:cavalli|cavalle) || (?:punya|ada) (?:berapa )?(?:kuda|induk)|kuda (?:betina )?anda|berapa (?:ekor|kuda) || your mare|how many (?:mares|horses)|do you (?:have|own) (?:horses|mares)
+한국 | 한국에 있어요. | Sie sind in Korea. | Están en Corea. | Ils sont en Corée. | Sono in Corea. | Ada di Korea.
+없어요 | 제 말은 없어요. | Ich habe keine eigenen Pferde. | No tengo caballos propios. | Je n'ai pas de chevaux à moi. | Non ho cavalli miei. | Saya tidak punya kuda sendiri.
+연구 | 저는 말을 연구해요. | Ich beschäftige mich mit der Pferdezucht. | Me dedico a la cría de caballos. | Je m'intéresse à l'élevage. | Mi occupo di allevamento. | Saya menekuni pembiakan kuda.
+[buyhorse] in:horses ask
+? kaufen|interesse|budget|bieten|registriert|käufer || comprar|interes|presupuesto|pujar|registrad|comprador || acheter|interesse|budget|encherir|enregistre|acheteur || comprar|interessat|budget|offerta|registrat|acquirente || beli|berminat|tertarik|anggaran|menawar|terdaftar|pembeli || buy|interest|budget|bid|registered|buyer
+관심 | 네, 관심이 있어요. | Ja, ich bin interessiert. | Sí, me interesa. | Oui, je suis <intéressé/intéressée>. | Sì, mi interessa. | Ya, saya tertarik.
+보기만 | 아직은 보기만 하는 거예요. | Ich schaue mich erst einmal um. | De momento solo estoy mirando. | Pour l'instant, je regarde seulement. | Per ora guardo soltanto. | Untuk sekarang saya lihat-lihat dulu.
+가격 | 얼마쯤 생각하세요? | An welchen Preis denken Sie? | ¿En qué precio piensa? | Vous pensez à quel prix ? | A che prezzo pensa? | Kira-kira mau berapa?
+[lame] in:horses say
+? lahm|sehne|schwellung|geschwollen|verletz|kolik|fieber || coj(?:o|a|ea)|tendon|hinchad|lesion|colico|fiebre || boit|tendon|enfle|gonfle|blessure|colique|fievre || zopp|tendine|gonfi|ferit|colica|febbre || pincang|tendon|bengkak|cedera|luka|kolik|demam || lame|limp|tendon|swell|swollen|injur|colic|fever
+심해요? | 심각해요? | Ist es schlimm? | ¿Es grave? | C'est grave ? | È grave? | Apakah parah?
+얼마나 | 얼마나 쉬어야 해요? | Wie lange braucht er Pause? | ¿Cuánto tiene que descansar? | Il doit se reposer combien de temps ? | Quanto deve riposare? | Harus istirahat berapa lama?
+사진 | 방사선 사진을 보내 주세요. | Bitte schicken Sie mir die Röntgenbilder. | Mándeme las radiografías, por favor. | Envoyez-moi les radios, s'il vous plaît. | Mi mandi le radiografie, per favore. | Tolong kirim foto rontgennya.
+[treat] in:vet,rehab ask
+? (?:soll|sollen|darf|muss) (?:ich|wir) .*(?:röntgen|behandeln|operieren|beschlagen|spritzen)|röntgen || (?:hago|hacemos|le pongo|hay que) .*(?:radiografia|operar|inyeccion|herradura) || (?:je (?:fais|lui)|on (?:fait|doit)|il faut) .*(?:radio|operer|piqure|fer) || (?:faccio|facciamo|bisogna|devo|metto) .*(?:radiografi|operar|iniezione|ferr|lastr) || (?:mau|perlu|harus) .*(?:rontgen|dioperasi|disuntik|tapal|diperiksa) || (?:should|shall|do) (?:i|we) .*(?:x-?ray|treat|operate|shoe|inject)|x-?ray
+네 | 네, 해 주세요. | Ja, bitte. | Sí, por favor. | Oui, s'il vous plaît. | Sì, per favore. | Ya, tolong.
+비용 | 비용이 얼마예요? | Was kostet das? | ¿Cuánto cuesta? | Ça coûte combien ? | Quanto costa? | Biayanya berapa?
+상의 | 마주와 상의해 볼게요. | Ich spreche erst mit dem Besitzer. | Primero lo hablo con el propietario. | J'en parle d'abord au propriétaire. | Prima ne parlo con il proprietario. | Saya bicara dulu dengan pemiliknya.
+[race] in:horses say
+? (?:läuft|startet|gewonnen|gewann|zweiter|dritter|platz|rennen) || (?:corre|gano|ha ganado|segundo|tercero|puesto|carrera) || (?:court|gagne|deuxieme|troisieme|course|arrivee) || (?:corre|ha vinto|vince|secondo|terzo|arrivat|corsa) || (?:menang|juara|finis|balapan|lari|turun) || (?:runs?|running|race|won|second|third|finished)
+축하 | 축하합니다! | Herzlichen Glückwunsch! | ¡Enhorabuena! | Félicitations ! | Congratulazioni! | Selamat!
+다음 | 다음 경주는 언제예요? | Wann läuft er wieder? | ¿Cuándo vuelve a correr? | Il recourt quand ? | Quando corre di nuovo? | Kapan dia balapan lagi?
+응원 | 잘 달리길 바랍니다. | Ich drücke die Daumen. | Le deseo mucha suerte. | Je croise les doigts. | Incrocio le dita. | Semoga menang.
+[pregnant] in:horses say
+? tragend|trächtig|abfohl|güst|(?:stut|hengst)?fohlen || prenad|llena|parto|vacia|potr || pleine|poulin|gestante|vide|poulain|pouliche || gravid|pien[ao]|parto|vuota|puledr || bunting|hamil|beranak|kosong|anak kuda|lahir || pregnant|in foal|foal|empty|barren
+언제 | 언제 낳을 예정이에요? | Wann ist der Termin? | ¿Para cuándo está previsto? | C'est prévu pour quand ? | Per quando è previsto? | Kapan perkiraan lahirnya?
+부마 | 부마가 누구예요? | Wer ist der Vater? | ¿Quién es el padre? | Qui est le père ? | Chi è il padre? | Siapa bapaknya?
+축하 | 잘됐네요. | Das freut mich. | Me alegro mucho. | Je suis <content/contente> pour vous. | Sono <contento/contenta> per lei. | Saya ikut senang.
+[pickup] in:horses ask
+? wann (?:holen|kommen|bringen)|abholen|transport || cuando (?:lo|la|los) (?:recoge|lleva|trae)|se lo lleva|transporte || (?:quand|vous venez) .*(?:chercher|amener)|transport || quando (?:viene|lo (?:porta|ritira))|ritirar|trasporto || kapan .*(?:dijemput|diambil|diantar|dibawa)|kapan (?:dijemput|diambil|diantar|dibawa)|pengangkutan|transportasi || when (?:will|do|are|would) you .*(?:pick|collect|bring|take)|transport
+다음 주 | 다음 주에 데려갈게요. | Nächste Woche. | La semana que viene. | La semaine prochaine. | La settimana prossima. | Minggu depan.
+운송 | 운송을 알아보고 있어요. | Ich kümmere mich um den Transport. | Estoy organizando el transporte. | Je m'occupe du transport. | Sto organizzando il trasporto. | Saya sedang mengurus pengangkutannya.
+모름 | 아직 정하지 않았어요. | Das steht noch nicht fest. | Todavía no está decidido. | Ce n'est pas encore décidé. | Non è ancora deciso. | Belum diputuskan.

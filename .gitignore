@@ -29,3 +29,6 @@ tsuyaku/tools/__pycache__/
 kouyi/dist/
 kouyi/test/out/
 kouyi/tools/__pycache__/
+interp/dist/
+interp/test/out/
+interp/tools/__pycache__/

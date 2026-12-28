@@ -1,0 +1,41 @@
+// 내 우리말 | 되읽어 주는 우리말 | 독일어 | 스페인어 | 불어 | 이탈리아어 | 인도네시아어 (준비해 둔 말이나 틀로 바뀌는 것)
+화장실이 어디예요? | 화장실이 어디예요? | Wo ist die Toilette? | ¿Dónde está el baño? | Où sont les toilettes ? | Dov’è il bagno? | Toiletnya di mana?
+커피 두 잔 주세요 | 커피 2잔 주세요. | Ich hätte gern zwei Kaffee, bitte. | Dos cafés, por favor. | Deux cafés, s’il vous plaît. | Due caffè, per favore. | Minta dua gelas kopi, ya.
+물 한 병 하고 빵 한 개 주세요 | 물 1병, 빵 1개 주세요. | Ich hätte gern eine Flasche Wasser und Brot, bitte. | Una botella de agua y pan, por favor. | Une bouteille d’eau et du pain, s’il vous plaît. | Una bottiglia di acqua e del pane, per favore. | Minta satu botol air putih dan satu roti, ya.
+기차역까지 가 주세요 | 역까지 가 주세요. | Zum Bahnhof, bitte. | A la estación, por favor. | À la gare, s’il vous plaît. | Alla stazione, per favore. | Tolong antar ke stasiun.
+공항까지 얼마나 걸려요? | 공항까지 얼마나 걸려요? | Wie lange dauert es zum Flughafen? | ¿Cuánto se tarda en llegar al aeropuerto? | Combien de temps faut-il pour aller à l’aéroport ? | Quanto ci vuole per arrivare all’aeroporto? | Berapa lama sampai ke bandara?
+내일 아침 일곱 시에 깨워 주세요 | 내일 아침 7시에 깨워 주시겠어요? | Könnten Sie mich morgen um 7 Uhr wecken? | ¿Me puede despertar mañana a las siete? | Vous pouvez me réveiller demain à 7 h ? | Mi può svegliare domani alle sette? | Tolong bangunkan saya besok jam tujuh pagi.
+두 명이요 | 두 명이에요. | Ein Tisch für zwei, bitte. | Una mesa para dos, por favor. | Une table pour deux, s’il vous plaît. | Un tavolo per due, per favore. | Meja untuk dua orang.
+두 명 자리 있어요? | 2명 자리 있어요? | Haben Sie einen Tisch für 2? | ¿Tienen una mesa para 2? | Vous avez une table pour 2 ? | Avete un tavolo per 2? | Ada meja untuk 2 orang?
+이거 얼마예요? | 이거 얼마예요? | Was kostet das? | ¿Cuánto cuesta esto? | Combien ça coûte ? | Quanto costa questo? | Ini berapa harganya?
+너무 비싸요 | 너무 비싸요. | Das ist mir zu teuer. | Es demasiado caro. | C’est trop cher. | È troppo caro. | Terlalu mahal.
+좀 깎아 주세요 | 좀 깎아 주실 수 있어요? | Können Sie mir einen Rabatt geben? | ¿Me puede hacer un descuento? | Vous pouvez me faire un prix ? | Mi può fare uno sconto? | Bisa kurang sedikit?
+영수증 주세요 | 영수증 주세요. | Eine Quittung, bitte. | Un recibo, por favor. | Un reçu, s’il vous plaît. | Una ricevuta, per favore. | Tolong kuitansinya.
+계산해 주세요 | 계산해 주세요. | Die Rechnung, bitte. | La cuenta, por favor. | L’addition, s’il vous plaît. | Il conto, per favore. | Minta bonnya, ya.
+카드로 할게요 | 카드로 할게요. | Mit Karte, bitte. | Con tarjeta, por favor. | Par carte, s’il vous plaît. | Con la carta, per favore. | Saya bayar pakai kartu.
+예약했어요 | 네, 예약했어요. | Ja, ich habe reserviert. | Sí, tengo reserva. | Oui, j’ai réservé. | Sì, ho prenotato. | Ya, sudah pesan.
+예약 안 했어요 | 예약은 안 했어요. | Ich habe nicht reserviert. | No tengo reserva. | Je n’ai pas réservé. | Non ho prenotato. | Saya belum pesan tempat.
+사흘 묵을 거예요 | 3일 묵을 거예요. | Ich bleibe 3 Tage. | Me quedo 3 días. | Je reste 3 jours. | Resto 3 giorni. | Saya tinggal 3 hari.
+방을 바꿔 주세요 | 방을 바꿔 주시겠어요? | Könnte ich ein anderes Zimmer bekommen? | ¿Me puede cambiar de habitación? | Vous pouvez me changer de chambre ? | Mi può cambiare camera? | Bisa pindah kamar?
+에어컨이 안 돼요 | 에어컨이 고장 났어요. | Die Klimaanlage ist kaputt. | El aire acondicionado no funciona. | La climatisation ne marche pas. | L’aria condizionata non funziona. | AC-nya rusak.
+수건 두 장 더 주세요 | 수건 2장 더 주세요. | Bringen Sie mir bitte noch zwei Handtücher. | ¿Me trae otra vez dos toallas, por favor? | Encore deux serviettes, s’il vous plaît. | Ancora due asciugamani, per favore. | Tambah dua lembar handuk lagi, ya.
+와이파이 비밀번호가 뭐예요? | 와이파이 비밀번호가 뭐예요? | Wie ist das WLAN-Passwort? | ¿Cuál es la contraseña del wifi? | Quel est le mot de passe du wifi ? | Qual è la password del wifi? | Kata sandi Wi-Fi-nya apa?
+머리가 아파요 | 머리가 아파요. | Ich habe Kopfschmerzen. | Me duele la cabeza. | J’ai mal à la tête. | Ho mal di testa. | Kepala saya pusing.
+어제부터 열이 나요 | 어제부터 열이 나요. | Ich habe seit gestern Fieber. | Tengo fiebre desde ayer. | J’ai de la fièvre depuis hier. | Ho la febbre da ieri. | Saya demam sejak kemarin.
+땅콩 알레르기가 있어요 | 땅콩 알레르기가 있어요. | Ich bin allergisch gegen Erdnüsse. | Soy alérgico a los cacahuetes. | Je suis allergique aux cacahuètes. | Sono allergico alle arachidi. | Saya alergi kacang.
+지갑을 잃어버렸어요 | 지갑을 잃어버렸어요. | Ich habe mein Portemonnaie verloren. | He perdido la cartera. | J’ai perdu mon portefeuille. | Ho perso il portafoglio. | Dompet saya hilang.
+경찰을 불러 주세요 | 경찰을 불러 주세요. | Rufen Sie bitte die Polizei. | Llame a la policía, por favor. | Appelez la police, s’il vous plaît. | Chiami la polizia, per favore. | Tolong panggil polisi.
+다음 기차는 몇 시예요? | 다음 기차는 몇 시예요? | Wann fährt der nächste Zug? | ¿A qué hora sale el próximo tren? | Le prochain train part à quelle heure ? | A che ora parte il prossimo treno? | Kereta berikutnya jam berapa?
+왕복표 두 장 주세요 | 왕복표 2장 주세요. | Ich hätte gern zwei Hin- und Rückfahrkarten, bitte. | Dos billetes de ida y vuelta, por favor. | Deux allers-retours, s’il vous plaît. | Due biglietti di andata e ritorno, per favore. | Minta dua lembar tiket pulang pergi, ya.
+여기서 세워 주세요 | 여기서 세워 주세요. | Halten Sie bitte hier. | Pare aquí, por favor. | Arrêtez-vous ici, s’il vous plaît. | Si fermi qui, per favore. | Berhenti di sini, ya.
+사진 찍어도 돼요? | 사진 찍어도 돼요? | Darf man hier fotografieren? | ¿Se pueden hacer fotos? | On peut prendre des photos ? | Si possono fare foto? | Boleh ambil foto?
+저는 한국 사람이에요 | 저는 한국 사람이에요. | Ich komme aus Südkorea. | Soy coreano. | Je suis coréen. | Sono coreano. | Saya orang Korea.
+말을 보러 왔어요 | 말을 보러 왔어요. | Ich möchte mir Pferde ansehen. | He venido a ver caballos. | Je suis venu voir des chevaux. | Sono venuto a vedere dei cavalli. | Saya datang untuk melihat kuda.
+이 암말은 몇 살이에요? | 이 암말은 몇 살이에요? | Wie alt ist die Stute? | ¿Cuántos años tiene la yegua? | La jument a quel âge ? | Quanti anni ha la cavalla? | Umur induk ini berapa?
+교배료가 얼마예요? | 교배료가 얼마예요? | Wie hoch ist die Decktaxe? | ¿Cuánto cuesta la cubrición? | Quel est le prix de la saillie ? | Quanto costa la monta? | Berapa biaya kawinnya?
+한번 걸려 봐 주세요 | 한번 걸려 봐 주세요. | Könnten Sie das Pferd bitte einmal vorführen? | ¿Puede hacerlo caminar un poco? | Vous pouvez le faire marcher un peu ? | Può farlo camminare un po’? | Tolong jalankan kudanya sebentar.
+발굽을 보고 싶어요 | 발굽을 볼 수 있을까요? | Könnte ich bitte die Hufe sehen? | ¿Puedo ver los cascos, por favor? | Je peux voir les sabots, s’il vous plaît ? | Posso vedere gli zoccoli, per favore? | Boleh saya lihat kukunya?
+혈통표를 보여 주세요 | 혈통서를 보여 주세요. | Könnten Sie mir bitte den Stammbaum zeigen? | ¿Me enseña el pedigrí, por favor? | Pouvez-vous me montrer le pedigree, s’il vous plaît ? | Mi può mostrare il pedigree, per favore? | Tolong perlihatkan silsilahnya.
+천천히 말씀해 주세요 | 천천히 말씀해 주세요. | Bitte sprechen Sie etwas langsamer. | Más despacio, por favor. | Plus lentement, s’il vous plaît. | Più lentamente, per favore. | Tolong pelan-pelan, ya.
+고기는 안 먹어요 | 고기를 못 먹어요. | Ich darf kein Fleisch essen. | No puedo comer carne. | Je ne peux pas manger de viande. | Non posso mangiare carne. | Saya tidak bisa makan daging.
+고맙습니다 | 고맙습니다. | Vielen Dank. | Muchas gracias. | Merci beaucoup. | Grazie mille. | Terima kasih.

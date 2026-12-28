@@ -1,0 +1,218 @@
+// tools/heard-en.js 가 만든 것(손으로 고치지 않는다): 우리말 머리 ||| 앱 번역기가 두 번 넘게 낸 영어 / …
+안녕하세요. #hello ||| good morning
+어서 오세요. #hello ||| come in
+거스름돈은 안 주셔도 돼요. #thanks ||| you can keep the money left over / keep the money that remains / you can keep the rest of the money
+말씀하세요. #hello ||| tell me
+어떻게 지내세요? #how ||| how are you / how's it going
+만나서 반갑습니다. #meet ||| nice to meet you / i'm glad to meet you
+감사합니다. #thanks ||| thank you very much / thank you
+천만에요. #thanks ||| you're welcome
+죄송합니다. #sorry ||| i'm very sorry i'm sorry
+괜찮아요. #ok ||| it doesn't matter
+안녕히 가세요. #bye ||| until next time
+좋은 하루 보내세요. #bye ||| have a nice day / have a good day
+좋은 저녁 보내세요. #bye ||| have a good night
+즐거운 여행 되세요. #bye ||| a nice stay / good flight / happy stay / good stay / happy holidays
+내일 봐요. #bye ||| see you tomorrow
+아니요. #ok soft ||| unfortunately not / unfortunately no / i'm sorry no
+잠시만 기다려 주세요. #wait ||| wait wait / one second / right away / i'm coming
+어디에서 오셨어요? #from ||| where are you from
+여기 처음 오셨어요? #first ||| is this your first visit / this is the first time you've come here / first time
+얼마나 계세요? #stay ||| how long do you stay / how long are you here / how long have you been here / how long is it here
+무슨 일을 하세요? #job ||| what do you do in life
+성함이 어떻게 되세요? #name ||| what's your name / your name
+여기 마음에 드세요? #like ||| how do you like it here / how is it here
+외국어를 하세요? #speak ||| do you understand spanish / do you speak french
+이해하셨어요? #speak ||| you understand me / is that clear / do you understand
+한국은 어디에서 오셨어요? #from ||| from north or south korea / north or south korea
+가족이랑 같이 오셨어요? #yesno ||| are you here with the family
+날씨가 참 좋네요. #say ||| the weather is nice / the weather is nice today
+오늘은 춥네요. #say ||| it's cold / it's very cold today
+같이 커피 한잔하실래요? #invite ||| would you like to have coffee with us / you want to have coffee / should we have a coffee
+도와드릴까요? #help ||| can i help you / what can i do for you / how can i help you / you need help / need some help
+뭘 찾으세요? #help ||| what are you looking for / are you looking for something
+어디로 가세요? #whereto ||| where do you want to go / where are we going
+저를 따라오세요. #request ||| follow me / come with me / this way please
+쭉 가세요. #direct ||| straight ahead / always straight / go straight / always go straight / keep going straight
+왼쪽으로 가세요. #direct ||| go left / turn left / on the left
+오른쪽으로 가세요. #direct ||| go to the right / turn right / on the right
+첫 번째 길에서 왼쪽이에요. #direct ||| first left / the 1st street on the left / take the 1st street to the left / the first on the left
+두 번째 길에서 오른쪽이에요. #direct ||| second right / the 2nd street on the right / take the 2nd street on the right
+길모퉁이에 있어요. #direct ||| around the corner / it's just around the corner / at the corner
+바로 맞은편이에요. #direct ||| on the other side / it's right in front / across the street / in the front / it's across the street
+저쪽에 있어요. #direct ||| over there / it's over there
+위층에 있어요. #direct ||| it's upstairs
+아래층에 있어요. #direct ||| it's down / in the basement
+문 닫았어요. #closed ||| we're closed / it's closed / we're closing / we're closed today / today is closed
+여기는 담배를 못 피워요. #nophoto ||| smoking is prohibited / you can't smoke here / forbidden to smoke / no smoking
+사진을 찍으면 안 돼요. #nophoto ||| you can't take pictures here / no photos / forbidden to take pictures / no pictures
+그건 안 돼요. #nophoto ||| you can't do that / it is forbidden / it's not allowed here
+들어가시면 안 돼요. #nophoto ||| no entry / access prohibited / you can't go in here / forbidden entry / you can't come in / you can't get in here
+무료예요. #ok ||| the entrance is free
+카드로 하세요, 현금으로 하세요? #pay ||| do you pay in cash or by card / cash or card
+어떻게 계산하시겠어요? #pay ||| how you wish to pay / how do you pay
+현금만 받아요. #nocard ||| only cash / we don't take cards / cash only / we don't accept the cards / no card
+카드가 안 되네요. #nocard ||| your card is not working
+비밀번호를 눌러 주세요. #request ||| enter your secret number / put the pin
+카드를 꽂아 주세요. #request ||| please insert the card / put the card in
+카드를 대 주세요. #request ||| get the card closer here / pass the card
+봉투 필요하세요? #bag ||| you want one / need a bag
+더 필요한 거 있으세요? #else ||| you want something else / that's all / anything else / would you like anything else / do you need anything else
+포인트 카드 있으세요? #member ||| do you have a customer card / you have the card
+여권 좀 보여 주세요. #passport ||| your passport / can i see your passport / show me your passport please
+여행 목적이 뭐예요? #purpose ||| what is the purpose of your trip / what is the reason for your trip / are you coming for tourism or for work
+어디에서 묵으세요? #lodge ||| where are you staying
+돌아가는 표가 있어요? #ticketback ||| do you have the return flight / have you got a return ticket
+신고할 것이 있어요? #declare ||| do you have anything to declare / something to declare / nothing to declare
+가방을 열어 주세요. #request ||| open the bag / please open your suitcase
+손가락을 여기에 대 주세요. #request ||| put your fingers here / put your finger here
+카메라를 봐 주세요. #request ||| look at the camera
+부치실 짐이 있어요? #checkbag ||| you have luggage / how many suitcases you have
+창가와 통로 중에 어디가 좋으세요? #seat ||| do you want to sit at the window or at the aisle
+노트북과 액체를 꺼내 주세요. #request ||| take out the laptop
+주머니를 비워 주세요. #request ||| empty pockets / empty your pockets
+비행기가 취소됐어요. #delay ||| the flight is cancelled / your flight has been cancelled
+닭고기와 소고기 중에 뭘 드시겠어요? #either ||| you want chicken or fish / chicken or fish
+안전벨트를 매 주세요. #request ||| buckle up / please fasten your seat belts
+표 좀 보여 주세요. #ticket ||| your ticket / ticket control / can i see your ticket
+바로 가는 기차예요. #ok ||| it's a direct train
+편도예요, 왕복이에요? #oneway ||| round trip
+언제 떠나세요? #when ||| when do you want to leave
+좌석을 예약하시겠어요? #want ||| would you like to reserve a seat
+여기 제 자리예요. #sorry ||| sorry that's my place / sorry this is my seat
+종점이에요. 모두 내리세요. #request ||| the train ends here / this train ends here
+불편을 드려 죄송합니다. #ok ||| we apologize / we apologize for the inconvenience
+문이 닫혀요. 조심하세요. #ok ||| please stay behind / attention the doors are closing / beware of closing the doors / attention closing the doors
+노란 선 뒤로 물러서 주세요. #request ||| please step back from the platform edge / behind the yellow line / stay behind the yellow line / don't cross the yellow line
+발밑을 조심하세요. #ok ||| beware of the space between the train and the dock / watch your step
+짐을 잘 챙기세요. #ok ||| do not leave your luggage unattended / don't leave your luggage
+기차가 취소됐어요. #delay ||| the train is cancelled
+파업 중이에요. #delay ||| it's the strike / there's strike / they're on strike / today there is a strike today
+지금부터 탑승을 시작해요. #ok ||| we start boarding / boarding begins / start boarding
+마지막 탑승 안내예요. #request ||| last call / this is the last call
+자리에 앉아 계세요. #request ||| stay seated
+휴대폰을 꺼 주세요. #request ||| turn off electronic devices
+곧 착륙해요. #ok ||| we'll land soon / we'll end up in short / we're about to land
+차표를 찍으셔야 해요. #sorry ||| the ticket is not validated / the ticket is not stamped
+주소가 있어요? #whereto ||| do you have the address / what's the address / what address
+지금 길이 막혀요. #route ||| there are traffic jams
+다 왔어요. #price ||| we've already arrived here
+운전면허증 좀 보여 주세요. #licence ||| your driver's license / license and booklet
+보험을 추가하시겠어요? #insure ||| you want insurance
+몇 번 주유기예요? #pump ||| what number
+여기는 주차하면 안 돼요. #nophoto ||| you can't park here / parking prohibited / forbidden to park
+예약하셨어요? #booked ||| you have a reservation / have you booked
+어느 분 성함으로 예약하셨어요? #name ||| in the name of
+이 서류를 작성해 주세요. #form ||| fill this out / fill out the form
+열쇠 여기 있습니다. #roomready ||| here's your room card
+아침 식사가 포함돼 있어요. #ok ||| breakfast is included / including breakfast / breakfast included / with breakfast included
+아침 식사를 하시겠어요? #breakfast ||| would you like to have breakfast / more breakfast
+방이 아직 준비가 안 됐어요. #roomready ||| your room is not ready yet / the room is not ready yet
+미니바를 이용하셨어요? #minibar ||| did you take anything from the minibar
+짐을 맡기시겠어요? #luggage ||| you want to leave your luggage
+엘리베이터는 저쪽이에요. #direct ||| the elevator is there / the elevator is on the left
+몇 분이세요? #howmany ||| how many people are you for / how many people / for how many people / how many are you / for how many
+여기 앉으시면 돼요. #thanks ||| you can sit there / here's your table / you can sit wherever you want / your table / this is your table
+메뉴판 여기 있습니다. #order ||| here's the menu
+고르셨어요? #order ||| are you ready
+뭘 드시겠어요? #order ||| what are you taking
+마실 것은 뭘로 하시겠어요? #drink ||| and to drink / what do you want to drink / you want a drink
+탄산 있는 물이요, 없는 물이요? #water ||| sparkling or sparkling water
+알레르기가 있으세요? #allergy ||| you're allergic / are you allergic to something
+치워 드릴까요? #can ||| you're done / can i get rid of it
+여기서 드세요, 가져가세요? #togo ||| to eat here or to take away / take home
+입어 보시겠어요? #tryon ||| you want to try them on / you want to try it / you want to try them
+다 팔렸어요. #full ||| we don't have any more
+이게 마지막이에요. #ok ||| the last one / it's the last one
+표가 있으세요? #booked ||| you already have tickets
+오디오 안내기 필요하세요? #audioguide ||| do you want an audio guide
+만지지 마세요. #sorry ||| not touching / please don't touch
+어디가 아프세요? #wherehurt ||| what brings you here / where are you hurting
+언제부터 그러세요? #since ||| since when / how long has it been
+열이 있어요? #fever ||| did you have a fever
+약을 드시는 게 있어요? #medicine ||| do you take medication
+식후에 드세요. #dose ||| after eating / take this after meals
+처방전이 있어야 해요. #sorry ||| you need a prescription
+보험이 있으세요? #insurance ||| do you have insurance
+큰일은 아니에요. #ok ||| nothing serious / not so bad / it's not serious / it's nothing serious
+숨을 크게 쉬세요. #request ||| please take a deep breath / breathe hard
+누우세요. #request ||| please lie down here
+무슨 일이에요? #what ||| what happened
+다치셨어요? #hurt ||| is anyone hurt / are you hurt / are there any injured
+구급차를 부를까요? #hurt ||| need an ambulance
+연락처를 적어 주세요. #phone ||| write me your phone number here
+침착하세요. #ok ||| just calm down / don't panic
+오시는 길은 편하셨어요? #trip ||| did you have a good trip / have you had a good trip
+시작할까요? #yesno ||| let's go / can we start
+어떻게 생각하세요? #wh ||| what do you think
+질문 있으세요? #yesno ||| do you have any other questions
+언제가 좋으세요? #meeting ||| when does that suit you
+생각해 보고 연락 주세요. #terms ||| think about it
+몇 살이에요? #yesno @horses ||| how old is the stallion / how old is he / how old / how old is she
+장화를 소독해 주세요. #hygiene @horses ||| disinfect your boots / disinfect the boots
+이 암말은 비어 있어요. #pregnant @horses ||| it's empty / the mare is empty this year
+열은 없어요. #ok @horses,health ||| no fever / she doesn't have a fever / he has no fever / he doesn't have a fever
+밥은 잘 먹어요. #ok @horses ||| he's eating well / she eats very well
+상태가 좋아요. #ok @horses ||| it's good
+일등 했어요. #race @horses ||| he won the race / she won the race / he won
+유찰됐어요. #buyhorse @horses ||| it was not sold
+말을 타세요? #yesno @horses ||| you know how to ride a horse
+만져 보셔도 돼요. #thanks @horses ||| you can pet her
+뒤에 서지 마세요. #sorry @horses ||| don't get behind the horse / please don't stand behind the horse
+좋아요. #ok ||| great great
+확인해 볼게요. #wait ||| let me see / let me check it out / now i look at it / i'll check
+금방 돌아올게요. #wait ||| i'll be right back / i'll be back in a moment / i'll be back in a minute
+바로 가져다드릴게요. #thanks ||| i'll bring it to you
+물어볼게요. #wait ||| i'm gonna ask / let me ask
+다시 한번 말씀해 주시겠어요? ai ||| can you repeat
+잘 못 알아들었어요. ai ||| i don't understand you / i don't understand
+좀 더 천천히 말씀해 주세요. ai ||| slow down
+잘 모르겠어요. #ok ai ||| i don't know i don't know / no idea / i don't know / i'm not sure / i have no idea
+그렇게 하실 수 있어요. #ok ||| it's possible / you can
+그건 없어요. #ok ai ||| we don't have / we don't have one / sorry we didn't have that
+내일 다시 오세요. #closed ||| come back tomorrow
+다음 분 오세요. #hello ||| the next one
+줄을 서 주세요. #request ||| line up / get in line / just queue up
+번호표를 뽑으세요. #request ||| take a number
+어떤 걸로 드릴까요? #want ai ||| which one / which one do you want
+이거 말씀이세요? #yesno ||| this one-- / that one / you mean that
+따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요? #either ||| cold or hot
+큰 걸로 드릴까요, 작은 걸로 드릴까요? #either ||| small or small
+설탕 넣어 드릴까요? #want ||| you want some sugar
+우유나 설탕 넣어 드릴까요? #want ||| with sugar or sugar
+걱정하지 마세요. #thanks ||| no worries / no need to worry
+제가 도와드릴게요. #thanks ||| i'll help you / i can help you / i'll help
+조금만 더 기다려 주세요. #wait ||| a little patience / a little more / please wait just a little longer
+사진 찍어 드릴까요? #want ||| should i take a picture of you / you want me to take a picture of you
+선물 포장해 드릴까요? #gift ||| for a gift / is it for a gift
+몇 개 필요하세요? ai ||| how much do you want
+표 몇 장 드릴까요? ai ||| how many tickets do you need / how many tickets
+며칠 밤 묵으세요? #stay ||| how many nights / how many nights do you stay
+그건 아니에요. ai ||| that's not true / that's wrong / it's wrong / that's not it
+안내 데스크에 물어보세요. #direct ||| ask at the reception
+와이파이 비밀번호는 여기 있어요. #thanks ||| the password is here
+봉사료가 포함돼 있어요. #thanks ||| the service is included / service included
+주방이 끝났어요. #closed ||| the kitchen is closed / the kitchen has already closed / kitchen's closed
+조심하세요. #thanks ||| watch out / be careful
+건물 밖으로 나가세요. #request ||| leave the building immediately / get out of the building / evacuate the building / leave the building
+축하합니다! #thanks ||| congratulations congratulations
+생일 축하합니다! #thanks ||| happy birthday
+빨리 나으세요. #thanks ||| get better soon
+정말요? ai ||| oh yeah
+알겠습니다. #ok ||| i understand i understand / i understand
+전화번호가 어떻게 되세요? #phone ||| what's your phone number / your number
+이메일 주소가 어떻게 되세요? ai ||| what is your email address
+생년월일이 어떻게 되세요? ai ||| when were you born / what is your date of birth / your date of birth
+결혼하셨어요? ai ||| are you married
+아이가 있으세요? ai ||| do you have children
+식사하셨어요? ai ||| did you eat / have you eaten yet
+혼자 오셨어요? ai ||| you're alone / are you traveling alone / do you travel alone
+카드 단말기가 고장 났어요. #nocard ||| the machine is broken
+좀 지나갈게요. ai ||| can i pass / coming through
+거의 다 왔어요. #thanks ||| we're almost there / we're almost / we're coming
+조용히 해 주세요. #request ||| talk lower / please be quiet
+한번 맛보세요. @food,shop,sights,life #thanks ||| try it / try this
+어디서 내리세요? #whereto ||| where you go down
+다음 정거장에서 내리세요. #thanks ||| get off at the next stop / you have to get off at the next station
+기차를 잘못 타셨어요. #change ||| you're on the wrong train / you got the wrong train / it's not the right train
+이 표는 쓸 수 없어요. #ticket ||| this ticket is not valid / the ticket is not worth it / your ticket is not valid

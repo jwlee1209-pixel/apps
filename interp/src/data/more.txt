@@ -1,0 +1,374 @@
+// 화면에는 보이지 않고 ‘말하기’에서 찾아 쓰는 문장: 우리말 | 독일어 | 스페인어 | 불어 | 이탈리아어 | 인도네시아어
+[daily]
+고맙습니다. | Vielen Dank. | Muchas gracias. | Merci beaucoup. | Grazie mille. | Terima kasih.
+정말 고맙습니다. | Ganz herzlichen Dank. | Muchísimas gracias. | Merci infiniment. | Grazie davvero. | Terima kasih banyak.
+저는 한국 사람이에요. | Ich komme aus Südkorea. | Soy <coreano/coreana>. | Je suis <coréen/coréenne>. | Sono <coreano/coreana>. | Saya orang Korea.
+이거 얼마예요? | Was kostet das? | ¿Cuánto cuesta esto? | Combien ça coûte ? | Quanto costa questo? | Ini berapa harganya?
+모두 얼마예요? | Was macht das zusammen? | ¿Cuánto es todo? | Ça fait combien en tout ? | Quant’è in tutto? | Semuanya berapa?
+몇 시에 열어요? | Wann öffnen Sie? | ¿A qué hora abren? | Vous ouvrez à quelle heure ? | A che ora aprite? | Buka jam berapa?
+몇 시에 닫아요? | Wann schließen Sie? | ¿A qué hora cierran? | Vous fermez à quelle heure ? | A che ora chiudete? | Tutup jam berapa?
+전화 좀 해 주시겠어요? | Könnten Sie bitte für mich anrufen? | ¿Me puede hacer una llamada, por favor? | Vous pourriez téléphoner pour moi ? | Potrebbe fare una telefonata per me? | Bisa tolong teleponkan?
+나중에 연락드릴게요. | Ich melde mich später bei Ihnen. | Le llamo más tarde. | Je vous recontacterai plus tard. | La ricontatto più tardi. | Nanti saya hubungi Anda.
+만나서 반가웠어요. | Es hat mich gefreut, Sie kennenzulernen. | Ha sido un placer conocerle. | J’ai été <ravi/ravie> de vous rencontrer. | È stato un piacere conoscerla. | Senang bertemu dengan Anda.
+같이 사진 찍어요. | Machen wir ein Foto zusammen! | ¡Hagámonos una foto <juntos/juntas>! | On prend une photo ensemble ? | Facciamo una foto insieme! | Mari foto bersama.
+여기서 사진 찍어도 돼요? | Darf ich hier fotografieren? | ¿Puedo hacer fotos aquí? | Je peux prendre des photos ici ? | Posso fare foto qui? | Boleh foto di sini?
+한국어 하는 분이 있나요? | Spricht hier jemand Koreanisch? | ¿Hay alguien que hable coreano? | Est-ce que quelqu’un parle coréen ? | C’è qualcuno che parla coreano? | Ada yang bisa bahasa Korea?
+영어 하세요? | Sprechen Sie Englisch? | ¿Habla inglés? | Vous parlez anglais ? | Parla inglese? | Bisa bahasa Inggris?
+다시 만나요. | Wir sehen uns wieder. | Nos volveremos a ver. | On se reverra. | Ci rivedremo. | Sampai bertemu lagi.
+안녕하세요, 여쭤볼 게 있어요. | Guten Tag, ich hätte eine Frage. | Buenos días, quería hacerle una pregunta. | Bonjour, j’aurais une question. | Buongiorno, avrei una domanda. | Permisi, saya mau bertanya.
+여기 와이파이가 되나요? | Gibt es hier WLAN? | ¿Hay wifi aquí? | Il y a le wifi ici ? | C’è il wifi qui? | Di sini ada wifi?
+여기서 충전해도 돼요? | Darf ich hier mein Handy aufladen? | ¿Puedo cargar el móvil aquí? | Je peux recharger mon téléphone ici ? | Posso ricaricare il telefono qui? | Boleh saya mengisi daya di sini?
+어떻게 쓰는지 알려 주세요. | Können Sie mir zeigen, wie das funktioniert? | ¿Me puede enseñar cómo funciona? | Vous pouvez me montrer comment ça marche ? | Mi può mostrare come funziona? | Tolong tunjukkan cara memakainya.
+주소를 적어 주세요. | Könnten Sie mir bitte die Adresse aufschreiben? | ¿Me puede escribir la dirección? | Vous pouvez m’écrire l’adresse ? | Mi può scrivere l’indirizzo? | Tolong tuliskan alamatnya.
+성함이 어떻게 되세요? | Wie heißen Sie? | ¿Cómo se llama? | Comment vous appelez-vous ? | Come si chiama? | Siapa nama Anda?
+여기는 처음이에요. | Ich bin zum ersten Mal hier. | Es la primera vez que vengo. | C’est la première fois que je viens ici. | È la prima volta che vengo qui. | Ini pertama kali saya ke sini.
+외국어를 배우고 있어요. | Ich lerne gerade Deutsch. | Estoy aprendiendo español. | J’apprends le français. | Sto imparando l’italiano. | Saya sedang belajar bahasa Indonesia.
+요즘 어떻게 지내세요? | Wie geht es Ihnen zurzeit? | ¿Qué tal está últimamente? | Comment allez-vous en ce moment ? | Come va in questo periodo? | Bagaimana kabar Anda belakangan ini?
+오늘 날씨가 참 좋네요. | Das Wetter ist heute wirklich schön. | Hoy hace muy buen tiempo. | Il fait vraiment beau aujourd’hui. | Oggi è proprio una bella giornata. | Cuacanya bagus sekali hari ini.
+어떤 일을 하세요? | Was machen Sie beruflich? | ¿A qué se dedica? | Que faites-vous dans la vie ? | Che lavoro fa? | Anda bekerja sebagai apa?
+여기 분이세요? | Sind Sie von hier? | ¿Es usted de aquí? | Vous êtes d’ici ? | Lei è di qui? | Anda orang sini?
+이 근처에 가 볼 만한 곳이 있나요? | Gibt es hier in der Nähe etwas Sehenswertes? | ¿Hay algo interesante que ver por aquí? | Il y a des choses à voir près d’ici ? | C’è qualcosa da vedere qui vicino? | Ada tempat menarik di sekitar sini?
+한국에 가 보셨어요? | Waren Sie schon einmal in Korea? | ¿Ha estado alguna vez en Corea? | Vous êtes déjà allé en Corée ? | È mai stato in Corea? | Anda pernah ke Korea?
+여러모로 도와주셔서 감사합니다. | Vielen Dank für Ihre Hilfe. | Muchas gracias por toda su ayuda. | Merci beaucoup pour toute votre aide. | Grazie mille per tutto il Suo aiuto. | Terima kasih banyak atas bantuannya.
+이만 가 볼게요. | Ich muss dann mal los. | Me tengo que ir. | Je dois y aller. | Devo andare. | Saya pamit dulu.
+조심히 가세요. | Kommen Sie gut nach Hause. | Que llegue bien. | Rentrez bien. | Buon rientro. | Hati-hati di jalan.
+잠깐만요, 휴대폰으로 보여 드릴게요. | Einen Moment, ich zeige es Ihnen auf dem Handy. | Un momento, se lo enseño en el móvil. | Un instant, je vous le montre sur mon téléphone. | Un attimo, glielo mostro sul telefono. | Sebentar, saya tunjukkan di ponsel.
+제 말이 맞나요? | Habe ich das richtig gesagt? | ¿Lo he dicho bien? | C’est bien ça ? | Ho detto bene? | Apakah yang saya katakan benar?
+무슨 뜻이에요? | Was bedeutet das? | ¿Qué significa eso? | Qu’est-ce que ça veut dire ? | Che cosa significa? | Artinya apa?
+외국어로 뭐라고 해요? | Wie sagt man das auf Deutsch? | ¿Cómo se dice en español? | Comment dit-on en français ? | Come si dice in italiano? | Apa bahasa Indonesianya?
+필요 없어요. | Nein danke, das brauche ich nicht. | No lo necesito, gracias. | Non merci, je n’en ai pas besoin. | No grazie, non mi serve. | Tidak perlu, terima kasih.
+시간이 없어요. | Ich habe leider keine Zeit. | No tengo tiempo. | Je n’ai pas le temps. | Non ho tempo. | Saya tidak punya waktu.
+혼자 왔어요. | Ich bin allein hier. | He venido <solo/sola>. | Je suis <venu seul/venue seule>. | Sono <venuto da solo/venuta da sola>. | Saya datang sendiri.
+가족과 왔어요. | Ich bin mit meiner Familie hier. | He venido con mi familia. | Je suis avec ma famille. | Sono qui con la mia famiglia. | Saya datang bersama keluarga.
+일 때문에 왔어요. | Ich bin beruflich hier. | He venido por trabajo. | Je suis ici pour le travail. | Sono qui per lavoro. | Saya datang untuk urusan kerja.
+여행 왔어요. | Ich mache hier Urlaub. | Estoy de vacaciones. | Je suis en vacances. | Sono qui in vacanza. | Saya sedang liburan.
+한국에 돌아가야 해요. | Ich muss nach Korea zurück. | Tengo que volver a Corea. | Je dois rentrer en Corée. | Devo tornare in Corea. | Saya harus pulang ke Korea.
+[air]
+체크인하려고요. | Ich möchte einchecken. | Quiero facturar. | Je voudrais enregistrer. | Vorrei fare il check-in. | Saya mau check-in.
+체크인은 어디에서 하나요? | Wo kann ich einchecken? | ¿Dónde se factura? | Où est l’enregistrement ? | Dove si fa il check-in? | Di mana tempat check-in?
+짐 두 개를 부칠게요. | Ich gebe zwei Gepäckstücke auf. | Voy a facturar dos maletas. | J’enregistre deux bagages. | Imbarco due bagagli. | Saya mau memasukkan dua koper ke bagasi.
+짐 하나를 더 부치면 얼마예요? | Was kostet ein zusätzliches Gepäckstück? | ¿Cuánto cuesta facturar otra maleta? | Combien coûte un bagage supplémentaire ? | Quanto costa un bagaglio in più? | Berapa biaya tambahan satu koper lagi?
+탑승은 몇 시부터예요? | Ab wann ist das Boarding? | ¿A qué hora se embarca? | L’embarquement est à quelle heure ? | A che ora inizia l’imbarco? | Naik pesawat mulai jam berapa?
+비행기가 제시간에 떠나나요? | Fliegt das Flugzeug pünktlich ab? | ¿Sale el avión a su hora? | L’avion part à l’heure ? | L’aereo parte in orario? | Apakah pesawatnya berangkat tepat waktu?
+죄송하지만 여기는 제 자리 같아요. | Entschuldigung, ich glaube, das ist mein Platz. | Perdone, creo que este es mi asiento. | Excusez-moi, je crois que c’est ma place. | Scusi, credo che questo sia il mio posto. | Maaf, sepertinya ini tempat duduk saya.
+죄송하지만 좀 지나갈게요. | Entschuldigung, darf ich mal durch? | Perdone, ¿me deja pasar? | Pardon, je peux passer ? | Permesso, posso passare? | Permisi, numpang lewat.
+제 짐이 안 나왔어요. | Mein Gepäck ist nicht angekommen. | Mi equipaje no ha salido. | Mes bagages ne sont pas arrivés. | I miei bagagli non sono arrivati. | Bagasi saya tidak keluar.
+제 가방이 망가졌어요. | Mein Koffer ist beschädigt. | Se me ha roto la maleta. | Ma valise est abîmée. | La mia valigia è danneggiata. | Koper saya rusak.
+찾으면 호텔로 보내 주세요. | Schicken Sie es bitte ins Hotel, wenn Sie es finden. | Si lo encuentran, envíenlo a mi hotel, por favor. | Si vous le retrouvez, envoyez-le à mon hôtel, s’il vous plaît. | Se lo trovate, mandatelo al mio albergo, per favore. | Kalau ketemu, tolong kirim ke hotel saya.
+짐수레는 어디에 있나요? | Wo finde ich einen Gepäckwagen? | ¿Dónde hay carritos para el equipaje? | Où sont les chariots à bagages ? | Dove sono i carrelli per i bagagli? | Di mana trolinya?
+제 비행기가 결항됐어요. 어떻게 하나요? | Mein Flug wurde gestrichen. Was soll ich tun? | Han cancelado mi vuelo. ¿Qué hago? | Mon vol est annulé. Que dois-je faire ? | Il mio volo è stato cancellato. Cosa devo fare? | Penerbangan saya dibatalkan. Saya harus bagaimana?
+환승은 어느 쪽으로 가나요? | Wo geht es zum Anschlussflug? | ¿Por dónde se va a las conexiones? | C’est par où, les correspondances ? | Da che parte sono i voli in coincidenza? | Transit lewat mana?
+환승 비행기를 놓칠 것 같아요. | Ich verpasse wahrscheinlich meinen Anschlussflug. | Creo que voy a perder la conexión. | Je crois que je vais rater ma correspondance. | Rischio di perdere la coincidenza. | Sepertinya saya akan ketinggalan pesawat transit.
+다음 편은 몇 시예요? | Wann geht der nächste Flug? | ¿A qué hora es el próximo vuelo? | À quelle heure est le prochain vol ? | A che ora è il prossimo volo? | Penerbangan berikutnya jam berapa?
+[entry]
+안녕하세요, 제 여권입니다. | Guten Tag, hier ist mein Pass. | Buenos días, aquí tiene mi pasaporte. | Bonjour, voici mon passeport. | Buongiorno, ecco il mio passaporto. | Selamat siang, ini paspor saya.
+이 호텔에 묵습니다. | Ich wohne in diesem Hotel. | Me alojo en este hotel. | Je loge dans cet hôtel. | Alloggio in questo albergo. | Saya menginap di hotel ini.
+펜 좀 빌려주시겠어요? | Könnte ich kurz einen Stift haben? | ¿Me deja un bolígrafo? | Vous pouvez me prêter un stylo ? | Mi può prestare una penna? | Boleh pinjam pulpen?
+여기에 뭘 써야 하나요? | Was muss ich hier eintragen? | ¿Qué tengo que poner aquí? | Que dois-je écrire ici ? | Cosa devo scrivere qui? | Di sini harus ditulis apa?
+영어로 써도 되나요? | Kann ich das auf Englisch ausfüllen? | ¿Puedo escribir en inglés? | Je peux écrire en anglais ? | Posso scrivere in inglese? | Boleh ditulis dalam bahasa Inggris?
+이건 신고해야 하나요? | Muss ich das anmelden? | ¿Tengo que declarar esto? | Est-ce que je dois déclarer ça ? | Devo dichiarare questo? | Apakah ini harus dilaporkan?
+모두 제가 쓰는 물건입니다. | Das sind alles persönliche Sachen. | Son todo cosas personales. | Ce sont toutes des affaires personnelles. | Sono tutti effetti personali. | Semuanya barang pribadi.
+무슨 문제가 있나요? | Gibt es ein Problem? | ¿Hay algún problema? | Il y a un problème ? | C’è qualche problema? | Apakah ada masalah?
+전화해도 되나요? | Darf ich telefonieren? | ¿Puedo hacer una llamada? | Je peux téléphoner ? | Posso fare una telefonata? | Boleh saya menelepon?
+한국 대사관에 연락해 주세요. | Bitte kontaktieren Sie die koreanische Botschaft. | Contacten con la embajada de Corea, por favor. | Contactez l’ambassade de Corée, s’il vous plaît. | Contatti l’ambasciata di Corea, per favore. | Tolong hubungi kedutaan Korea.
+[rail]
+다음 기차는 몇 시예요? | Wann fährt der nächste Zug? | ¿A qué hora sale el próximo tren? | Le prochain train part à quelle heure ? | A che ora parte il prossimo treno? | Kereta berikutnya jam berapa?
+다음 버스는 몇 시예요? | Wann fährt der nächste Bus? | ¿A qué hora sale el próximo autobús? | Le prochain bus part à quelle heure ? | A che ora parte il prossimo autobus? | Bus berikutnya jam berapa?
+첫차가 몇 시예요? | Wann fährt der erste Zug? | ¿A qué hora sale el primer tren? | Le premier train part à quelle heure ? | A che ora parte il primo treno? | Kereta pertama jam berapa?
+표는 어디에서 사요? | Wo kann ich eine Fahrkarte kaufen? | ¿Dónde se compran los billetes? | Où est-ce qu’on achète les billets ? | Dove si comprano i biglietti? | Beli tiketnya di mana?
+이 기차 맞아요? | Ist das der richtige Zug? | ¿Es este el tren correcto? | C’est bien ce train ? | È il treno giusto? | Apakah ini kereta yang benar?
+몇 번 승강장이에요? | Welches Gleis ist es? | ¿Qué andén es? | C’est quel quai ? | Che binario è? | Peron nomor berapa?
+여기에서 내려요? | Muss ich hier aussteigen? | ¿Tengo que bajar aquí? | Je dois descendre ici ? | Devo scendere qui? | Saya turun di sini?
+가장 빠른 열차는 몇 시예요? | Wann fährt der nächste Zug? | ¿A qué hora sale el próximo tren? | À quelle heure est le prochain train ? | A che ora parte il primo treno disponibile? | Kereta paling cepat jam berapa?
+나란히 붙은 자리로 두 개 주세요. | Zwei Plätze nebeneinander, bitte. | Dos asientos juntos, por favor. | Deux places côte à côte, s’il vous plaît. | Due posti vicini, per favore. | Minta dua kursi yang bersebelahan.
+이 열차는 몇 번 승강장이에요? | Von welchem Gleis fährt dieser Zug? | ¿De qué vía sale este tren? | Ce train part de quelle voie ? | Da quale binario parte questo treno? | Kereta ini di peron berapa?
+이 자리는 몇 호차예요? | In welchem Wagen ist dieser Platz? | ¿En qué coche está este asiento? | Cette place est dans quelle voiture ? | In quale carrozza è questo posto? | Kursi ini di gerbong berapa?
+어느 역에서 갈아타요? | An welchem Bahnhof muss ich umsteigen? | ¿En qué estación hago transbordo? | À quelle gare dois-je changer ? | In quale stazione devo cambiare? | Ganti kereta di stasiun mana?
+몇 정거장 가요? | Wie viele Stationen sind es? | ¿Cuántas paradas son? | C’est à combien de stations ? | Quante fermate sono? | Berapa stasiun lagi?
+이 버스 공항 가요? | Fährt dieser Bus zum Flughafen? | ¿Este autobús va al aeropuerto? | Ce bus va à l’aéroport ? | Questo autobus va all’aeroporto? | Bus ini ke bandara?
+도착하면 알려 주세요. | Sagen Sie mir bitte Bescheid, wenn wir da sind. | ¿Me avisa cuando lleguemos, por favor? | Vous pouvez me prévenir quand on arrive ? | Mi può avvisare quando arriviamo? | Tolong beri tahu saya kalau sudah sampai.
+다음 정류장에서 내릴게요. | Ich steige an der nächsten Haltestelle aus. | Me bajo en la próxima. | Je descends au prochain arrêt. | Scendo alla prossima. | Saya turun di halte berikutnya.
+문 좀 열어 주세요. | Die Tür, bitte! | ¡La puerta, por favor! | La porte, s’il vous plaît ! | La porta, per favore! | Tolong buka pintunya.
+표를 환불하고 싶어요. | Ich möchte die Fahrkarte zurückgeben. | Quiero devolver el billete. | Je voudrais me faire rembourser le billet. | Vorrei il rimborso del biglietto. | Saya mau refund tiketnya.
+좀 더 늦은 열차로 바꾸고 싶어요. | Ich möchte auf einen späteren Zug umbuchen. | Quiero cambiar a un tren más tarde. | Je voudrais changer pour un train plus tard. | Vorrei cambiare con un treno più tardi. | Saya mau ganti ke kereta yang lebih malam.
+열차를 놓쳤어요. | Ich habe meinen Zug verpasst. | He perdido el tren. | J’ai raté mon train. | Ho perso il treno. | Saya ketinggalan kereta.
+이 열차는 얼마나 늦어요? | Wie viel Verspätung hat der Zug? | ¿Cuánto retraso lleva el tren? | Le train a combien de retard ? | Quanto ritardo ha il treno? | Keretanya terlambat berapa lama?
+내릴 역을 지나쳤어요. | Ich habe meine Haltestelle verpasst. | Me he pasado de estación. | J’ai raté mon arrêt. | Ho saltato la mia fermata. | Stasiun saya terlewat.
+[taxi]
+얼마쯤 나와요? | Was wird das ungefähr kosten? | ¿Cuánto será más o menos? | Ça fera combien environ ? | Quanto verrà più o meno? | Kira-kira berapa ongkosnya?
+역까지 얼마쯤 나와요? | Was kostet es ungefähr bis zum Bahnhof? | ¿Cuánto cuesta más o menos hasta la estación? | C’est combien à peu près jusqu’à la gare ? | Quanto costa più o meno fino alla stazione? | Kira-kira berapa sampai stasiun?
+미터기로 가 주세요. | Bitte mit Taxameter. | Con taxímetro, por favor. | Avec le compteur, s’il vous plaît. | Con il tassametro, per favore. | Tolong pakai argo.
+시간이 없어서 그런데 좀 빨리 가 주세요. | Ich habe es eilig, können Sie bitte etwas schneller fahren? | Tengo prisa, ¿puede ir un poco más rápido? | Je suis <pressé/pressée>, vous pouvez aller un peu plus vite ? | Ho fretta, può andare un po’ più veloce? | Saya buru-buru, tolong agak cepat.
+고속도로로 가 주세요. | Bitte über die Autobahn. | Por la autopista, por favor. | Prenez l’autoroute, s’il vous plaît. | Prenda l’autostrada, per favore. | Tolong lewat tol.
+중간에 잠깐 세워 주세요. | Können Sie unterwegs kurz anhalten? | ¿Puede parar un momento por el camino? | Vous pouvez vous arrêter un instant en chemin ? | Può fermarsi un attimo lungo la strada? | Tolong berhenti sebentar di jalan.
+길을 잘못 든 것 아니에요? | Sind Sie sicher, dass das der richtige Weg ist? | ¿Seguro que es por aquí? | Vous êtes sûr que c’est la bonne route ? | È sicuro che sia la strada giusta? | Apa tidak salah jalan?
+여기서 세워 주세요. | Halten Sie bitte hier. | Pare aquí, por favor. | Arrêtez-vous ici, s’il vous plaît. | Si fermi qui, per favore. | Berhenti di sini, ya.
+문 앞에 세워 주세요. | Bitte direkt vor dem Eingang. | En la puerta, por favor. | Devant l’entrée, s’il vous plaît. | Davanti all’ingresso, per favore. | Tolong berhenti di depan pintu.
+다음 신호에서 세워 주세요. | Bitte an der nächsten Ampel. | En el próximo semáforo, por favor. | Au prochain feu, s’il vous plaît. | Al prossimo semaforo, per favore. | Berhenti di lampu merah depan, ya.
+어디 계세요? 못 찾겠어요. | Wo sind Sie? Ich finde Sie nicht. | ¿Dónde está? No lo encuentro. | Où êtes-vous ? Je ne vous trouve pas. | Dov’è? Non la trovo. | Anda di mana? Saya tidak ketemu.
+저는 검은색 옷을 입고 있어요. | Ich trage schwarze Kleidung. | Voy <vestido/vestida> de negro. | Je suis <habillé/habillée> en noir. | Sono <vestito/vestita> di nero. | Saya memakai baju hitam.
+5분만 기다려 주세요. | Warten Sie bitte fünf Minuten. | Espere cinco minutos, por favor. | Attendez cinq minutes, s’il vous plaît. | Aspetti cinque minuti, per favore. | Tolong tunggu lima menit.
+제 짐이 좀 많아요. | Ich habe ziemlich viel Gepäck. | Llevo bastante equipaje. | J’ai pas mal de bagages. | Ho parecchi bagagli. | Barang saya agak banyak.
+여기는 어떻게 가요? | Wie komme ich dorthin? | ¿Cómo se llega aquí? | Comment va-t-on ici ? | Come si arriva qui? | Bagaimana cara ke sini?
+지도에서 지금 어디예요? | Wo sind wir jetzt auf der Karte? | ¿Dónde estamos en el mapa? | Où sommes-nous sur le plan ? | Dove siamo sulla mappa? | Sekarang kita di mana di peta?
+[hotel]
+체크아웃은 몇 시예요? | Bis wann muss ich auschecken? | ¿A qué hora hay que dejar la habitación? | Il faut libérer la chambre à quelle heure ? | A che ora bisogna lasciare la camera? | Check-out jam berapa?
+아침 식사는 몇 층이에요? | In welchem Stock ist das Frühstück? | ¿En qué planta es el desayuno? | Le petit-déjeuner est à quel étage ? | A che piano è la colazione? | Sarapannya di lantai berapa?
+콘센트 어댑터가 있나요? | Haben Sie einen Steckdosenadapter? | ¿Tienen un adaptador de enchufe? | Vous avez un adaptateur de prise ? | Avete un adattatore per la presa? | Ada adaptor colokan?
+방 카드를 방에 두고 나왔어요. | Ich habe die Karte im Zimmer gelassen. | Me he dejado la tarjeta en la habitación. | J’ai laissé la carte dans la chambre. | Ho lasciato la tessera in camera. | Kartu kamar saya tertinggal di dalam.
+안녕하세요, 체크인할게요. | Guten Tag, ich möchte einchecken. | Buenos días, vengo a registrarme. | Bonjour, je voudrais faire le check-in. | Buongiorno, vorrei fare il check-in. | Selamat siang, saya mau check-in.
+보증금을 카드로 내도 되나요? | Kann ich die Kaution mit Karte bezahlen? | ¿Puedo pagar la fianza con tarjeta? | Je peux payer la caution par carte ? | Posso pagare la cauzione con la carta? | Boleh bayar deposit pakai kartu?
+조용한 방이 있나요? | Haben Sie ein ruhiges Zimmer? | ¿Tienen una habitación tranquila? | Vous avez une chambre calme ? | Avete una camera tranquilla? | Ada kamar yang tenang?
+조금 일찍 체크인할 수 있어요? | Kann ich etwas früher einchecken? | ¿Puedo entrar un poco antes? | Je peux avoir la chambre un peu plus tôt ? | Posso fare il check-in un po’ prima? | Boleh check-in lebih awal?
+조금 늦게 체크아웃할 수 있어요? | Kann ich etwas später auschecken? | ¿Puedo salir un poco más tarde? | Je peux rendre la chambre un peu plus tard ? | Posso lasciare la camera un po’ più tardi? | Boleh check-out agak terlambat?
+아침 식사는 몇 시부터예요? | Ab wann gibt es Frühstück? | ¿Desde qué hora es el desayuno? | Le petit déjeuner est à partir de quelle heure ? | Da che ora c’è la colazione? | Sarapan mulai jam berapa?
+세탁기가 있나요? | Gibt es eine Waschmaschine? | ¿Hay lavadora? | Il y a une machine à laver ? | C’è una lavatrice? | Ada mesin cuci?
+뜨거운 물이 안 나와요. | Es kommt kein warmes Wasser. | No sale agua caliente. | Il n’y a pas d’eau chaude. | Non esce acqua calda. | Air panasnya tidak keluar.
+방이 너무 추워요. | Das Zimmer ist zu kalt. | Hace mucho frío en la habitación. | Il fait trop froid dans la chambre. | In camera fa troppo freddo. | Kamarnya terlalu dingin.
+방이 너무 더워요. | Das Zimmer ist zu warm. | Hace mucho calor en la habitación. | Il fait trop chaud dans la chambre. | In camera fa troppo caldo. | Kamarnya terlalu panas.
+옆방이 너무 시끄러워요. | Das Nachbarzimmer ist zu laut. | Los de al lado hacen mucho ruido. | La chambre d’à côté est trop bruyante. | La camera accanto è troppo rumorosa. | Kamar sebelah terlalu berisik.
+열쇠를 방에 두고 나왔어요. | Ich habe mich ausgesperrt. | Me he dejado la llave dentro de la habitación. | J’ai laissé la clé dans la chambre. | Ho lasciato la chiave in camera. | Kunci saya ketinggalan di dalam kamar.
+내일 아침 7시에 깨워 주시겠어요? | Könnten Sie mich morgen um 7 Uhr wecken? | ¿Me puede despertar mañana a las siete? | Vous pouvez me réveiller demain à 7 h ? | Mi può svegliare domani alle sette? | Tolong bangunkan saya besok jam tujuh pagi.
+공항 가는 차를 불러 주세요. | Könnten Sie mir ein Taxi zum Flughafen rufen? | ¿Me puede pedir un taxi al aeropuerto? | Vous pouvez m’appeler un taxi pour l’aéroport ? | Mi può chiamare un taxi per l’aeroporto? | Tolong pesankan mobil ke bandara.
+호텔 주소를 적어 주세요. | Könnten Sie mir die Adresse des Hotels aufschreiben? | ¿Me puede escribir la dirección del hotel? | Vous pouvez m’écrire l’adresse de l’hôtel ? | Mi può scrivere l’indirizzo dell’albergo? | Tolong tuliskan alamat hotel ini.
+하루 더 묵고 싶어요. | Ich möchte noch eine Nacht bleiben. | Quiero quedarme una noche más. | Je voudrais rester une nuit de plus. | Vorrei restare un’altra notte. | Saya mau tambah satu malam lagi.
+이건 무슨 요금이에요? | Wofür ist dieser Betrag? | ¿De qué es este cargo? | À quoi correspond ce montant ? | A cosa si riferisce questo importo? | Ini biaya untuk apa?
+짐을 오후 3시까지 둬도 돼요? | Kann ich mein Gepäck bis 15 Uhr hier lassen? | ¿Puedo dejar el equipaje hasta las tres de la tarde? | Je peux laisser mes bagages jusqu’à 15 h ? | Posso lasciare i bagagli fino alle 15? | Boleh titip barang sampai jam tiga sore?
+방에 물건을 두고 온 것 같아요. | Ich glaube, ich habe etwas im Zimmer vergessen. | Creo que me he dejado algo en la habitación. | Je crois que j’ai oublié quelque chose dans la chambre. | Credo di aver dimenticato qualcosa in camera. | Sepertinya ada barang saya yang ketinggalan di kamar.
+방을 청소해 주세요. | Könnten Sie bitte das Zimmer sauber machen? | ¿Pueden limpiar la habitación, por favor? | Vous pouvez faire la chambre, s’il vous plaît ? | Può pulire la camera, per favore? | Tolong bersihkan kamarnya.
+방을 바꿔 주세요. | Könnte ich bitte ein anderes Zimmer bekommen? | ¿Me puede cambiar de habitación? | Je peux changer de chambre ? | Posso cambiare camera? | Boleh pindah kamar?
+[food]
+계산해 주세요. | Die Rechnung, bitte. | La cuenta, por favor. | L’addition, s’il vous plaît. | Il conto, per favore. | Minta bonnya, ya.
+계산서 주세요. | Bringen Sie mir bitte die Rechnung. | ¿Me trae la cuenta, por favor? | Vous m’apportez l’addition, s’il vous plaît ? | Mi porta il conto, per favore? | Tolong bawakan bonnya.
+맛있어요. | Es schmeckt sehr gut. | Está muy rico. | C’est très bon. | È molto buono. | Enak sekali.
+맛있었어요. | Es hat sehr gut geschmeckt. | Estaba muy rico. | C’était très bon. | Era tutto buonissimo. | Tadi enak sekali.
+추천 메뉴가 뭐예요? | Was empfehlen Sie? | ¿Qué me recomienda? | Qu’est-ce que vous me conseillez ? | Che cosa mi consiglia? | Apa menu andalannya?
+아직 안 정했어요. | Wir haben noch nicht gewählt. | Todavía no hemos decidido. | On n’a pas encore choisi. | Non abbiamo ancora scelto. | Kami belum memutuskan.
+얼음은 빼 주세요. | Ohne Eis, bitte. | Sin hielo, por favor. | Sans glaçons, s’il vous plaît. | Senza ghiaccio, per favore. | Tanpa es, ya.
+7시로 예약했어요. | Ich habe für 19 Uhr reserviert. | Tengo una reserva a las siete. | J’ai réservé pour 19 h. | Ho prenotato per le 19. | Saya sudah pesan untuk jam tujuh.
+얼마나 기다려요? | Wie lange müssen wir warten? | ¿Cuánto hay que esperar? | Il faut attendre combien de temps ? | Quanto c’è da aspettare? | Menunggunya berapa lama?
+안쪽에 앉아도 돼요? | Können wir drinnen sitzen? | ¿Podemos sentarnos dentro? | On peut s’installer à l’intérieur ? | Possiamo sederci dentro? | Boleh duduk di dalam?
+바깥 자리로 주세요. | Wir möchten gern draußen sitzen. | Preferimos sentarnos fuera. | On préfère s’installer dehors. | Vorremmo sederci fuori. | Kami mau duduk di luar.
+어린이 의자가 있나요? | Haben Sie einen Kinderstuhl? | ¿Tienen una trona? | Vous avez une chaise haute ? | Avete un seggiolone? | Ada kursi anak?
+이거랑 이거 주세요. | Das und das, bitte. | Esto y esto, por favor. | Ça et ça, s’il vous plaît. | Questo e questo, per favore. | Minta ini dan ini.
+안 매운 요리가 있어요? | Haben Sie etwas, das nicht scharf ist? | ¿Tienen algo que no pique? | Vous avez quelque chose qui n’est pas épicé ? | Avete qualcosa di non piccante? | Ada yang tidak pedas?
+소금을 조금만 넣어 주세요. | Bitte mit wenig Salz. | Con poca sal, por favor. | Avec peu de sel, s’il vous plaît. | Con poco sale, per favore. | Garamnya sedikit saja, ya.
+맵지 않게 해 주세요. | Bitte nicht scharf. | Que no pique, por favor. | Pas épicé, s’il vous plaît. | Non piccante, per favore. | Jangan pedas, ya.
+이건 어떻게 먹어요? | Wie isst man das? | ¿Cómo se come esto? | Comment ça se mange ? | Come si mangia? | Ini cara makannya bagaimana?
+저희가 시킨 요리가 아직 안 나왔어요. | Unser Essen ist noch nicht gekommen. | Todavía no nos han traído lo que pedimos. | Nous n’avons pas encore reçu nos plats. | Non è ancora arrivato quello che abbiamo ordinato. | Pesanan kami belum datang.
+제가 시킨 게 아니에요. | Das habe ich nicht bestellt. | Yo no he pedido esto. | Ce n’est pas ce que j’ai commandé. | Non è quello che ho ordinato. | Ini bukan pesanan saya.
+좀 식었는데 데워 주시겠어요? | Es ist etwas kalt. Könnten Sie es bitte aufwärmen? | Está un poco frío, ¿me lo puede calentar? | C’est un peu froid, vous pouvez le réchauffer ? | È un po’ freddo, può scaldarlo? | Sudah agak dingin, bisa dihangatkan?
+너무 짜요. | Das ist zu salzig. | Está demasiado salado. | C’est trop salé. | È troppo salato. | Terlalu asin.
+안에 뭐가 들어 있어요. | Da ist etwas drin, was nicht reingehört. | Hay algo dentro que no debería estar. | Il y a quelque chose dedans. | C’è dentro qualcosa che non dovrebbe esserci. | Ada sesuatu di dalam makanannya.
+따로 계산해도 돼요? | Können wir getrennt bezahlen? | ¿Podemos pagar por separado? | On peut payer séparément ? | Possiamo pagare separatamente? | Boleh bayar sendiri-sendiri?
+이건 포장해 주세요. | Könnten Sie das bitte einpacken? | ¿Me lo pone para llevar? | Vous pouvez m’emballer ça ? | Me lo può incartare da portare via? | Tolong yang ini dibungkus.
+맛있었어요. 고맙습니다. | Es hat sehr gut geschmeckt, danke. | Estaba muy rico, gracias. | C’était très bon, merci. | Era buonissimo, grazie. | Enak sekali. Terima kasih.
+계산이 틀린 것 같아요. | Ich glaube, die Rechnung stimmt nicht. | Creo que la cuenta está mal. | Je crois qu’il y a une erreur dans l’addition. | Credo che ci sia un errore nel conto. | Sepertinya bonnya salah.
+잔돈은 됐어요. | Stimmt so. | Quédese con el cambio. | Gardez la monnaie. | Tenga pure il resto. | Kembaliannya untuk Anda saja.
+[shop]
+좀 둘러볼게요. | Ich schaue mich nur um. | Solo estoy mirando. | Je regarde juste. | Sto solo guardando. | Saya lihat-lihat dulu.
+이거 있어요? | Haben Sie das hier? | ¿Tienen esto? | Vous avez ça ? | Avete questo? | Ada yang ini?
+저것 좀 보여 주세요. | Könnten Sie mir bitte das da zeigen? | ¿Me enseña eso, por favor? | Vous pouvez me montrer ça ? | Mi fa vedere quello, per favore? | Tolong lihat yang itu.
+이곳 특산품이 뭐예요? | Was ist hier typisch für die Region? | ¿Qué es lo típico de aquí? | Quelle est la spécialité de la région ? | Qual è il prodotto tipico di qui? | Apa oleh-oleh khas dari sini?
+뭐가 제일 잘 팔려요? | Was verkauft sich am besten? | ¿Qué es lo que más se vende? | Qu’est-ce qui se vend le mieux ? | Cosa si vende di più? | Apa yang paling laku?
+좀 커요. | Das ist etwas zu groß. | Me queda un poco grande. | C’est un peu grand. | È un po’ grande. | Agak kebesaran.
+좀 작아요. | Das ist etwas zu klein. | Me queda un poco pequeño. | C’est un peu petit. | È un po’ piccolo. | Agak kekecilan.
+딱 맞아요. | Das passt genau. | Me queda perfecto. | C’est la bonne taille. | Va benissimo. | Pas sekali.
+너무 비싸요. | Das ist mir zu teuer. | Es demasiado caro. | C’est trop cher. | È troppo caro. | Terlalu mahal.
+두 개 사면 깎아 주시나요? | Gibt es Rabatt, wenn ich zwei nehme? | ¿Me hace descuento si me llevo dos? | Vous faites une réduction si j’en prends deux ? | Mi fa uno sconto se ne prendo due? | Kalau beli dua, bisa kurang?
+좀 더 볼게요. 고맙습니다. | Ich überlege es mir noch, danke. | Me lo voy a pensar, gracias. | Je vais réfléchir, merci. | Ci penso, grazie. | Saya pikir-pikir dulu, terima kasih.
+따로따로 담아 주세요. | Bitte einzeln einpacken. | En bolsas separadas, por favor. | Emballez-les séparément, s’il vous plaît. | In sacchetti separati, per favore. | Tolong dibungkus terpisah.
+한국으로 부쳐 주실 수 있어요? | Können Sie das nach Korea schicken? | ¿Lo pueden enviar a Corea? | Vous pouvez l’envoyer en Corée ? | Potete spedirlo in Corea? | Bisa dikirim ke Korea?
+유통 기한이 언제까지예요? | Wie lange ist das haltbar? | ¿Cuándo caduca? | C’est bon jusqu’à quand ? | Quando scade? | Kedaluwarsanya kapan?
+반품하고 싶어요. | Ich möchte das zurückgeben. | Quiero devolver esto. | Je voudrais retourner cet article. | Vorrei restituire questo. | Saya mau mengembalikan ini.
+다른 걸로 바꾸고 싶어요. | Ich möchte das umtauschen. | Quiero cambiarlo por otro. | Je voudrais l’échanger. | Vorrei cambiarlo con un altro. | Saya mau tukar dengan yang lain.
+여기가 망가졌어요. | Das ist hier kaputt. | Está roto aquí. | C’est cassé ici. | È rotto qui. | Bagian ini rusak.
+세금 환급이 되나요? | Kann ich die Mehrwertsteuer zurückbekommen? | ¿Se puede recuperar el IVA? | C’est possible d’avoir la détaxe ? | È possibile avere il rimborso IVA? | Bisa minta pengembalian pajak?
+결제가 안 되는데 한 번 더 해 볼까요? | Die Zahlung geht nicht. Können wir es noch einmal versuchen? | No funciona el pago. ¿Probamos otra vez? | Le paiement ne passe pas. On réessaie ? | Il pagamento non va. Riproviamo? | Pembayarannya gagal. Coba sekali lagi?
+돈이 두 번 나갔어요. | Es wurde zweimal abgebucht. | Me han cobrado dos veces. | On m’a débité deux fois. | Mi hanno addebitato due volte. | Saya ditagih dua kali.
+거스름돈이 틀려요. | Das Wechselgeld stimmt nicht. | El cambio está mal. | Vous vous êtes trompé dans la monnaie. | Il resto è sbagliato. | Kembaliannya salah.
+이걸로 할게요. | Ich nehme das hier. | Me llevo este. | Je prends celui-ci. | Prendo questo. | Saya ambil yang ini.
+다른 색 있어요? | Haben Sie das in einer anderen Farbe? | ¿Lo tienen en otro color? | Vous l’avez dans une autre couleur ? | C’è in un altro colore? | Ada warna lain?
+[sight]
+어른 두 장 주세요. | Zwei Erwachsene, bitte. | Dos adultos, por favor. | Deux adultes, s’il vous plaît. | Due adulti, per favore. | Dua dewasa, ya.
+학생 할인이 있나요? | Gibt es eine Ermäßigung für Studenten? | ¿Hay descuento para estudiantes? | Il y a un tarif étudiant ? | C’è uno sconto per studenti? | Ada diskon untuk pelajar?
+미리 예약해야 하나요? | Muss man vorher reservieren? | ¿Hay que reservar antes? | Il faut réserver à l’avance ? | Bisogna prenotare prima? | Apakah harus pesan dulu?
+오늘 표가 아직 있나요? | Gibt es noch Karten für heute? | ¿Quedan entradas para hoy? | Il reste des billets pour aujourd’hui ? | Ci sono ancora biglietti per oggi? | Tiket untuk hari ini masih ada?
+다 보는 데 얼마나 걸려요? | Wie lange dauert die Besichtigung? | ¿Cuánto se tarda en verlo todo? | La visite dure combien de temps ? | Quanto dura la visita? | Berapa lama untuk melihat semuanya?
+다음 공연은 몇 시예요? | Wann ist die nächste Vorstellung? | ¿A qué hora es la próxima función? | La prochaine séance est à quelle heure ? | A che ora è il prossimo spettacolo? | Pertunjukan berikutnya jam berapa?
+월요일에 여나요? | Haben Sie montags geöffnet? | ¿Abren los lunes? | Vous êtes ouverts le lundi ? | Siete aperti il lunedì? | Apakah buka hari Senin?
+몇 시까지 들어갈 수 있어요? | Bis wann ist Einlass? | ¿Hasta qué hora se puede entrar? | On peut entrer jusqu’à quelle heure ? | Fino a che ora si può entrare? | Boleh masuk sampai jam berapa?
+출구가 어느 쪽이에요? | Wo geht es zum Ausgang? | ¿Por dónde se sale? | C’est par où, la sortie ? | Da che parte è l’uscita? | Pintu keluar sebelah mana?
+저희 사진 한 장 찍어 주시겠어요? | Könnten Sie bitte ein Foto von uns machen? | ¿Nos puede hacer una foto? | Vous pouvez nous prendre en photo ? | Ci può fare una foto? | Boleh tolong fotokan kami?
+한 장 더 찍어 주세요. | Noch eins, bitte. | Otra más, por favor. | Encore une, s’il vous plaît. | Ancora una, per favore. | Tolong sekali lagi.
+여기를 누르시면 돼요. | Sie müssen nur hier drücken. | Solo tiene que pulsar aquí. | Il suffit d’appuyer ici. | Basta premere qui. | Tinggal tekan di sini.
+한국어 안내문이 있나요? | Haben Sie einen Prospekt auf Koreanisch? | ¿Tienen un folleto en coreano? | Vous avez une brochure en coréen ? | Avete un opuscolo in coreano? | Ada brosur bahasa Korea?
+[health]
+어제부터 열이 나요. | Ich habe seit gestern Fieber. | Tengo fiebre desde ayer. | J’ai de la fièvre depuis hier. | Ho la febbre da ieri. | Saya demam sejak kemarin.
+어제부터 배가 아파요. | Ich habe seit gestern Bauchschmerzen. | Me duele el estómago desde ayer. | J’ai mal au ventre depuis hier. | Ho mal di pancia da ieri. | Perut saya sakit sejak kemarin.
+어제부터 기침이 나요. | Ich habe seit gestern Husten. | Tengo tos desde ayer. | Je tousse depuis hier. | Ho la tosse da ieri. | Saya batuk sejak kemarin.
+어제부터 머리가 아파요. | Ich habe seit gestern Kopfschmerzen. | Me duele la cabeza desde ayer. | J’ai mal à la tête depuis hier. | Ho mal di testa da ieri. | Kepala saya sakit sejak kemarin.
+어제부터 목이 아파요. | Ich habe seit gestern Halsschmerzen. | Me duele la garganta desde ayer. | J’ai mal à la gorge depuis hier. | Ho mal di gola da ieri. | Tenggorokan saya sakit sejak kemarin.
+해열제 있어요? | Haben Sie etwas gegen Fieber? | ¿Tiene algo para la fiebre? | Vous avez quelque chose contre la fièvre ? | Ha qualcosa per la febbre? | Ada obat penurun panas?
+진통제 있어요? | Haben Sie ein Schmerzmittel? | ¿Tiene algún analgésico? | Vous avez un antidouleur ? | Ha un antidolorifico? | Ada obat pereda nyeri?
+병원이 어디예요? | Wo ist das nächste Krankenhaus? | ¿Dónde está el hospital? | Où est l’hôpital ? | Dov’è l’ospedale? | Rumah sakitnya di mana?
+급해요. 응급실로 가야 해요. | Es ist dringend. Ich muss in die Notaufnahme. | Es urgente. Tengo que ir a urgencias. | C’est urgent. Je dois aller aux urgences. | È urgente. Devo andare al pronto soccorso. | Ini darurat. Saya harus ke UGD.
+병명을 적어 주세요. | Können Sie mir die Diagnose aufschreiben? | ¿Me puede escribir el diagnóstico? | Vous pouvez m’écrire le diagnostic ? | Mi può scrivere la diagnosi? | Tolong tuliskan nama penyakitnya.
+배가 아프고 설사를 해요. | Ich habe Bauchschmerzen und Durchfall. | Me duele la barriga y tengo diarrea. | J’ai mal au ventre et la diarrhée. | Ho mal di pancia e diarrea. | Perut saya sakit dan diare.
+기침이 나고 목도 아파요. | Ich habe Husten und Halsschmerzen. | Tengo tos y me duele la garganta. | Je tousse et j’ai mal à la gorge. | Ho la tosse e mal di gola. | Saya batuk dan tenggorokan sakit.
+열이 나고 머리가 아파요. | Ich habe Fieber und Kopfschmerzen. | Tengo fiebre y me duele la cabeza. | J’ai de la fièvre et mal à la tête. | Ho la febbre e mal di testa. | Saya demam dan sakit kepala.
+토할 것 같아요. | Mir ist übel, ich muss mich gleich übergeben. | Tengo ganas de vomitar. | J’ai envie de vomir. | Mi viene da vomitare. | Saya mau muntah.
+어지러워요. | Mir ist schwindelig. | Estoy <mareado/mareada>. | J’ai la tête qui tourne. | Mi gira la testa. | Saya pusing.
+숨쉬기가 힘들어요. | Ich bekomme schlecht Luft. | Me cuesta respirar. | J’ai du mal à respirer. | Faccio fatica a respirare. | Saya susah bernapas.
+가슴이 아파요. | Ich habe Schmerzen in der Brust. | Me duele el pecho. | J’ai mal à la poitrine. | Ho un dolore al petto. | Dada saya sakit.
+계단에서 넘어졌어요. | Ich bin auf der Treppe gestürzt. | Me he caído por las escaleras. | Je suis <tombé/tombée> dans l’escalier. | Sono <caduto/caduta> dalle scale. | Saya jatuh di tangga.
+이 약에 알레르기가 있어요. | Gegen dieses Medikament bin ich allergisch. | Soy <alérgico/alérgica> a este medicamento. | Je suis allergique à ce médicament. | Sono <allergico/allergica> a questo farmaco. | Saya alergi obat ini.
+이 약을 먹고 있어요. | Ich nehme dieses Medikament. | Tomo este medicamento. | Je prends ce médicament. | Prendo questo farmaco. | Saya sedang minum obat ini.
+알레르기는 없어요. | Ich habe keine Allergien. | No tengo alergias. | Je n’ai pas d’allergies. | Non ho allergie. | Saya tidak punya alergi.
+어젯밤부터요. | Seit gestern Abend. | Desde anoche. | Depuis hier soir. | Da ieri sera. | Sejak tadi malam.
+어제부터 그랬어요. | Seit gestern. | Desde ayer. | Depuis hier. | Da ieri. | Sejak kemarin.
+점점 더 아파요. | Die Schmerzen werden immer stärker. | Me duele cada vez más. | J’ai de plus en plus mal. | Mi fa sempre più male. | Makin lama makin sakit.
+내일 비행기를 타야 해요. | Ich muss morgen fliegen. | Mañana tengo que coger un avión. | Je dois prendre l’avion demain. | Domani devo prendere l’aereo. | Besok saya harus naik pesawat.
+이 약은 어떻게 먹어요? | Wie nehme ich dieses Medikament ein? | ¿Cómo se toma este medicamento? | Comment se prend ce médicament ? | Come si prende questo farmaco? | Obat ini diminum bagaimana?
+먹으면 졸려요? | Macht das müde? | ¿Da sueño? | Ça donne envie de dormir ? | Fa venire sonno? | Apakah obat ini bikin ngantuk?
+보험에 쓰게 영수증을 주세요. | Ich brauche eine Quittung für die Versicherung. | Necesito un recibo para el seguro. | Il me faut un reçu pour l’assurance. | Mi serve una ricevuta per l’assicurazione. | Saya perlu kuitansi untuk asuransi.
+검사 결과는 언제 나와요? | Wann sind die Ergebnisse da? | ¿Cuándo salen los resultados? | Quand aurai-je les résultats ? | Quando sono pronti i risultati? | Kapan hasil pemeriksaannya keluar?
+입원해야 하나요? | Muss ich im Krankenhaus bleiben? | ¿Me tengo que quedar en el hospital? | Est-ce que je dois être <hospitalisé/hospitalisée> ? | Devo restare in ospedale? | Apakah saya harus dirawat inap?
+접수하고 싶어요. | Ich möchte mich anmelden. | Quiero que me vea un médico. | Je voudrais voir un médecin. | Vorrei vedere un medico. | Saya mau mendaftar.
+진료비가 얼마쯤 나와요? | Was kostet die Behandlung ungefähr? | ¿Cuánto cuesta la consulta más o menos? | La consultation coûte combien à peu près ? | Quanto costa la visita più o meno? | Kira-kira berapa biaya berobatnya?
+[help]
+물건을 택시에 두고 내렸어요. | Ich habe etwas im Taxi liegen lassen. | Me he dejado algo en el taxi. | J’ai oublié quelque chose dans le taxi. | Ho dimenticato qualcosa nel taxi. | Barang saya tertinggal di taksi.
+한국어 통역을 불러 주세요. | Ich brauche bitte einen Dolmetscher für Koreanisch. | Necesito un intérprete de coreano, por favor. | J’ai besoin d’un interprète coréen, s’il vous plaît. | Ho bisogno di un interprete coreano, per favore. | Tolong panggilkan penerjemah bahasa Korea.
+CCTV를 확인해 주세요. | Könnten Sie bitte die Überwachungskamera prüfen? | ¿Pueden revisar las cámaras de seguridad? | Vous pouvez vérifier les caméras de surveillance ? | Potete controllare le telecamere? | Tolong periksa CCTV-nya.
+도와주세요! | Hilfe! | ¡Ayuda! | Au secours ! | Aiuto! | Tolong!
+경찰을 불러 주세요. | Rufen Sie bitte die Polizei. | Llame a la policía, por favor. | Appelez la police, s’il vous plaît. | Chiami la polizia, per favore. | Tolong panggil polisi.
+구급차를 불러 주세요. | Rufen Sie bitte einen Krankenwagen. | Llame a una ambulancia, por favor. | Appelez une ambulance, s’il vous plaît. | Chiami un’ambulanza, per favore. | Tolong panggil ambulans.
+여기 다친 사람이 있어요. | Hier ist jemand verletzt. | Hay una persona herida. | Il y a un blessé ici. | C’è una persona ferita. | Ada orang terluka di sini.
+불이 났어요! | Es brennt! | ¡Fuego! | Au feu ! | Al fuoco! | Kebakaran!
+신고하려고요. | Ich möchte Anzeige erstatten. | Quiero poner una denuncia. | Je voudrais porter plainte. | Vorrei fare una denuncia. | Saya mau membuat laporan.
+신고 확인서를 써 주세요. | Ich brauche eine Bestätigung der Anzeige. | Necesito una copia de la denuncia. | Il me faut une copie de la déclaration. | Mi serve una copia della denuncia. | Saya perlu surat laporan polisi.
+한국 대사관에 연락해야 해요. | Ich muss die koreanische Botschaft anrufen. | Tengo que llamar a la embajada de Corea. | Je dois contacter l’ambassade de Corée. | Devo contattare l’ambasciata di Corea. | Saya harus menghubungi kedutaan Korea.
+길을 잃었어요. | Ich habe mich verlaufen. | Me he perdido. | Je suis <perdu/perdue>. | Mi sono <perso/persa>. | Saya tersesat.
+여기가 어디예요? | Wo bin ich hier? | ¿Dónde estoy? | Où sommes-nous ? | Dove siamo? | Ini di mana?
+이 호텔로 돌아가야 해요. | Ich muss zu diesem Hotel zurück. | Tengo que volver a este hotel. | Je dois retourner à cet hôtel. | Devo tornare a questo albergo. | Saya harus kembali ke hotel ini.
+휴대폰 배터리가 다 됐어요. | Mein Akku ist leer. | Me he quedado sin batería. | Je n’ai plus de batterie. | Ho il telefono scarico. | Baterai ponsel saya habis.
+전화 좀 빌려주시겠어요? | Darf ich kurz Ihr Telefon benutzen? | ¿Me deja hacer una llamada? | Je peux utiliser votre téléphone ? | Posso usare il Suo telefono? | Boleh pinjam telepon sebentar?
+따라오지 마세요. | Lassen Sie mich in Ruhe. | No me siga. | Ne me suivez pas. | Non mi segua. | Jangan ikuti saya.
+[work]
+오늘 시간 내 주셔서 감사합니다. | Vielen Dank, dass Sie sich heute Zeit genommen haben. | Gracias por dedicarnos su tiempo hoy. | Merci de nous recevoir aujourd’hui. | Grazie per averci dedicato il Suo tempo oggi. | Terima kasih atas waktunya hari ini.
+이쪽은 제 동료입니다. | Das ist mein Kollege. | Le presento a mi compañero. | Je vous présente mon collègue. | Le presento il mio collega. | Ini rekan saya.
+귀사 이야기는 전부터 들었습니다. | Ich habe schon viel von Ihrer Firma gehört. | He oído hablar mucho de su empresa. | J’ai beaucoup entendu parler de votre société. | Ho sentito parlare molto della vostra azienda. | Saya sudah lama mendengar tentang perusahaan Anda.
+작은 성의입니다. | Das ist eine kleine Aufmerksamkeit. | Es un pequeño detalle. | C’est un petit cadeau. | È un piccolo pensiero. | Ini sekadar oleh-oleh kecil.
+그럼 시작하시죠. | Dann fangen wir an. | Entonces, empecemos. | Eh bien, commençons. | Allora, cominciamo. | Baik, mari kita mulai.
+이 부분을 다시 설명해 주시겠어요? | Könnten Sie diesen Punkt noch einmal erklären? | ¿Puede volver a explicar esta parte? | Vous pouvez réexpliquer ce point ? | Può rispiegare questo punto? | Bisa dijelaskan lagi bagian ini?
+10분 쉬시죠. | Machen wir zehn Minuten Pause. | Hagamos una pausa de diez minutos. | Faisons une pause de dix minutes. | Facciamo una pausa di dieci minuti. | Mari istirahat sepuluh menit.
+이 가격을 다시 의논할 수 있을까요? | Können wir noch einmal über den Preis sprechen? | ¿Podemos volver a hablar del precio? | On peut rediscuter du prix ? | Possiamo riparlare del prezzo? | Bisakah kita bicarakan lagi harganya?
+납품까지 얼마나 걸리나요? | Wie lange dauert die Lieferung? | ¿Cuánto tarda la entrega? | Quel est le délai de livraison ? | Quanto tempo ci vuole per la consegna? | Berapa lama sampai barang dikirim?
+돈은 어떤 방식으로 내나요? | Wie sind die Zahlungsbedingungen? | ¿Cuáles son las condiciones de pago? | Quelles sont les conditions de paiement ? | Quali sono le condizioni di pagamento? | Bagaimana cara pembayarannya?
+본사에 여쭤봐야 합니다. | Das muss ich mit der Zentrale abklären. | Tengo que consultarlo con la central. | Je dois consulter le siège. | Devo chiedere alla sede centrale. | Saya harus tanya dulu ke kantor pusat.
+계약서는 돌아가서 다시 보겠습니다. | Ich werde den Vertrag in Ruhe noch einmal prüfen. | Revisaré el contrato con calma. | Je vais relire le contrat à tête reposée. | Rileggerò il contratto con calma. | Kontraknya akan saya pelajari lagi.
+대접해 주셔서 감사합니다. | Vielen Dank für die Einladung. | Muchas gracias por la invitación. | Merci beaucoup pour votre invitation. | Grazie mille per l’invito. | Terima kasih atas jamuannya.
+다음에 한국에 오시면 제가 모시겠습니다. | Wenn Sie nach Korea kommen, lade ich Sie ein. | Cuando venga a Corea, invito yo. | Si vous venez en Corée, je vous invite. | Quando viene in Corea, sarà mio ospite. | Kalau Anda ke Korea, saya yang akan menjamu.
+우리의 협력을 위하여, 건배! | Auf gute Zusammenarbeit, prost! | ¡Por nuestra colaboración, salud! | À notre collaboration, santé ! | Alla nostra collaborazione, salute! | Untuk kerja sama kita, bersulang!
+오늘 얻은 것이 많습니다. | Das war heute sehr hilfreich. | Ha sido una reunión muy provechosa. | C’était une réunion très utile. | È stato un incontro molto utile. | Pertemuan hari ini sangat bermanfaat.
+돌아가서 메일 드리겠습니다. | Ich schreibe Ihnen, wenn ich zurück bin. | Le escribo cuando vuelva. | Je vous écrirai à mon retour. | Le scrivo quando torno. | Nanti saya kirim email setelah kembali.
+다음 회의는 언제 할까요? | Wann treffen wir uns das nächste Mal? | ¿Cuándo hacemos la próxima reunión? | Quand fait-on la prochaine réunion ? | Quando facciamo la prossima riunione? | Kapan rapat berikutnya?
+오늘 수고 많으셨습니다. | Vielen Dank für Ihre Mühe heute. | Muchas gracias por todo su trabajo de hoy. | Merci pour votre travail aujourd’hui. | Grazie per il lavoro di oggi. | Terima kasih atas kerja kerasnya hari ini.
+자료를 보내 주시겠어요? | Könnten Sie mir die Unterlagen schicken? | ¿Me puede enviar la documentación? | Vous pouvez m’envoyer les documents ? | Mi può mandare la documentazione? | Bisa kirimkan dokumennya?
+[stud,mare,horse]
+둘러봐도 될까요? | Darf ich mich umsehen? | ¿Puedo dar una vuelta para verlo? | Je peux faire le tour ? | Posso dare un’occhiata? | Boleh saya lihat-lihat?
+먼저 소독해야 하나요? | Muss ich mich zuerst desinfizieren? | ¿Hay que desinfectarse antes? | Il faut se désinfecter d’abord ? | Bisogna disinfettarsi prima? | Apakah harus disinfeksi dulu?
+오늘 몇 두를 볼 수 있어요? | Wie viele Pferde kann ich heute sehen? | ¿Cuántos caballos puedo ver hoy? | Combien de chevaux puis-je voir aujourd’hui ? | Quanti cavalli posso vedere oggi? | Berapa ekor kuda yang bisa saya lihat hari ini?
+걸려 봐 주세요. | Können Sie es bitte im Schritt vorführen? | ¿Me lo enseña al paso, por favor? | Vous pouvez le faire marcher, s’il vous plaît ? | Può farlo camminare, per favore? | Tolong dijalankan.
+똑바로 세워 주세요. | Stellen Sie es bitte gerade hin. | Póngalo recto, por favor. | Vous pouvez le placer droit, s’il vous plaît ? | Lo metta dritto, per favore. | Tolong berdirikan yang lurus.
+키와 체중이 얼마예요? | Wie groß und wie schwer ist es? | ¿Cuánto mide y cuánto pesa? | Quelle est sa taille et son poids ? | Quanto è alto e quanto pesa? | Berapa tinggi dan beratnya?
+성격은 어떤가요? | Wie ist sein Charakter? | ¿Qué carácter tiene? | Quel est son caractère ? | Che carattere ha? | Bagaimana sifatnya?
+경주 성적은 어떤가요? | Wie sind seine Rennergebnisse? | ¿Qué resultados tiene en carreras? | Quels sont ses résultats en course ? | Che risultati ha in corsa? | Bagaimana hasil balapannya?
+자마들의 성적은 어떤가요? | Wie laufen seine Nachkommen? | ¿Qué tal corren sus hijos? | Que valent ses produits en course ? | Come vanno i suoi figli in corsa? | Bagaimana prestasi anak-anaknya?
+자마들은 어떤 거리에 맞나요? | Welche Distanzen liegen seinen Nachkommen? | ¿Qué distancias les van bien a sus hijos? | Quelles distances conviennent à ses produits ? | Che distanze preferiscono i suoi figli? | Anak-anaknya cocok untuk jarak berapa?
+올해 암말을 몇 두 교배했어요? | Wie viele Stuten hat er dieses Jahr gedeckt? | ¿Cuántas yeguas ha cubierto este año? | Combien de juments a-t-il saillies cette année ? | Quante fattrici ha coperto quest’anno? | Tahun ini dikawinkan dengan berapa induk?
+산 망아지를 보장하나요? | Gibt es eine Lebendfohlengarantie? | ¿Hay garantía de potro vivo? | C’est avec garantie poulain vivant ? | C’è la garanzia di puledro vivo? | Apakah ada jaminan anak lahir hidup?
+돈은 언제 내나요? | Wann ist die Zahlung fällig? | ¿Cuándo hay que pagar? | Quand faut-il payer ? | Quando si paga? | Kapan harus bayar?
+수태율이 얼마예요? | Wie hoch ist die Befruchtungsrate? | ¿Cuál es su tasa de fertilidad? | Quel est son taux de fertilité ? | Qual è il tasso di fertilità? | Berapa tingkat keberhasilan buntingnya?
+새끼를 몇 번 낳았어요? | Wie viele Fohlen hat sie schon gehabt? | ¿Cuántos partos ha tenido? | Combien de poulains a-t-elle eus ? | Quanti puledri ha avuto? | Sudah berapa kali beranak?
+지금 임신 중인가요? | Ist sie im Moment tragend? | ¿Está preñada ahora? | Elle est pleine en ce moment ? | È gravida adesso? | Apakah sekarang sedang bunting?
+분만 예정일이 언제예요? | Wann soll sie abfohlen? | ¿Cuándo tiene que parir? | Quand doit-elle pouliner ? | Quando deve partorire? | Kapan perkiraan melahirkannya?
+올해는 공태인가요? | Ist sie dieses Jahr güst? | ¿Este año está vacía? | Elle est vide cette année ? | Quest’anno è vuota? | Tahun ini tidak bunting, ya?
+젖은 언제 떼나요? | Wann werden die Fohlen abgesetzt? | ¿Cuándo se destetan? | Quand sont-ils sevrés ? | Quando si svezzano? | Kapan disapih?
+하루에 몇 시간 방목하나요? | Wie viele Stunden sind sie täglich auf der Weide? | ¿Cuántas horas al día están en el prado? | Combien d’heures par jour sont-ils au pré ? | Quante ore al giorno stanno al prato? | Berapa jam sehari dilepas di padang?
+어떤 사료를 먹이나요? | Was füttern Sie? | ¿Qué les dan de comer? | Que leur donnez-vous à manger ? | Cosa gli date da mangiare? | Diberi pakan apa?
+백신은 모두 맞혔나요? | Sind alle Impfungen gemacht? | ¿Tiene todas las vacunas? | Il a tous ses vaccins ? | Ha fatto tutti i vaccini? | Apakah vaksinnya sudah lengkap?
+유산한 적이 있나요? | Hat sie schon einmal verfohlt? | ¿Ha abortado alguna vez? | Elle a déjà avorté ? | Ha mai abortito? | Apakah pernah keguguran?
+이 말을 파나요? | Ist dieses Pferd zu verkaufen? | ¿Está en venta este caballo? | Ce cheval est à vendre ? | Questo cavallo è in vendita? | Apakah kuda ini dijual?
+한국으로 보낼 수 있나요? | Kann man es nach Korea transportieren? | ¿Se puede enviar a Corea? | On peut l’envoyer en Corée ? | Si può mandare in Corea? | Bisa dikirim ke Korea?
+이 말이 정말 좋네요. | Dieses Pferd gefällt mir sehr gut. | Me gusta mucho este caballo. | Ce cheval me plaît beaucoup. | Questo cavallo mi piace molto. | Saya suka sekali kuda ini.
+돌아가서 생각해 보고 연락드리겠습니다. | Ich überlege es mir und melde mich bei Ihnen. | Me lo pienso y le digo algo. | Je vais y réfléchir et je vous recontacte. | Ci penso e le faccio sapere. | Saya pikirkan dulu, nanti saya hubungi.
+말을 보여 주셔서 감사합니다. | Vielen Dank, dass Sie mir die Pferde gezeigt haben. | Gracias por enseñarme los caballos. | Merci de m’avoir montré les chevaux. | Grazie per avermi mostrato i cavalli. | Terima kasih sudah memperlihatkan kudanya.
+[sale]
+125번을 보고 싶습니다. | Ich möchte die Nummer 125 sehen. | Quiero ver el 125. | Je voudrais voir le numéro 125. | Vorrei vedere il numero 125. | Saya mau lihat nomor 125.
+한 바퀴 끌어 주세요. | Führen Sie es bitte einmal herum. | Dele una vuelta, por favor. | Faites-lui faire un tour, s’il vous plaît. | Gli faccia fare un giro, per favore. | Tolong tuntun satu putaran.
+한 번 더 걸려 주세요. | Bitte noch einmal im Schritt. | Otra vez al paso, por favor. | Encore une fois au pas, s’il vous plaît. | Ancora una volta al passo, per favore. | Tolong dijalankan sekali lagi.
+나쁜 버릇이 있나요? | Hat es irgendwelche Untugenden? | ¿Tiene algún vicio? | Est-ce qu’il a un tic ? | Ha qualche vizio? | Apakah punya kebiasaan buruk?
+후두 내시경 검사를 했나요? | Wurde der Kehlkopf endoskopisch untersucht? | ¿Le han hecho la endoscopia? | Il a passé l’endoscopie ? | Ha fatto l’endoscopia? | Apakah sudah diperiksa endoskopi?
+엑스레이는 어디서 보나요? | Wo kann ich die Röntgenbilder ansehen? | ¿Dónde se ven las radiografías? | Où peut-on voir les radios ? | Dove si possono vedere le radiografie? | Di mana bisa lihat foto rontgennya?
+시작 가격이 얼마예요? | Wie hoch ist das Einstiegsgebot? | ¿Cuál es el precio de salida? | Quelle est la mise à prix ? | Qual è il prezzo di partenza? | Berapa harga pembukaannya?
+한 번에 얼마씩 올리나요? | Wie hoch sind die Bietschritte? | ¿De cuánto son las pujas? | De combien montent les enchères ? | Di quanto si rilancia? | Sekali naik berapa?
+값에 세금이 들어 있나요? | Ist die Steuer im Preis enthalten? | ¿El precio incluye los impuestos? | La taxe est comprise dans le prix ? | Il prezzo è IVA compresa? | Apakah harganya sudah termasuk pajak?
+언제 데려갈 수 있어요? | Wann kann ich das Pferd abholen? | ¿Cuándo me lo puedo llevar? | Quand puis-je l’emmener ? | Quando lo posso portare via? | Kapan bisa dibawa?
+유찰된 말은 따로 이야기할 수 있나요? | Kann man über nicht verkaufte Pferde noch verhandeln? | ¿Se puede negociar por los no vendidos? | On peut négocier pour les chevaux rachetés ? | Si può trattare per i cavalli invenduti? | Kuda yang tidak terjual bisa dinegosiasikan?
+다음 경매는 언제예요? | Wann ist die nächste Auktion? | ¿Cuándo es la próxima subasta? | Quand est la prochaine vente ? | Quando è la prossima asta? | Kapan lelang berikutnya?
+[train,rehab,vet,track]
+요즘 상태가 어떤가요? | Wie geht es dem Pferd zurzeit? | ¿Cómo está el caballo últimamente? | Comment va le cheval en ce moment ? | Come sta il cavallo in questo periodo? | Bagaimana kondisinya belakangan ini?
+조교는 언제 시작했어요? | Wann hat das Training begonnen? | ¿Cuándo empezó a entrenar? | Quand a-t-il commencé l’entraînement ? | Quando ha iniziato l’allenamento? | Kapan mulai dilatih?
+잘 먹나요? | Frisst es gut? | ¿Come bien? | Il mange bien ? | Mangia bene? | Makannya bagus?
+어제 몇 초에 뛰었나요? | Welche Zeit ist es gestern gelaufen? | ¿Qué tiempo hizo ayer? | Quel temps a-t-il fait hier ? | Che tempo ha fatto ieri? | Kemarin catatan waktunya berapa?
+출발대 연습은 했나요? | Hat es schon an der Startbox geübt? | ¿Ha practicado en los cajones? | Il a travaillé aux stalles ? | Ha provato le gabbie? | Apakah sudah latihan di kotak start?
+잔디에서 뛰어 봤나요? | Ist es schon auf Gras gelaufen? | ¿Ha corrido en hierba? | Il a déjà couru sur l’herbe ? | Ha già corso sull’erba? | Pernah lari di rumput?
+새벽 조교를 볼 수 있을까요? | Darf ich mir das Morgentraining ansehen? | ¿Puedo ver el entrenamiento de la mañana? | Je peux assister à l’entraînement du matin ? | Posso vedere l’allenamento del mattino? | Boleh saya lihat latihan pagi?
+훈련 영상이 있나요? | Haben Sie Videos vom Training? | ¿Tienen vídeos del entrenamiento? | Vous avez des vidéos de l’entraînement ? | Avete dei video dell’allenamento? | Ada video latihannya?
+조교 비용은 한 달에 얼마예요? | Wie hoch sind die Trainingskosten im Monat? | ¿Cuánto cuesta el entrenamiento al mes? | Combien coûte la pension d’entraînement par mois ? | Quanto costa l’allenamento al mese? | Berapa biaya latihan per bulan?
+단거리에 맞는다고 보세요? | Glauben Sie, dass ihm kurze Distanzen liegen? | ¿Cree que le van las distancias cortas? | Vous pensez qu’il est fait pour les courtes distances ? | Pensa che sia adatto alle distanze brevi? | Menurut Anda cocok untuk jarak pendek?
+장거리에 맞는다고 보세요? | Glauben Sie, dass ihm lange Distanzen liegen? | ¿Cree que le van las distancias largas? | Vous pensez qu’il est fait pour les longues distances ? | Pensa che sia adatto alle distanze lunghe? | Menurut Anda cocok untuk jarak jauh?
+문제가 있으면 바로 알려 주세요. | Sagen Sie mir bitte sofort Bescheid, wenn es ein Problem gibt. | Si hay algún problema, avíseme enseguida, por favor. | Prévenez-moi tout de suite s’il y a un problème. | Se c’è un problema, mi avvisi subito, per favore. | Kalau ada masalah, tolong segera beri tahu saya.
+일주일에 한 번씩 영상을 보내 주세요. | Schicken Sie mir bitte einmal pro Woche ein Video. | Envíeme un vídeo a la semana, por favor. | Envoyez-moi une vidéo par semaine, s’il vous plaît. | Mi mandi un video alla settimana, per favore. | Tolong kirim video seminggu sekali.
+언제 복귀할 수 있을까요? | Wann kann es wieder laufen? | ¿Cuándo podrá volver a correr? | Quand pourra-t-il recourir ? | Quando potrà tornare a correre? | Kapan bisa balapan lagi?
+서두르지 말고 천천히 해 주세요. | Lassen Sie sich bitte Zeit, es eilt nicht. | Sin prisa, tómese su tiempo. | Prenez votre temps, rien ne presse. | Faccia con calma, non c’è fretta. | Pelan-pelan saja, tidak usah buru-buru.
+걸을 때 조금 접니다. | Es lahmt ein wenig im Schritt. | Cojea un poco al paso. | Il boite un peu au pas. | Zoppica un po’ al passo. | Agak pincang waktu berjalan.
+왼쪽 앞다리가 조금 부었습니다. | Das linke Vorderbein ist etwas geschwollen. | Tiene la mano izquierda un poco hinchada. | L’antérieur gauche est un peu enflé. | L’anteriore sinistro è un po’ gonfio. | Kaki depan kirinya agak bengkak.
+산통이 온 것 같습니다. | Ich glaube, es hat eine Kolik. | Creo que tiene un cólico. | Je crois qu’il a une colique. | Credo che abbia una colica. | Sepertinya dia kolik.
+엑스레이를 찍어야 하나요? | Muss geröntgt werden? | ¿Hay que hacer radiografías? | Il faut faire des radios ? | Bisogna fare le radiografie? | Apakah perlu dirontgen?
+심한가요? | Ist es schlimm? | ¿Es grave? | C’est grave ? | È grave? | Apakah parah?
+어떻게 치료하나요? | Wie wird das behandelt? | ¿Cómo se trata? | Comment ça se soigne ? | Come si cura? | Bagaimana pengobatannya?
+수술비가 얼마예요? | Was kostet die Operation? | ¿Cuánto cuesta la operación? | Combien coûte l’opération ? | Quanto costa l’operazione? | Berapa biaya operasinya?
+위험이 큰가요? | Ist das Risiko groß? | ¿Es muy arriesgado? | C’est très risqué ? | È molto rischioso? | Apakah risikonya besar?
+며칠이나 쉬어야 하나요? | Wie viele Tage muss es pausieren? | ¿Cuántos días tiene que descansar? | Combien de jours de repos lui faut-il ? | Quanti giorni deve riposare? | Harus istirahat berapa hari?
+축하드립니다! | Herzlichen Glückwunsch! | ¡Enhorabuena! | Félicitations ! | Congratulazioni! | Selamat!
+아깝네요. 다음에 힘내세요. | Schade. Beim nächsten Mal klappt es. | Qué lástima. La próxima vez será. | Dommage. Ce sera pour la prochaine fois. | Peccato. Andrà meglio la prossima volta. | Sayang sekali. Semoga lain kali berhasil.
+오늘 주로는 어떤가요? | Wie ist das Geläuf heute? | ¿Cómo está la pista hoy? | Comment est la piste aujourd’hui ? | Com’è la pista oggi? | Bagaimana kondisi lintasan hari ini?
+오늘 경주가 몇 번 있어요? | Wie viele Rennen gibt es heute? | ¿Cuántas carreras hay hoy? | Il y a combien de courses aujourd’hui ? | Quante corse ci sono oggi? | Hari ini ada berapa balapan?
+첫 경주는 몇 시에 시작해요? | Wann beginnt das erste Rennen? | ¿A qué hora empieza la primera carrera? | À quelle heure est la première course ? | A che ora comincia la prima corsa? | Balapan pertama mulai jam berapa?
+[stud]
+말을 보러 왔어요. | Ich möchte mir Pferde ansehen. | He venido a ver caballos. | Je suis <venu/venue> voir des chevaux. | Sono <venuto/venuta> a vedere dei cavalli. | Saya datang untuk melihat kuda.
+씨수말을 보러 왔어요. | Ich möchte mir die Hengste ansehen. | He venido a ver los sementales. | Je suis <venu/venue> voir les étalons. | Sono <venuto/venuta> a vedere gli stalloni. | Saya datang untuk melihat pejantan.
+이 말의 부마가 뭐예요? | Wer ist der Vater dieses Pferdes? | ¿Quién es el padre de este caballo? | Qui est le père de ce cheval ? | Chi è il padre di questo cavallo? | Siapa bapak kuda ini?
+한번 걸려 봐 주세요. | Könnten Sie das Pferd bitte einmal vorführen? | ¿Puede hacerlo caminar un poco? | Vous pouvez le faire marcher un peu ? | Può farlo camminare un po’? | Tolong jalankan kudanya sebentar.
+만져 봐도 돼요? | Darf ich das Pferd anfassen? | ¿Puedo tocarlo? | Je peux le toucher ? | Posso toccarlo? | Boleh saya sentuh kudanya?
+이 말 정말 멋지네요. | Das ist wirklich ein schönes Pferd. | Es un caballo precioso. | C’est vraiment un beau cheval. | È davvero un bel cavallo. | Kuda ini bagus sekali.
+[mare]
+지금 임신 중이에요? | Ist sie tragend? | ¿Está preñada? | Elle est pleine ? | È gravida? | Sedang bunting?
+젖은 잘 먹나요? | Trinkt das Fohlen gut? | ¿Mama bien? | Il tète bien ? | Prende bene il latte? | Menyusunya lancar?
+[train]
+하루에 몇 미터를 뛰나요? | Wie viele Meter läuft das Pferd am Tag? | ¿Cuántos metros corre al día? | Il fait combien de mètres par jour ? | Quanti metri corre al giorno? | Sehari lari berapa meter?
+아픈 데는 없나요? | Hat das Pferd irgendwelche Beschwerden? | ¿Tiene alguna molestia? | Il a mal quelque part ? | Ha qualche problema fisico? | Ada bagian yang sakit?
+[rehab]
+회복은 어떤가요? | Wie verläuft die Genesung? | ¿Cómo va la recuperación? | Comment se passe la convalescence ? | Come procede il recupero? | Bagaimana pemulihannya?
+부기가 빠졌나요? | Ist die Schwellung zurückgegangen? | ¿Ha bajado la hinchazón? | L’enflure a diminué ? | Il gonfiore è passato? | Bengkaknya sudah hilang?
+[vet]
+결과는 언제 나와요? | Wann kommen die Ergebnisse? | ¿Cuándo salen los resultados? | Quand aurez-vous les résultats ? | Quando arrivano i risultati? | Kapan hasilnya keluar?
+보고서를 보내 주세요. | Könnten Sie mir den Bericht schicken? | ¿Me puede enviar el informe? | Vous pouvez m’envoyer le rapport ? | Mi può mandare la relazione? | Tolong kirimkan laporannya.
+비용이 얼마나 드나요? | Was wird das kosten? | ¿Cuánto costará? | Ça va coûter combien ? | Quanto verrà a costare? | Biayanya berapa?
+[horse]
+혈통이 어떤가요? | Wie ist die Abstammung? | ¿Qué pedigrí tiene? | Quelles sont ses origines ? | Com’è il pedigree? | Bagaimana silsilahnya?
+수말이에요, 암말이에요? | Ist es ein Hengst oder eine Stute? | ¿Es macho o hembra? | C’est un mâle ou une femelle ? | È maschio o femmina? | Jantan atau betina?
+말을 아주 좋아해요. | Ich mag Pferde sehr. | Me gustan mucho los caballos. | J’aime beaucoup les chevaux. | Mi piacciono molto i cavalli. | Saya suka sekali kuda.
+경주에서 이긴 적이 있나요? | Hat es schon ein Rennen gewonnen? | ¿Ha ganado alguna carrera? | Il a déjà gagné une course ? | Ha mai vinto una corsa? | Pernah menang balapan?

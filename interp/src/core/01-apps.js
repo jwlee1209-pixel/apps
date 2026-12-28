@@ -1,0 +1,4 @@
+// 같은 주소의 다른 앱에 넣어 둔 키와 내 소개: 설정 화면에서 단추를 보일 때와 눌렀을 때만 읽는다(읽기만 하고, 그 앱의 것은 건드리지 않는다)
+const APPS_ALL = { key: [['talk.key', '영어 통역'], ['tsuyaku.key', '일본어 통역'], ['kouyi.key', '중국어 통역'], ['deutsch.key', '독일어 통역'], ['espanol.key', '스페인어 통역'], ['francais.key', '불어 통역'], ['italiano.key', '이탈리아어 통역'], ['indonesia.key', '인도네시아어 통역'], ['nihongo.ai', '나란히 일본어']], gc: [['talk.gc'], ['tsuyaku.gc'], ['kouyi.gc'], ['deutsch.gc'], ['espanol.gc'], ['francais.gc'], ['italiano.gc'], ['indonesia.gc'], ['speak.gc'], ['nihongo.gc']], me: [['talk.v1', '영어 통역'], ['tsuyaku.v1', '일본어 통역'], ['kouyi.v1', '중국어 통역'], ['deutsch.v1', '독일어 통역'], ['espanol.v1', '스페인어 통역'], ['francais.v1', '불어 통역'], ['italiano.v1', '이탈리아어 통역'], ['indonesia.v1', '인도네시아어 통역']] };
+const notMine = list => list.filter(x => !x[0].startsWith(LANG.dir + '.'));
+const OTHER_APPS = { key: notMine(APPS_ALL.key), gc: notMine(APPS_ALL.gc).map(x => x[0]), me: notMine(APPS_ALL.me) };

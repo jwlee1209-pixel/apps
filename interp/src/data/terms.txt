@@ -1,0 +1,115 @@
+// 용어(Claude 에게 함께 보내는 것): 우리말 | 독일어 | 스페인어 | 불어 (; 는 같은 뜻의 다른 말)
+[core]
+씨수말 | Deckhengst | semental | étalon | stallone | pejantan;kuda pejantan
+씨암말 | Zuchtstute;Mutterstute | yegua de cría;yegua madre | poulinière | fattrice | induk betina;kuda induk
+자마 | Nachkommen;Nachzucht | descendencia;producto | produit;descendance | figli;discendenza | keturunan;anak
+외조부마 | Muttervater | abuelo materno | père de mère;grand-père maternel | nonno materno | kakek dari pihak ibu;bapak dari induk
+1세마 | Jährling | yearling | yearling | yearling | kuda umur satu tahun;yearling
+교배료 | Decktaxe | tarifa de cubrición;precio de la monta | prix de saillie;prix de la saillie | tassa di monta | biaya kawin;biaya pemacekan
+공태 | güst;nicht tragend | vacía | vide | vuota | tidak bunting;kosong
+유찰 | nicht verkauft;zurückgekauft | no vendido;retirado | racheté;non vendu | invenduto;ritirato | tidak terjual
+주행심사 | Probestart;Startmaschinentest | prueba de cajones;prueba de salida | essai aux stalles | prova alle gabbie | uji start
+부담중량 | Gewicht | peso | poids porté | peso | beban;berat beban
+[horse]
+씨수말 | Deckhengst;Hengst | semental;padrillo | étalon | stallone | pejantan;kuda pejantan
+씨암말 | Zuchtstute;Mutterstute | yegua de cría;yegua madre | poulinière | fattrice | induk betina;kuda induk
+암말 | Stute | yegua | jument | cavalla;giumenta | kuda betina
+거세마 | Wallach | castrado;capón | hongre | castrone | kuda kebiri;gelding
+망아지 | Fohlen | potrillo;rastra | poulain;foal | puledro | anak kuda
+수망아지 | Hengstfohlen | potro | poulain mâle | puledro maschio | anak kuda jantan
+암망아지 | Stutfohlen | potra;potranca | pouliche | puledra | anak kuda betina
+자마 | Nachkommen;Nachzucht;Produkt | descendencia;producto;hijo;hija | produit;descendance | figli;discendenza;prodotto | keturunan;anak
+이유한 망아지 | Absetzer | potro destetado | poulain sevré | puledro svezzato | anak kuda lepas sapih
+1세마 | Jährling | yearling;potro de un año | yearling | yearling | kuda umur satu tahun;yearling
+2세마 | Zweijähriger;Zweijährige | dosañero;potro de dos años | deux ans | due anni;puledro di due anni | kuda umur dua tahun
+3세마 | Dreijähriger;Dreijährige | tresañero;potro de tres años | trois ans | tre anni | kuda umur tiga tahun
+부마 | Vater | padre | père | padre | bapak;bapak kuda
+모마 | Mutter | madre | mère | madre | induk;ibu kuda
+외조부마 | Muttervater | abuelo materno | père de mère;grand-père maternel | nonno materno | kakek dari pihak ibu;bapak dari induk
+전형제 | Vollbruder | hermano completo;hermano propio | propre frère | fratello pieno | saudara kandung jantan
+전자매 | Vollschwester | hermana completa;hermana propia | propre sœur | sorella piena | saudara kandung betina
+반형제 | Halbbruder | medio hermano | demi-frère | fratellastro | saudara tiri jantan
+반자매 | Halbschwester | media hermana | demi-sœur | sorellastra | saudara tiri betina
+혈통 | Abstammung;Pedigree | genealogía;pedigrí | origines;pedigree | genealogia;pedigree | silsilah;garis keturunan
+더러브렛 | Vollblut;Vollblüter | pura sangre inglés | pur-sang;pur-sang anglais | purosangue;purosangue inglese | thoroughbred;kuda ras murni
+교배료 | Decktaxe;Deckgeld | tarifa de cubrición;precio de la monta | prix de saillie;prix de la saillie | tassa di monta | biaya kawin;biaya pemacekan
+교배 | Bedeckung;decken | cubrición;monta;cubrir | saillie;monte;saillir | monta;coprire | kawin;pemacekan;perkawinan
+교배 시즌 | Decksaison | temporada de monta | saison de monte | stagione di monta | musim kawin
+발정 | rossig;Rosse | en celo | en chaleur;chaleurs | in calore;calore | birahi
+임신 | tragend;trächtig | preñada;llena | pleine;gestante | gravida;piena | bunting;hamil
+공태 | güst;nicht tragend | vacía | vide | vuota | tidak bunting;kosong
+분만 | Abfohlung;abfohlen | parto;parir | poulinage;pouliner | parto;partorire | beranak;kelahiran;melahirkan
+분만 예정일 | Abfohltermin | fecha prevista del parto | date prévue du poulinage | data prevista del parto | perkiraan tanggal beranak
+유산 | Verfohlen;verfohlt | aborto;abortar | avortement;avorter | aborto | keguguran
+이유 | Absetzen;abgesetzt | destete | sevrage | svezzamento | sapih;penyapihan
+생존 망아지 보증 | Lebendfohlengarantie | garantía de potro vivo | garantie poulain vivant | garanzia puledro vivo | jaminan anak lahir hidup
+경매 | Auktion;Versteigerung | subasta;remate | vente;vente aux enchères | asta | lelang
+상장 번호 | Katalognummer | número de lote;lote | numéro de lot;lot | numero di lotto;lotto | nomor lot;nomor katalog
+유찰 | nicht verkauft;zurückgekauft | no vendido;retirado | racheté;non vendu | invenduto;ritirato | tidak terjual
+최저가 | Mindestpreis;Limit | precio de reserva | prix de réserve | prezzo di riserva | harga batas
+낙찰 | Zuschlag;zugeschlagen | adjudicado;adjudicación | adjugé;adjudication | aggiudicato;aggiudicazione | terjual;pemenang lelang
+조교사 | Trainer;Trainerin | entrenador;preparador;cuidador | entraîneur;entraîneuse | allenatore;allenatrice | pelatih
+기수 | Jockey;Reiter | jockey;jinete | jockey | fantino | joki
+마주 | Besitzer;Besitzerin | propietario;propietaria | propriétaire | proprietario;proprietaria | pemilik
+생산자 | Züchter;Züchterin | criador;criadora | éleveur;éleveuse | allevatore;allevatrice | peternak
+장제사 | Hufschmied | herrador | maréchal-ferrant;maréchal | maniscalco | tukang tapal;tukang ladam
+수의사 | Tierarzt;Tierärztin | veterinario;veterinaria | vétérinaire | veterinario;veterinaria | dokter hewan
+평보 | Schritt | paso | pas | passo | jalan;langkah
+속보 | Trab | trote | trot | trotto | derap;trot
+구보 | Galopp;Canter | galope;canter | galop;canter | galoppo;canter | canter;lari pelan
+순치 | Anreiten;Einreiten | doma;desbrave | débourrage | doma | penjinakan;latihan awal
+마방 | Box;Stall | box;cuadra;pesebrera | box;écurie | box;scuderia | kandang;istal
+방목장 | Koppel;Weide | prado;potrero | paddock;pré;herbage | paddock;prato | padang rumput;paddock
+예시장 | Führring | paddock;ruedo de exhibición | rond de présentation | tondino di presentazione | area pamer
+출발대 | Startmaschine;Startbox | cajones de salida;partidor | stalles de départ;stalle | gabbie di partenza;gabbia | kotak start;gerbang start
+주행심사 | Probestart;Startmaschinentest | prueba de cajones;prueba de salida | essai aux stalles | prova alle gabbie | uji start
+부담중량 | Gewicht;Handicap | peso;hándicap | poids porté;handicap | peso;handicap | beban;handicap
+대상경주 | Gruppe-Rennen;Listenrennen | gran premio;carrera de grupo;clásico | course de groupe;course listed | corsa di gruppo;listed | balapan grup
+잔디 주로 | Grasbahn | pista de hierba;pista de césped | piste en gazon;piste en herbe | pista in erba | lintasan rumput
+모래 주로 | Sandbahn | pista de arena | piste en sable;sable fibré | pista in sabbia | lintasan pasir
+마신 | Länge;Längen | cuerpo;cuerpos | longueur;longueurs | lunghezza;lunghezze | panjang badan
+파행 | lahm;Lahmheit | cojera;cojo;coja | boiterie;boiteux;boite | zoppia;zoppo;zoppa | pincang
+산통 | Kolik | cólico | colique;coliques | colica | kolik
+굴건염 | Sehnenschaden;Sehnenentzündung | tendinitis | tendinite | tendinite | radang tendon
+제엽염 | Hufrehe | laminitis;infosura | fourbure | laminite | laminitis;radang kuku
+골편 | Chip;Gelenkchip | chip óseo | chip;ostéochondrose | chip osseo | serpihan tulang
+방사선 사진 | Röntgenbild;Röntgenbilder | radiografía;placas | radio;radiographie | radiografia;lastra | rontgen;foto rontgen
+내시경 | Endoskopie | endoscopia | endoscopie | endoscopia | endoskopi
+발굽 | Huf;Hufe | casco;cascos | sabot;pied | zoccolo;zoccoli | kuku;kuku kuda
+구절 | Fessel;Fesselgelenk | menudillo | boulet | nodello | sendi fetlock
+비절 | Sprunggelenk | corvejón | jarret | garretto | sendi hock
+무릎 | Karpalgelenk;Vorderknie | rodilla;carpo | genou;carpe | ginocchio;carpo | lutut
+편자 | Hufeisen;Beschlag | herradura;herraje | fer;ferrure | ferro;ferratura | tapal;ladam;sepatu kuda
+건초 | Heu | heno | foin | fieno | jerami;rumput kering
+귀리 | Hafer | avena | avoine | avena | gandum;oat
+휴양 | Pause;Weidepause | descanso | repos;convalescence | riposo | istirahat
+워킹 머신 | Führanlage;Führmaschine | caminador | marcheur | giostra | alat jalan;walker
+[rail]
+승강장 | Gleis;Bahnsteig | andén;vía | quai;voie | binario | peron;jalur
+환승 | Umsteigen;Anschluss | transbordo;enlace | correspondance;changement | cambio;coincidenza | transit;ganti kereta
+연착 | Verspätung | retraso | retard | ritardo | terlambat;keterlambatan
+편도 | einfache Fahrt | ida | aller simple | solo andata | sekali jalan
+왕복 | hin und zurück | ida y vuelta | aller-retour | andata e ritorno | pulang pergi;PP
+고속열차 | ICE | AVE | TGV | Frecciarossa;Italo | Whoosh;kereta cepat
+대체 버스 | Schienenersatzverkehr | autobús sustitutivo | bus de remplacement | autobus sostitutivo | bus pengganti
+[car]
+경유 | Diesel | diésel;gasóleo | gazole;gasoil;diesel | gasolio;diesel | solar
+휘발유 | Benzin;Super | gasolina | essence;sans plomb | benzina | bensin;pertalite;pertamax
+자기 부담금 | Selbstbeteiligung | franquicia | franchise | franchigia | biaya risiko sendiri
+면허증 | Führerschein | carné de conducir;licencia de conducir | permis de conduire | patente | SIM;surat izin mengemudi
+견인 | Abschleppdienst | grúa | dépanneuse;dépannage | carro attrezzi | mobil derek
+[hotel]
+도시세 | Kurtaxe;Citytax | tasa turística | taxe de séjour | tassa di soggiorno | pajak wisata;retribusi wisatawan
+조식 포함 | Frühstück inklusive | desayuno incluido | petit-déjeuner compris | colazione inclusa | termasuk sarapan
+보증금 | Kaution | fianza;depósito | caution | cauzione;deposito | deposit;uang jaminan
+지상층 | Erdgeschoss | planta baja | rez-de-chaussée | piano terra | lantai dasar
+[health]
+처방전 | Rezept | receta | ordonnance | ricetta | resep;resep dokter
+접수 | Anmeldung | admisión;recepción | accueil | accettazione | pendaftaran
+부작용 | Nebenwirkung | efecto secundario | effet secondaire | effetto collaterale | efek samping
+알레르기 | Allergie | alergia | allergie | allergia | alergi
+응급실 | Notaufnahme | urgencias | urgences | pronto soccorso | UGD;unit gawat darurat
+[shop]
+세금 환급 | Tax-free;Mehrwertsteuerrückerstattung | devolución del IVA | détaxe | tax free;rimborso IVA | pengembalian pajak;tax refund
+교환 | Umtausch | cambio | échange | cambio | tukar;penukaran
+환불 | Rückerstattung | devolución;reembolso | remboursement | rimborso | pengembalian uang;refund

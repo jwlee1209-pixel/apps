@@ -1,0 +1,154 @@
+// 들린 말 | 숫자로 바꾼 글 | 노란 수 칩(;로 여럿). [말]
+[de]
+Kommen Sie alle drei mit? | Kommen Sie alle drei mit? | 
+Wir füttern alle drei Stunden. | Wir füttern alle 3 Stunden. | 3시간
+Das macht zwölf Euro fünfzig. | Das macht 12,50 Euro. | 12.50유로
+Die Stute kostet fünfundsiebzigtausend Euro. | Die Stute kostet 75.000 Euro. | 75,000유로
+Der Zug fährt um acht Uhr dreißig von Gleis sieben ab. | Der Zug fährt um 8:30 Uhr von Gleis 7 ab. | 8시 30분; 7번 승강장
+Frühstück gibt es von halb sieben bis zehn Uhr. | Frühstück gibt es von halb 7 bis 10 Uhr. | 6시 30분; 10시
+Treffen wir uns um Viertel vor acht. | Treffen wir uns um Viertel vor 8. | 7시 45분
+Es ist fünf vor halb neun. | Es ist 5 vor halb 9. | 8시 25분
+Wir treffen uns drei viertel acht am Eingang. | Wir treffen uns dreiviertel 8 am Eingang. | 7시 45분
+Ihr Zimmer ist im zweiten Stock, Zimmernummer zweihundertfünf. | Ihr Zimmer ist im 2. Stock, Zimmernummer 205. | 2층(우리나라식 3층); 객실 205호
+Der Termin ist am fünfzehnten März zweitausendsechsundzwanzig. | Der Termin ist am 15. März 2026. | 2026년 3월 15일
+Am dritten zehnten um sechzehn Uhr. | Am 3.10. um 16 Uhr. | 10월 3일; 16시(오후 4시)
+Das Fohlen ist eineinhalb Jahre alt. | Das Fohlen ist 1,5 Jahre alt. | 1년 반
+Eine dreijährige Stute, sie hat zweimal gewonnen. | Eine 3-jährige Stute, sie hat 2-mal gewonnen. | 3세; 2번
+Meine Nummer ist null eins sieben sechs, drei vier fünf sechs. | Meine Nummer ist 01763456. | 01763456
+Es kostet zwei Komma fünf Millionen Euro. | Es kostet 2,5 Millionen Euro. | 250만 유로
+Eine Million zweihunderttausend Euro. | 1.200.000 Euro. | 120만 유로
+In vierzehn Tagen kommt der Tierarzt. | In 14 Tagen kommt der Tierarzt. | 14일(2주라는 뜻일 때가 많아요)
+Um eins gibt es Mittagessen. | Um 1 gibt es Mittagessen. | 1시
+Haben Sie ein Zimmer für zwei Nächte und drei Personen? | Haben Sie ein Zimmer für 2 Nächte und 3 Personen? | 2박; 3명
+Das sind drei Euro und neunzig Cent. | Das sind 3,90 Euro. | 3.90유로
+Er läuft tausendsechshundert Meter in einer Minute und sechsunddreißig Sekunden. | Er läuft 1.600 Meter in einer Minute und 36 Sekunden. | 1,600m; 1분 36초
+Es dauert eine halbe Stunde, zehn Minuten zu Fuß. | Es dauert eine halbe Stunde, 10 Minuten zu Fuß. | 30분; 10분
+Zwanzig Prozent Rabatt. | 20 % Rabatt. | 20%
+Welche Nummer? Eins. | Welche Nummer? 1. | 
+Das kostet 1.200 € und 15,50 €. | Das kostet 1.200 € und 15,50 €. | 1,200유로; 15.50유로
+Um 20:15 Uhr abends beginnt die Auktion. | Um 20:15 Uhr abends beginnt die Auktion. | 20시 15분(저녁 8시 15분)
+Wir haben vierundzwanzigeinhalb Hektar. | Wir haben 24,5 Hektar. | 
+Die Decktaxe beträgt sechzigtausend Euro. | Die Decktaxe beträgt 60.000 Euro. | 60,000유로
+Bitte nehmen Sie eine Tablette alle acht Stunden. | Bitte nehmen Sie eine Tablette alle 8 Stunden. | 8시간
+Er lief in einer Minute und sechsunddreißig Komma fünf Sekunden. | Er lief in einer Minute und 36,5 Sekunden. | 1분 36.5초
+[es]
+¿Vienen ustedes dos? | ¿Vienen ustedes dos? | 
+Los dos caballos son míos. | Los 2 caballos son míos. | 2마리
+Son doce con cincuenta. | Son 12,50 euros. | 12.50유로
+La yegua cuesta setenta y cinco mil euros. | La yegua cuesta 75.000 euros. | 75,000유로
+El tren sale a las ocho y media del andén siete. | El tren sale a las 8 y media del andén 7. | 8시 30분; 7번 승강장
+El desayuno es de siete a diez y media. | El desayuno es de 7 a 10 y media. | 7시~10시 30분
+Quedamos a las ocho menos cuarto. | Quedamos a las 8 menos cuarto. | 7시 45분
+Son las once y treinta y cinco PM. | Son las 11:35 PM. | 오후 11시 35분
+Son las nueve menos diez de la noche. | Son las 9 menos 10 de la noche. | 밤 8시 50분
+Su habitación está en la segunda planta, habitación doscientos cinco. | Su habitación está en la 2.ª planta, habitación 205. | 2층(우리나라식 3층); 객실 205호
+La cita es el quince de marzo de dos mil veintiséis. | La cita es el 15 de marzo de 2026. | 2026년 3월 15일
+El primero de mayo está cerrado. | El 1 de mayo está cerrado. | 5월 1일
+Son tres euros con noventa céntimos. | Son 3,90 euros. | 3.90유로
+Es una potra de dos años, ha ganado tres carreras. | Es una potra de 2 años, ha ganado 3 carreras. | 2살(2세)
+Vale dos millones y medio de euros. | Vale 2,5 millones de euros. | 250만 유로
+Un millón doscientos mil euros. | 1.200.000 euros. | 120만 유로
+Volvemos dentro de quince días. | Volvemos dentro de 15 días. | 15일(2주라는 뜻일 때가 많아요)
+Corre mil seiscientos metros en un minuto treinta y seis segundos. | Corre 1.600 metros en un minuto 36 segundos. | 1,600m; 1분 36초
+Tarda media hora, diez minutos a pie. | Tarda media hora, 10 minutos a pie. | 30분; 10분
+Hay un veinte por ciento de descuento. | Hay un 20 % de descuento. | 20%
+¿Una habitación para dos noches y tres personas? | ¿Una habitación para 2 noches y 3 personas? | 2박; 3명
+Mi número es seis cinco cuatro, tres dos uno, nueve ocho siete. | Mi número es 654321987. | 
+A la una comemos. | A la 1 comemos. | 1시
+Contiene setenta y ocho recomendaciones. | Contiene 78 recomendaciones. | 
+La clase es a las dieciséis treinta. | La clase es a las 16:30. | 16시 30분(오후 4시 30분)
+Son tres horas y media en coche. | Son 3 horas y media en coche. | 3시간 반
+La cubrición cuesta sesenta mil euros. | La cubrición cuesta 60.000 euros. | 60,000유로
+Tome una pastilla cada ocho horas. | Tome una pastilla cada 8 horas. | 8시간
+Son 15,50 €. | Son 15,50 €. | 15.50유로
+Las dos están libres. | Las dos están libres. | 
+Lo hizo en un minuto y treinta y seis segundos. | Lo hizo en un minuto y 36 segundos. | 1분 36초
+[fr]
+Vous deux, venez ici. | Vous deux, venez ici. | 
+Ces deux juments sont pleines. | Ces 2 juments sont pleines. | 2마리
+Ça fait douze euros cinquante. | Ça fait 12,50 euros. | 12.50유로
+La jument coûte soixante-quinze mille euros. | La jument coûte 75 000 euros. | 75,000유로
+Le train part à huit heures trente, voie sept. | Le train part à 8h30, voie 7. | 8시 30분; 7번 승강장
+Le petit-déjeuner est servi de sept heures à dix heures et demie. | Le petit-déjeuner est servi de 7 heures à 10 heures et demie. | 7시; 10시 30분
+On se retrouve à huit heures moins le quart. | On se retrouve à 8 heures moins le quart. | 7시 45분
+Il est midi et demi. | Il est midi et demi. | 12시 30분
+Rendez-vous à neuf heures moins dix du soir. | Rendez-vous à 9 heures moins 10 du soir. | 저녁 8시 50분
+Votre chambre est au deuxième étage, chambre deux cent cinq. | Votre chambre est au 2e étage, chambre 205. | 2층(우리나라식 3층); 객실 205호
+Le rendez-vous est le quinze mars deux mille vingt-six. | Le rendez-vous est le 15 mars 2026. | 2026년 3월 15일
+C'est fermé le premier mai. | C'est fermé le 1er mai. | 5월 1일
+C'est trois euros et quatre-vingt-dix centimes. | C'est 3,90 euros. | 3.90유로
+C'est une pouliche de deux ans, elle a gagné trois courses. | C'est une pouliche de 2 ans, elle a gagné 3 courses. | 2살(2세)
+Il vaut deux millions et demi d'euros. | Il vaut 2,5 millions d'euros. | 250만 유로
+Un million deux cent mille euros. | 1 200 000 euros. | 120만 유로
+Le vétérinaire revient dans quinze jours. | Le vétérinaire revient dans 15 jours. | 15일(2주라는 뜻일 때가 많아요)
+Il court mille six cents mètres en une minute trente-six secondes. | Il court 1 600 mètres en une minute 36 secondes. | 1,600m; 1분 36초
+Ça prend une demi-heure, dix minutes à pied. | Ça prend une demi-heure, 10 minutes à pied. | 30분; 10분
+Il y a vingt pour cent de réduction. | Il y a 20 % de réduction. | 20%
+Une chambre pour deux nuits et trois personnes ? | Une chambre pour 2 nuits et 3 personnes ? | 2박; 3명
+Mon numéro est le zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit. | Mon numéro est le 06, 12, 34, 56, 78. | 06, 12, 34, 56, 78
+En mille neuf cent soixante-seize, trente pourcent du parc. | En 1976, 30 % du parc. | 1976년; 30%
+quatre-vingt-dix-sept, soixante et onze, quatre-vingts, quatre-vingt-un, cent un | 97, 71, 80, 81, 101 | 97, 71, 80, 81
+La saillie coûte soixante mille euros, poulain vivant. | La saillie coûte 60 000 euros, poulain vivant. | 60,000유로
+Prenez un comprimé toutes les huit heures. | Prenez un comprimé toutes les 8 heures. | 8시간
+C'est à deux heures de route. | C'est à 2 heures de route. | 2시간
+Les deux sont libres. | Les deux sont libres. | 
+Un café et une bière, ça fait six euros. | Un café et une bière, ça fait 6 euros. | 6유로
+Il y en a pour une heure. | Il y en a pour 1 heure. | 1시간
+Il a couru en une minute trente-six secondes. | Il a couru en une minute 36 secondes. | 1분 36초
+Il y a deux heures. | Il y a 2 heures. | 2시간
+[it]
+In quale albergo dormite voi due? | In quale albergo dormite voi due? | 
+I due cavalli sono miei. | I 2 cavalli sono miei. | 2마리
+Sono dodici euro e cinquanta. | Sono 12,50 euro. | 12.50유로
+La cavalla costa settantacinquemila euro. | La cavalla costa 75.000 euro. | 75,000유로
+Il treno parte alle otto e trenta dal binario sette. | Il treno parte alle 8:30 dal binario 7. | 8시 30분; 7번 승강장
+La colazione è dalle sette alle dieci e mezza. | La colazione è dalle 7 alle 10 e mezza. | 7시; 10시 30분
+Ci vediamo alle otto meno un quarto. | Ci vediamo alle 8 meno un quarto. | 7시 45분
+Sono le nove meno dieci di sera. | Sono le 9 meno 10 di sera. | 저녁 8시 50분
+La sua camera è al secondo piano, camera duecentocinque. | La sua camera è al 2° piano, camera 205. | 2층(우리나라식 3층); 객실 205호
+L'appuntamento è il quindici marzo duemilaventisei. | L'appuntamento è il 15 marzo 2026. | 2026년 3월 15일
+È chiuso il primo maggio. | È chiuso il 1° maggio. | 5월 1일
+Sono tre euro e novanta centesimi. | Sono 3,90 euro. | 3.90유로
+È una puledra di due anni, ha vinto tre corse. | È una puledra di 2 anni, ha vinto 3 corse. | 2살(2세); 3번
+Vale due milioni e mezzo di euro. | Vale 2,5 milioni di euro. | 250만 유로
+Un milione duecentomila euro. | 1.200.000 euro. | 120만 유로
+Torna tra quindici giorni. | Torna tra 15 giorni. | 15일(2주라는 뜻일 때가 많아요)
+Corre milleseicento metri in un minuto e trentasei secondi. | Corre 1.600 metri in un minuto e 36 secondi. | 1,600m; 1분 36초
+Ci vuole mezz'ora, dieci minuti a piedi. | Ci vuole mezz'ora, 10 minuti a piedi. | 30분; 10분
+C'è il venti per cento di sconto. | C'è il 20% di sconto. | 20%
+Una camera per due notti e tre persone? | Una camera per 2 notti e 3 persone? | 2박; 3명
+Il mio numero è tre quattro sette, uno due tre, quattro cinque sei sette. | Il mio numero è 3471234567. | 
+All'una mangiamo. | All'una mangiamo. | 1시
+La lezione è alle sedici e trenta. | La lezione è alle 16:30. | 16시 30분(오후 4시 30분)
+Sono tre ore e mezza in macchina. | Sono 3 ore e mezza in macchina. | 3시간 반
+Prenda una compressa ogni otto ore. | Prenda una compressa ogni 8 ore. | 8시간
+Fa dodici e cinquanta. | Fa 12,50 euro. | 12.50유로
+Ventuno, ventotto, trentatré, centotto, duemilacinquecento, centoventi mila. | 21, 28, 33, 108, 2.500, 120.000. | 2,500; 120,000
+Ha corso in un minuto e trentasei secondi. | Ha corso in un minuto e 36 secondi. | 1분 36초
+[id]
+harganya seratus lima puluh ribu rupiah | harganya 150.000 rupiah | 150,000루피아
+totalnya dua puluh lima ribu | totalnya 25.000 | 25,000
+kudanya satu setengah juta rupiah | kudanya 1,5 juta rupiah | 150만 루피아
+kereta berangkat jam delapan tiga puluh dari peron tujuh | kereta berangkat jam 8:30 dari peron 7 | 8시 30분; 7번 승강장
+jam setengah delapan pagi | jam setengah 8 pagi | 아침 7시 30분
+sarapan dari jam enam sampai jam sepuluh | sarapan dari jam 6 sampai jam 10 | 6시; 10시
+ketemu jam tujuh kurang seperempat | ketemu jam 7 kurang seperempat | 6시 45분
+jam delapan lewat lima belas malam | jam 8 lewat 15 malam | 저녁 8시 15분
+kamarnya di lantai dua nomor dua ratus lima | kamarnya di lantai 2 nomor 205 | 2층; 205번
+tanggal lima belas maret dua ribu dua puluh enam | tanggal 15 maret 2026 | 2026년 3월 15일
+umurnya tiga tahun | umurnya 3 tahun | 3살(3세)
+dua malam untuk tiga orang | 2 malam untuk 3 orang | 2박; 3명
+diskon dua puluh persen | diskon 20% | 20%
+nomor saya nol delapan satu dua tiga empat lima enam | nomor saya 08123456 | 08123456
+jalan kaki sepuluh menit | jalan kaki 10 menit | 10분
+sekitar satu setengah jam | sekitar 1,5 jam | 1시간 반
+satu juta dua ratus ribu rupiah | 1,2 juta rupiah | 120만 루피아
+diminum tiga kali sehari satu tablet | diminum 3 kali sehari 1 tablet | 3번
+salah satu dari kami | salah satu dari kami | 
+jam 3 sore | jam 3 sore | 오후 3시
+Rp 75.000 | Rp 75.000 | 75,000루피아
+tiga ribu lima ratus | 3.500 | 3,500
+seribu dua ratus meter | 1.200 meter | 1,200m
+sebelas ribu | 11.000 | 11,000
+waktunya satu menit tiga puluh enam detik | waktunya 1 menit 36 detik | 1분 36초
+semenit dua belas detik | semenit 12 detik | 1분 12초

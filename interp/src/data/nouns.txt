@@ -1,0 +1,315 @@
+// 낱말: 우리말;다른 말 | 독일어(der 낱말/여럿) | 스페인어(el·la) | 불어(le·la·l', 관사로 모르면 :f) | 이탈리아어(il·la…) | 인도네시아어.  ~ 셀 수 없음  + 늘 여럿
+화장실;변소 | die Toilette/Toiletten | el baño | les toilettes+ | il bagno/bagni | toilet
+역;기차역;중앙역 | der Bahnhof/Bahnhöfe | la estación | la gare | la stazione | stasiun
+지하철역;지하철 | die U-Bahn-Station/U-Bahn-Stationen | la estación de metro/estaciones de metro | la station de métro/stations de métro | la stazione della metropolitana/stazioni della metropolitana | stasiun MRT
+버스정류장;정류장;버스정거장 | die Bushaltestelle/Bushaltestellen | la parada de autobús/paradas de autobús | l'arrêt de bus/arrêts de bus:m | la fermata dell’autobus/fermate dell’autobus | halte bus
+택시승강장;택시정류장;택시타는곳 | der Taxistand/Taxistände | la parada de taxis/paradas de taxis | la station de taxis/stations de taxis | il posteggio dei taxi | pangkalan taksi
+공항 | der Flughafen/Flughäfen | el aeropuerto | l'aéroport/aéroports:m | l'aeroporto/aeroporti:m | bandara
+출구;나가는곳 | der Ausgang/Ausgänge | la salida | la sortie | l'uscita/uscite:f | pintu keluar
+입구;들어가는곳 | der Eingang/Eingänge | la entrada | l'entrée/entrées:f | l'ingresso/ingressi:m | pintu masuk
+매표소;표사는곳;표파는곳;매표창구 | der Fahrkartenschalter/Fahrkartenschalter | la taquilla | le guichet | la biglietteria | loket tiket
+승강장;플랫폼;타는곳 | der Bahnsteig/Bahnsteige | el andén/andenes | le quai | il binario/binari | peron
+안내소;관광안내소;안내데스크 | die Touristeninformation/Touristeninformationen | la oficina de turismo/oficinas de turismo | l'office de tourisme/offices de tourisme:m | l'ufficio turistico/uffici turistici:m | pusat informasi
+프런트;프론트;안내대 | die Rezeption/Rezeptionen | la recepción/recepciones | la réception/réceptions | la reception/reception | resepsionis
+엘리베이터;승강기 | der Aufzug/Aufzüge | el ascensor | l'ascenseur/ascenseurs:m | l'ascensore/ascensori:m | lift
+계단 | die Treppe/Treppen | la escalera | l'escalier/escaliers:m | la scala/scale | tangga
+호텔;숙소 | das Hotel/Hotels | el hotel | l'hôtel/hôtels:m | l'albergo/alberghi:m | hotel
+방;객실 | das Zimmer/Zimmer | la habitación/habitaciones | la chambre | la camera | kamar
+일인실;싱글룸;1인실 | das Einzelzimmer/Einzelzimmer | la habitación individual/habitaciones individuales | la chambre simple/chambres simples | la camera singola/camere singole | kamar single
+이인실;더블룸;2인실 | das Doppelzimmer/Doppelzimmer | la habitación doble/habitaciones dobles | la chambre double/chambres doubles | la camera doppia/camere doppie | kamar double
+식당;레스토랑;음식점;밥집 | das Restaurant/Restaurants | el restaurante | le restaurant | il ristorante/ristoranti | restoran
+한식당;한국식당;한국음식점 | das koreanische Restaurant/koreanischen Restaurants | el restaurante coreano/restaurantes coreanos | le restaurant coréen/restaurants coréens | il ristorante coreano/ristoranti coreani | restoran Korea
+카페;커피숍;커피점 | das Café/Cafés | la cafetería | le café/cafés | il bar/bar | kafe
+약국 | die Apotheke/Apotheken | la farmacia | la pharmacie | la farmacia/farmacie | apotek
+병원 | das Krankenhaus/Krankenhäuser | el hospital | l'hôpital/hôpitaux:m | l'ospedale/ospedali:m | rumah sakit
+응급실 | die Notaufnahme/Notaufnahmen | las urgencias+ | les urgences+ | il pronto soccorso | unit gawat darurat
+은행 | die Bank/Banken | el banco | la banque | la banca/banche | bank
+환전소;환전하는곳 | die Wechselstube/Wechselstuben | la casa de cambio/casas de cambio | le bureau de change/bureaux de change | l'ufficio di cambio/uffici di cambio:m | tempat penukaran uang
+현금인출기;ATM;에이티엠 | der Geldautomat/Geldautomaten | el cajero automático/cajeros automáticos | le distributeur de billets/distributeurs de billets | il bancomat/bancomat | ATM
+슈퍼마켓;마트;슈퍼 | der Supermarkt/Supermärkte | el supermercado | le supermarché | il supermercato/supermercati | supermarket
+편의점;매점 | der Kiosk/Kioske | la tienda de conveniencia/tiendas de conveniencia | la supérette | il minimarket/minimarket | minimarket
+백화점 | das Kaufhaus/Kaufhäuser | los grandes almacenes+ | le grand magasin/grands magasins | il grande magazzino/grandi magazzini | mal
+시장 | der Markt/Märkte | el mercado | le marché | il mercato/mercati | pasar
+빵집;제과점 | die Bäckerei/Bäckereien | la panadería | la boulangerie | la panetteria | toko roti
+서점;책방 | die Buchhandlung/Buchhandlungen | la librería | la librairie | la libreria | toko buku
+우체국 | die Post/Post | la oficina de correos/oficinas de correos | la poste | l'ufficio postale/uffici postali:m | kantor pos
+경찰서;파출소 | die Polizeiwache/Polizeiwachen | la comisaría | le commissariat | la stazione di polizia/stazioni di polizia | kantor polisi
+대사관;한국대사관 | die koreanische Botschaft/koreanischen Botschaften | la embajada de Corea/embajadas de Corea | l'ambassade de Corée/ambassades de Corée:f | l'ambasciata di Corea/ambasciate di Corea:f | kedutaan Korea
+주차장 | der Parkplatz/Parkplätze | el aparcamiento | le parking | il parcheggio/parcheggi | tempat parkir
+주유소 | die Tankstelle/Tankstellen | la gasolinera | la station-service/stations-service | il distributore di benzina/distributori di benzina | SPBU
+충전소;전기차충전소 | die Ladestation/Ladestationen | el punto de recarga/puntos de recarga | la borne de recharge/bornes de recharge | la colonnina di ricarica/colonnine di ricarica | stasiun pengisian listrik
+정비소;카센터 | die Werkstatt/Werkstätten | el taller | le garage | l'officina/officine:f | bengkel
+박물관;미술관 | das Museum/Museen | el museo | le musée | il museo/musei | museum
+성당;교회 | die Kirche/Kirchen | la iglesia | l'église/églises:f | la chiesa/chiese | gereja
+성;궁전 | das Schloss/Schlösser | el palacio | le château/châteaux | il castello/castelli | istana
+공원 | der Park/Parks | el parque | le parc | il parco/parchi | taman
+해변;바다 | der Strand/Strände | la playa | la plage | la spiaggia/spiagge | pantai
+시내;중심가;도심 | das Stadtzentrum/Stadtzentren | el centro | le centre-ville | il centro | pusat kota
+관광지 | die Sehenswürdigkeit/Sehenswürdigkeiten | el lugar de interés/lugares de interés | le site touristique/sites touristiques | l'attrazione turistica/attrazioni turistiche:f | tempat wisata
+가게;상점 | das Geschäft/Geschäfte | la tienda | le magasin | il negozio/negozi | toko
+기념품 가게;기념품점;선물가게 | der Souvenirladen/Souvenirläden | la tienda de recuerdos/tiendas de recuerdos | la boutique de souvenirs/boutiques de souvenirs | il negozio di souvenir/negozi di souvenir | toko oleh-oleh
+흡연실;흡연구역;담배피우는곳 | der Raucherbereich/Raucherbereiche | la zona de fumadores/zonas de fumadores | l'espace fumeurs/espaces fumeurs:m | l'area fumatori/aree fumatori:f | area merokok
+분실물 센터;유실물센터;분실물보관소 | das Fundbüro/Fundbüros | la oficina de objetos perdidos/oficinas de objetos perdidos | le bureau des objets trouvés/bureaux des objets trouvés | l'ufficio oggetti smarriti/uffici oggetti smarriti:m | bagian barang hilang
+짐 보관소;물품보관함;코인로커;보관함;라커 | das Schließfach/Schließfächer | la consigna | la consigne | il deposito bagagli/depositi bagagli | tempat penitipan barang
+수하물 찾는 곳;짐찾는곳 | die Gepäckausgabe/Gepäckausgaben | la recogida de equipajes/recogidas de equipajes | la livraison des bagages/livraisons des bagages | il ritiro bagagli/ritiri bagagli | pengambilan bagasi
+탑승구;게이트 | das Gate/Gates | la puerta de embarque/puertas de embarque | la porte d’embarquement/portes d’embarquement | l'uscita d’imbarco/uscite d’imbarco:f | gerbang keberangkatan
+면세점 | der Duty-free-Shop/Duty-free-Shops | la tienda libre de impuestos/tiendas libres de impuestos | la boutique hors taxes/boutiques hors taxes | il duty free/duty free | toko bebas bea
+렌터카 회사;렌터카사무실;렌터카 | die Autovermietung/Autovermietungen | la empresa de alquiler de coches/empresas de alquiler de coches | l'agence de location de voitures/agences de location de voitures:f | l'autonoleggio/autonoleggi:m | tempat sewa mobil
+회의실;회의장 | der Besprechungsraum/Besprechungsräume | la sala de reuniones/salas de reuniones | la salle de réunion/salles de réunion | la sala riunioni/sale riunioni | ruang rapat
+전시장;전시회장;박람회장 | die Messehalle/Messehallen | el recinto ferial/recintos feriales | le hall d’exposition/halls d’exposition | il padiglione/padiglioni | ruang pameran
+수영장 | das Schwimmbad/Schwimmbäder | la piscina | la piscine | la piscina/piscine | kolam renang
+헬스장;운동하는곳;피트니스 | der Fitnessraum/Fitnessräume | el gimnasio | la salle de sport/salles de sport | la palestra/palestre | gym
+세탁소;빨래방 | die Wäscherei/Wäschereien | la lavandería | la laverie | la lavanderia | binatu
+자리;좌석 | der Platz/Plätze | el asiento | la place | il posto/posti | tempat duduk
+창가 자리;창가쪽자리;창쪽자리 | der Fensterplatz/Fensterplätze | el asiento de ventanilla/asientos de ventanilla | la place côté fenêtre/places côté fenêtre | il posto vicino al finestrino/posti vicino al finestrino | kursi dekat jendela
+통로 자리;통로쪽자리;복도쪽자리;복도자리 | der Gangplatz/Gangplätze | el asiento de pasillo/asientos de pasillo | la place côté couloir/places côté couloir | il posto lato corridoio/posti lato corridoio | kursi dekat lorong
+테이블;식탁 | der Tisch/Tische | la mesa | la table | il tavolo/tavoli | meja
+버스 | der Bus/Busse | el autobús/autobuses | le bus | l'autobus/autobus:m | bus
+기차;열차 | der Zug/Züge | el tren | le train | il treno/treni | kereta
+고속열차;고속철;고속철도 | der ICE/ICEs | el AVE | le TGV | il treno ad alta velocità/treni ad alta velocità | kereta cepat
+비행기;항공편 | der Flug/Flüge | el vuelo | le vol | il volo/voli | pesawat
+택시 | das Taxi/Taxis | el taxi | le taxi | il taxi/taxi | taksi
+차;자동차 | das Auto/Autos | el coche | la voiture | la macchina/macchine | mobil
+자전거 | das Fahrrad/Fahrräder | la bicicleta | le vélo | la bicicletta/biciclette | sepeda
+배;유람선;여객선 | das Schiff/Schiffe | el barco | le bateau/bateaux | la nave/navi | kapal
+막차;마지막열차;마지막기차;마지막차 | der letzte Zug/letzten Züge | el último tren/últimos trenes | le dernier train/derniers trains | l'ultimo treno/ultimi treni:m | kereta terakhir
+첫차;첫열차;첫기차 | der erste Zug/ersten Züge | el primer tren/primeros trenes | le premier train/premiers trains | il primo treno/primi treni | kereta pertama
+표;승차권;티켓;기차표 | die Fahrkarte/Fahrkarten | el billete | le billet | il biglietto/biglietti | tiket
+입장권 | die Eintrittskarte/Eintrittskarten | la entrada | le billet d’entrée/billets d’entrée | il biglietto d’ingresso/biglietti d’ingresso | tiket masuk
+편도표;편도;편도승차권 | die einfache Fahrkarte/einfachen Fahrkarten | el billete de ida/billetes de ida | l'aller simple/allers simples:m | il biglietto di sola andata/biglietti di sola andata | tiket sekali jalan
+왕복표;왕복;왕복승차권 | die Hin- und Rückfahrkarte/Hin- und Rückfahrkarten | el billete de ida y vuelta/billetes de ida y vuelta | l'aller-retour/allers-retours:m | il biglietto di andata e ritorno/biglietti di andata e ritorno | tiket pulang pergi
+일일권;하루권;1일권 | die Tageskarte/Tageskarten | el billete de un día/billetes de un día | le forfait journée/forfaits journée | il biglietto giornaliero/biglietti giornalieri | tiket harian
+여권 | der Pass/Pässe | el pasaporte | le passeport | il passaporto/passaporti | paspor
+신분증 | der Ausweis/Ausweise | el documento de identidad/documentos de identidad | la pièce d’identité/pièces d’identité | il documento d’identità/documenti d’identità | kartu identitas
+운전면허증;면허증 | der Führerschein/Führerscheine | el carné de conducir/carnés de conducir | le permis de conduire/permis de conduire | la patente/patenti | SIM
+국제운전면허증;국제면허증 | der internationale Führerschein/internationalen Führerscheine | el permiso internacional de conducir/permisos internacionales de conducir | le permis de conduire international/permis de conduire internationaux | la patente internazionale/patenti internazionali | SIM internasional
+탑승권;보딩패스 | die Bordkarte/Bordkarten | la tarjeta de embarque/tarjetas de embarque | la carte d’embarquement/cartes d’embarquement | la carta d’imbarco/carte d’imbarco | boarding pass
+비자 | das Visum/Visa | el visado | le visa/visas | il visto/visti | visa
+짐;가방;수하물 | das Gepäck~ | el equipaje~ | les bagages+ | i bagagli+ | barang
+여행가방;캐리어;트렁크 | der Koffer/Koffer | la maleta | la valise | la valigia/valigie | koper
+손가방;핸드백 | die Handtasche/Handtaschen | el bolso | le sac à main/sacs à main | la borsa/borse | tas tangan
+배낭;백팩 | der Rucksack/Rucksäcke | la mochila | le sac à dos/sacs à dos | lo zaino/zaini | ransel
+지갑 | das Portemonnaie/Portemonnaies | la cartera | le portefeuille | il portafoglio/portafogli | dompet
+휴대폰;핸드폰;전화기;스마트폰;휴대전화 | das Handy/Handys | el móvil/móviles | le téléphone portable/téléphones portables | il cellulare/cellulari | ponsel
+노트북;컴퓨터 | der Laptop/Laptops | el portátil/portátiles | l'ordinateur portable/ordinateurs portables:m | il computer portatile/computer portatili | laptop
+카메라;사진기 | die Kamera/Kameras | la cámara | l'appareil photo/appareils photo:m | la macchina fotografica/macchine fotografiche | kamera
+안경 | die Brille/Brillen | las gafas+ | les lunettes+ | gli occhiali+ | kacamata
+시계;손목시계 | die Uhr/Uhren | el reloj | la montre | l'orologio/orologi:m | jam tangan
+열쇠;방열쇠 | der Schlüssel/Schlüssel | la llave | la clé | la chiave/chiavi | kunci
+카드키;방카드;카드열쇠 | die Zimmerkarte/Zimmerkarten | la tarjeta de la habitación/tarjetas de la habitación | la carte de la chambre/cartes de la chambre | la tessera della camera/tessere della camera | kartu kamar
+우산 | der Regenschirm/Regenschirme | el paraguas/paraguas | le parapluie | l'ombrello/ombrelli:m | payung
+외투;코트;겉옷;재킷 | die Jacke/Jacken | la chaqueta | la veste | la giacca/giacche | jaket
+모자 | die Mütze/Mützen | el sombrero | le chapeau/chapeaux | il cappello/cappelli | topi
+신발;구두;운동화 | die Schuhe+ | los zapatos+ | les chaussures+ | le scarpe+ | sepatu
+양말 | die Socken+ | los calcetines+ | les chaussettes+ | i calzini+ | kaus kaki
+옷 | die Kleidung~ | la ropa~ | les vêtements+ | i vestiti+ | baju
+신용카드;카드 | die Kreditkarte/Kreditkarten | la tarjeta de crédito/tarjetas de crédito | la carte de crédit/cartes de crédit | la carta di credito/carte di credito | kartu kredit
+현금 | das Bargeld~ | el efectivo~ | l'argent liquide:m~ | i contanti+ | uang tunai
+잔돈;동전;거스름돈 | das Kleingeld~ | el cambio~ | la monnaie~ | gli spiccioli+ | uang kecil
+돈 | das Geld~ | el dinero~ | l'argent:m~ | i soldi+ | uang
+충전기;휴대폰충전기 | das Ladegerät/Ladegeräte | el cargador | le chargeur | il caricabatterie/caricabatterie | charger
+보조배터리 | die Powerbank/Powerbanks | la batería externa/baterías externas | la batterie externe/batteries externes | la batteria esterna/batterie esterne | power bank
+변환플러그;어댑터;돼지코;플러그 | der Steckdosenadapter/Steckdosenadapter | el adaptador de enchufe/adaptadores de enchufe | l'adaptateur de prise/adaptateurs de prise:m | l'adattatore per la presa/adattatori per la presa:m | adaptor colokan
+콘센트 | die Steckdose/Steckdosen | el enchufe | la prise électrique/prises électriques | la presa elettrica/prese elettriche | stopkontak
+유심;유심카드;심카드 | die SIM-Karte/SIM-Karten | la tarjeta SIM/tarjetas SIM | la carte SIM/cartes SIM | la scheda SIM/schede SIM | kartu SIM
+와이파이;무선인터넷 | das WLAN~ | el wifi~ | le wifi~ | il wifi~ | wifi
+와이파이 비밀번호;와이파이비번;비밀번호 | das WLAN-Passwort/WLAN-Passwörter | la contraseña del wifi/contraseñas del wifi | le mot de passe du wifi/mots de passe du wifi | la password del wifi/password del wifi | kata sandi wifi
+수건;타월 | die Handtücher+ | las toallas+ | les serviettes+ | gli asciugamani+ | handuk
+이불;담요 | die Decke/Decken | la manta | la couverture | la coperta/coperte | selimut
+베개 | das Kissen/Kissen | la almohada | l'oreiller/oreillers:m | il cuscino/cuscini | bantal
+휴지;화장지;두루마리휴지 | das Toilettenpapier~ | el papel higiénico~ | le papier toilette~ | la carta igienica~ | tisu toilet
+냅킨;티슈 | die Servietten+ | las servilletas+ | les serviettes en papier+ | i tovaglioli+ | tisu
+비누 | die Seife~ | el jabón~ | le savon~ | il sapone~ | sabun
+샴푸 | das Shampoo~ | el champú~ | le shampooing~ | lo shampoo~ | sampo
+칫솔 | die Zahnbürste/Zahnbürsten | el cepillo de dientes/cepillos de dientes | la brosse à dents/brosses à dents | lo spazzolino/spazzolini | sikat gigi
+치약 | die Zahnpasta~ | la pasta de dientes~ | le dentifrice~ | il dentifricio~ | pasta gigi
+드라이기;헤어드라이어;드라이어 | der Föhn/Föhne | el secador de pelo/secadores de pelo | le sèche-cheveux/sèche-cheveux | l'asciugacapelli/asciugacapelli:m | pengering rambut
+다리미 | das Bügeleisen/Bügeleisen | la plancha | le fer à repasser/fers à repasser | il ferro da stiro/ferri da stiro | setrika
+슬리퍼 | die Hausschuhe+ | las zapatillas+ | les chaussons+ | le pantofole+ | sandal
+옷걸이 | die Kleiderbügel+ | las perchas+ | les cintres+ | le grucce+ | gantungan baju
+에어컨;냉방 | die Klimaanlage/Klimaanlagen | el aire acondicionado~ | la climatisation~ | l'aria condizionata:f~ | AC
+난방;히터 | die Heizung/Heizungen | la calefacción~ | le chauffage~ | il riscaldamento~ | pemanas
+불;전등;조명 | das Licht/Lichter | la luz/luces | la lumière | la luce/luci | lampu
+창문;창 | das Fenster/Fenster | la ventana | la fenêtre | la finestra/finestre | jendela
+문;방문 | die Tür/Türen | la puerta | la porte | la porta/porte | pintu
+텔레비전;티비;TV | der Fernseher/Fernseher | la televisión/televisiones | la télévision/télévisions | la televisione/televisioni | televisi
+샤워기;샤워 | die Dusche/Duschen | la ducha | la douche | la doccia/docce | shower
+변기 | die Toilette/Toiletten | el inodoro | les toilettes+ | il water/water | toilet
+온수;뜨거운물;더운물 | das warme Wasser~ | el agua caliente:f~ | l'eau chaude:f~ | l'acqua calda:f~ | air panas
+리모컨;리모콘 | die Fernbedienung/Fernbedienungen | el mando a distancia/mandos a distancia | la télécommande | il telecomando/telecomandi | remote
+금고 | der Safe/Safes | la caja fuerte/cajas fuertes | le coffre-fort/coffres-forts | la cassaforte/casseforti | brankas
+물;생수 | das Wasser~ | el agua~ | l'eau:f~ | l'acqua:f~ | air putih
+탄산수;탄산물;가스있는물 | das Wasser mit Kohlensäure~ | el agua con gas~ | l'eau gazeuse:f~ | l'acqua frizzante:f~ | air soda
+맹물;탄산없는물;가스없는물;일반물 | das stille Wasser~ | el agua sin gas~ | l'eau plate:f~ | l'acqua naturale:f~ | air putih
+수돗물 | das Leitungswasser~ | el agua del grifo~ | la carafe d’eau/carafes d’eau | l'acqua del rubinetto:f~ | air keran
+찬물;얼음물;시원한물 | das kalte Wasser~ | el agua fría~ | l'eau fraîche:f~ | l'acqua fresca:f~ | air dingin
+얼음 | das Eis~ | el hielo~ | les glaçons+ | il ghiaccio~ | es batu
+커피 | der Kaffee/Kaffee | el café/cafés | le café | il caffè | kopi
+아메리카노 | der Americano/Americanos | el café americano/cafés americanos | le café allongé/cafés allongés | il caffè americano/caffè americani | kopi americano
+라떼;카페라떼;라테;카페라테 | der Milchkaffee/Milchkaffee | el café con leche/cafés con leche | le café au lait/cafés au lait | il caffè latte/caffè latte | kopi susu
+에스프레소 | der Espresso/Espressos | el café solo/cafés solos | l'expresso/expressos:m | il caffè | espreso
+카푸치노 | der Cappuccino/Cappuccinos | el capuchino | le cappuccino | il cappuccino/cappuccini | cappuccino
+홍차;따뜻한차;티 | der Tee/Tee | el té/tés | le thé | il tè/tè | teh
+녹차 | der grüne Tee~ | el té verde/tés verdes | le thé vert/thés verts | il tè verde/tè verdi | teh hijau
+주스;오렌지주스 | der Orangensaft~ | el zumo de naranja/zumos de naranja | le jus d’orange/jus d’orange | il succo d’arancia/succhi d’arancia | jus jeruk
+콜라 | die Cola/Cola | la Coca-Cola/Coca-Colas | le Coca/Cocas | la Coca-Cola/Coca-Cole | Coca-Cola
+맥주 | das Bier/Bier | la cerveza | la bière | la birra/birre | bir
+생맥주 | das Bier vom Fass~ | la caña | la bière pression/bières pression | la birra alla spina/birre alla spina | bir draft
+무알코올 맥주;알코올없는맥주 | das alkoholfreie Bier~ | la cerveza sin alcohol/cervezas sin alcohol | la bière sans alcool/bières sans alcool | la birra analcolica/birre analcoliche | bir tanpa alkohol
+와인;포도주 | der Wein~ | el vino~ | le vin~ | il vino~ | anggur
+레드와인;적포도주;붉은와인 | der Rotwein~ | el vino tinto~ | le vin rouge~ | il vino rosso~ | anggur merah
+화이트와인;백포도주 | der Weißwein~ | el vino blanco~ | le vin blanc~ | il vino bianco~ | anggur putih
+우유 | die Milch~ | la leche~ | le lait~ | il latte~ | susu
+메뉴;메뉴판;차림표 | die Speisekarte/Speisekarten | la carta | la carte | il menù/menù | menu
+영어 메뉴;영어메뉴판 | die englische Speisekarte/englischen Speisekarten | la carta en inglés/cartas en inglés | la carte en anglais/cartes en anglais | il menù in inglese/menù in inglese | menu bahasa Inggris
+계산서 | die Rechnung/Rechnungen | la cuenta | l'addition/additions:f | il conto/conti | bon
+영수증 | die Quittung/Quittungen | el recibo | le reçu | la ricevuta/ricevute | struk
+포크 | die Gabel/Gabeln | el tenedor | la fourchette | la forchetta/forchette | garpu
+숟가락;스푼 | der Löffel/Löffel | la cuchara | la cuillère | il cucchiaio/cucchiai | sendok
+칼;나이프 | das Messer/Messer | el cuchillo | le couteau/couteaux | il coltello/coltelli | pisau
+젓가락 | die Stäbchen+ | los palillos+ | les baguettes chinoises+ | le bacchette+ | sumpit
+접시;앞접시;빈접시 | der Teller/Teller | el plato | l'assiette/assiettes:f | il piatto/piatti | piring
+컵;잔;유리잔 | das Glas/Gläser | el vaso | le verre | il bicchiere/bicchieri | gelas
+빨대 | der Strohhalm/Strohhalme | la pajita | la paille | la cannuccia/cannucce | sedotan
+소금 | das Salz~ | la sal~ | le sel~ | il sale~ | garam
+후추 | der Pfeffer~ | la pimienta~ | le poivre~ | il pepe~ | merica
+설탕 | der Zucker~ | el azúcar~ | le sucre~ | lo zucchero~ | gula
+버터 | die Butter~ | la mantequilla~ | le beurre~ | il burro~ | mentega
+빵 | das Brot~ | el pan~ | le pain~ | il pane~ | roti
+케첩 | der Ketchup~ | el kétchup~ | le ketchup~ | il ketchup~ | saus tomat
+고추장;매운소스;핫소스 | die scharfe Soße~ | la salsa picante~ | la sauce piquante~ | la salsa piccante~ | sambal
+치즈 | der Käse~ | el queso~ | le fromage~ | il formaggio~ | keju
+달걀;계란 | die Eier+ | los huevos+ | les œufs+ | le uova+ | telur
+고기 | das Fleisch~ | la carne~ | la viande~ | la carne~ | daging
+돼지고기 | das Schweinefleisch~ | la carne de cerdo~ | le porc~ | la carne di maiale~ | daging babi
+소고기;쇠고기 | das Rindfleisch~ | la carne de ternera~ | le bœuf~ | la carne di manzo~ | daging sapi
+닭고기;치킨 | das Hähnchen~ | el pollo~ | le poulet~ | il pollo~ | ayam
+양고기 | das Lammfleisch~ | el cordero~ | l'agneau:m~ | l'agnello:m~ | daging kambing
+말고기 | das Pferdefleisch~ | la carne de caballo~ | la viande de cheval~ | la carne di cavallo~ | daging kuda
+생선 | der Fisch~ | el pescado~ | le poisson~ | il pesce~ | ikan
+해산물 | die Meeresfrüchte+ | el marisco~ | les fruits de mer+ | i frutti di mare+ | makanan laut
+새우 | die Garnelen+ | las gambas+ | les crevettes+ | i gamberi+ | udang
+조개;조개류 | die Muscheln+ | los moluscos+ | les coquillages+ | i molluschi+ | kerang
+견과류;견과;땅콩 | die Nüsse+ | los frutos secos+ | les noix+ | le noci+ | kacang
+밀가루;글루텐 | das Gluten~ | el gluten~ | le gluten~ | il glutine~ | gluten
+유제품 | die Milchprodukte+ | los productos lácteos+ | les produits laitiers+ | i latticini+ | produk susu
+양파 | die Zwiebeln+ | la cebolla~ | les oignons+ | le cipolle+ | bawang bombai
+마늘 | der Knoblauch~ | el ajo~ | l'ail:m~ | l'aglio:m~ | bawang putih
+고수;고수풀 | der Koriander~ | el cilantro~ | la coriandre~ | il coriandolo~ | daun ketumbar
+고추 | die Chilis+ | el picante~ | le piment~ | il peperoncino~ | cabai
+샐러드 | der Salat/Salate | la ensalada | la salade | l'insalata/insalate:f | salad
+수프;스프;국 | die Suppe/Suppen | la sopa | la soupe | la zuppa/zuppe | sup
+밥;쌀밥;공기밥 | der Reis~ | el arroz~ | le riz~ | il riso~ | nasi
+파스타;스파게티 | die Pasta~ | la pasta~ | les pâtes+ | la pasta~ | pasta
+피자 | die Pizza/Pizzen | la pizza | la pizza | la pizza/pizze | pizza
+샌드위치 | das Sandwich/Sandwiches | el bocadillo | le sandwich/sandwichs | il panino/panini | roti lapis
+스테이크 | das Steak/Steaks | el filete | le steak | la bistecca/bistecche | steak
+감자튀김 | die Pommes+ | las patatas fritas+ | les frites+ | le patatine fritte+ | kentang goreng
+과일 | das Obst~ | la fruta~ | les fruits+ | la frutta~ | buah
+케이크 | der Kuchen/Kuchen | la tarta | le gâteau/gâteaux | la torta/torte | kue
+아이스크림 | das Eis/Eis | el helado | la glace | il gelato/gelati | es krim
+디저트;후식 | der Nachtisch/Nachtische | el postre | le dessert | il dolce/dolci | makanan penutup
+오늘의 요리;오늘의메뉴;정식 | das Tagesgericht/Tagesgerichte | el menú del día/menús del día | le plat du jour/plats du jour | il piatto del giorno/piatti del giorno | menu hari ini
+추천 메뉴;추천요리;추천음식;대표메뉴 | die Spezialität des Hauses/Spezialitäten des Hauses | la especialidad de la casa/especialidades de la casa | la spécialité de la maison/spécialités de la maison | la specialità della casa | menu andalan
+채식 메뉴;채식요리 | das vegetarische Gericht/vegetarischen Gerichte | el plato vegetariano/platos vegetarianos | le plat végétarien/plats végétariens | il piatto vegetariano/piatti vegetariani | menu vegetarian
+아침 식사;조식;아침 | das Frühstück/Frühstücke | el desayuno | le petit déjeuner/petits déjeuners | la colazione/colazioni | sarapan
+점심 식사;점심 | das Mittagessen/Mittagessen | la comida | le déjeuner | il pranzo/pranzi | makan siang
+저녁 식사;저녁 | das Abendessen/Abendessen | la cena | le dîner | la cena/cene | makan malam
+봉투;비닐봉투;쇼핑백;봉지 | die Tüte/Tüten | la bolsa | le sac | il sacchetto/sacchetti | kantong
+기념품;선물 | das Souvenir/Souvenirs | el recuerdo | le souvenir | il souvenir/souvenir | oleh-oleh
+다른 색;다른색깔 | die andere Farbe/anderen Farben | el color distinto/colores distintos | l'autre couleur/autres couleurs:f | l'altro colore/altri colori:m | warna lain
+큰 사이즈;더큰사이즈;더큰것;큰것;큰거;더큰거 | die größere Größe/größeren Größen | la talla más grande/tallas más grandes | la taille au-dessus/tailles au-dessus | la taglia più grande/taglie più grandi | ukuran yang lebih besar
+작은 사이즈;더작은사이즈;더작은것;작은것;작은거;더작은거 | die kleinere Größe/kleineren Größen | la talla más pequeña/tallas más pequeñas | la taille en dessous/tailles en dessous | la taglia più piccola/taglie più piccole | ukuran yang lebih kecil
+새것;새거;새제품 | das neue Stück/neuen Stücke | el artículo nuevo/artículos nuevos | l'article neuf/articles neufs:m | il pezzo nuovo/pezzi nuovi | yang baru
+탈의실;피팅룸;갈아입는곳 | die Umkleidekabine/Umkleidekabinen | el probador | la cabine d’essayage/cabines d’essayage | il camerino/camerini | kamar pas
+할인;할인가 | der Rabatt/Rabatte | el descuento | la réduction/réductions | lo sconto/sconti | diskon
+약;의약품 | das Medikament/Medikamente | el medicamento | le médicament | la medicina/medicine | obat
+진통제;두통약;아플때먹는약 | das Schmerzmittel/Schmerzmittel | el analgésico | l'antidouleur/antidouleurs:m | l'antidolorifico/antidolorifici:m | obat pereda nyeri
+감기약 | das Mittel gegen Erkältung~ | el medicamento para el resfriado/medicamentos para el resfriado | le médicament contre le rhume/médicaments contre le rhume | la medicina per il raffreddore/medicine per il raffreddore | obat flu
+소화제;배탈약;위장약 | das Mittel gegen Magenbeschwerden~ | el medicamento para el estómago/medicamentos para el estómago | le médicament pour l’estomac/médicaments pour l’estomac | la medicina per lo stomaco/medicine per lo stomaco | obat sakit perut
+지사제;설사약 | das Mittel gegen Durchfall~ | el medicamento para la diarrea/medicamentos para la diarrea | le médicament contre la diarrhée/médicaments contre la diarrhée | la medicina per la diarrea/medicine per la diarrea | obat diare
+멀미약 | das Mittel gegen Reisekrankheit~ | el medicamento para el mareo/medicamentos para el mareo | le médicament contre le mal des transports/médicaments contre le mal des transports | la medicina per il mal d’auto/medicine per il mal d’auto | obat anti mabuk
+알레르기약 | das Mittel gegen Allergien~ | el medicamento para la alergia/medicamentos para la alergia | le médicament contre les allergies/médicaments contre les allergies | la medicina per l’allergia/medicine per l’allergia | obat alergi
+반창고;밴드;대일밴드 | die Pflaster+ | las tiritas+ | les pansements+ | i cerotti+ | plester
+모기약;벌레퇴치제;모기퇴치제 | das Mückenspray~ | el repelente de mosquitos~ | l'anti-moustique/anti-moustiques:m | il repellente per zanzare~ | obat nyamuk
+마스크 | die Masken+ | las mascarillas+ | les masques+ | le mascherine+ | masker
+선크림;자외선차단제 | die Sonnencreme~ | la crema solar~ | la crème solaire~ | la crema solare~ | tabir surya
+생리대 | die Damenbinden+ | las compresas+ | les serviettes hygiéniques+ | gli assorbenti+ | pembalut
+기저귀 | die Windeln+ | los pañales+ | les couches+ | i pannolini+ | popok
+처방전 | das Rezept/Rezepte | la receta | l'ordonnance/ordonnances:f | la ricetta/ricette | resep dokter
+진단서 | das ärztliche Attest/ärztlichen Atteste | el certificado médico/certificados médicos | le certificat médical/certificats médicaux | il certificato medico/certificati medici | surat keterangan dokter
+의사;의사선생님 | der Arzt/Ärzte | el médico | le médecin | il medico/medici | dokter
+간호사 | die Krankenschwester/Krankenschwestern | la enfermera | l'infirmière/infirmières:f | l'infermiera/infermiere:f | perawat
+구급차;앰뷸런스 | der Krankenwagen/Krankenwagen | la ambulancia | l'ambulance/ambulances:f | l'ambulanza/ambulanze:f | ambulans
+경찰;경찰관 | die Polizei~ | la policía~ | la police~ | la polizia~ | polisi
+통역;통역사;통역하는분 | der Dolmetscher/Dolmetscher | el intérprete | l'interprète/interprètes:m | l'interprete/interpreti:m | penerjemah
+직원;담당자 | der Mitarbeiter/Mitarbeiter | el empleado | l'employé/employés:m | l'addetto/addetti:m | petugas
+가이드;안내원 | der Reiseleiter/Reiseleiter | el guía | le guide | la guida/guide | pemandu wisata
+한국어 안내;한국어가이드;한국어오디오가이드 | der koreanische Audioguide/koreanischen Audioguides | la audioguía en coreano/audioguías en coreano | l'audioguide en coréen/audioguides en coréen:m | l'audioguida in coreano/audioguide in coreano:f | panduan audio bahasa Korea
+지도;시내지도;관광지도 | der Stadtplan/Stadtpläne | el mapa | le plan de la ville/plans de la ville | la mappa/mappe | peta
+시간표;운행시간표 | der Fahrplan/Fahrpläne | el horario | les horaires+ | l'orario/orari:m | jadwal
+와이파이 기계 | der WLAN-Router/WLAN-Router | el router wifi/routers wifi | la borne wifi/bornes wifi | il router wifi/router wifi | router wifi
+전화번호;연락처 | die Telefonnummer/Telefonnummern | el número de teléfono/números de teléfono | le numéro de téléphone/numéros de téléphone | il numero di telefono/numeri di telefono | nomor telepon
+이메일;이메일주소;메일주소 | die E-Mail-Adresse/E-Mail-Adressen | el correo electrónico/correos electrónicos | l'adresse e-mail/adresses e-mail:f | l'indirizzo e-mail/indirizzi e-mail:m | alamat email
+주소 | die Adresse/Adressen | la dirección/direcciones | l'adresse/adresses:f | l'indirizzo/indirizzi:m | alamat
+명함 | die Visitenkarte/Visitenkarten | la tarjeta de visita/tarjetas de visita | la carte de visite/cartes de visite | il biglietto da visita/biglietti da visita | kartu nama
+계약서 | der Vertrag/Verträge | el contrato | le contrat | il contratto/contratti | kontrak
+자료;서류;문서 | die Unterlagen+ | los documentos+ | les documents+ | i documenti+ | dokumen
+견적서;견적 | das Angebot/Angebote | el presupuesto | le devis/devis | il preventivo/preventivi | surat penawaran
+일정;일정표;스케줄 | der Zeitplan/Zeitpläne | el programa | le programme | il programma/programmi | jadwal
+가격;값;요금 | der Preis/Preise | el precio | le prix/prix | il prezzo/prezzi | harga
+세금 | die Steuer/Steuern | los impuestos+ | les taxes+ | le tasse+ | pajak
+보험;보험료 | die Versicherung/Versicherungen | el seguro | l'assurance/assurances:f | l'assicurazione/assicurazioni:f | asuransi
+보증금;예치금 | die Kaution/Kautionen | la fianza | la caution/cautions | la cauzione/cauzioni | deposit
+배송비;배송;운송비 | der Versand~ | el envío | la livraison/livraisons | la spedizione/spedizioni | ongkos kirim
+사진 | das Foto/Fotos | la foto | la photo | la foto/foto | foto
+영상;동영상;비디오 | das Video/Videos | el vídeo | la vidéo | il video/video | video
+이름;성함 | der Name/Namen | el nombre | le nom | il nome/nomi | nama
+예약 | die Reservierung/Reservierungen | la reserva | la réservation/réservations | la prenotazione/prenotazioni | reservasi
+투어;시내투어;관광투어 | die Stadtrundfahrt/Stadtrundfahrten | la visita guiada/visitas guiadas | la visite guidée/visites guidées | la visita guidata/visite guidate | tur
+공연;쇼 | die Vorstellung/Vorstellungen | el espectáculo | le spectacle | lo spettacolo/spettacoli | pertunjukan
+회의;미팅 | die Besprechung/Besprechungen | la reunión/reuniones | la réunion/réunions | la riunione/riunioni | rapat
+말 | das Pferd/Pferde | el caballo | le cheval/chevaux | il cavallo/cavalli | kuda
+암말;씨암말;번식암말 | die Stute/Stuten | la yegua | la jument | la cavalla/cavalle | kuda betina
+씨수말;종마 | der Deckhengst/Deckhengste | el semental/sementales | l'étalon/étalons:m | lo stallone/stalloni | pejantan
+수말 | der Hengst/Hengste | el macho | le mâle | il maschio/maschi | kuda jantan
+거세마 | der Wallach/Wallache | el caballo castrado/caballos castrados | le hongre | il castrone/castroni | kuda kebiri
+망아지;새끼;자마 | das Fohlen/Fohlen | el potro | le poulain | il puledro/puledri | anak kuda
+1세마;한살말;한살짜리말 | der Jährling/Jährlinge | el yearling/yearlings | le yearling | lo yearling/yearling | yearling
+2세마;두살말;두살짜리말 | das zweijährige Pferd/zweijährigen Pferde | el caballo de dos años/caballos de dos años | le cheval de deux ans/chevaux de deux ans | il cavallo di due anni/cavalli di due anni | kuda umur dua tahun
+경주마 | das Rennpferd/Rennpferde | el caballo de carreras/caballos de carreras | le cheval de course/chevaux de course | il cavallo da corsa/cavalli da corsa | kuda pacu
+경마장 | die Rennbahn/Rennbahnen | el hipódromo | l'hippodrome/hippodromes:m | l'ippodromo/ippodromi:m | pacuan kuda
+목장;농장;말목장 | das Gestüt/Gestüte | la yeguada | le haras | l'allevamento/allevamenti:m | peternakan kuda
+마방;마사;마구간 | der Stall/Ställe | la cuadra | l'écurie/écuries:f | la scuderia/scuderie | kandang
+조교장;훈련장;주로 | die Trainingsbahn/Trainingsbahnen | la pista de entrenamiento/pistas de entrenamiento | la piste d’entraînement/pistes d’entraînement | la pista di allenamento/piste di allenamento | lintasan latihan
+경매장;말경매장;경매 | die Auktion/Auktionen | la subasta | la vente aux enchères/ventes aux enchères | l'asta/aste:f | lelang
+경매 목록;경매책자;카탈로그 | der Katalog/Kataloge | el catálogo | le catalogue | il catalogo/cataloghi | katalog
+혈통서;혈통표;혈통;족보 | der Stammbaum/Stammbäume | el pedigrí | le pedigree | il pedigree/pedigree | silsilah
+성적;성적표;경주성적;경주기록;전적 | die Rennergebnisse+ | los resultados+ | les résultats+ | i risultati+ | hasil balapan
+진료 기록;진료기록부;치료기록;병력 | die Krankengeschichte/Krankengeschichten | el historial veterinario/historiales veterinarios | le dossier vétérinaire/dossiers vétérinaires | la cartella clinica/cartelle cliniche | rekam medis
+엑스레이;엑스레이사진;방사선사진;엑스선사진 | die Röntgenbilder+ | las radiografías+ | les radios+ | le radiografie+ | foto rontgen
+내시경;내시경영상;내시경사진 | das Endoskopie-Video/Endoskopie-Videos | la endoscopia | l'endoscopie/endoscopies:f | l'endoscopia/endoscopie:f | hasil endoskopi
+검사 결과;검사결과서;검진결과 | das Untersuchungsergebnis/Untersuchungsergebnisse | los resultados de la revisión+ | les résultats de l’examen+ | i risultati della visita+ | hasil pemeriksaan
+교배료;교배비;종부료 | die Decktaxe/Decktaxen | la tarifa de cubrición/tarifas de cubrición | le prix de saillie/prix de saillie | la tassa di monta/tasse di monta | biaya kawin
+교배 증명서;교배확인서 | der Deckschein/Deckscheine | el certificado de cubrición/certificados de cubrición | le certificat de saillie/certificats de saillie | il certificato di monta/certificati di monta | sertifikat kawin
+말 여권;말의여권 | der Pferdepass/Pferdepässe | el pasaporte equino/pasaportes equinos | le livret du cheval/livrets des chevaux | il passaporto del cavallo/passaporti dei cavalli | paspor kuda
+앞다리;앞발 | die Vorderbeine+ | las extremidades anteriores+ | les antérieurs+ | gli arti anteriori+ | kaki depan
+뒷다리;뒷발 | die Hinterbeine+ | las extremidades posteriores+ | les postérieurs+ | gli arti posteriori+ | kaki belakang
+다리 | die Beine+ | las patas+ | les membres+ | le gambe+ | kaki
+발굽;굽 | die Hufe+ | los cascos+ | les sabots+ | gli zoccoli+ | kuku
+이빨;치아;이 | die Zähne+ | los dientes+ | les dents+ | i denti+ | gigi
+사료;여물;먹이 | das Futter~ | el pienso~ | l'aliment:m~ | il mangime~ | pakan
+건초 | das Heu~ | el heno~ | le foin~ | il fieno~ | jerami
+안장 | der Sattel/Sättel | la silla de montar/sillas de montar | la selle | la sella/selle | pelana
+굴레;고삐 | das Zaumzeug~ | la brida | la bride | le briglie+ | tali kekang
+조교사;트레이너 | der Trainer/Trainer | el entrenador | l'entraîneur/entraîneurs:m | l'allenatore/allenatori:m | pelatih
+기수 | der Jockey/Jockeys | el jinete | le jockey | il fantino/fantini | joki
+수의사;말수의사 | der Tierarzt/Tierärzte | el veterinario | le vétérinaire | il veterinario/veterinari | dokter hewan
+장제사;편자공 | der Hufschmied/Hufschmiede | el herrador | le maréchal-ferrant/maréchaux-ferrants | il maniscalco/maniscalchi | tukang tapal kuda
+마주;말주인;주인 | der Besitzer/Besitzer | el propietario | le propriétaire | il proprietario/proprietari | pemilik
+생산자;말생산자 | der Züchter/Züchter | el criador | l'éleveur/éleveurs:m | l'allevatore/allevatori:m | peternak
+에이전트;대리인;중개인 | der Agent/Agenten | el agente | le courtier | l'agente/agenti:m | agen
+학생 | der Student/Studenten | el estudiante | l'étudiant/étudiants:m | lo studente/studenti | mahasiswa
+회사원;직장인 | der Firmenmitarbeiter/Firmenmitarbeiter | el empleado | l'employé/employés:m | l'impiegato/impiegati:m | karyawan
+연구원;연구자 | der Forscher/Forscher | el investigador | le chercheur | il ricercatore/ricercatori | peneliti
+관광객;여행객;여행자 | der Tourist/Touristen | el turista | le touriste | il turista/turisti | turis

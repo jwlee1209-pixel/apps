@@ -1,0 +1,42 @@
+스페인어 통역 — 앱 인식기·앱 번역기와 앱에 든 것
+
+ort.mjs, ort.bin    ONNX Runtime Web 1.31.1 (Microsoft Corporation, MIT License)
+                    https://github.com/microsoft/onnxruntime
+                    ort.bin = ort-wasm-simd-threaded.wasm (gzip)
+vad.bin             Silero VAD 6.3, silero_vad_16k_sequence.onnx (Silero Team, MIT License) (gzip)
+                    https://github.com/snakers4/silero-vad
+try.mp3             ‘시험해 보기’에 쓰는 소리
+                    독일어·스페인어·불어·이탈리아어: 지어낸 안내 말을 Piper 목소리로 합성한 것 — Thorsten(CC0), davefx(CC0), SIWIS(CC BY 4.0), Paola(CC0)
+                    https://github.com/thorstenMueller/Thorsten-Voice   https://github.com/NabuCasa/voice-datasets   https://datashare.ed.ac.uk/handle/10283/2353   https://huggingface.co/datasets/paolapersico1/Voice-Dataset-Italian
+                    인도네시아어: FLEURS(Google, CC BY 4.0)의 녹음 셋을 이어 붙이고 소리 크기를 맞춘 것  https://huggingface.co/datasets/google/fleurs
+한글 발음           espeak-ng(GPL v3)의 발음과 견주어 만든 표. 프로그램은 앱에 들어 있지 않다  https://github.com/espeak-ng/espeak-ng
+                    인도네시아어의 e 소리(에·으)는 g2p ID(PT BOOKBOT INDONESIA, Apache License 2.0)의 낱말 소리 사전에서 찾은 것  https://github.com/bookbot-kids/g2p_id
+아이콘의 글자       Noto Sans CJK (Google/Adobe, SIL Open Font License 1.1)의 글자 모양
+
+처음 쓸 때 사용자의 브라우저가 허깅페이스에서 받는 것 (이 폴더에는 없음)
+  Kroko ASR Community, German·Spanish·French·Italian streaming models — Banafo (CC BY-SA), converted for sherpa-onnx (k2-fsa)
+                    https://huggingface.co/Banafo/Kroko-ASR   https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-de-kroko-2025-08-06 (es, fr 도 같은 곳)   https://huggingface.co/kouhxp/sherpa-onnx-streaming-zipformer-it-kroko
+  Indonesian streaming zipformer2 — spacewave (MIT License)
+                    https://huggingface.co/spacewave/sherpa-onnx-streaming-zipformer2-id
+  Korean zipformer transducer trained on KsponSpeech, int8 — icefall / k2-fsa (Apache License 2.0)
+                    https://huggingface.co/k2-fsa/sherpa-onnx-zipformer-korean-2024-06-24
+  Firefox Translations, German·Spanish·French·Italian to English / English to Korean / Korean to English / English to German·Spanish·French·Italian·Indonesian models — Mozilla (Mozilla Public License 2.0)
+                    ONNX int8 conversion: https://huggingface.co/marcosremar2/firefox-translations-ucast-onnx
+                    original: https://mozilla.github.io/translations/firefox-models/
+  OPUS-MT, Indonesian to English — Language Technology Research Group at the University of Helsinki (Apache License 2.0)
+                    ONNX conversion: https://huggingface.co/Xenova/opus-mt-id-en   original: https://huggingface.co/Helsinki-NLP/opus-mt-id-en
+
+받아 쓰는 모형은 고치지 않고 그대로 쓴다. Kroko 의 공개(Community) 모형은 만든 곳이 CC BY-SA 라고 밝혔다(판 번호는 적혀 있지 않음): https://creativecommons.org/licenses/by-sa/4.0/
+실행기 파일과 vad.bin 도 눌러 담은 것(gzip) 말고는 원본 그대로다.
+
+── MIT License (ONNX Runtime Web) ──
+Copyright (c) Microsoft Corporation
+
+── MIT License (Silero VAD) ──
+Copyright (c) 2020-present Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

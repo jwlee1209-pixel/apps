@@ -1,0 +1,101 @@
+// 곳 이름: 우리말 | 독일어 | 스페인어 | 불어 (; 는 다른 말). 상대 말에서 찾고, 내 말에서는 맨 앞의 것을 쓴다
+한국 | Korea;Südkorea | Corea;Corea del Sur | Corée;Corée du Sud | Corea;Corea del Sud | Korea;Korea Selatan
+서울 | Seoul | Seúl | Séoul | Seul | Seoul
+부산 | Busan | Busan | Busan | Busan | Busan
+제주 | Jeju | Jeju | Jeju | Jeju | Jeju
+인천 | Incheon | Incheon | Incheon | Incheon | Incheon
+독일 | Deutschland | Alemania | Allemagne | Germania | Jerman
+프랑스 | Frankreich | Francia | France | Francia | Prancis
+스페인 | Spanien | España | Espagne | Spagna | Spanyol
+오스트리아 | Österreich | Austria | Autriche | Austria | Austria
+스위스 | Schweiz | Suiza | Suisse | Svizzera | Swiss
+이탈리아 | Italien | Italia | Italie | Italia | Italia
+영국 | England;Großbritannien | Inglaterra;Reino Unido | Angleterre;Royaume-Uni | Inghilterra;Regno Unito | Inggris
+아일랜드 | Irland | Irlanda | Irlande | Irlanda | Irlandia
+벨기에 | Belgien | Bélgica | Belgique | Belgio | Belgia
+네덜란드 | Holland;Niederlande;Niederlanden | Holanda;Países Bajos | Hollande;Pays-Bas | Olanda;Paesi Bassi | Belanda
+일본 | Japan | Japón | Japon | Giappone | Jepang
+중국 | China | China | Chine | Cina | Tiongkok;Cina
+미국 | Amerika;USA;Vereinigten Staaten | Estados Unidos | Amérique;États-Unis | America;Stati Uniti | Amerika;Amerika Serikat
+멕시코 | Mexiko | México | Mexique | Messico | Meksiko
+아르헨티나 | Argentinien | Argentina | Argentine | Argentina | Argentina
+칠레 | Chile | Chile | Chili | Cile | Chili
+페루 | Peru | Perú | Pérou | Perù | Peru
+콜롬비아 | Kolumbien | Colombia | Colombie | Colombia | Kolombia
+브라질 | Brasilien | Brasil | Brésil | Brasile | Brasil
+유럽 | Europa | Europa | Europe | Europa | Eropa
+프랑크푸르트 | Frankfurt | Fráncfort | Francfort | Francoforte | Frankfurt
+베를린 | Berlin | Berlín | Berlin | Berlino | Berlin
+뮌헨 | München | Múnich | Munich | Monaco di Baviera | Munich
+함부르크 | Hamburg | Hamburgo | Hambourg | Amburgo | Hamburg
+쾰른 | Köln | Colonia | Cologne | Colonia | Köln
+뒤셀도르프 | Düsseldorf | Düsseldorf | Düsseldorf | Düsseldorf | Düsseldorf
+슈투트가르트 | Stuttgart | Stuttgart | Stuttgart | Stoccarda | Stuttgart
+하노버 | Hannover | Hannover | Hanovre | Hannover | Hannover
+바덴바덴 | Baden-Baden | Baden-Baden | Baden-Baden | Baden-Baden | Baden-Baden
+하이델베르크 | Heidelberg | Heidelberg | Heidelberg | Heidelberg | Heidelberg
+드레스덴 | Dresden | Dresde | Dresde | Dresda | Dresden
+라이프치히 | Leipzig | Leipzig | Leipzig | Lipsia | Leipzig
+뉘른베르크 | Nürnberg | Núremberg | Nuremberg | Norimberga | Nuremberg
+빈 | Wien | Viena | Vienne | Vienna | Wina
+잘츠부르크 | Salzburg | Salzburgo | Salzbourg | Salisburgo | Salzburg
+취리히 | Zürich | Zúrich | Zurich | Zurigo | Zurich
+제네바 | Genf | Ginebra | Genève | Ginevra | Jenewa
+파리 | Paris | París | Paris | Parigi | Paris
+리옹 | Lyon | Lyon | Lyon | Lione | Lyon
+마르세유 | Marseille | Marsella | Marseille | Marsiglia | Marseille
+니스 | Nizza | Niza | Nice | Nizza | Nice
+보르도 | Bordeaux | Burdeos | Bordeaux | Bordeaux | Bordeaux
+스트라스부르 | Straßburg | Estrasburgo | Strasbourg | Strasburgo | Strasbourg
+도빌 | Deauville | Deauville | Deauville | Deauville | Deauville
+샹티이 | Chantilly | Chantilly | Chantilly | Chantilly | Chantilly
+노르망디 | Normandie | Normandía | Normandie | Normandia | Normandia
+베르사유 | Versailles | Versalles | Versailles | Versailles | Versailles
+마드리드 | Madrid | Madrid | Madrid | Madrid | Madrid
+바르셀로나 | Barcelona | Barcelona | Barcelone | Barcellona | Barcelona
+세비야 | Sevilla | Sevilla | Séville | Siviglia | Sevilla
+발렌시아 | Valencia | Valencia | Valence | Valencia | Valencia
+그라나다 | Granada | Granada | Grenade | Granada | Granada
+톨레도 | Toledo | Toledo | Tolède | Toledo | Toledo
+빌바오 | Bilbao | Bilbao | Bilbao | Bilbao | Bilbao
+말라가 | Málaga | Málaga | Malaga | Malaga | Malaga
+산세바스티안 | San Sebastián | San Sebastián | Saint-Sébastien | San Sebastián | San Sebastian
+멕시코시티 | Mexiko-Stadt | Ciudad de México | Mexico | Città del Messico | Mexico City
+부에노스아이레스 | Buenos Aires | Buenos Aires | Buenos Aires | Buenos Aires | Buenos Aires
+산티아고 | Santiago | Santiago | Santiago | Santiago | Santiago
+리마 | Lima | Lima | Lima | Lima | Lima
+보고타 | Bogotá | Bogotá | Bogota | Bogotà | Bogota
+런던 | London | Londres | Londres | Londra | London
+로마 | Rom | Roma | Rome | Roma | Roma
+밀라노 | Mailand | Milán | Milan | Milano | Milan
+브뤼셀 | Brüssel | Bruselas | Bruxelles | Bruxelles | Brussel
+암스테르담 | Amsterdam | Ámsterdam | Amsterdam | Amsterdam | Amsterdam
+더블린 | Dublin | Dublín | Dublin | Dublino | Dublin
+피렌체 | Florenz | Florencia | Florence | Firenze | Florence;Firenze
+베네치아 | Venedig | Venecia | Venise | Venezia | Venesia
+나폴리 | Neapel | Nápoles | Naples | Napoli | Napoli
+토리노 | Turin | Turín | Turin | Torino | Torino
+볼로냐 | Bologna | Bolonia | Bologne | Bologna | Bologna
+피사 | Pisa | Pisa | Pise | Pisa | Pisa
+베로나 | Verona | Verona | Vérone | Verona | Verona
+시에나 | Siena | Siena | Sienne | Siena | Siena
+시칠리아 | Sizilien | Sicilia | Sicile | Sicilia | Sisilia
+바티칸 | Vatikan | Vaticano | Vatican | Vaticano | Vatikan
+인도네시아 | Indonesien | Indonesia | Indonésie | Indonesia | Indonesia
+자카르타 | Jakarta | Yakarta | Jakarta | Giacarta;Jakarta | Jakarta
+발리 | Bali | Bali | Bali | Bali | Bali
+덴파사르 | Denpasar | Denpasar | Denpasar | Denpasar | Denpasar
+우붓 | Ubud | Ubud | Ubud | Ubud | Ubud
+족자카르타 | Yogyakarta | Yogyakarta | Yogyakarta | Yogyakarta | Yogyakarta;Jogja;Yogya
+수라바야 | Surabaya | Surabaya | Surabaya | Surabaya | Surabaya
+반둥 | Bandung | Bandung | Bandung | Bandung | Bandung
+보고르 | Bogor | Bogor | Bogor | Bogor | Bogor
+스마랑 | Semarang | Semarang | Semarang | Semarang | Semarang
+메단 | Medan | Medan | Medan | Medan | Medan
+롬복 | Lombok | Lombok | Lombok | Lombok | Lombok
+숨바 | Sumba | Sumba | Sumba | Sumba | Sumba
+수마트라 | Sumatra | Sumatra | Sumatra | Sumatra | Sumatera;Sumatra
+자바 | Java | Java | Java | Giava | Jawa
+싱가포르 | Singapur | Singapur | Singapour | Singapore | Singapura
+말레이시아 | Malaysia | Malasia | Malaisie | Malesia | Malaysia
+호주 | Australien | Australia | Australie | Australia | Australia

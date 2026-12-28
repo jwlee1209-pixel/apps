@@ -1,0 +1,273 @@
+// 일하는 사람·둘레 사람이 자주 하는 말 → 사전의 우리말(test/unit.js 가 견준다). 말 | 들린 글 | 우리말
+de | Ich schau mal kurz nach. | 확인해 볼게요.
+de | Einen Moment, ich schaue nach. | 잠시만 기다려 주세요. 확인해 볼게요.
+de | Ich bin gleich wieder da. | 금방 돌아올게요.
+de | Das kommt sofort. | 바로 가져다드릴게요.
+de | Ich frage mal meine Kollegin. | 물어볼게요.
+de | Wie bitte? | 다시 한번 말씀해 주시겠어요?
+de | Das habe ich leider nicht verstanden. | 잘 못 알아들었어요.
+de | Das weiß ich leider nicht. | 잘 모르겠어요.
+de | Ja, das geht. | 네. 그렇게 하실 수 있어요.
+de | Das haben wir leider nicht. | 그건 없어요.
+de | Der Nächste, bitte. | 다음 분 오세요.
+de | Bitte ziehen Sie eine Nummer. | 번호표를 뽑으세요.
+de | Welches möchten Sie? | 어떤 걸로 드릴까요?
+de | Das hier? | 이거 말씀이세요?
+de | Warm oder kalt? | 따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요?
+de | Groß oder klein? | 큰 걸로 드릴까요, 작은 걸로 드릴까요?
+de | Mit Milch und Zucker? | 우유나 설탕 넣어 드릴까요?
+de | Keine Sorge, ich helfe Ihnen. | 걱정하지 마세요. 제가 도와드릴게요.
+de | Steigen Sie bitte ein. | 타세요.
+de | Alle aussteigen! | 내리세요.
+de | Soll ich ein Foto von Ihnen machen? | 사진 찍어 드릴까요?
+de | Soll ich es als Geschenk einpacken? | 선물 포장해 드릴까요?
+de | Wie viele brauchen Sie? | 몇 개 필요하세요?
+de | Für wie viele Nächte? | 며칠 밤 묵으세요?
+de | Das stimmt nicht. | 그건 아니에요.
+de | Fragen Sie bitte an der Information. | 안내 데스크에 물어보세요.
+de | Check-in ist erst ab 15 Uhr möglich. | 체크인은 15시(오후 3시)부터예요.
+de | Die Kaution beträgt 50 Euro. | 보증금은 50유로예요.
+de | Die Küche hat leider schon geschlossen. | 주방이 끝났어요.
+de | Vorsicht! | 조심하세요.
+de | Achtung! | 조심하세요.
+de | Herzlichen Glückwunsch! | 축하합니다!
+de | Alles Gute zum Geburtstag! | 생일 축하합니다!
+de | Gute Besserung! | 빨리 나으세요.
+de | Wirklich? | 정말요?
+de | Verstanden. | 알겠습니다.
+de | Wie ist Ihre Telefonnummer? | 전화번호가 어떻게 되세요?
+de | Wie ist Ihr Geburtsdatum? | 생년월일이 어떻게 되세요?
+de | Sind Sie verheiratet? | 결혼하셨어요?
+de | Haben Sie Kinder? | 아이가 있으세요?
+de | Reisen Sie allein? | 혼자 오셨어요?
+de | Kartenzahlung erst ab 10 Euro. | 카드는 10유로부터 돼요.
+de | Das Kartengerät ist leider kaputt. | 카드 단말기가 고장 났어요.
+de | Darf ich mal vorbei? | 좀 지나갈게요.
+de | Sie haben etwas verloren. | 이거 떨어뜨리셨어요.
+de | Wir sind gleich da. | 거의 다 왔어요.
+de | Probieren Sie mal! | 한번 맛보세요.
+de | Wo möchten Sie aussteigen? | 어디서 내리세요?
+de | Sie müssen an der nächsten Haltestelle aussteigen. | 다음 정거장에서 내리세요.
+de | Sie sitzen im falschen Zug. | 기차를 잘못 타셨어요.
+de | Das Ticket ist leider nicht gültig. | 이 표는 쓸 수 없어요.
+es | Voy a mirarlo. | 확인해 볼게요.
+es | Un momento, voy a comprobarlo. | 잠시만 기다려 주세요. 확인해 볼게요.
+es | Ahora mismo vuelvo. | 금방 돌아올게요.
+es | Ahora mismo se lo traigo. | 바로 가져다드릴게요.
+es | Voy a preguntar. | 물어볼게요.
+es | ¿Cómo dice? | 다시 한번 말씀해 주시겠어요?
+es | ¿Puede repetir, por favor? | 다시 한번 말씀해 주시겠어요?
+es | No le he entendido bien. | 잘 못 알아들었어요.
+es | No lo sé. | 잘 모르겠어요.
+es | Sí, se puede. | 네. 그렇게 하실 수 있어요.
+es | No nos queda. | 다 팔렸어요.
+es | Vuelva mañana. | 내일 다시 오세요.
+es | Siguiente, por favor. | 다음 분 오세요.
+es | Coja número. | 번호표를 뽑으세요.
+es | ¿Cuál prefiere? | 어떤 걸로 드릴까요?
+es | ¿Este? | 이거 말씀이세요?
+es | ¿Frío o caliente? | 따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요?
+es | ¿Grande o pequeño? | 큰 걸로 드릴까요, 작은 걸로 드릴까요?
+es | ¿Con leche y azúcar? | 우유나 설탕 넣어 드릴까요?
+es | ¿Le gusta el picante? | 맵게 해 드릴까요?
+es | No se preocupe. | 걱정하지 마세요.
+es | Yo le ayudo. | 제가 도와드릴게요.
+es | ¿Le hago una foto? | 사진 찍어 드릴까요?
+es | ¿Es para regalo? | 선물 포장해 드릴까요?
+es | ¿Cuántos quiere? | 몇 개 필요하세요?
+es | ¿Para cuántas noches? | 며칠 밤 묵으세요?
+es | Pregunte en información. | 안내 데스크에 물어보세요.
+es | La fianza son 50 euros. | 보증금은 50유로예요.
+es | La cocina ya está cerrada. | 주방이 끝났어요.
+es | ¡Cuidado! | 조심하세요.
+es | ¡Felicidades! | 축하합니다!
+es | ¡Feliz cumpleaños! | 생일 축하합니다!
+es | Que se mejore. | 빨리 나으세요.
+es | ¿De verdad? | 정말요?
+es | Entendido. | 알겠습니다.
+es | ¿Me da su número de teléfono? | 전화번호가 어떻게 되세요?
+es | ¿Está casado? | 결혼하셨어요?
+es | ¿Tiene hijos? | 아이가 있으세요?
+es | ¿Viaja sola? | 혼자 오셨어요?
+es | No tengo cambio. | 거슬러 드릴 잔돈이 없어요.
+es | La máquina no funciona. | 카드 단말기가 고장 났어요.
+es | Con tarjeta mínimo 10 euros. | 카드는 10유로부터 돼요.
+es | ¿Me permite? | 좀 지나갈게요.
+es | Se le ha caído algo. | 이거 떨어뜨리셨어요.
+es | Ya casi llegamos. | 거의 다 왔어요.
+es | Pruébelo. | 한번 맛보세요.
+es | ¿Dónde baja? | 어디서 내리세요?
+es | Tiene que bajar en la próxima. | 다음 정거장에서 내리세요.
+es | Este billete no es válido. | 이 표는 쓸 수 없어요.
+fr | Je vais vérifier. | 확인해 볼게요.
+fr | Un instant, je vais voir. | 잠시만 기다려 주세요. 확인해 볼게요.
+fr | Je reviens tout de suite. | 금방 돌아올게요.
+fr | Je vous apporte ça tout de suite. | 바로 가져다드릴게요.
+fr | Je vais demander à mon collègue. | 물어볼게요.
+fr | Pardon ? | 다시 한번 말씀해 주시겠어요?
+fr | Vous pouvez répéter, s'il vous plaît ? | 다시 한번 말씀해 주시겠어요?
+fr | Je n'ai pas compris. | 잘 못 알아들었어요.
+fr | Je ne sais pas. | 잘 모르겠어요.
+fr | Oui, c'est possible. | 네. 그렇게 하실 수 있어요.
+fr | On n'en a plus. | 다 팔렸어요.
+fr | On n'en a pas. | 그건 없어요.
+fr | Revenez demain. | 내일 다시 오세요.
+fr | Au suivant ! | 다음 분 오세요.
+fr | Prenez un ticket. | 번호표를 뽑으세요.
+fr | Lequel voulez-vous ? | 어떤 걸로 드릴까요?
+fr | Celui-ci ? | 이거 말씀이세요?
+fr | Chaud ou froid ? | 따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요?
+fr | Grand ou petit ? | 큰 걸로 드릴까요, 작은 걸로 드릴까요?
+fr | Avec du lait et du sucre ? | 우유나 설탕 넣어 드릴까요?
+fr | Vous mangez épicé ? | 맵게 해 드릴까요?
+fr | Ne vous inquiétez pas. | 걱정하지 마세요.
+fr | Je vais vous aider. | 제가 도와드릴게요.
+fr | Vous voulez que je vous prenne en photo ? | 사진 찍어 드릴까요?
+fr | C'est pour offrir ? | 선물 포장해 드릴까요?
+fr | Vous en voulez combien ? | 몇 개 필요하세요?
+fr | Pour combien de nuits ? | 며칠 밤 묵으세요?
+fr | Demandez à l'accueil. | 안내 데스크에 물어보세요.
+fr | La caution est de 50 euros. | 보증금은 50유로예요.
+fr | La cuisine est fermée. | 주방이 끝났어요.
+fr | Attention ! | 조심하세요.
+fr | Félicitations ! | 축하합니다!
+fr | Joyeux anniversaire ! | 생일 축하합니다!
+fr | Bon rétablissement ! | 빨리 나으세요.
+fr | C'est vrai ? | 정말요?
+fr | Je comprends. | 알겠습니다.
+fr | Votre numéro de téléphone ? | 전화번호가 어떻게 되세요?
+fr | Vous êtes mariée ? | 결혼하셨어요?
+fr | Vous avez des enfants ? | 아이가 있으세요?
+fr | Vous voyagez seule ? | 혼자 오셨어요?
+fr | Je n'ai pas de monnaie. | 거슬러 드릴 잔돈이 없어요.
+fr | La machine ne marche pas. | 카드 단말기가 고장 났어요.
+fr | C'est 10 euros minimum pour la carte. | 카드는 10유로부터 돼요.
+fr | Vous avez fait tomber quelque chose. | 이거 떨어뜨리셨어요.
+fr | On arrive bientôt. | 거의 다 왔어요.
+fr | Goûtez ! | 한번 맛보세요.
+fr | Vous descendez où ? | 어디서 내리세요?
+fr | Vous descendez à la prochaine. | 다음 정거장에서 내리세요.
+fr | Vous vous êtes trompé de train. | 기차를 잘못 타셨어요.
+fr | Ce billet n'est pas valable. | 이 표는 쓸 수 없어요.
+it | Vado a controllare. | 확인해 볼게요.
+it | Un attimo, controllo. | 잠시만요. 확인해 볼게요.
+it | Torno subito. | 금방 돌아올게요.
+it | Glielo porto subito. | 바로 가져다드릴게요.
+it | Chiedo al mio collega. | 물어볼게요.
+it | Come, scusi? | 다시 한번 말씀해 주시겠어요?
+it | Può ripetere, per favore? | 다시 한번 말씀해 주시겠어요?
+it | Non ho capito. | 잘 못 알아들었어요.
+it | Non lo so. | 잘 모르겠어요.
+it | Sì, si può. | 네. 그렇게 하실 수 있어요.
+it | Non ce l'abbiamo. | 그건 없어요.
+it | Torni domani. | 내일 다시 오세요.
+it | Prossimo! | 다음 분 오세요.
+it | Prenda il numero. | 번호표를 뽑으세요.
+it | Quale preferisce? | 어떤 걸로 드릴까요?
+it | Questo qui? | 이거 말씀이세요?
+it | Caldo o freddo? | 따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요?
+it | Grande o piccolo? | 큰 걸로 드릴까요, 작은 걸로 드릴까요?
+it | Con latte e zucchero? | 우유나 설탕 넣어 드릴까요?
+it | Le piace il piccante? | 맵게 해 드릴까요?
+it | Stia tranquillo. | 걱정하지 마세요.
+it | La aiuto io. | 제가 도와드릴게요.
+it | Vuole che le faccia una foto? | 사진 찍어 드릴까요?
+it | È un regalo? | 선물 포장해 드릴까요?
+it | Quanti ne vuole? | 몇 개 필요하세요?
+it | Per quante notti? | 며칠 밤 묵으세요?
+it | Chieda alla reception. | 안내 데스크에 물어보세요.
+it | La cauzione è di 50 euro. | 보증금은 50유로예요.
+it | La cucina è già chiusa. | 주방이 끝났어요.
+it | Attenzione! | 조심하세요.
+it | Congratulazioni! | 축하합니다!
+it | Buon compleanno! | 생일 축하합니다!
+it | Davvero? | 정말요?
+it | Capisco. | 알겠습니다.
+it | Qual è il suo numero di telefono? | 전화번호가 어떻게 되세요?
+it | È sposata? | 결혼하셨어요?
+it | Ha figli? | 아이가 있으세요?
+it | Viaggia da solo? | 혼자 오셨어요?
+it | Non ho da cambiare. | 거슬러 드릴 잔돈이 없어요.
+it | Il pos non funziona. | 카드 단말기가 고장 났어요.
+it | Con la carta solo da 10 euro. | 카드는 10유로부터 돼요.
+it | Permesso. | 좀 지나갈게요.
+it | Le è caduto qualcosa. | 이거 떨어뜨리셨어요.
+it | Siamo quasi arrivati. | 거의 다 왔어요.
+it | Assaggi. | 한번 맛보세요.
+it | Dove scende? | 어디서 내리세요?
+it | Deve scendere alla prossima. | 다음 정거장에서 내리세요.
+it | Ha sbagliato treno. | 기차를 잘못 타셨어요.
+it | Il biglietto non è valido. | 이 표는 쓸 수 없어요.
+id | Saya cek dulu ya. | 확인해 볼게요.
+id | Sebentar saya cek. | 잠시만요. 확인해 볼게요.
+id | Saya segera kembali. | 금방 돌아올게요.
+id | Segera saya antarkan. | 바로 가져다드릴게요.
+id | Saya tanya dulu. | 물어볼게요.
+id | Bisa diulangi? | 다시 한번 말씀해 주시겠어요?
+id | Maaf saya tidak mengerti. | 죄송합니다. 잘 못 알아들었어요.
+id | Saya tidak tahu. | 잘 모르겠어요.
+id | Bisa. | 그렇게 하실 수 있어요.
+id | Tentu saja bisa. | 그렇게 하실 수 있어요.
+id | Maaf kami tidak punya. | 그건 없어요.
+id | Sudah habis. | 다 팔렸어요.
+id | Besok datang lagi ya. | 내일 다시 오세요.
+id | Berikutnya. | 다음 분 오세요.
+id | Silakan ambil nomor antrean. | 번호표를 뽑으세요.
+id | Mau yang mana? | 어떤 걸로 드릴까요?
+id | Yang ini? | 이거 말씀이세요?
+id | Panas atau dingin? | 따뜻한 걸로 드릴까요, 차가운 걸로 드릴까요?
+id | Mau yang besar atau yang kecil? | 큰 걸로 드릴까요, 작은 걸로 드릴까요?
+id | Pakai gula? | 설탕 넣어 드릴까요?
+id | Mau pedas? | 맵게 해 드릴까요?
+id | Jangan khawatir. | 걱정하지 마세요.
+id | Mari saya bantu. | 제가 도와드릴게요.
+id | Silakan naik. | 타세요.
+id | Mau difoto? | 사진 찍어 드릴까요?
+id | Untuk hadiah? | 선물 포장해 드릴까요?
+id | Mau berapa banyak? | 몇 개 필요하세요?
+id | Berapa malam? | 며칠 밤 묵으세요?
+id | Silakan tanya ke resepsionis. | 안내 데스크에 물어보세요.
+id | Check-in jam 2 siang. | 체크인은 낮 2시부터예요.
+id | Dapurnya sudah tutup. | 주방이 끝났어요.
+id | Hati-hati ya. | 조심하세요.
+id | Selamat ya. | 축하합니다!
+id | Selamat ulang tahun. | 생일 축하합니다!
+id | Semoga cepat sembuh. | 빨리 나으세요.
+id | Masa sih? | 정말요?
+id | Oh begitu. | 알겠습니다.
+id | Boleh minta nomor WA-nya? | 전화번호가 어떻게 되세요?
+id | Sudah menikah? | 결혼하셨어요?
+id | Sudah punya anak? | 아이가 있으세요?
+id | Sudah makan belum? | 식사하셨어요?
+id | Sendirian saja? | 혼자 오셨어요?
+id | Tidak ada kembalian. | 거슬러 드릴 잔돈이 없어요.
+id | Mesinnya lagi rusak. | 카드 단말기가 고장 났어요.
+id | Permisi numpang lewat. | 죄송합니다. 좀 지나갈게요.
+id | Barangnya ketinggalan. | 이거 떨어뜨리셨어요.
+id | Sebentar lagi sampai. | 거의 다 왔어요.
+id | Silakan dicoba. | 한번 맛보세요.
+id | Mau turun di mana? | 어디서 내리세요?
+id | Turun di halte berikutnya. | 다음 정거장에서 내리세요.
+id | Salah naik kereta. | 기차를 잘못 타셨어요.
+id | Tiketnya sudah tidak berlaku. | 이 표는 쓸 수 없어요.
+de | Er hat 15 Minuten Verspätung, wir bitten um Entschuldigung. | 15분 늦어지고 있어요. 불편을 드려 죄송합니다.
+de | Kein Problem, haben Sie eine Reservierung? | 괜찮아요. 예약하셨어요?
+de | Ja, gut. | 네.
+de | Stimmt. | 네.
+de | Stimmt so. | 거스름돈은 안 주셔도 돼요.
+de | Bitte? | 다시 한번 말씀해 주시겠어요?
+de | Sehr geehrte Fahrgäste, der Zug nach Köln um 8:30 Uhr fährt heute von Gleis 7 ab. | 여러분, 쾰른행 기차는 8시 30분에 7번 승강장에서 출발해요.
+es | Lleva un retraso de 15 minutos, disculpen las molestias. | 15분 늦어지고 있어요. 불편을 드려 죄송합니다.
+es | No hay problema, ¿tiene reserva? | 괜찮아요. 예약하셨어요?
+es | Vale. | 네.
+es | Señores viajeros, el tren con destino a Sevilla, con salida a las 8 y media, saldrá de la vía 7. | 여러분, 세비야행 기차는 8시 30분에 7번 승강장에서 출발해요.
+fr | Il a environ 15 minutes de retard, nous vous prions de nous excuser. | 15분 늦어지고 있어요. 불편을 드려 죄송합니다.
+fr | Pas de problème, vous avez une réservation ? | 괜찮아요. 예약하셨어요?
+fr | Bien. | 좋아요.
+fr | Mesdames et messieurs, le train à destination de Lyon, départ 8h30, partira de la voie 7. | 여러분, 리옹행 기차는 8시 30분에 7번 승강장에서 출발해요.
+it | Viaggia con 15 minuti di ritardo, ci scusiamo per il disagio. | 15분 늦어지고 있어요. 불편을 드려 죄송합니다.
+it | Nessun problema, ha una prenotazione? | 괜찮아요. 예약하셨어요?
+it | Gentili viaggiatori, il treno per Firenze delle ore 8:30 è in partenza dal binario 7. | 여러분, 피렌체행 기차는 8시 30분에 7번 승강장에서 출발해요.
+id | Sebentar saya cek. | 잠시만요. 확인해 볼게요.
+id | Bisa. | 그렇게 하실 수 있어요.
+id | Mohon maaf atas ketidaknyamanannya. | 불편을 드려 죄송합니다.

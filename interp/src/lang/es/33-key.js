@@ -1,0 +1,17 @@
+// ───────────────────────── 스페인어: 견주는 꼴, 앞에 붙는 말, 물음의 모양 ─────────────────────────
+// 반말·여럿에게 하는 말을 usted 꼴로 모은다: ¿Tienes reserva? · ¿Tenéis reserva? · ¿Tienen reserva? → tiene reserva
+const TU = { quieres: 'quiere', quereis: 'quiere', quieren: 'quiere', tienes: 'tiene', teneis: 'tiene', tienen: 'tiene', puedes: 'puede', podeis: 'puede', pueden: 'puede', necesitas: 'necesita', necesitais: 'necesita', necesitan: 'necesita', eres: 'es', sois: 'es', son: 'son', estas: 'esta', estais: 'esta', estan: 'esta', vas: 'va', vais: 'va', van: 'va', has: 'ha', habeis: 'ha', han: 'ha', deseas: 'desea', desean: 'desea', prefieres: 'prefiere', preferis: 'prefiere', prefieren: 'prefiere', hablas: 'habla', hablan: 'habla', vienes: 'viene', vienen: 'viene', viajas: 'viaja', viajan: 'viaja', buscas: 'busca', buscan: 'busca', sabes: 'sabe', saben: 'sabe', dices: 'dice', haces: 'hace', pagas: 'paga', pagan: 'paga', llevas: 'lleva', llevan: 'lleva', te: 'le', os: 'le', les: 'le', tu: 'su', tus: 'sus', vuestra: 'su', vuestro: 'su', vuestras: 'sus', tuyo: 'suyo', contigo: 'con usted', espera: 'espere', pasa: 'pase', siga: 'siga', sigue: 'siga', firma: 'firme', perdona: 'perdone', disculpa: 'disculpe', toma: 'tome', dime: 'digame', mira: 'mire', sientate: 'sientese', gustaria: 'gustaria', podrias: 'podria', podrian: 'podria', querrias: 'quiere', querria: 'quiere', querrian: 'quiere' };
+function keyOf(s) {
+  let t = ' ' + deaccent(bareFo(s)) + ' ';
+  t = t.replace(/ (?:por favor|senora?|senores|senorita|caballero|usted|ustedes|pues|eh|em|este|bueno|mire|oiga|digame|vale|de acuerdo|ahora mismo|entonces|muy amable)(?= )/g, ' ').replace(/^ (?:y|ya)(?= )/, ' ');
+  t = (squash(t) || squash(deaccent(bareFo(s)))).split(' ').map(w => TU[w] || w).join(' ');
+  return squash(t.replace(/\b(?:desea|le gustaria|le apetece|quisiera)\b/g, 'quiere').replace(/\bpodria\b/g, 'puede').replace(/\bboletos?\b/g, m => (m.endsWith('s') ? 'billetes' : 'billete')).replace(/\btarjeta de embarque\b|\bpase de abordar\b/g, 'tarjeta de embarque').replace(/\bcarro\b/g, 'coche').replace(/\bcelular\b/g, 'movil').replace(/\bjugo\b/g, 'zumo').replace(/\befectivo\b/g, 'efectivo'));
+}
+const LANG_LEAD = [
+  [/^¡?(?:atención[,.!:]*\s+)?(?:señor[ae]s (?:viajeros|pasajeros|clientes)|señoras y señores|estimados (?:viajeros|pasajeros|clientes)|atención)[,.!:]*\s+/i, '여러분,'],
+  [/^¿?(?:hola|buenos días|buenas tardes|buenas noches|muy buenas|buenas)[,.!]?\s+(?:bienvenid[oa]s?[,.!]?\s+)?/i, '안녕하세요.'], [/^¡?(?:perdone?|perdón|disculpe|lo siento(?: mucho)?)[,.!]?\s+(?:pero )?/i, '죄송합니다.'],
+  [/^¡?(?:sí|vale|de acuerdo|claro(?: que sí)?|por supuesto|muy bien|perfecto|bien|bueno|exacto)[,.!]?\s+/i, '네.'], [/^¡?no,\s+/i, '아니요.'], [/^¡?(?:muchas )?gracias[,.!]?\s+/i, '감사합니다.'], [/^¡?un (?:momento|segundo)(?:,? por favor)?[,.!]?\s+/i, '잠시만요.'],
+  [/^(?:y|entonces|pues|pero|ahora)[,.]?\s+/i, ''], [/^hoy\s+/i, '오늘'], [/^mañana\s+/i, '내일'],
+];
+const askShape = s => { const k = bareFo(s); return / o /.test(k) && !/ o no$/.test(k) ? 'either' : WH_ES.test(k) ? 'wh' : /^(?:y )?(?:quiere|desea|le gustaría|le apetece|necesita|le pongo|le traigo|prefiere)/.test(k) ? 'want' : /^(?:y )?(?:puede|podría|puedo|le importa|le parece|está bien|me permite)/.test(k) ? 'can' : 'yesno'; };
+const isRequest = s => /por favor/i.test(s) || /^(?:pase|espere|firme|siga|tome|venga|vaya|siéntese|rellene|ponga|mire|deme|dígame|introduzca|muéstreme|enséñeme|abra|quítese|deje|gire|baje|suba)(?:\s|$)/i.test(bareFo(s));
