@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x5bG9OuBQOWXPY3GoE6VNaA81lZwq1h8OAnyE34cX/c=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kqwau3LqTp6ciAlE6QNq/wJs68vmgYCMzA0v7mxYqgw=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 인도네시아어로 말하면 그 문장과 우리말 번역을 보여 주고, 답 보기나 내 우리말을 인도네시아어로 말해 주는 통역 앱. 받아 두면 인터넷이 없어도 돼요">
@@ -168,6 +168,7 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .ghost i:first-child{width:72%}.ghost i:last-child{width:54%;margin-top:11px;height:11px}
 .hint{color:var(--muted);font-size:14.5px;padding:10px 2px 0}
 .hint .why{color:var(--ink)}
+.hint .en{display:block;margin-top:4px}
 .fine{color:var(--muted);font-size:13.5px;line-height:1.55;padding:10px 2px 0}
 .muted{color:var(--muted);font-size:15px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
@@ -5915,7 +5916,7 @@ const EN_TO_KO = { any: EN_LIFE, horse: EN_HORSE };
 const EN_DO = 'give|bring|show|tell|call|take|open|close|wait|write|help|check|change|fix|repair|turn|put|let|send|clean|pack|wrap|recommend|explain|speak|say|stop|pull|drop|pick|carry|look|come|go|keep|make|add|remove|leave|lend|cut|wash|move|print|repeat|follow|drive|walk|bring|prepare|reserve|book|cancel|confirm|calculate|charge|fill|refill|refund|exchange|deliver|warm|heat|iron|hold|replace|measure|examine|treat|feed|brush|bathe|trot|use|try|teach|introduce|share|scan|order|choose|describe|contact|inform|translate|spell|read|guide|pour|cook|grill|slice|split|separate|store|unlock|lock|extend|postpone|arrange|set|weigh|sign|stamp|pack|empty|dry|sew|shorten|leave|raise|lower|adjust|avoid|reduce|increase';
 const EN_TO_FO = { any: [      // 일꾼에게 그대로 보내는 표라 바꿀 말에 함수를 쓸 수 없다
   [new RegExp(`^(?:please,? )?(${EN_DO}) (me|us|it|him|her|them|this|that|the|a|an|some|my|your|one|two|three|up|down|off|on|out|over|back|here|there|in|to|more|slowly|for|with|\\d)\\b(.*?)(?:,? please)?[.!]*$`, 'i'), 'Could you please $1 $2$3?'], [new RegExp(`^(?:please,? )(${EN_DO})\\b(.*?)[.!]*$`, 'i'), 'Could you please $1$2?'],
-  [/^(.{2,40}?),? please[.!]*$/i, "I would like $1, please."], [/^i want\b/i, 'I would like'], [/\bgive me a discount\b/gi, 'give me a lower price'], [/\bwon\b(?= *(?:in|won|korean))/gi, 'won'],
+  [/^(.{2,40}?),? please[.!]*$/i, "I would like $1, please."], [/^i want\b/i, 'I would like'], [/\bgive me a discount\b/gi, 'give me a lower price'], [/\b(?:change|switch|swap) (it|this|that|them|these|those|(?:the|this|that|these|those|my) (?:shirt|t-shirt|shoes|jacket|coat|pants|dress|hat|bag|sweater|skirt|socks|gloves|belt|ring|item|product|clothes|one)s?) (?:to|for|into|with) (something (?:else|bigger|smaller|larger|different)|another one|(?:a |an )?(?:different|smaller|bigger|larger|other) (?:one|size|colou?r|pair)s?)\b/gi, 'exchange $1 for $2'], [/\bwon\b(?= *(?:in|won|korean))/gi, 'won'],
   [/\bat (\S+(?: thirty| fifteen)?) o'clock tomorrow (morning|afternoon|evening|night)\b/gi, "tomorrow $2 at $1 o'clock"], [/\b((?:can|could|would|will) you (?:please )?(?:keep|store|hold|watch|carry|take|bring|wrap|fix|repair|look after|clean|wash|move|park|fill|charge|pack|iron|dry)\b[^.?!]*?)\byour (luggage|baggage|bags?|suitcases?|car|coat|shoes|clothes|phone|room|things)\b/gi, '$1my $2'],
 ], horse: [      // 경마 말은 이 번역기가 모른다(dam → 둑, hip number → 엉덩이 번호, sire → 희생자): 쉬운 영어로 풀어 넣는다. 그 말에서만 틀리는 것은 src/lang/*/55-easy.js 의 EN_FO_HORSE
   [/\b(?:mating|breeding|cover(?:ing)?|service) (?:cost|fee|price|expense)s?\b/gi, 'stud fee'], [/\b(?:damsire|broodmare sire)\b/gi, "mother's father"], [/\bfather racehorse\b|\bsire\b/gi, 'father'], [/\bsires\b/gi, 'fathers'], [/\bmother racehorse\b|\bdam\b/gi, 'mother'], [/\bdams\b/gi, 'mothers'],
@@ -9046,8 +9047,8 @@ async function openTrial() {
   let gone = false;
   const row = () => { const r = h('div', null, h('p', { class: 'fo', lang: LANG.tag }), h('p', { class: 'ko' })); box.append(r); return r; };
   let live = row();
-  const cut = pieceCutter(t => { const r = live, fo = cleanFo(digitsFo(t)); r.firstChild.textContent = fo; live = row(); if (KIT.ko.st === 'ok') mtOwn(fo, '').then(k => { r.lastChild.textContent = k.ko; box.scrollTop = box.scrollHeight; }).catch(() => {}); box.scrollTop = box.scrollHeight; });
-  const m = ownMic({ track: out.stream.getAudioTracks()[0], onHeard: ({ w, till }) => { cut.add(w); cut.till(till); live.firstChild.textContent = digitsFo(cut.rest()); box.scrollTop = box.scrollHeight; },
+  const cut = pieceCutter(t => { const r = live, fo = cleanFo(neatHeard(t, '')); r.firstChild.textContent = fo; live = row(); if (KIT.ko.st === 'ok') mtOwn(fo, '').then(k => { r.lastChild.textContent = k.ko; box.scrollTop = box.scrollHeight; }).catch(() => {}); box.scrollTop = box.scrollHeight; });
+  const m = ownMic({ track: out.stream.getAudioTracks()[0], onHeard: ({ w, till }) => { cut.add(w); cut.till(till); live.firstChild.textContent = neatHeard(cut.rest(), ''); box.scrollTop = box.scrollHeight; },
     onEnd: code => {
       cut.flush(); cx.close().catch(() => {});
       if (gone) return;

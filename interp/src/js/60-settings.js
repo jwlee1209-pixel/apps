@@ -194,8 +194,8 @@ async function openTrial() {
   let gone = false;
   const row = () => { const r = h('div', null, h('p', { class: 'fo', lang: LANG.tag }), h('p', { class: 'ko' })); box.append(r); return r; };
   let live = row();
-  const cut = pieceCutter(t => { const r = live, fo = cleanFo(digitsFo(t)); r.firstChild.textContent = fo; live = row(); if (KIT.ko.st === 'ok') mtOwn(fo, '').then(k => { r.lastChild.textContent = k.ko; box.scrollTop = box.scrollHeight; }).catch(() => {}); box.scrollTop = box.scrollHeight; });
-  const m = ownMic({ track: out.stream.getAudioTracks()[0], onHeard: ({ w, till }) => { cut.add(w); cut.till(till); live.firstChild.textContent = digitsFo(cut.rest()); box.scrollTop = box.scrollHeight; },
+  const cut = pieceCutter(t => { const r = live, fo = cleanFo(neatHeard(t, '')); r.firstChild.textContent = fo; live = row(); if (KIT.ko.st === 'ok') mtOwn(fo, '').then(k => { r.lastChild.textContent = k.ko; box.scrollTop = box.scrollHeight; }).catch(() => {}); box.scrollTop = box.scrollHeight; });
+  const m = ownMic({ track: out.stream.getAudioTracks()[0], onHeard: ({ w, till }) => { cut.add(w); cut.till(till); live.firstChild.textContent = neatHeard(cut.rest(), ''); box.scrollTop = box.scrollHeight; },
     onEnd: code => {
       cut.flush(); cx.close().catch(() => {});
       if (gone) return;
