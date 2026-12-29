@@ -53,7 +53,7 @@ health|You have a slight fever.|당신은 약간의 열이 있습니다.|선생�
 health|Don't drink alcohol while you're taking this.|당신이 이것을 복용하는 동안 술을 마시지 마십시오.|이것을 복용하는 동안 술을 마시지 마십시오.
 health|You should rest for a few days.|며칠 동안 쉬어야 한다.|며칠 동안 쉬어야 합니다.
 health|You need to go to the emergency room right now.|당장 응급실로 가야 한다.|당장 응급실로 가야 합니다.
-work|Thanks for coming all this way.|이 모든 방법으로 와줘서 고마워.|이 모든 방법으로 와줘서 감사합니다.
+work|Thanks for coming all this way.|이 모든 방법으로 와줘서 고마워.|이 모든 방법으로 와 주셔서 감사합니다.
 work|How was your flight?|당신의 비행은 어땠나요?|비행은 어땠나요?
 work|Can you hear me okay?|괜찮아도 들려?|제 말 들리세요?
 work|Let's get started.|시작합시다.|시작하시죠.
@@ -443,7 +443,7 @@ train|What's your horse's name?|당신의 말의 이름은 무엇입니까?|선�
 train|Cut the apple before you feed him.|당신이 그를 먹이기 전에 사과를 자르십시오.|그를 먹이기 전에 사과를 자르십시오.
 train|Get up.|일어나라.|일어나세요.
 train|Lead him out.|그를 밖으로 이끌어.|그를 밖으로 이끄세요.
-train|Cross the street here.|여기서 길을 건너다.|여기서 길을 건넙니다.
+train|Cross the street here.|여기서 길을 건너다.|여기서 길을 건너세요.
 train|His name is Bob.|그의 이름은 밥이다.|그의 이름은 밥입니다.
 train|Stay with him.|그와 함께 있어라.|그와 함께 계세요.
 train|Follow that truck.|그 트럭을 따라.|그 트럭을 따르세요.

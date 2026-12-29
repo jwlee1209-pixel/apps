@@ -458,7 +458,7 @@ t('이음말에서 나누기: 까닭과 맞섬으로 이어진 긴 말만 끊고
 const HIGH = fs.readFileSync(path.join(__dirname, 'high.txt'), 'utf8').split('\n').filter(Boolean).map(l => l.split('|')), POLITE = /(?:니다|니까|[가-힣]요|죠|시오|시다|네)["'”’)]*[.?!…]*$|^(?:와|음|이런|세상에|워워|사실은)\.$/;      // 감탄에는 높임이 없다
 t('높임말: 번역기가 반말투로 맺은 것을 높임말로, 너·당신·나는 손님(선생님)·저로', () => {
   eq(HIGH.filter(([sit, en, raw, ko]) => C.koHigh(raw, en, sit) !== ko).map(([sit, en, raw, ko]) => `${en} | ${raw} → ${C.koHigh(raw, en, sit)} (바람 ${ko})`), []); assert(HIGH.length > 250);
-  eq(HIGH.flatMap(([, , , ko]) => ko.split(/(?<=[.?!…])["'”’)]*\s+/)).filter(x => !POLITE.test(x) && !/(?:하나, 둘|판매|솔직히 말해서)/.test(x)), []);
+  eq(HIGH.flatMap(([, , , ko]) => ko.split(/(?<=[.?!…])["'”’)]*\s+/)).filter(x => !POLITE.test(x) && !/(?:하나, 둘|판매|솔직히 말해서|, 여러분\.$)/.test(x)), []);
   // 짝: 영어를 모를 때(''), 이름씨(영어·올해·의자)와 이미 높임말인 것
   for (const [a, b, en = '', sit = 'daily'] of [['내가 너를 위해 무엇을 할 수 있니?', '무엇을 도와드릴까요?', 'What can I do for you?', 'entry'], ['내가 너를 위해 이것을 가져갈 수 있니?', '제가 이것을 가져갈까요?', 'Can I take this for you?', 'food'], ['여기서 멈출 수 없다.', '여기서 멈출 수 없습니다.'], ['그는 의사다.', '그는 의사입니다.'], ['그는 절름발이다.', '그는 절름발이입니다.'], ['정말 비싸다.', '정말 비쌉니다.'], ['그것은 길다.', '그것은 깁니다.'], ['우리는 매일 걷는다.', '우리는 매일 걷습니다.'], ['무엇을 원하는가?', '무엇을 원하나요?'], ['그는 얼마나 큰가?', '그는 얼마나 큰가요?'], ['갈 것인가?', '갈 건가요?'], ['뭐가 문제니?', '뭐가 문제나요?'], ['이해했어?', '이해했어요?'], ['그건 내 거야.', '그건 제 거예요.'], ['서두르지 마.', '서두르지 마세요.'], ['달려라!', '달리세요!'], ['거기 앉아라.', '거기 앉으세요.'], ['문을 열어라.', '문을 여세요.'], ['내 말을 들어라.', '제 말을 들으세요.', 'Listen to me.'], ['이걸 만들어라.', '이걸 만드세요.'],
     ['여기서 만나자.', '여기서 만납시다.'], ['서두르지 말자.', '서두르지 맙시다.'], ['그건 내 의자.', '그건 제 의자.'], ['내가 시도하자.', '제가 시도할게요.', 'Let me try.'], ['내가 너를 도와 줄게.', '제가 도와드릴게요.'], ['비가 온다, 그래서 못 간다.', '비가 옵니다. 그래서 못 갑니다.'], ['연기 냄새가 나는 방입니다.', '연기 냄새가 나는 방입니다.'], ['30일 내 반품할 수 있습니다.', '30일 내 반품할 수 있습니다.'], ['내일 보여 줄게.', '내일 보여 드릴게요.'], ['문이 네 개 있습니다.', '문이 네 개 있습니다.', 'There are four doors.'], ['그것은 "우리가 이긴다"는 뜻입니다.', '그것은 "우리가 이긴다"는 뜻입니다.'], ['영어.', '영어.'], ['올해.', '올해.'], ['나라.', '나라.'], ['네.', '네.'], ['있습니까?', '있습니까?'], ['좋아요.', '좋아요.'], ['그게 아니다.', '그게 아닙니다.'], ['지난주부터.', '지난주부터요.', 'Since last week.'], ['왼쪽 앞다리에서', '왼쪽 앞다리에서', 'in the left front leg'], ['도와 줄 수 있니?', '도와 주실 수 있나요?', 'Could you help me with this box?'], ['우산을 빌려줄까?', '우산을 빌려 드릴까요?']]) assert.strictEqual(C.koHigh(a, en, sit), b, a);
@@ -555,7 +555,69 @@ const PAIR = `그것은 TV다. > 그것은 TV입니다.
 방을 보여줄 수 있니? > 방을 보여 드릴 수 있나요? | May I show you the room?
 방을 보여줄 수 있니? > 방을 보여 주실 수 있나요? | Could you show me the room?
 그가 방을 보여줄 수 있니? > 그가 방을 보여 줄 수 있나요? | Can he show the room?
-엉뚱한 번역. > 금방 돌아올게요. | I’ll be right back.`.split('\n').map(l => l.split(/ > | \| ?/));
+엉뚱한 번역. > 금방 돌아올게요. | I’ll be right back.
+그게 전부야. > 그게 전부예요. | That's all there is to it.
+누구 차례야? > 누구 차례예요? | Whose turn is it?
+지금 가야. > 지금 가야 합니다. | You have to go now.
+함께 해줘서 고마워. > 함께 해 주셔서 감사합니다. | Thank you for doing this with us.
+좋은 아침, 여러분. > 안녕하세요, 여러분. | Good morning, everyone.
+고마워, 마크. > 감사합니다, 마크. | Thanks a million, Mark.
+당신은 멋지다, 그런데. > 선생님은 멋집니다, 그런데. | You look great, by the way.
+무슨 일이야, 모두들? > 무슨 일이에요, 모두들? | What's up, everybody?
+손을 들어. > 손을 드세요. | Raise your hand if you've heard this.
+내 말을 들어. > 제 말을 들으세요. | Listen to me.
+날 믿어, 당신은 이 단계를 건너 뛰고 싶지 않아. > 저를 믿으세요, 선생님은 이 단계를 건너 뛰고 싶지 않아요. | Trust me, you don't want to skip this step.
+총을 내려놓는다. > 총을 내려놓으세요. | Put the gun down.
+움직이지 않는다. > 움직이지 마세요. | Don't move.
+이 너트를 풀다. > 이 너트를 푸세요. | Loosen this nut, then turn it.
+렌치를 잡고 너트를 풀다. > 렌치를 잡고 너트를 푸세요. | Grab a wrench and loosen the nut.
+여기서 길을 건너다. > 여기서 길을 건너세요. | Cross the street here.
+오일을 확인한다. > 오일을 확인하세요. | Check the oil.
+가격은 오른다. > 가격은 오릅니다. | Remember, prices go up.
+그 문은 열려 있다. > 그 문은 열려 있습니다. | Look, the door is open.
+길을 잃으면 그냥 물어보는다. > 길을 잃으면 그냥 물어보세요. | If you get lost, just ask.
+무슨 일이 일어 났는가. > 무슨 일이 일어 났나요. | Here's what happened.
+누가 그런지? > 누가 그런지요? | I mean, who does that?
+목요일에 보자. > 목요일에 뵙겠습니다. | I'll see you on Thursday.
+나는하고 싶지만 못 한다. > 저는 하고 싶지만 못 합니다. | I'd love to, but I can't.
+그 이유는 세 가지다. > 그 이유는 세 가지입니다.
+너무 힘드다. > 너무 힘듭니다.
+그 책은 뛰어나다. > 그 책은 뛰어납니다.
+그것은 접시다. > 그것은 접시입니다.
+너희들은 일찍 왔다. > 여러분은 일찍 왔습니다. | You guys came early.
+오는 거야, 안 오는 거야? > 오는 거예요, 안 오는 거예요? | Are you coming or not?
+내가 시작하자. > 제가 시작할게요. | Susan, let me start.
+그는 나에게 말했다, "나는 의사다." > 그는 저에게 말했습니다. "저는 의사입니다." | He told me, "I am a doctor."
+얘들 아, 이제 시작한다. > 여러분, 이제 시작합니다. | Hey guys, we are starting now.
+내가 그것을 가져갈거야. > 제가 그것을 가져갈 거예요.
+시의회는 투표했다, > 시의회는 투표했습니다, | The city council voted,
+넌 날 잃었다. > 당신은 저를 잃었습니다. | You lost me. | live
+네가 내 목숨을 구했다. > 당신이 제 목숨을 구했습니다. | You saved my life. | live
+당신은 여기서 다리를 볼 수 있다. > 여기서 다리를 볼 수 있습니다. | You can see the bridge from here. | live
+나는 당신이 이길 수 있다고 생각한다. > 저는 당신이 이길 수 있다고 생각합니다. | I think you can win. | live
+당신은 지난 과제를 잘 했다. > 여러분은 지난 과제를 잘 했습니다. | You did well on the last assignment. | live
+당신의 목소리가 중요하다. > 당신의 목소리가 중요합니다. | Your voice matters. | live
+그들은 너에게 말했다. > 그들은 당신에게 말했습니다. | They told you. | live
+오늘 밤, 워싱턴에서 놀라운 반전. > 오늘 밤, 워싱턴에서 놀라운 반전. | Tonight, a stunning reversal in Washington. | live
+다른 사람? > 다른 사람이요? | Anyone else? | live
+엉뚱한 번역. > 시작하겠습니다. | Let's get started. | live
+엉뚱한 번역. > 좋습니다. | Okay. | live
+엉뚱한 번역. > 시작하시죠. | Let's get started. | work
+제시카, 잘 만나다. > 제시카, 뵙게 되어 반갑습니다. | Jessica, good to see you. | live
+고마워, 마크. > 감사합니다, 마크. | Thank you, Mark. | live
+당신은 이 모든 것 이전에 교사였다. > 당신은 이 모든 것 이전에 교사였습니다. | You were a teacher before all this. | live
+당신이 그것을 만지기 전에 기다려라. > 그것을 만지기 전에 기다리세요. | Wait before you touch it.
+매일 걷는다. > 매일 걸으세요. | Walk every day.
+가격이 올라. > 가격이 올라요. | Remember, prices go up.
+좋은 친구이다. > 좋은 친구입니다. | Be a good friend.
+여기 봐. > 여기 보세요. | Look here, please.
+벌써 문을 닫았다. > 벌써 문을 닫았습니다. | Close the door already.
+조용히 해, 마크. > 조용히 하세요, 마크. | Be quiet, Mark.
+이렇게 뚜껑을 벗어 다. > 이렇게 뚜껑을 벗어요. | You take the lid off like this.
+자기 자신을 돌봐라, 제시카. > 건강하게 잘 지내세요, 제시카. | Take care of yourself, Jessica. | live
+좋은 저녁, 그리고 오신 것을 환영한다. > 안녕하세요, 그리고 오신 것을 환영합니다. | Good evening, and welcome to the show. | live
+너도, 마크. > 손님도요, 마크. | You too, Mark. | hotel
+고마워, 마크. 버스가 늦다. > 감사합니다, 마크. 버스가 늦습니다. | Thank you, Mark. The bus is late.`.split('\n').map(l => l.split(/ > | \| ?/));
 t('높임말: 규칙마다 한 짝씩, 쉼표 앞의 한마디도', () => {
   eq(PAIR.filter(([a, b, en = '', sit = 'daily']) => C.koHigh(a, en, sit) !== b).map(([a, b, en = '', sit = 'daily']) => `${a} → ${C.koHigh(a, en, sit)} (바람 ${b})`), []);
   for (const w of '고마워 감사합니다/미안해 죄송합니다/축하해 축하합니다/조심해 조심하세요/안녕 안녕하세요/이봐 저기요/아니 아니요/응 네/그래 네/좋아 좋아요/알았어 알겠습니다/물론 물론이죠/맞아 맞아요/봐 보세요/들어봐 들어 보세요/잠깐 잠깐만요/기다려 기다리세요/걱정마 걱정 마세요/글쎄 글쎄요'.split('/')) { const i = w.indexOf(' '); assert.strictEqual(C.koHigh(w.slice(0, i) + ', 문은 열려 있습니다.', 'x, y z.', 'daily'), w.slice(i + 1) + ', 문은 열려 있습니다.', w); }
