@@ -87,6 +87,15 @@ function sayNear(ko, sit, max = 3) {
   return out.sort((a, b) => b.s - a.s).filter(x => !seen.has(x.fo) && seen.add(x.fo)).slice(0, max);
 }
 const SAME_AT = 0.86, NEAR_AT = 0.5;                       // 이만큼 같으면 그 말로 본다, 이만큼 비슷하면 ‘비슷한 말’로 곁들인다
+// 잘못 들은 것 같은지: 소리로 견주어 적어 둔 문장과 거의 같은데 낱말이 하나 다르다(참가자리로 주세요 ↔ 창가 자리로 주세요). 없으면 null
+const SOUND_AT = 0.88;
+function misheard(ko, sit) {
+  const k = koCore(ko);
+  if (k.length < 6) return null;
+  let best = null;
+  for (const x of sayNear(ko, sit, 12)) { const b = koCore(x.ko); if (Math.abs(b.length - k.length) > 1) continue; const s = KOEN.sameSound(k, b); if (s >= SOUND_AT && s < 1 && (!best || s > best.s)) best = { ko: x.ko, fo: x.fo, s }; }
+  return best && optOf({ ko: best.ko, fo: best.fo });
+}
 // 우리말을 문장으로: 부호, 그리고 인식기가 부호를 빼먹은 ‘…요 …’ ‘…다 …’. 필요·중요·담요의 ‘요’는 끝이 아니다
 const koParts = t => squash(t).replace(/([.?!。])\s*/g, '$1\n').replace(/((?:(?<![필중주담소수개동])요|니다|[습입합됩갑옵십봅줍납랍립]니까|죠|네요|세요))\s+(?=[가-힣\d]{2,}(?:\s|$))/g, '$1\n').split('\n').map(x => x.trim()).filter(Boolean);
 // 고른 문장이 내 말의 때를 빠뜨리거나(어제부터 설사를 해요 → 설사를 해요) 짝이 되는 다른 말로 바꾸지 않았는지(왼쪽 ↔ 오른쪽). 그렇다면 그 문장을 쓰지 않는다

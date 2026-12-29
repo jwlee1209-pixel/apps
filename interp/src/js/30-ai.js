@@ -6,7 +6,7 @@ const AI = {
   key: '', err: '', away: 0, nap: 0,                        // 이때까지는 묻지 않는다: away 지금 있는 곳에서 쓸 수 없음, nap 방금 닿지 않았음
   load() { try { const x = JSON.parse(localStorage.getItem(KEY_STORE) || 'null'); if (x && typeof x === 'object') { this.key = String(x.key || ''); this.err = String(x.err || ''); this.away = +x.away || 0; } } catch (e) { /* 무시 */ } },
   keep() { try { if (this.key) localStorage.setItem(KEY_STORE, JSON.stringify({ key: this.key, err: this.err, away: this.away })); else localStorage.removeItem(KEY_STORE); } catch (e) { /* 무시 */ } },
-  // 같은 주소의 다른 통역 앱에 넣어 둔 Claude 키. 설정 화면에서 단추를 보일 때와 눌렀을 때만 읽는다
+  // 같은 주소의 다른 통역 앱에 넣어 둔 Claude 키. 단추를 보일 때(첫 화면·설정·옮기지 못한 까닭 옆)와 눌렀을 때만 읽는다
   otherKey() { for (const [k, from] of OTHER_APPS.key) try { const x = JSON.parse(localStorage.getItem(k) || 'null'); if (x && /^sk-ant-/.test(String(x.key || ''))) return { key: String(x.key), from }; } catch (e) { /* 다음 */ } return null; },
 };
 const AWAY_MS = 3 * 3600000;                                // 한 번 거절되면 세 시간 쉬고 다시 물어본다(귀국했을 수도 있다). 설정에서 바로 다시 해 볼 수도 있다
@@ -107,3 +107,9 @@ function keyShape(k) {
   return '';
 }
 const checkAiKey = key => ask({ system: 'Reply with the single word OK.', user: 'Ready?' }, { tier: 'quick', max: 16, key });
+// 확인하고 쓰기 시작한다 → '' 또는 'away'(키는 맞을지 모르나 지금 있는 곳에서는 쓸 수 없음: 간직만 한다). 틀린 키면 까닭을 던지고 아무것도 바꾸지 않는다
+async function useKey(k) {
+  try { await checkAiKey(k); } catch (e) { if (!e || e.code !== 'region') throw e; AI.key = k; AI.err = ''; AI.keep(); return 'away'; }
+  AI.key = k; AI.err = ''; AI.away = AI.nap = 0; AI.keep(); T.err = null; kitDrop('ko');
+  return '';
+}

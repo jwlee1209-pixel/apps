@@ -20,7 +20,7 @@ const KIT = {
   my: kitOf('우리말 인식기', 'my', [ownFile('vad', 'vad.bin'), ...RUN()]),
   slow: false,                                           // 이 기기가 말을 못 따라가 이번에는 브라우저 인식기로 듣는지
 };
-const KITS = ['ear', 'ko', 'out', 'my'], KIT_FOR = { ear: '상대가 하는 외국어를 글로 적어요', ko: '적은 외국어를 우리말로 옮겨요', out: '내 우리말을 외국어로 옮겨요', my: '인터넷이 없는 곳에서 내 우리말을 알아들어요' };
+const KITS = ['ear', 'ko', 'out', 'my'], KIT_FOR = { ear: '상대가 하는 외국어를 글로 적어요', ko: '적은 외국어를 우리말로 옮겨요', out: '내 우리말을 외국어로 옮겨요', my: '브라우저가 못 들을 때 내 우리말을 알아들어요' };
 const AC = window.AudioContext || window.webkitAudioContext;
 const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
 // 쓸 수 있는 브라우저인지. 파일 판은 키를 지키는 규칙(CSP)을 풀지 않으려고 뺐다
@@ -35,7 +35,7 @@ const kitNeed = () => KITS.filter(k => KIT[k].st === 'need');                   
 const kitMiss = (list = kitNeed()) => Math.max(1, mb([...new Map(list.flatMap(k => KIT[k].files).map(f => [f.sha, f])).values()].reduce((a, f) => a + (f.miss === undefined ? f.dl : f.miss), 0)));
 const kitDisk = () => mb([...new Map(KITS.filter(k => !['need', 'no', ''].includes(KIT[k].st)).flatMap(k => KIT[k].files).map(f => [f.sha, f])).values()].reduce((a, f) => a + f.dl, 0));
 // 한꺼번에 받는 중이면 모두 합쳐 얼마나 왔는지
-const JOB = { on: false, list: [], all: 0, got: 0 };
+const JOB = { on: false, list: [], all: 0, got: 0, at: 0, want: null };      // at 몇 번째를 받는 중인지, want 받으라고 했는데 아직 다 못 받은 것(끊기면 다시 이어 받는다)
 const jobPct = () => Math.min(99, Math.floor(JOB.got / (JOB.all || 1) * 100));
 const kitWord = K => (JOB.on && JOB.list.length > 1 && K.st === 'load' ? `받아 두는 중 ${jobPct()}% (${mb(JOB.got)}/${mb(JOB.all)}MB)` : K.st === 'load' && K.all ? `${josa(K.name, '을/를')} 받는 중 ${kitPct(K)}%` : K.st === 'load' || K.st === 'boot' ? `${josa(K.name, '을/를')} 켜는 중` : '');
 
@@ -210,7 +210,7 @@ function kitSave(k) {
 // 네 가지를 모두 켜면 기억 자리를 1.5~1.9GB 쓴다(컴퓨터의 크롬에서 잰 값. HEAP 은 하나를 켤 때마다 는 MB, 아무것도 켜지 않은 화면은 125). 휴대폰은 화면이 통째로 꺼질 수 있으므로 정해 둔 만큼만 켜 두고, 새로 켜기 전에 덜 급한 것부터 내려놓는다
 const SMALL = A2ENV.ios || (navigator.deviceMemory || 8) <= 4, HEAP = { ear: LANG.heap, ko: 380, out: 390, my: 200 }, ROOM = { heap: HEAP, cap: SMALL ? 1130 : A2ENV.mobile ? 1520 : 4000 };      // 듣기와 번역(ear+ko)은 늘 함께 켤 수 있어야 한다
 function kitRoom(k) {
-  const on = x => x !== k && (KIT[x].st === 'ok' || KIT[x].st === 'boot'), order = { out: ['ko', 'ear', 'my'], my: ['ko', 'out', 'ear'], ear: ['out', 'my', 'ko'], ko: ['out', 'my', 'ear'] }[k];
+  const on = x => x !== k && (KIT[x].st === 'ok' || KIT[x].st === 'boot'), order = { out: ['my', 'ear', 'ko'], my: ['ko', 'out', 'ear'], ear: ['my', 'out', 'ko'], ko: ['my', 'out', 'ear'] }[k];      // 내 말을 옮길 때는 둘(out·ko)이 함께 있어야 하고, 상대 말을 들을 때는 ear·ko 가 함께 있어야 한다
   let sum = HEAP[k] + KITS.filter(on).reduce((a, x) => a + HEAP[x], 0);
   for (const x of order) { if (sum <= ROOM.cap) return; if (on(x) && KIT[x].st === 'ok' && !kitBusy(x)) { kitDrop(x); sum -= HEAP[x]; } }
 }
@@ -247,26 +247,36 @@ async function kitErase() {
 // ── 언제 받고 언제 켜나 ── 대화 중에 기다리게 하지 않는다: 받는 동안은 브라우저 인식기로 듣고, 다 되면 말이 쉴 때 옮긴다(anyFlow)
 const cellNow = () => { const c = navigator.connection; return !!c && (c.saveData || c.type === 'cellular'); };
 const wifiSure = () => !cellNow() && (!A2ENV.mobile || !!(navigator.connection && navigator.connection.type && navigator.connection.type !== 'unknown'));      // 아이폰은 무엇으로 이어졌는지 알 수 없다
-// list 받을 것들. 상대 말을 알아듣고 옮기는 둘이 먼저이고, 다 받으면 그 둘만 켜 둔다(나머지는 쓸 때 켠다)
-async function kitGet(list = kitNeed()) {
+// list 받을 것들. 상대 말을 알아듣고 옮기는 둘이 먼저이고, 다 받으면 그 둘만 켜 둔다(나머지는 쓸 때 켠다). first 먼저 받을 것: 우리말로 말하다가 받는 것이면 'out' 부터
+// 화면이 꺼지면 받기가 멎으므로 받는 동안은 켜 둔다
+async function kitGet(list = kitNeed(), first = '') {
   store.settings.kit = ''; for (const k of list) if (store.kitDied) delete store.kitDied[k]; save();
   for (const k of KITS) if (KIT[k].st === 'bad') KIT[k].st = KIT[k].miss ? 'need' : 'have';
-  const todo = KITS.filter(k => list.includes(k)), before = KIT.ear.st === 'ok';
+  const more = !JOB.on, before = KIT.ear.st === 'ok', awake = lockWant, line = [first, ...(first === 'out' ? ['ko'] : []), ...KITS].filter((k, i, a) => list.includes(k) && a.indexOf(k) === i);
+  if (more) Object.assign(JOB, { on: true, list: line, got: 0, all: 0, at: 0 });
+  else { const past = JOB.list.slice(0, JOB.at + 1), rest = JOB.list.slice(JOB.at + 1); JOB.list = [...new Set([...past, ...(first ? [...line, ...rest] : [...rest, ...line])])]; }      // 이미 받는 중이면 목록에 보태기만 한다
+  JOB.want = [...new Set([...(JOB.want || []), ...line])];
   const keys = await kitKeys();
-  for (const k of todo) missOf(KIT[k], keys);
-  JOB.list = [...new Set([...(JOB.on ? JOB.list : []), ...todo])]; JOB.got = JOB.on ? JOB.got : 0; JOB.all = kitMiss(JOB.list) * 1e6 + JOB.got;
-  if (JOB.on) return;                                      // 이미 받는 중이면 목록에 보태기만 한다
-  JOB.on = true;
+  for (const k of JOB.list) missOf(KIT[k], keys);
+  JOB.all = kitMiss(JOB.list) * 1e6 + JOB.got;
+  if (!more) return;
+  keepAwake(); kitPaint();
   let bad = false;
-  for (let i = 0; i < JOB.list.length && !bad; i++) {
-    const k = JOB.list[i];
+  for (; JOB.at < JOB.list.length && !bad; JOB.at++) {
+    const k = JOB.list[JOB.at];
     if (KIT[k].st === 'ok') continue;
     bad = !(k === 'ear' || k === 'ko' && !aiOn() ? await kitLoad(k) : await kitSave(k));
+    kitPaint();
   }
   JOB.on = false; kitPaint();
-  if (bad) return;
+  if (!awake && !T.st && !cur().items.length) letSleep();
+  if (bad) { if (KITS.some(k => /공간/.test(KIT[k].err))) JOB.want = null; return; }      // 자리가 없어 못 담는 것은 되풀이하지 않는다
+  JOB.want = null;
   if (VIEW === 'talk' || VIEW === 'settings') toast(!kitNeed().length ? '모두 받아 두었어요. 이제 인터넷이 없어도 통역할 수 있어요.' : !before && KIT.ear.st === 'ok' ? '외국어 인식기를 켰어요. 이제 소리는 이 기기 밖으로 나가지 않아요.' : '받아 두었어요.', 5000);
+  kitWarm();
 }
+// 받다가 끊긴 것은 인터넷이 이어지거나 화면으로 돌아왔을 때 저절로 잇는다(휴대폰 데이터로 바뀌었으면 묻는다)
+function kitAgain() { if (JOB.want && !JOB.on && !netOff() && !cellNow() && document.visibilityState === 'visible' && store.settings.kit !== 'no') kitGet(JOB.want); }
 // ‘상대 말 듣기’를 처음 누를 때: 와이파이나 컴퓨터면 저절로 받기 시작한다. 휴대폰 데이터거나 알 수 없으면 아래쪽 띠에서 물어본다
 function kitAuto() { if (KIT.ear.st === 'need' && ownOk() && store.settings.kit !== 'no' && wifiSure()) kitGet(['ear', ...(KIT.ko.st === 'need' ? ['ko'] : [])]); }
 // 받아 두었으면 미리 켜 둔다 → 누르면 바로 알아듣는다. 10분 동안 쓰지 않거나 화면을 3분 넘게 벗어나 있으면 기억 자리를 비운다(받아 둔 파일은 그대로)
@@ -274,10 +284,11 @@ async function kitWarm() {
   if (VIEW !== 'talk' || document.visibilityState !== 'visible') return;
   kitRest();
   if (ownReady() && !(await kitLoad('ear'))) return;
-  if (KIT.ko.st === 'have' && !aiOn() && !kitDied('ko') && T.st !== 'ko') kitLoad('ko');
+  if (KIT.ko.st === 'have' && !aiOn() && !kitDied('ko') && T.st !== 'ko' && !(await kitLoad('ko'))) return;
+  if (KIT.out.st === 'have' && !aiOn() && !kitDied('out') && !SMALL && !T.st) kitLoad('out');      // 내 말을 옮길 것도 미리: 우리말로 말하자마자 외국어가 나오게
 }
 let restT = 0;
 function kitRest(ms = 600000) { clearTimeout(restT); restT = setTimeout(() => { if (OWN.size || T.flow || T.st) { kitRest(ms); return; } for (const k of KITS) if (!kitBusy(k)) kitDrop(k); }, ms); }
-// 우리말 인식기와 우리말→외국어 번역기는 가끔 쓰므로 3분 동안 쓰지 않으면 내려놓는다
-setInterval(() => { for (const k of ['out', 'my']) if (KIT[k].st === 'ok' && Date.now() - KIT[k].at > 180000 && !kitBusy(k)) kitDrop(k); }, 30000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kitWarm(); else kitRest(180000); });
+// 우리말 인식기는 3분, 우리말→외국어 번역기는 Claude 가 옮기거나 기억 자리가 적은 기기면 3분(아니면 kitRest 의 10분) 동안 쓰지 않으면 내려놓는다
+setInterval(() => { for (const k of ['out', 'my']) if (KIT[k].st === 'ok' && (k === 'my' || aiOn() || SMALL) && Date.now() - KIT[k].at > 180000 && !kitBusy(k) && !(T.make && T.st === 'ko')) kitDrop(k); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { kitWarm(); kitAgain(); } else kitRest(180000); });

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cS4zbyodX747fSjUTnxvwjds2m6vsPTX89h5mncx4ao=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4VkKRZsiVY+V0+xh4bpXyzrhjlkb8GJH3oCy3evDT04=' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob: data:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.mymemory.translated.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com/jwlee1209-pixel/apps/; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="상대가 이탈리아어로 말하면 그 문장과 우리말 번역을 보여 주고, 답 보기나 내 우리말을 이탈리아어로 말해 주는 통역 앱. 받아 두면 인터넷이 없어도 돼요">
@@ -120,6 +120,9 @@ mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 .12em;whit
 .mine{background:var(--me-soft);padding:12px 18px 4px;border-bottom:1px solid var(--line)}
 .mine .fo{font-size:calc(19px*var(--z));line-height:1.4;font-weight:700;letter-spacing:-.01em}
 .mine .ko{font-size:calc(15px*var(--z));color:var(--ink2);margin-top:2px}
+.mine .said{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);font-size:calc(14px*var(--z));line-height:1.45;color:var(--ink2)}
+.mine .said b{font-weight:700;color:var(--ink)}
+.mine .said .textbtn{margin:0 -8px}
 .mine.old{padding:9px 18px 10px}
 .mine.old .fo{font-size:calc(16px*var(--z));font-weight:650}
 .mine.old .ko{font-size:calc(14px*var(--z))}
@@ -387,8 +390,8 @@ label.srow>div:first-child{flex:1}
   .board.empty{padding:14px 16px 5px}
   .board.empty .ko{font-size:calc(20px*var(--z))}
   .mine{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 16px 10px}.mine .fo{font-size:calc(17.5px*var(--z))}
-  .mine .fo,.mine .read,.mine .ko{grid-column:1}
-  .mine .acts{grid-column:2;grid-row:1/4;align-self:center;margin:0 -10px 0 4px;flex-wrap:nowrap;gap:0}
+  .mine .fo,.mine .read,.mine .ko,.mine .said{grid-column:1}
+  .mine .acts{grid-column:2;grid-row:1/5;align-self:center;margin:0 -10px 0 4px;flex-wrap:nowrap;gap:0}
   .mine .act{padding:0 10px}
   .mine .act span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .side{padding:4px 14px 18px}
@@ -449,7 +452,7 @@ label.srow>div:first-child{flex:1}
 <script>
 (() => {
 'use strict';
-const APP_VER = "1.0";
+const APP_VER = "1.1";
 // ── talk/src/core 의 우리말 → 영어(koen.js 가 묶음)
 const KOEN = (() => {
 const QUICK = [], BANK = [], PHRASES = {}, TERMS_MAX = 900, setOf = s => new Set(s.split(' '));
@@ -1592,7 +1595,7 @@ function backLost(ko, back, sit) {
   return '';
 }
 
-return { sayLine, sayOne, koParts, noScrap, sitSay, cleanEn, koMood, clauseKo };
+return { sayLine, sayOne, koParts, noScrap, sitSay, cleanEn, koMood, clauseKo, backLost, sameSound };
 })();
 ;
 const D_LINES = `[daily]
@@ -4844,7 +4847,7 @@ function parseTurn(text, max = 6, avoid = []) {
   out.opts = uniqOpts(list, max, avoid);
   return out;
 }
-// 계속 듣기의 답: ‘토막 번호|우리말’이 한 줄씩 → [{ n, ko, done }]. 오고 있는 마지막 줄도 담는다(done 아님). count 는 보낸 토막 수
+// 계속 듣기의 답: ‘토막 번호|우리말’이 한 줄씩 → [{ n, ko, done, none }]. 오고 있는 마지막 줄도 담는다(done 아님). count 는 보낸 토막 수. none 이탈리아어로 말이 되지 않는 소리(물음표 하나로 답한다: 우리말이나 잡음을 이탈리아어로 받아 적은 것)
 function parseLive(text, count = 1) {
   const out = [], rows = String(text || '').replace(/```[a-z]*/gi, '').split('\n'), un = s => squash(s).replace(/^["“”']+|["“”']+$/g, '').trim();
   rows.forEach((row, i) => {
@@ -4852,7 +4855,8 @@ function parseLive(text, count = 1) {
     if (n >= 1 && n <= count && (!last || n >= last.n)) { if (last && last.n === n) { last.ko = squash(last.ko + ' ' + un(m[2])); last.done = done; } else { if (last) last.done = true; out.push({ n, ko: un(m[2]), done }); } }
     else if (hasHangul(row) && !/^\s*[[(#]?\d{1,2}\s*[|｜]/.test(row)) { if (last) { last.ko = squash(last.ko + ' ' + un(row)); last.done = done; } else if (count === 1) out.push({ n: 1, ko: un(row), done }); }      // 번호를 빼먹었거나 줄을 바꿔 쓴 것(없는 번호를 단 줄은 버린다)
   });
-  return out.filter(x => hasHangul(x.ko) || /\d/.test(x.ko) && !/\p{L}{3}/u.test(x.ko));      // 이탈리아어나 영어로 답한 줄은 버린다(다시 묻게)
+  for (const x of out) if (/^[?？]+$/.test(x.ko)) { x.none = true; x.ko = ''; }
+  return out.filter(x => x.none || hasHangul(x.ko) || /\d/.test(x.ko) && !/\p{L}{3}/u.test(x.ko));      // 이탈리아어나 영어로 답한 줄은 버린다(다시 묻게)
 }
 // 번역만 달라고 한 답(글 한 줄): 감싼 따옴표·머리말을 뗀다
 function plainKo(text) {
@@ -4986,6 +4990,7 @@ Example with two pieces:
 - Translate only what the piece says. Read EARLIER WORDS and the other pieces to understand it. When a piece starts or stops in the middle of a sentence, write Korean that reads on from the line before it, and never guess the rest.
 - A last piece that ends with "…" is still being spoken. Translate what is there so far.
 - ${RULE_KO} If a word was probably mis-heard, translate the likely meaning.
+- The microphone also picks up Korean, music and noise, and writes them down as ${TONGUE}-looking nonsense. For a piece that makes no sense as ${TONGUE}, write only a question mark after the bar, like 2|? — never say that it is unclear.
 ${RULE_DATA}`;
 // 계속 듣기에서 내 차례가 되었을 때: 번역은 토막마다 이미 했으므로 답 보기만. long 상대가 길게 말했는지
 const rulesReply = (n, long) => `${roleOf()}
@@ -5001,7 +5006,7 @@ ${RULE_DATA}`;
 // Sonnet 은 생각하기를 끌 수 없어(2026-12 기준) 짧게 하라고 끝에 붙인다
 const RULE_FAST = '\n\nUse absolutely minimal thinking and reply immediately. Even one line of thinking is a noticeable delay in a live conversation.';
 
-const ctxLines = (items, n = 8) => (items || []).filter(x => x && x.fo).slice(-n).map(x => `${x.who === 'me' ? 'ME' : 'PARTNER'}: ${clip(squash(x.fo), 500)}`);
+const ctxLines = (items, n = 8) => (items || []).filter(x => x && x.fo && !x.none).slice(-n).map(x => `${x.who === 'me' ? 'ME' : 'PARTNER'}: ${clip(squash(x.fo), 500)}`);
 const ME_MAX = 700, TERMS_MAX = 900;   // 내 소개·오늘 메모, 용어: 묻는 글에 넣는 글자 수. 적는 칸의 길이도 이만큼
 // o: { sit 상황, me 내 소개, note 오늘 메모, terms 용어, items 지금까지 대화 }
 // live 자막으로 옮길 글: 답 보기에만 쓰는 것(그 자리에서 조심할 것·내 소개)은 빼고, 용어는 이 말에 나온 것만. bare 그 자리에서 조심할 것만 뺀다(내가 한 말을 그대로 옮길 때)
@@ -5500,6 +5505,15 @@ function sayNear(ko, sit, max = 3) {
   return out.sort((a, b) => b.s - a.s).filter(x => !seen.has(x.fo) && seen.add(x.fo)).slice(0, max);
 }
 const SAME_AT = 0.86, NEAR_AT = 0.5;                       // 이만큼 같으면 그 말로 본다, 이만큼 비슷하면 ‘비슷한 말’로 곁들인다
+// 잘못 들은 것 같은지: 소리로 견주어 적어 둔 문장과 거의 같은데 낱말이 하나 다르다(참가자리로 주세요 ↔ 창가 자리로 주세요). 없으면 null
+const SOUND_AT = 0.88;
+function misheard(ko, sit) {
+  const k = koCore(ko);
+  if (k.length < 6) return null;
+  let best = null;
+  for (const x of sayNear(ko, sit, 12)) { const b = koCore(x.ko); if (Math.abs(b.length - k.length) > 1) continue; const s = KOEN.sameSound(k, b); if (s >= SOUND_AT && s < 1 && (!best || s > best.s)) best = { ko: x.ko, fo: x.fo, s }; }
+  return best && optOf({ ko: best.ko, fo: best.fo });
+}
 // 우리말을 문장으로: 부호, 그리고 인식기가 부호를 빼먹은 ‘…요 …’ ‘…다 …’. 필요·중요·담요의 ‘요’는 끝이 아니다
 const koParts = t => squash(t).replace(/([.?!。])\s*/g, '$1\n').replace(/((?:(?<![필중주담소수개동])요|니다|[습입합됩갑옵십봅줍납랍립]니까|죠|네요|세요))\s+(?=[가-힣\d]{2,}(?:\s|$))/g, '$1\n').split('\n').map(x => x.trim()).filter(Boolean);
 // 고른 문장이 내 말의 때를 빠뜨리거나(어제부터 설사를 해요 → 설사를 해요) 짝이 되는 다른 말로 바꾸지 않았는지(왼쪽 ↔ 오른쪽). 그렇다면 그 문장을 쓰지 않는다
@@ -5580,7 +5594,7 @@ const askKoEnd = s => { const t = squash(s).replace(/[.。]$/, ''); return /[?!]
 ;
 // ── interp/src/core/40-conv.js
 // ───────────────────────── 대화 저장(이 기기에만) ─────────────────────────
-// 대화 = { id, at 시작, sit 상황, items: [{ id, who 'you'(상대)·'me'(나), fo, ko, raw 들린 그대로, at, t 계속 듣기로 이어 들은 묶음 }] }
+// 대화 = { id, at 시작, sit 상황, items: [{ id, who 'you'(상대)·'me'(나), fo, ko, raw 들린 그대로, at, t 계속 듣기로 이어 들은 묶음, none 이탈리아어로 말이 되지 않는 소리 }] }
 const CONV_MAX = 40, ITEM_MAX = 2000, CONV_REST = 6 * 3600e3;   // 연설을 토막마다 남기면 한 시간에 천 마디쯤
 const PAST_ITEMS = 5000;   // 지난 대화의 말을 모두 합쳐 이만큼까지(같은 주소의 다른 앱과 저장 공간을 나눠 쓴다)
 const newConv = (sit, now) => ({ id: 'c' + now.toString(36), at: now, sit: sit || 'daily', items: [] });
@@ -5605,7 +5619,7 @@ function pushPast(past, c) {
 }
 // 계속 듣기로 들은 한 묶음(t)의 끝 max 글자쯤: 답 보기를 물을 때 ‘방금 한 말’ → { first 그 첫 문장, said 글, long 길게 말했는지 }
 function talkTail(items, t, max = 1500) {
-  const xs = items.filter(x => x.t === t && x.who === 'you');
+  const all = items.filter(x => x.t === t && x.who === 'you'), ok = all.filter(x => !x.none), xs = ok.length ? ok : all;
   let n = 0, k = xs.length;
   while (k > 0 && (k === xs.length || n + xs[k - 1].fo.length <= max)) { k--; n += xs[k].fo.length + 1; }
   return { first: xs[k], said: xs.slice(k).map(x => x.fo).join(' '), long: xs.length > 3 };
@@ -6542,17 +6556,17 @@ function initVoice() {
 // ── interp/src/js/20-mic.js
 // ───────────────────────── 듣기: 상대의 이탈리아어, 내 우리말을 글로 ─────────────────────────
 // 상대의 이탈리아어는 앱 인식기(24-own.js, 이 기기 안)가 맡고, 아직 받지 않았거나 안 되면 브라우저 음성 인식(크롬은 소리를 구글 인식 서버로 보내 글로 바꾼다)
-// 내 우리말은 브라우저 음성 인식이 먼저다(짧은 말을 가장 잘 알아듣는다). 인터넷이 없거나 서버에 닿지 않는 곳에서는 받아 둔 앱 인식기(우리말)로 넘어간다
+// 내 우리말은 브라우저 음성 인식이 먼저다(짧은 말을 가장 잘 알아듣고, 휴대폰에 우리말 음성이 받아져 있으면 인터넷이 없어도 된다). 서버에 닿지 않거나 그 음성이 없으면 받아 둔 앱 인식기(우리말)로, 앱 인식기가 켜지지 않으면 거꾸로 브라우저 인식기로 넘어간다
 // 한마디씩: hear({ lang 'fo'·'ko', onText(지금까지 글), onOpen(), auto() }) → { done: Promise<{ text, err, msg }>, stop(), cancel() } — 말이 멈추면 저절로 끝난다
 //   auto() 가 참이면(자동 말하기) 끝난 글이 바로 이탈리아어로 나간다: 말이 덜 끝나 보이면(koOpen) 더 기다리고, 조용한 시간은 글이 마지막으로 바뀐 때부터 센다(같은 글을 굳혀 다시 보내느라 늦어지지 않게)
 // 계속 듣기: hear({ lang, flow: true, onLine(문장이 된 글, 도중에 끊었는지), onText(아직 말하는 중인 글), onWait(잠깐 못 듣는 까닭, 다시 들리면 ''), quiet 이만큼 조용하면 끝 }) — stop()·cancel() 할 때까지
 const SR_CLASS = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
 const A2ENV = a2hsEnvOf(navigator.userAgent, navigator.maxTouchPoints);
-const MIC = { h: null, granted: false, quiet: 600000, freeAt: 0, koOwn: 0 };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간, freeAt 앱 인식기가 놓은 마이크를 브라우저 인식기가 잡을 수 있는 때, koOwn 브라우저 인식기가 서버에 닿지 못해 이때까지는 우리말도 앱 인식기로 듣는다
+const MIC = { h: null, granted: false, quiet: 600000, freeAt: 0, koOwn: 0, mute: 0, muteAt: 0, held: new Set() };   // h 지금 듣는 것, granted 이번에 마이크가 한 번이라도 열렸는지, quiet 계속 듣기를 끝낼 만큼 조용한 시간, freeAt 앱 인식기가 놓은 마이크를 브라우저 인식기가 잡을 수 있는 때, koOwn 브라우저 인식기가 안 되어 이때까지는 우리말도 앱 인식기로 듣는다(인터넷이 다시 이어지면 푼다), mute 브라우저 인식기가 잇달아 한 소리도 듣지 못한 횟수·muteAt 그 마지막 때, held 마이크를 쥐고 있는 앱 인식기의 듣기들
 const srLang = l => (l === 'ko' ? 'ko-KR' : LANG.tag);
 // 듣기 방식: 'own' 앱 인식기, 'sr' 브라우저, '' 없음
 function micKind(lang) {
-  if (lang === 'ko') return myReady() && (!SR_CLASS || store.settings.mine === 'own' || netOff() || Date.now() < MIC.koOwn) ? 'own' : SR_CLASS ? 'sr' : '';
+  if (lang === 'ko') return myReady() && (!SR_CLASS || store.settings.mine === 'own' || Date.now() < MIC.koOwn || MIC.mute > 1 && Date.now() - MIC.muteAt < 600000) ? 'own' : SR_CLASS ? 'sr' : '';
   if (ownReady()) return 'own';
   return SR_CLASS ? 'sr' : ownOk() ? 'own' : '';
 }
@@ -6560,8 +6574,10 @@ const MIC_MSG = {
   'not-allowed': '마이크가 꺼져 있어요. 주소창 왼쪽 단추(사이트 설정)에서 마이크를 ‘허용’으로 바꿔 주세요.',
   'service-not-allowed': '이 브라우저에서 음성 인식을 쓸 수 없어요. 아이폰은 설정 → Siri(받아쓰기)를 켜 주세요.',
   'no-speech': '말소리가 들리지 않았어요. 단추를 누르고 다시 말해 보세요.',
+  'no-sound': '말소리가 전혀 들어오지 않았어요. 다른 통역 앱이나 녹음 앱이 마이크를 쓰고 있으면 닫고, 단추를 눌러 다시 말해 보세요.',
   'audio-capture': '마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.',
   network: '브라우저의 음성 인식 서버에 닿지 않아요. 인터넷이 없는 곳에서는 앱 인식기를 받아 두어야 해요. 지금은 글로 써 주세요.',
+  'no-net': '인터넷이 없어 우리말을 알아듣지 못했어요. 인터넷이 될 때 설정의 ‘인터넷 없이 쓰기’에서 우리말 인식기를 받아 두세요. 지금은 ‘글로 쓰기’를 쓰세요.',
   'language-not-supported': '이 기기에서 이 말의 음성 인식을 쓸 수 없어요. 글로 써 주세요.',
   busy: '마이크를 다른 곳에서 쓰고 있어요. 잠시 뒤 다시 눌러 보세요.',
   idle: '오랫동안 말소리가 없어 듣기를 멈췄어요.',
@@ -6574,8 +6590,21 @@ const QUIET = ['', 'aborted', 'stopped'];   // 알리지 않는 까닭
 // 글 다듬기: 늘 같은 꼴로 잘못 듣는 말 용어 → 수를 숫자로
 const neatHeard = (t, sit) => digitsFo(fixHeard(squash(t), sit));
 
+// 통역 앱끼리 마이크 넘겨주기(휴대폰): 같은 브라우저에 열어 둔 통역 앱 가운데 나중에 듣기 시작한 것이 쓴다. 화면을 벗어난 앱은 스스로 놓지만(24-own.js 의 flowOwn), 화면을 나눠 쓰면 둘 다 보이므로 서로 알린다
+const MIC_LINE = (() => { try { return A2ENV.mobile ? new BroadcastChannel('interp-mic') : null; } catch (e) { return null; } })();
+if (MIC_LINE) MIC_LINE.onmessage = e => {
+  const m = e.data || {};
+  if (m.gave) { MIC.freeAt = Math.max(MIC.freeAt, Date.now() + 250); return; }
+  if (!m.take || !T.mic || document.visibilityState !== 'visible' && !MIC.held.size) return;      // 화면을 벗어나 이미 놓았으면 그대로 둔다(돌아오면 이어서 듣는다)
+  quitMic();
+  if (T.make && T.make.kind === 'ko') dropMake();
+  if (VIEW === 'talk') renderAll();
+  MIC_LINE.postMessage({ gave: LANG.dir });
+  toast('다른 통역 앱이 마이크를 써서 듣기를 멈췄어요.', 5000);
+};
 function hear(o) {
   if (MIC.h) MIC.h.cancel();
+  if (MIC_LINE) { MIC_LINE.postMessage({ take: LANG.dir }); MIC.freeAt = Math.max(MIC.freeAt, Date.now() + 60); }      // 놓았다는 답이 올 틈
   const c = o.lang === 'ko' ? hearKo(o) : o.flow ? anyFlow(o, flowOwn, flowWeb, true) : anyFlow(o, hearOwn, hearWeb, false);
   MIC.h = c;
   c.done.then(() => { if (MIC.h === c) MIC.h = null; });
@@ -6596,26 +6625,39 @@ function joinHeard(parts) {
   }
   return out.join(' ');
 }
-// ── 내 우리말: 브라우저 인식기로 듣다가 서버에 닿지 않으면 그 자리에서 앱 인식기로(그 뒤 30분은 처음부터 앱 인식기)
+// ── 내 우리말: 브라우저 인식기로 듣다가 안 되면 그 자리에서 앱 인식기로(그 뒤 30분은 처음부터 앱 인식기). 앱 인식기를 켜지 못하면 거꾸로. 한 번 누를 때 한 번만 바꾼다
+//  · 한 소리도 듣지 못했을 때도(다른 앱이 마이크를 쥐고 있으면 휴대폰이 브라우저 인식기에 소리를 주지 않는다. 앱이 직접 여는 마이크에는 온다): 잇달아 두 번 그러면 10분 동안은 처음부터 앱 인식기
+// onTurn(own): 그새 한 말은 놓쳤으므로 다시 말해 달라고 알린다
+const KO_TURN = ['network', 'service-not-allowed', 'language-not-supported'];
 function hearKo(o) {
-  if (micKind('ko') === 'own') return hearOwn(o);
-  let c = hearWeb(o), off = false, resolve;
-  const done = new Promise(r => { resolve = r; }), end = r => { if (r.err === 'own-fail' && !SR_CLASS) r.msg = MIC_MSG['own-fail']; resolve(r); };
-  c.done.then(r => {
-    if (off || !['network', 'service-not-allowed'].includes(r.err) || !myReady()) { end(r); return; }
-    MIC.koOwn = Date.now() + 1800000;
-    c = hearOwn(o);
-    c.done.then(end);
-  });
-  return { done, get own() { return !!c.own; }, stop: () => c.stop(), cancel: () => { off = true; c.cancel(); } };
+  let c = null, off = false, turned = false, resolve;
+  const done = new Promise(r => { resolve = r; });
+  const use = own => {
+    c = own ? hearOwn(o) : hearWeb(Object.assign({ deaf: () => !turned && myReady() }, o));
+    c.done.then(r => {
+      if (!own && r.still) { MIC.mute++; MIC.muteAt = Date.now(); } else if (!own && r.text) MIC.mute = 0;
+      const to = off || turned ? '' : !own && (KO_TURN.includes(r.err) || r.still) && myReady() ? 'own' : own && r.err === 'own-fail' && SR_CLASS ? 'web' : '';
+      if (!to) {
+        if (!own && KO_TURN.includes(r.err) && netOff() && ownCan() && !myReady()) r.msg = MIC_MSG['no-net'];
+        if (!own && r.still) r.msg = MIC_MSG['no-sound'];
+        resolve(r); return;
+      }
+      turned = true;
+      MIC.koOwn = to === 'own' && !r.still ? Date.now() + 1800000 : 0;
+      if (o.onTurn) o.onTurn(to === 'own');
+      use(to === 'own');
+    });
+  };
+  use(micKind('ko') === 'own');
+  return { done, get own() { return !!(c && c.own); }, stop: () => c.stop(), cancel: () => { off = true; c.cancel(); } };
 }
 // ── 브라우저 음성 인식
-const SIL_MS = 1500, WAIT_MS = 12000, MORE_MS = 1500;   // 말이 끝났다고 보는 조용한 시간, 말을 기다리는 시간, 덜 끝나 보이는 말을 더 기다리는 시간
+const SIL_MS = 1500, WAIT_MS = 12000, MORE_MS = 1500, DEAF_MS = 6000;   // 말이 끝났다고 보는 조용한 시간, 말을 기다리는 시간, 덜 끝나 보이는 말을 더 기다리는 시간, 한 소리도 없으면 듣지 못하는 것으로 보는 시간(o.deaf 가 참일 때만: 바꿔 들을 앱 인식기가 있음)
 const moreMs = (o, t) => (o.auto && o.auto() && koOpen(t) ? MORE_MS : 0);
 const grew = (o, was, now) => !(o.auto && o.auto()) || sameKo(was) !== sameKo(now);   // 조용한 시간을 처음부터 다시 셀 만큼 글이 바뀌었는지
 function hearWeb(o) {
   const cont = !A2ENV.mobile || LONG_OK && !!(o.auto && o.auto()), isFo = o.lang !== 'ko', sit = cur().sit;   // 휴대폰의 연속 인식은 같은 글이 겹쳐 나와, 한 번씩 끊어 듣고 이어 붙인다. 자동 말하기는 문장 사이의 짧은 쉼에서 끝나면 안 되므로, 연속 인식이 되는 안드로이드 크롬이면 그것으로
-  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, seen = '', held = '', settled = false, resolve;
+  let finals = [], sess = [], rec = null, stopping = 0, over = false, last = 0, opened = 0, err = '', tries = 0, busy = 0, seen = '', held = '', settled = false, sound = false, resolve;
   const t0 = Date.now(), done = new Promise(r => { resolve = r; });
   const text = () => { const t = joinHeard([...finals, ...sess]); return isFo ? neatHeard(t, sit) : t; };
   const commit = () => { const t = joinHeard(sess); if (t) finals.push(t); sess = []; };
@@ -6625,16 +6667,19 @@ function hearWeb(o) {
     clearInterval(iv);
     if (rec) { rec.onresult = rec.onerror = rec.onend = rec.onstart = null; try { rec.abort(); } catch (e) { /* 무시 */ } }
     const t = code === 'aborted' ? '' : text(), c = t ? '' : code || err || 'no-speech';
-    resolve({ text: t, err: c, msg: QUIET.includes(c) ? '' : micMsg(c) });
+    resolve({ text: t, err: c, msg: QUIET.includes(c) ? '' : micMsg(c), still: c === 'no-speech' && !sound && A2ENV.android });      // still 말소리가 시작됐다는 알림이 한 번도 없었는지
   };
+  const deaf = () => !sound && A2ENV.android && !!(o.deaf && o.deaf());
   const start = () => {
     try { rec = new SR_CLASS(); } catch (e) { finish('service-not-allowed'); return; }
     const me = rec;
     rec.lang = srLang(o.lang); rec.continuous = cont; rec.interimResults = true; rec.maxAlternatives = 1;
     err = '';
     rec.onstart = () => { if (me !== rec) return; MIC.granted = true; if (!opened) { opened = Date.now(); if (o.onOpen) o.onOpen(); } };
+    rec.onsoundstart = rec.onspeechstart = () => { sound = true; };
     rec.onresult = ev => {
       if (me !== rec || over) return;
+      sound = true;
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = squash(ev.results[i][0] && ev.results[i][0].transcript); if (t || !sess[i]) sess[i] = t; }
       settled = true;
       for (let i = 0; i < ev.results.length; i++) if (!ev.results[i].isFinal) settled = false;
@@ -6649,9 +6694,11 @@ function hearWeb(o) {
       commit();
       const got = text(), fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'].includes(err);
       if (got && got !== held && !stopping && !fatal && moreMs(o, got)) { held = got; setTimeout(() => { if (over) return; if (stopping) finish('stopped'); else start(); }, 60); return; }   // 휴대폰은 잠깐만 쉬어도 끝난다 → 덜 끝난 말이면 한 번 더 켜고 기다린다
+      if (err === 'audio-capture' && !got && !stopping && busy < 3) { busy++; setTimeout(() => { if (stopping) finish('stopped'); else if (!over) start(); }, 400); return; }   // 앞 듣기를 막 끝내 마이크나 인식기가 아직 바쁘다(안드로이드의 RECOGNIZER_BUSY)
       if (stopping || fatal || got) { finish(got ? '' : stopping && !fatal ? 'stopped' : err); return; }
+      if (err === 'no-speech' && deaf()) { finish('no-speech'); return; }
       if (tries < 3 && Date.now() - (opened || t0) < WAIT_MS) { tries++; setTimeout(() => { if (!over && !stopping) start(); else finish('stopped'); }, 150); return; }
-      finish(err || 'no-speech');
+      finish(err === 'aborted' ? 'busy' : err || 'no-speech');      // 인식기가 스스로 그만둔 것이면 까닭을 알린다
     };
     try { rec.start(); } catch (e) { finish('busy'); }
   };
@@ -6660,15 +6707,15 @@ function hearWeb(o) {
     const now = Date.now(), t = finals.length || sess.some(Boolean);
     if (stopping) { if (now - stopping > 1600) finish('stopped'); return; }   // 끝났다는 신호가 안 오는 브라우저(아이폰)
     if (t && now - last > (cont ? SIL_MS : SIL_MS + 1100) + moreMs(o, text())) { if (settled && o.auto && o.auto()) finish(''); else stop(); return; }   // 자동 말하기: 글이 다 굳었으면 인식기가 끝났다고 알리기를 기다리지 않는다
-    if (!t && opened && cont && now - opened > WAIT_MS) { finish('no-speech'); return; }
+    if (!t && opened && (cont && now - opened > WAIT_MS || now - opened > DEAF_MS && deaf())) { finish('no-speech'); return; }
     if (!opened && now - t0 > 60000) { finish('no-speech'); return; }
     if (now - t0 > 90000) stop();
   }, 200);
   if (!SR_CLASS) setTimeout(() => finish('service-not-allowed'), 0); else whenFree(() => { if (stopping) finish('stopped'); else if (!over) start(); });
   return { done, stop, cancel: () => finish('aborted') };
 }
-// 앱 인식기가 마이크를 막 놓았으면 잠깐 기다렸다가(휴대폰은 두 곳에서 함께 쓰지 못한다)
-function whenFree(f) { const ms = MIC.freeAt - Date.now(); if (ms > 0) setTimeout(f, ms); else f(); }
+// 앱 인식기가 마이크를 놓을 때까지 기다렸다가(휴대폰은 두 곳에서 함께 쓰지 못한다). 여는 중에 끊은 마이크는 열리고 나서야 놓을 수 있다. 3초가 넘으면 그냥 켠다
+function whenFree(f, t0 = Date.now()) { const ms = MIC.freeAt - Date.now(); if (MIC.held.size && A2ENV.mobile && Date.now() - t0 < 3000) setTimeout(() => whenFree(f, t0), 60); else if (ms > 0) setTimeout(f, ms); else f(); }
 
 // ── 계속 듣기(브라우저): 인식기가 제 맘대로 끝나도 바로 다시 켠다. 문장은 core/52-lines.js 의 lineCutter 가 끊는다
 // 컴퓨터 크롬은 1분쯤마다 끝난다. 안드로이드 크롬은 157부터 말을 쉬어도 끊기지 않고(5분까지), 그 전 판에서 연속으로 켜면 바뀌는 글이 모두 굳은 글로 겹쳐 와서 한마디씩 끊어 듣는다(크로미움 SpeechRecognitionImpl.java 로 확인)
@@ -6780,7 +6827,7 @@ const KIT = {
   my: kitOf('우리말 인식기', 'my', [ownFile('vad', 'vad.bin'), ...RUN()]),
   slow: false,                                           // 이 기기가 말을 못 따라가 이번에는 브라우저 인식기로 듣는지
 };
-const KITS = ['ear', 'ko', 'out', 'my'], KIT_FOR = { ear: '상대가 하는 이탈리아어를 글로 적어요', ko: '적은 이탈리아어를 우리말로 옮겨요', out: '내 우리말을 이탈리아어로 옮겨요', my: '인터넷이 없는 곳에서 내 우리말을 알아들어요' };
+const KITS = ['ear', 'ko', 'out', 'my'], KIT_FOR = { ear: '상대가 하는 이탈리아어를 글로 적어요', ko: '적은 이탈리아어를 우리말로 옮겨요', out: '내 우리말을 이탈리아어로 옮겨요', my: '브라우저가 못 들을 때 내 우리말을 알아들어요' };
 const AC = window.AudioContext || window.webkitAudioContext;
 const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
 // 쓸 수 있는 브라우저인지. 파일 판은 키를 지키는 규칙(CSP)을 풀지 않으려고 뺐다
@@ -6795,7 +6842,7 @@ const kitNeed = () => KITS.filter(k => KIT[k].st === 'need');                   
 const kitMiss = (list = kitNeed()) => Math.max(1, mb([...new Map(list.flatMap(k => KIT[k].files).map(f => [f.sha, f])).values()].reduce((a, f) => a + (f.miss === undefined ? f.dl : f.miss), 0)));
 const kitDisk = () => mb([...new Map(KITS.filter(k => !['need', 'no', ''].includes(KIT[k].st)).flatMap(k => KIT[k].files).map(f => [f.sha, f])).values()].reduce((a, f) => a + f.dl, 0));
 // 한꺼번에 받는 중이면 모두 합쳐 얼마나 왔는지
-const JOB = { on: false, list: [], all: 0, got: 0 };
+const JOB = { on: false, list: [], all: 0, got: 0, at: 0, want: null };      // at 몇 번째를 받는 중인지, want 받으라고 했는데 아직 다 못 받은 것(끊기면 다시 이어 받는다)
 const jobPct = () => Math.min(99, Math.floor(JOB.got / (JOB.all || 1) * 100));
 const kitWord = K => (JOB.on && JOB.list.length > 1 && K.st === 'load' ? `받아 두는 중 ${jobPct()}% (${mb(JOB.got)}/${mb(JOB.all)}MB)` : K.st === 'load' && K.all ? `${josa(K.name, '을/를')} 받는 중 ${kitPct(K)}%` : K.st === 'load' || K.st === 'boot' ? `${josa(K.name, '을/를')} 켜는 중` : '');
 
@@ -6970,7 +7017,7 @@ function kitSave(k) {
 // 네 가지를 모두 켜면 기억 자리를 1.5~1.9GB 쓴다(컴퓨터의 크롬에서 잰 값. HEAP 은 하나를 켤 때마다 는 MB, 아무것도 켜지 않은 화면은 125). 휴대폰은 화면이 통째로 꺼질 수 있으므로 정해 둔 만큼만 켜 두고, 새로 켜기 전에 덜 급한 것부터 내려놓는다
 const SMALL = A2ENV.ios || (navigator.deviceMemory || 8) <= 4, HEAP = { ear: LANG.heap, ko: 380, out: 390, my: 200 }, ROOM = { heap: HEAP, cap: SMALL ? 1130 : A2ENV.mobile ? 1520 : 4000 };      // 듣기와 번역(ear+ko)은 늘 함께 켤 수 있어야 한다
 function kitRoom(k) {
-  const on = x => x !== k && (KIT[x].st === 'ok' || KIT[x].st === 'boot'), order = { out: ['ko', 'ear', 'my'], my: ['ko', 'out', 'ear'], ear: ['out', 'my', 'ko'], ko: ['out', 'my', 'ear'] }[k];
+  const on = x => x !== k && (KIT[x].st === 'ok' || KIT[x].st === 'boot'), order = { out: ['my', 'ear', 'ko'], my: ['ko', 'out', 'ear'], ear: ['my', 'out', 'ko'], ko: ['my', 'out', 'ear'] }[k];      // 내 말을 옮길 때는 둘(out·ko)이 함께 있어야 하고, 상대 말을 들을 때는 ear·ko 가 함께 있어야 한다
   let sum = HEAP[k] + KITS.filter(on).reduce((a, x) => a + HEAP[x], 0);
   for (const x of order) { if (sum <= ROOM.cap) return; if (on(x) && KIT[x].st === 'ok' && !kitBusy(x)) { kitDrop(x); sum -= HEAP[x]; } }
 }
@@ -7007,26 +7054,36 @@ async function kitErase() {
 // ── 언제 받고 언제 켜나 ── 대화 중에 기다리게 하지 않는다: 받는 동안은 브라우저 인식기로 듣고, 다 되면 말이 쉴 때 옮긴다(anyFlow)
 const cellNow = () => { const c = navigator.connection; return !!c && (c.saveData || c.type === 'cellular'); };
 const wifiSure = () => !cellNow() && (!A2ENV.mobile || !!(navigator.connection && navigator.connection.type && navigator.connection.type !== 'unknown'));      // 아이폰은 무엇으로 이어졌는지 알 수 없다
-// list 받을 것들. 상대 말을 알아듣고 옮기는 둘이 먼저이고, 다 받으면 그 둘만 켜 둔다(나머지는 쓸 때 켠다)
-async function kitGet(list = kitNeed()) {
+// list 받을 것들. 상대 말을 알아듣고 옮기는 둘이 먼저이고, 다 받으면 그 둘만 켜 둔다(나머지는 쓸 때 켠다). first 먼저 받을 것: 우리말로 말하다가 받는 것이면 'out' 부터
+// 화면이 꺼지면 받기가 멎으므로 받는 동안은 켜 둔다
+async function kitGet(list = kitNeed(), first = '') {
   store.settings.kit = ''; for (const k of list) if (store.kitDied) delete store.kitDied[k]; save();
   for (const k of KITS) if (KIT[k].st === 'bad') KIT[k].st = KIT[k].miss ? 'need' : 'have';
-  const todo = KITS.filter(k => list.includes(k)), before = KIT.ear.st === 'ok';
+  const more = !JOB.on, before = KIT.ear.st === 'ok', awake = lockWant, line = [first, ...(first === 'out' ? ['ko'] : []), ...KITS].filter((k, i, a) => list.includes(k) && a.indexOf(k) === i);
+  if (more) Object.assign(JOB, { on: true, list: line, got: 0, all: 0, at: 0 });
+  else { const past = JOB.list.slice(0, JOB.at + 1), rest = JOB.list.slice(JOB.at + 1); JOB.list = [...new Set([...past, ...(first ? [...line, ...rest] : [...rest, ...line])])]; }      // 이미 받는 중이면 목록에 보태기만 한다
+  JOB.want = [...new Set([...(JOB.want || []), ...line])];
   const keys = await kitKeys();
-  for (const k of todo) missOf(KIT[k], keys);
-  JOB.list = [...new Set([...(JOB.on ? JOB.list : []), ...todo])]; JOB.got = JOB.on ? JOB.got : 0; JOB.all = kitMiss(JOB.list) * 1e6 + JOB.got;
-  if (JOB.on) return;                                      // 이미 받는 중이면 목록에 보태기만 한다
-  JOB.on = true;
+  for (const k of JOB.list) missOf(KIT[k], keys);
+  JOB.all = kitMiss(JOB.list) * 1e6 + JOB.got;
+  if (!more) return;
+  keepAwake(); kitPaint();
   let bad = false;
-  for (let i = 0; i < JOB.list.length && !bad; i++) {
-    const k = JOB.list[i];
+  for (; JOB.at < JOB.list.length && !bad; JOB.at++) {
+    const k = JOB.list[JOB.at];
     if (KIT[k].st === 'ok') continue;
     bad = !(k === 'ear' || k === 'ko' && !aiOn() ? await kitLoad(k) : await kitSave(k));
+    kitPaint();
   }
   JOB.on = false; kitPaint();
-  if (bad) return;
+  if (!awake && !T.st && !cur().items.length) letSleep();
+  if (bad) { if (KITS.some(k => /공간/.test(KIT[k].err))) JOB.want = null; return; }      // 자리가 없어 못 담는 것은 되풀이하지 않는다
+  JOB.want = null;
   if (VIEW === 'talk' || VIEW === 'settings') toast(!kitNeed().length ? '모두 받아 두었어요. 이제 인터넷이 없어도 통역할 수 있어요.' : !before && KIT.ear.st === 'ok' ? '이탈리아어 인식기를 켰어요. 이제 소리는 이 기기 밖으로 나가지 않아요.' : '받아 두었어요.', 5000);
+  kitWarm();
 }
+// 받다가 끊긴 것은 인터넷이 이어지거나 화면으로 돌아왔을 때 저절로 잇는다(휴대폰 데이터로 바뀌었으면 묻는다)
+function kitAgain() { if (JOB.want && !JOB.on && !netOff() && !cellNow() && document.visibilityState === 'visible' && store.settings.kit !== 'no') kitGet(JOB.want); }
 // ‘상대 말 듣기’를 처음 누를 때: 와이파이나 컴퓨터면 저절로 받기 시작한다. 휴대폰 데이터거나 알 수 없으면 아래쪽 띠에서 물어본다
 function kitAuto() { if (KIT.ear.st === 'need' && ownOk() && store.settings.kit !== 'no' && wifiSure()) kitGet(['ear', ...(KIT.ko.st === 'need' ? ['ko'] : [])]); }
 // 받아 두었으면 미리 켜 둔다 → 누르면 바로 알아듣는다. 10분 동안 쓰지 않거나 화면을 3분 넘게 벗어나 있으면 기억 자리를 비운다(받아 둔 파일은 그대로)
@@ -7034,13 +7091,14 @@ async function kitWarm() {
   if (VIEW !== 'talk' || document.visibilityState !== 'visible') return;
   kitRest();
   if (ownReady() && !(await kitLoad('ear'))) return;
-  if (KIT.ko.st === 'have' && !aiOn() && !kitDied('ko') && T.st !== 'ko') kitLoad('ko');
+  if (KIT.ko.st === 'have' && !aiOn() && !kitDied('ko') && T.st !== 'ko' && !(await kitLoad('ko'))) return;
+  if (KIT.out.st === 'have' && !aiOn() && !kitDied('out') && !SMALL && !T.st) kitLoad('out');      // 내 말을 옮길 것도 미리: 우리말로 말하자마자 이탈리아어가 나오게
 }
 let restT = 0;
 function kitRest(ms = 600000) { clearTimeout(restT); restT = setTimeout(() => { if (OWN.size || T.flow || T.st) { kitRest(ms); return; } for (const k of KITS) if (!kitBusy(k)) kitDrop(k); }, ms); }
-// 우리말 인식기와 우리말→이탈리아어 번역기는 가끔 쓰므로 3분 동안 쓰지 않으면 내려놓는다
-setInterval(() => { for (const k of ['out', 'my']) if (KIT[k].st === 'ok' && Date.now() - KIT[k].at > 180000 && !kitBusy(k)) kitDrop(k); }, 30000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kitWarm(); else kitRest(180000); });
+// 우리말 인식기는 3분, 우리말→이탈리아어 번역기는 Claude 가 옮기거나 기억 자리가 적은 기기면 3분(아니면 kitRest 의 10분) 동안 쓰지 않으면 내려놓는다
+setInterval(() => { for (const k of ['out', 'my']) if (KIT[k].st === 'ok' && (k === 'my' || aiOn() || SMALL) && Date.now() - KIT[k].at > 180000 && !kitBusy(k) && !(T.make && T.st === 'ko')) kitDrop(k); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { kitWarm(); kitAgain(); } else kitRest(180000); });
 
 ;
 // ── interp/src/js/24-own.js
@@ -7056,7 +7114,9 @@ async function pcmInto(cx) { const u = URL.createObjectURL(new Blob([KIT_SRC.pcm
 function ownMic(o) {
   const k = o.k || 'ear', K = KIT[k], gen = ++ownGen, t0 = Date.now();
   let over = false, stopping = 0, how = '', ctx = null, mic = null, src = null, node = null, an = null, buf = null, opened = 0, fresh = t0, lag = 0, rtf = 0, sec = 0;
-  const hush1 = () => { try { if (src) src.disconnect(); if (node) node.disconnect(); } catch (e) { /* 무시 */ } an = null; if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; MIC.freeAt = Date.now() + 250; } if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
+  if (!o.track) MIC.held.add(gen);                        // 마이크를 달라고 한 때부터 놓을 때까지: 그동안 브라우저 인식기를 켜면 휴대폰이 그쪽에 소리를 주지 않는다(20-mic.js 의 whenFree)
+  const free = () => { if (MIC.held.delete(gen)) MIC.freeAt = Date.now() + 250; };
+  const hush1 = () => { try { if (src) src.disconnect(); if (node) node.disconnect(); } catch (e) { /* 무시 */ } an = null; if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; free(); } if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); };
   const finish = code => {
     if (over) return;
     over = true;
@@ -7094,7 +7154,7 @@ function ownMic(o) {
   (async () => {
     let st;
     try { st = o.track ? new MediaStream([o.track]) : mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); }      // 먼 말소리를 잡음으로 보고 지우지 않게. 크기는 일꾼이 맞춘다
-    catch (e) { finish({ NotAllowedError: 'not-allowed', SecurityError: 'not-allowed', NotFoundError: 'audio-capture', OverconstrainedError: 'audio-capture', NotReadableError: 'audio-capture' }[e && e.name] || 'busy'); return; }
+    catch (e) { free(); finish({ NotAllowedError: 'not-allowed', SecurityError: 'not-allowed', NotFoundError: 'audio-capture', OverconstrainedError: 'audio-capture', NotReadableError: 'audio-capture' }[e && e.name] || 'busy'); return; }
     if (over || stopping) { hush1(); return; }
     try {
       await pcmInto(ctx);
@@ -7120,21 +7180,38 @@ const endMsg = code => (QUIET.includes(code) ? '' : micMsg(code));
 const LOW_VOL = 0.0004;                                   // 이보다 작으면 소리가 오지 않는 것으로 본다(마이크가 막힘·꺼짐)
 
 // ── 계속 듣기
+// 휴대폰에서 화면을 벗어나면 마이크를 놓고, 돌아오면 다시 연다: 안드로이드는 한 앱이 마이크를 쥐고 있으면 브라우저 인식기(따로 도는 구글 앱)에 소리를 주지 않는다
+//  → 뒤에 열어 둔 통역 앱이 ‘듣는 중’이면 지금 쓰는 앱이 내 우리말을 전혀 듣지 못했다(크로미움 SpeechRecognitionImpl.java 의 설명으로 확인). 컴퓨터는 함께 쓸 수 있으므로 다른 탭을 봐도 계속 듣는다
 function flowOwn(o) {
-  const sit = cur().sit, cut = pieceCutter((t, open) => o.onLine(neatHeard(t, sit), open)), quiet = o.quiet || MIC.quiet;
-  let heard = Date.now(), shown = '', resolve;
-  const done = new Promise(r => { resolve = r; });
-  const m = ownMic({ words: earList(sit), onOpen: () => { heard = Date.now(); if (o.onOpen) o.onOpen(); }, onVol: o.onVol,
-    onTick: now => { if (KIT.ear.st !== 'ok') heard = now; if (now - heard > quiet) m.stop('idle'); },
-    onHeard: ({ w, till }) => {
-      if (w.length) heard = Date.now();
-      cut.add(w); cut.till(till);
-      const t = neatHeard(cut.rest(), sit);
-      if (t !== shown) { shown = t; o.onText(t); }
-      if (!KIT.slow && SR_CLASS && m.sec() > 20 && m.rtf() > 0.95 && m.lag() > 10) { KIT.slow = true; toast('이 기기에서는 앱 인식기가 말을 따라가지 못해요. 다음 듣기부터 브라우저 인식기로 들을게요.', 7000); kitPaint(); }
-    },
-    onEnd: code => { cut.flush(); o.onText(''); resolve({ text: '', err: code, msg: endMsg(code) }); } });
-  return { own: true, done, stop: () => m.stop('stopped'), cancel: () => m.stop('aborted'), lag: m.lag };
+  const sit = cur().sit, quiet = o.quiet || MIC.quiet;
+  let heard = Date.now(), shown = '', away = 0, over = false, m = null, resolve;
+  const done = new Promise(r => { resolve = r; }), wait = why => { if (o.onWait) o.onWait(why); };
+  const end = code => { if (over) return; over = true; document.removeEventListener('visibilitychange', look); o.onText(''); resolve({ text: '', err: code, msg: endMsg(code) }); };
+  const open = () => {
+    const cut = pieceCutter((t, open) => o.onLine(neatHeard(t, sit), open)), me = m = ownMic({ words: earList(sit), onOpen: () => { heard = Date.now(); wait(''); if (o.onOpen) o.onOpen(); }, onVol: v => { if (me === m && o.onVol) o.onVol(v); },
+      onTick: now => { if (KIT.ear.st !== 'ok') heard = now; if (now - heard > quiet) me.stop('idle'); },
+      onHeard: ({ w, till }) => {
+        if (w.length) heard = Date.now();
+        cut.add(w); cut.till(till);
+        const t = me === m && !away ? neatHeard(cut.rest(), sit) : '';
+        if (t !== shown) { shown = t; o.onText(t); }
+        if (!KIT.slow && SR_CLASS && me.sec() > 20 && me.rtf() > 0.95 && me.lag() > 10) { KIT.slow = true; toast('이 기기에서는 앱 인식기가 말을 따라가지 못해요. 다음 듣기부터 브라우저 인식기로 들을게요.', 7000); kitPaint(); }
+      },
+      onEnd: code => { cut.flush(); if (code !== 'away') end(code); } });      // 화면을 벗어난 동안에도 그때까지 난 소리는 마저 적는다
+  };
+  const look = () => {
+    if (over || !A2ENV.mobile) return;
+    if (document.visibilityState !== 'visible') { if (!away) { away = Date.now(); m.stop('away'); } return; }
+    if (!away) return;
+    const gone = Date.now() - away;
+    away = 0;
+    if (gone > quiet) { end('idle'); return; }
+    heard = Date.now(); wait('back'); open();
+  };
+  document.addEventListener('visibilitychange', look);
+  open();
+  const quit = code => { if (away) end(code); else m.stop(code); };
+  return { own: true, done, stop: () => quit('stopped'), cancel: () => quit('aborted'), lag: () => m.lag() };
 }
 // 우리말 조각들 → 글. 인식기는 낱말 앞에 ▁ 를 붙여 준다
 const koJoin = w => squash(w.map(x => x[0]).join('').replace(/▁/g, ' ')).replace(/\s+([,.?!])/g, '$1');
@@ -7217,7 +7294,7 @@ const AI = {
   key: '', err: '', away: 0, nap: 0,                        // 이때까지는 묻지 않는다: away 지금 있는 곳에서 쓸 수 없음, nap 방금 닿지 않았음
   load() { try { const x = JSON.parse(localStorage.getItem(KEY_STORE) || 'null'); if (x && typeof x === 'object') { this.key = String(x.key || ''); this.err = String(x.err || ''); this.away = +x.away || 0; } } catch (e) { /* 무시 */ } },
   keep() { try { if (this.key) localStorage.setItem(KEY_STORE, JSON.stringify({ key: this.key, err: this.err, away: this.away })); else localStorage.removeItem(KEY_STORE); } catch (e) { /* 무시 */ } },
-  // 같은 주소의 다른 통역 앱에 넣어 둔 Claude 키. 설정 화면에서 단추를 보일 때와 눌렀을 때만 읽는다
+  // 같은 주소의 다른 통역 앱에 넣어 둔 Claude 키. 단추를 보일 때(첫 화면·설정·옮기지 못한 까닭 옆)와 눌렀을 때만 읽는다
   otherKey() { for (const [k, from] of OTHER_APPS.key) try { const x = JSON.parse(localStorage.getItem(k) || 'null'); if (x && /^sk-ant-/.test(String(x.key || ''))) return { key: String(x.key), from }; } catch (e) { /* 다음 */ } return null; },
 };
 const AWAY_MS = 3 * 3600000;                                // 한 번 거절되면 세 시간 쉬고 다시 물어본다(귀국했을 수도 있다). 설정에서 바로 다시 해 볼 수도 있다
@@ -7318,12 +7395,18 @@ function keyShape(k) {
   return '';
 }
 const checkAiKey = key => ask({ system: 'Reply with the single word OK.', user: 'Ready?' }, { tier: 'quick', max: 16, key });
+// 확인하고 쓰기 시작한다 → '' 또는 'away'(키는 맞을지 모르나 지금 있는 곳에서는 쓸 수 없음: 간직만 한다). 틀린 키면 까닭을 던지고 아무것도 바꾸지 않는다
+async function useKey(k) {
+  try { await checkAiKey(k); } catch (e) { if (!e || e.code !== 'region') throw e; AI.key = k; AI.err = ''; AI.keep(); return 'away'; }
+  AI.key = k; AI.err = ''; AI.away = AI.nap = 0; AI.keep(); T.err = null; kitDrop('ko');
+  return '';
+}
 
 ;
 // ── interp/src/js/35-mt.js
 // ───────────────────────── Claude 없이 하는 번역 ─────────────────────────
 // 이탈리아어→우리말은 흔한 말 사전(34-phrase.js) → 앱 번역기(22-kit.js, 이 기기 안. 이탈리아어→영어→우리말). 가운데의 영어는 꽤 정확하고 우리말은 어색할 때가 많아, 영어도 함께 받아 작게 보인다. Claude 를 쓸 수 있으면 앱 번역기는 쓰지 않는다
-// 우리말→이탈리아어는 적어 둔 문장과 틀(39-say.js) → 앱 번역기(우리말→영어→이탈리아어). 번역기가 만든 말은 뜻을 우리말로 되옮겨 보여 주고 고르게 한다
+// 우리말→이탈리아어는 적어 둔 문장과 틀(39-say.js) → 앱 번역기(우리말→영어→이탈리아어). 번역기가 만든 말은 뜻을 우리말로 되옮겨 내 말과 견주고(ownSay 의 why), 그 뜻을 함께 보인다
 // 다만 Claude 에 닿지 않을 때(인터넷이 끊김 등) 받아 둔 앱 번역기가 있으면 그것으로 마무리한다
 const MTQ = new Map();
 let mtId = 0;
@@ -7331,6 +7414,8 @@ const koHere = () => ownCan() && !kitDied('ko');
 const koNow = () => koHere() && KIT.ko.st === 'ok', koSoon = () => koHere() && ['have', 'load', 'boot'].includes(KIT.ko.st);   // 바로 쓸 수 있는지, 곧 쓸 수 있는지
 const canKo = () => koNow() || koSoon() || mtOn();
 const outHere = () => ownCan() && !kitDied('out') && ['have', 'boot', 'ok'].includes(KIT.out.st);                             // 우리말→이탈리아어 번역기를 받아 두었는지
+const outNow = () => outHere() && KIT.out.st === 'ok';     // 켜져 있어 바로 옮기는지
+const outComing = () => ownCan() && !outHere() && KIT.out.st !== 'bad' && (KIT.out.st === 'load' || JOB.on && JOB.list.includes('out'));      // 지금 받는 중인지
 const KOWN = { ms: 0, bad: 0, good: 0 };                  // 번역 하나에 걸리는 시간(ms, 고르게), 멎은 횟수, 그 뒤로 잘된 횟수
 const MT_NOTE = '기계 번역이라 틀릴 수 있어요';             // 앱 번역기·간이 번역으로 옮긴 말에 늘 붙인다
 // 일꾼에게 → { k 나온 글들, e 가운데의 영어들 }
@@ -7360,9 +7445,11 @@ async function mtOwn(fo, sit, draft) {
   }
   return { ko: squash(out.join(' ')), by: todo.length ? 'own' : 'set', en: squash(en.join(' ')) };
 }
-// 내 우리말 → { opts: [{ tag, fo, ko 뜻 }…], twin 글자가 같은 물음·말이 둘 다 있음(39-say.js), by 'set' 모두 아는 문장 · 'own' 앱 번역기가 섞임 · 'near' 비슷한 말뿐 }. 못 하면 null
-// 아는 문장이면 기다리지 않는다. 번역기가 만든 것은 되옮긴 뜻을 붙이고(되옮길 수 없으면 내가 한 말 그대로), 비슷한 적어 둔 문장을 함께 낸다
-const SAY_TAG = { own: '기계 번역', near: '비슷한 말' };
+// ── 내 우리말 → 이탈리아어(이 기기 안) ──
+// → { by 'set' 모두 아는 문장 · 'own' 앱 번역기가 섞임 · 'near' 번역기가 없어 비슷한 문장만, opts [{ tag, fo, ko 뜻 }], why 바로 소리 내지 않을 까닭(없으면 ''), twin 묻는 말로도 하는 말로도 볼 수 있어 둘 다 냈는지, flip 그 다른 쪽으로 옮길 우리말, en 가운데의 영어 }. 못 하면 null
+// 아는 문장이면 기다리지 않는다. 번역기가 만든 것은 틀릴 수 있으므로 셋을 함께 준다: 낱말·수·묻는 말이 어긋나지 않았는지 견준 까닭(why), 되옮긴 뜻(되옮길 수 없으면 내가 한 말 그대로), 비슷한 적어 둔 문장
+// quick 이면 다른 쪽(twin)은 옮기지 않고 flip 만 준다(자동 말하기: 먼저 말하고, 아니면 단추로 고쳐 말한다)
+const SAY_TAG = { own: '기계 번역', ask: '묻는 말', tell: '하는 말', near: '비슷한 말' };
 // 번역기로 옮기기 → { fo, en 가운데의 영어, why 바로 믿지 말 까닭(없으면 '') }. 영어까지는 영어 통역의 방법(KOEN)으로: 이음말에서 나누고, 뜻이 여럿인 말을 풀어 넣고, 수·때·‘아니다’·낱말이 빠졌으면 다시 옮긴다. 이탈리아어로는 한 문장씩
 // 영어에 있는 두 자리 이상의 수가 이탈리아어에 없으면 그 수(가운데서 0이 하나 빠지는 일이 있다: €150,000 → 15.000 €)
 const lostNum = (en, fo) => { const flat = s => s.replace(/(?<=\d)[.,\s\u00a0\u202f](?=\d{3}(?!\d))/g, ''), have = new Set((flat(digitsFo(fo)).match(/\d+/g) || []).map(Number)); return (flat(en).match(/(?<![\d:.,])\d{2,}(?![:.,]?\d)/g) || []).find(n => !have.has(+n) && !(+n > 12 && +n < 24 && have.has(+n - 12))) || ''; };
@@ -7384,17 +7471,32 @@ async function foOf(text, sit, live) {
   if (!live()) return null;
   return { fo: out.map(x => x.fo).filter(x => hasFo(x || '')).join(' '), en: todo.map(x => x.en).join(' '), why };
 }
-async function ownSay(text, sit, live = () => true) {
-  const r = sayOf(text, sit), near = r.near.map(x => ({ tag: SAY_TAG.near, fo: x.fo, ko: x.ko }));
-  const t = r.set && r.set.twin, one = o => ({ tag: t ? (isAskKo(o.ko) ? '묻는 말' : '하는 말') : '', fo: o.fo, ko: o.ko });
-  if (r.set) return { by: 'set', twin: !!t, opts: uniqOpts([one(r.set), ...(t ? [one(t)] : []), ...near], 3) };
-  if (!outHere() || !(await kitLoad('out'))) return near.length ? { by: 'near', opts: near } : null;
+const asksFo = fo => /\?["”»)]?$/.test(squash(fo));
+const PAST_KO = /(?<!셨)(?:[었았]어요|했어요|갔어요|왔어요|됐어요|졌어요|렸어요|쳤어요|났어요|냈어요|샀어요|꼈어요)[.!]?$/;      // 지난 일은 거의 내 이야기라 하는 말로만 본다
+async function ownSay(text, sit, live = () => true, quick = false) {
+  const r = sayOf(text, sit), s0 = SIT_EN[sit] || sit, hs = KOEN.sitSay(text, s0), one = r.parts.length === 1 ? r.parts[0].ko : '';
+  let near = r.near.map(x => ({ tag: SAY_TAG.near, fo: x.fo, ko: x.ko }));
+  const named = (o, other) => ({ tag: other ? (asksFo(o.fo) ? SAY_TAG.ask : SAY_TAG.tell) : o.tag || '', fo: o.fo, ko: o.ko });
+  const other1 = fo => squash(one).replace(/[.?!]+$/, '') + (asksFo(fo) ? '.' : '?'), flipOf = fo => (one && !KOEN.koMood(one).sure && !PAST_KO.test(one) ? other1(fo) : '');      // 글만으로는 묻는 말인지 알 수 없으면(시간 있어요) 다른 쪽으로 옮길 글
+  if (r.set) {
+    const t = r.set.twin || null;
+    return { by: 'set', why: '', twin: !!t && !quick, flip: quick ? (t ? other1(r.set.fo) : outHere() ? flipOf(r.set.fo) : '') : '', opts: uniqOpts([named(r.set, !quick && t), ...(t && !quick ? [named(t, r.set)] : []), ...near], 3) };
+  }
+  const other = misheard(text, sit);
+  if (other) { near = near.filter(x => x.fo !== other.fo); near.unshift({ tag: SAY_TAG.near, fo: other.fo, ko: other.ko }); }
+  if (!outHere() || !(await kitLoad('out'))) return near.length ? { by: 'near', why: '', opts: near } : null;
   if (!live()) return null;
   const m = await foOf(text, sit, live), fo = m ? m.fo : '';
-  if (!hasFo(fo)) return near.length ? { by: 'near', opts: near } : null;
-  let ko = '';
-  if (live() && koHere() && KIT.ko.st !== 'need' && await kitLoad('ko')) try { ko = (await mtOwn(fo, sit)).ko; } catch (e) { ko = ''; }
-  return { by: 'own', en: m.en, why: m.why, opts: uniqOpts([{ tag: SAY_TAG.own, fo, ko: ko || squash(text) }, ...near], 3) };
+  if (!live()) return null;
+  if (!hasFo(fo)) return near.length ? { by: 'near', why: '', opts: near } : null;
+  const back = async t => { if (!live() || !koHere() || KIT.ko.st === 'need' || !(await kitLoad('ko'))) return ''; try { return (await mtOwn(t, sit)).ko; } catch (e) { return ''; } };
+  const flip = flipOf(fo), ko = await back(fo);
+  if (!live()) return null;
+  let why = other ? `‘${other.ko.replace(/[.?!]+$/, '')}’라고 하셨나요? 비슷한 말이 있어요` : m.why, twin = null;
+  if (ko && !why) for (const p of r.parts) if (!p.hit) { const w = KOEN.backLost(p.ko, ko, hs); if (w) { why = `‘${w}’의 뜻이 달라졌을 수 있어요`; break; } }
+  if (flip && !quick) { const y = await foOf(flip, sit, live); if (live() && y && hasFo(y.fo) && asksFo(y.fo) !== asksFo(fo) && bareFo(y.fo) !== bareFo(fo)) twin = { fo: y.fo, ko: (await back(y.fo)) || flip }; }
+  if (!live()) return null;
+  return { by: 'own', en: m.en, why, twin: !!twin, flip, opts: uniqOpts([named({ fo, ko: ko || squash(text), tag: SAY_TAG.own }, twin), ...(twin ? [named(twin, { fo })] : []), ...near], 3) };
 }
 // ── 키 없이 쓰는 간이 번역(켰을 때만): 크롬·엣지 컴퓨터 판에 든 번역기가 준비돼 있으면 그것으로, 아니면 MyMemory 무료 번역 서버로 문장을 보낸다
 const MM_API = 'https://api.mymemory.translated.net/get';
@@ -7472,6 +7574,7 @@ const T = {
   tab: '',         // 내 자리에 보이는 것: '' 답 보기 · 'ex' 예시 문구
   drill: '',       // 혼자 연습하는 중인 상대 말의 id
   back: false,     // 계속 듣다가 답한 것인지
+  said: null,      // 자동 말하기로 이 기기 안에서 옮겨 막 한 말 { id, back 이탈리아어를 되옮긴 뜻, flip 묻는 말(하는 말)로 바꿔 볼 우리말 }
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const homeOf = it => (it && !cur().items.includes(it) ? store.past.find(c => c.items.includes(it)) : null) || cur();   // 이 말이 든 대화(그새 새 대화로 넘어갔을 수 있다)
@@ -7526,8 +7629,10 @@ function numRow(it) {
 // 앱 번역기는 영어를 거치는데, 그 영어가 우리말보다 정확할 때가 많다 → 함께 보인다(설정에서 끌 수 있다)
 const enOf = it => (store.settings.viaEn && it.ko && it.src === 'own' && it.en ? it.en : '');
 const viaNote = it => (it.ko && /^(own|mt)$/.test(it.src) ? h('span', { class: 'via' }, MT_NOTE, enOf(it) ? h('span', { class: 'en', lang: 'en' }, enOf(it)) : null) : null);
+const NOT_FO = '이탈리아어로 알아듣지 못한 소리예요';
 function koLine(it) {
   if (it.ko) return rich(it.ko);
+  if (it.none) return h('span', { class: 'none' }, NOT_FO);
   if (it.t ? lineBusy(it) : T.busy || T.wait) return h('span', { class: 'dots' }, '번역하는 중');
   return h('span', { class: 'none' }, T.err || lineBad(it) ? '번역하지 못했어요' : aiOn() || canKo() ? '' : ownCan() ? 'Claude 키를 넣거나 앱 번역기를 받으면 여기에 우리말이 나와요' : 'Claude 키를 넣으면 여기에 우리말이 나와요');
 }
@@ -7550,10 +7655,13 @@ function mineOf(it) {
     h('p', { class: 'fo', lang: LANG.tag }, it.fo),
     readLine(it),
     it.ko ? h('p', { class: 'ko' }, it.ko) : null,
+    T.said && T.said.id === it.id ? saidNote(T.said) : null,
     h('div', { class: 'acts' },
       h('button', { class: 'act again', type: 'button', onclick: () => (T.st === 'say' && T.sayId === it.id ? quiet() : speakItem(it, false)) }, icEl(on ? 'stop' : 'sound', 18), h('span', null, on ? '멈추기' : '다시 말하기')),
       h('button', { class: 'act show', type: 'button', onclick: () => openBig(it) }, icEl('big', 18), h('span', null, '크게 보여 주기'))));
 }
+// 이 기기 안에서 옮겨 바로 말한 것: 이탈리아어가 어떤 뜻으로 나갔는지 보이고, 묻는 말인지 글로는 알 수 없던 말이면 바꿔 말할 수 있게
+const saidNote = x => h('div', { class: 'said', id: 'said' }, x.back ? h('p', null, h('b', null, '이탈리아어의 뜻 '), x.back) : null, x.flip ? textBtn('btnFlip', /\?$/.test(x.flip) ? '묻는 말로 다시 말하기' : '하는 말로 다시 말하기', '', () => { const t = x.flip; x.flip = ''; if (T.st === 'say') hush(); sayNow(t, t.replace(/\.$/, '')); }) : null);
 // 아직 아무 말도 없을 때: 이 자리가 무엇인지 알려 준다
 function emptyBoard() {
   const mic = !!micKind('fo');
@@ -7632,9 +7740,10 @@ const textBtn = (id, label, icon, f) => h('button', { id, class: 'textbtn', type
 // 알릴 말과 그 자리에서 할 수 있는 일
 function noticeOf(e, retry) {
   if (!e || !e.text) return null;
-  const btn = e.kit ? h('button', { class: 'btn small', type: 'button', dataset: { act: 'kit' }, onclick: openKit }, icEl('get', 17), '받아 두기') : e.fatal ? h('button', { class: 'btn small', type: 'button', onclick: () => go('settings', true, 'key') }, '설정 열기')
+  const key = e.kit || e.web || e.fatal ? keyTap(e.fatal ? 'primary' : '') : null, btn = e.wait ? null : e.kit ? h('button', { class: 'btn small primary', type: 'button', dataset: { act: 'kit' }, onclick: e.kit === 'again' ? () => kitGet(['out'], 'out') : openKit }, icEl('get', 17), e.kit === 'again' ? '다시 받기' : '받아 두기')
+    : e.web ? h('a', { class: 'btn small primary', href: WEB_URL, target: '_blank', rel: 'noopener', dataset: { act: 'web' } }, '웹 주소로 열기') : e.fatal ? key || h('button', { class: 'btn small', type: 'button', onclick: () => go('settings', true, 'key') }, '설정 열기')
     : retry ? h('button', { class: 'btn small', type: 'button', dataset: { act: 'retry' }, onclick: retry }, icEl('retry', 16), '다시 하기') : null;
-  return h('div', { class: 'notice', role: 'status' }, h('p', null, e.text), btn ? h('div', { class: 'row' }, btn) : null);
+  return h('div', { class: 'notice', role: 'status' }, h('p', e.wait ? { id: 'mkComing' } : null, e.text), btn || key ? h('div', { class: 'row' }, ...[btn, btn === key ? null : key].filter(Boolean)) : null);
 }
 // 답이 오는 동안 이미 나온 줄을 다시 만들면 누르던 손가락을 놓친다 → 새 줄만 회색 자리 앞에 끼워 넣는다
 function growOpts(box, opts, left) {
@@ -7653,7 +7762,7 @@ function paintKit() {
     const key = busy ? 'b' + kitWord(busy) : bad ? 'x' + bad.err : back ? 'd' : ask ? 'a' + need + cellNow() : '';
     if (bar.key !== key) {
       bar.key = key; bar.hidden = !key;
-      const btn = (id, label, f, cls = 'primary') => h('button', { id, class: 'btn small ' + cls, type: 'button', onclick: f }, label), shut = () => h('button', { id: 'kitNo', class: 'iconbtn', type: 'button', 'aria-label': '닫기', onclick: () => { S.kit = 'no'; if (bad) bad.st = bad.miss ? 'need' : 'have'; save(); paintKit(); }, html: ic('close', 18) });
+      const btn = (id, label, f, cls = 'primary') => h('button', { id, class: 'btn small ' + cls, type: 'button', onclick: f }, label), shut = () => h('button', { id: 'kitNo', class: 'iconbtn', type: 'button', 'aria-label': '닫기', onclick: () => { S.kit = 'no'; JOB.want = null; if (bad) bad.st = bad.miss ? 'need' : 'have'; save(); paintKit(); }, html: ic('close', 18) });
       bar.replaceChildren(...(busy ? [h('p', null, h('b', null, kitWord(busy)), busy.st === 'load' && SR_CLASS && E.st !== 'ok' ? h('small', null, '그동안은 브라우저 인식기로 들어요') : null), h('i', { class: 'fill', style: `width:${busy.st === 'load' ? pct : 100}%` })]
         : bad ? [h('p', null, h('b', null, `${josa(bad.name, '을/를')} 받지 못했어요`), h('small', null, /공간/.test(bad.err) ? '저장 공간이 모자라요' : bad === E && SR_CLASS ? '브라우저 인식기로 들을게요' : '인터넷 연결을 확인해 주세요')), btn('kitGo', '다시 받기', () => kitGet()), shut()]
           : back ? [h('p', null, h('b', null, '앱 인식기를 켜다가 화면이 꺼졌어요'), h('small', null, '기억 자리가 모자란 듯해 브라우저 인식기로 들어요')), btn('kitGo', '다시 켜기', () => kitGet(['ear', 'ko'])), shut()]
@@ -7663,6 +7772,7 @@ function paintKit() {
   if ($('#kitSet')) paintKitSet();
   // 쓸 수 있게 되었거나 고장 났으면 단추와 권하는 카드도 새로
   const was = Ks.map(K => K.st).join();
+  if (T.make) makeTick();
   if (VIEW === 'talk' && bar && bar.was !== was) { bar.was = was; if (T.st === '' || T.st === 'hear') renderDock(); if (!T.make) calm(() => { const sd = $('#side'); if (sd && sd.dataset.key === 'start') { if (sd.offer !== offerNow()) sd.dataset.key = ''; else return; } else if (aiOn()) return; renderSide(); }); }
 }
 // ── 권하는 카드는 한 번에 하나만 ── 'setup' 번역 준비 · 'kit' 앱 인식기 받기(맨 아래 띠) · 'install' 휴대폰에 설치 · 'own'·'mt' 키 없이 앱 번역기·간이 번역으로 쓰는 중이라는 알림 · '' 없음
@@ -7674,17 +7784,31 @@ function offerNow() {
   if (S.kit !== 'no' && ownCan() && !(SR_CLASS && S.eng === 'web') && !kitDied('ear') && E.st && kitNeed().length) return 'kit';
   return inst ? 'install' : aiOn() ? '' : own ? 'own' : 'mt';
 }
-// 번역이 준비되지 않았을 때: 키 넣기(다른 앱에 넣어 둔 키가 있으면 설정에서 가져온다) 또는 키 없이 쓰기
+const KEY_ON = 'Claude를 연결했어요. 이제 통역할 수 있어요.', KEY_AWAY = '키는 저장했어요. 다만 지금 있는 곳에서는 Claude를 쓸 수 없어요. 쓸 수 있는 나라에서는 저절로 다시 써요.';
+// 다른 통역 앱에 넣어 둔 키가 있으면 한 번 눌러 확인하고 쓴다(없으면 단추도 없다). 옮기지 못하고 멈춰 있던 말은 이어서 옮긴다
+function keyTap(cls = 'primary') {
+  const o = AI.key ? null : AI.otherKey(), label = o && `‘${o.from}’의 키 쓰기`;
+  if (!o) return null;
+  const b = h('button', { id: 'btnReuse', class: `btn small ${cls}`, type: 'button', onclick: async () => {
+    const M = T.make, it = T.item, stuck = !!T.err;
+    b.disabled = true; b.textContent = '확인하는 중…';
+    try { toast(await useKey(o.key) ? KEY_AWAY : KEY_ON, 4000); } catch (e) { b.disabled = false; b.textContent = label; toast((e && e.text) || '키를 확인하지 못했어요. 다시 해 보세요.', 4000); return; }
+    if (VIEW !== 'talk') return;
+    if (M && T.make === M && M.err && !M.busy && M.text) makeFo(M.text); else if (stuck && it && T.item === it && !it.t && !it.ko && !T.st && !T.busy) runTurn(it); else renderAll();
+  } }, label);
+  return b;
+}
+// 번역이 준비되지 않았을 때: 키 넣기(다른 앱에 넣어 둔 키가 있으면 바로 쓰기) 또는 키 없이 쓰기
 function setupCard(small) {
   if (AI.key && AI.err) return noticeOf({ text: AI.err, fatal: true });
   const own = koNow() || koSoon(), free = own || mtOn();
   if (small && free) return null;
   const far = aiAway(), can = ownCan();
   return h('div', { class: 'setup' + (small || free ? ' small' : ''), id: 'setup' },
-    h('p', null, h('b', null, own ? `${far ? '여기서는 Claude를 쓸 수 없어 ' : '지금은 '}앱 번역기로 옮겨요. ${MT_NOTE}` : mtOn() ? `지금은 간이 번역이에요. ${MT_NOTE}` : far ? '지금 있는 곳에서는 Claude를 쓸 수 없어요' : 'Claude 키를 넣으면 통역을 시작할 수 있어요')),
-    small || free ? null : h('p', null, `번역과 상황에 맞는 답 보기를 Claude가 만들어요. ${AI.key ? '' : AI.otherKey() ? '다른 통역 앱에 넣어 둔 키를 단추 하나로 가져올 수 있어요. ' : '키는 이 브라우저에만 저장해요. '}${can ? '키가 없으면 앱 번역기를 받아 쓰세요. 인터넷이 없어도 되지만 틀리는 일이 더 많아요.' : ''}`),
+    h('p', null, h('b', null, own ? `${far ? '여기서는 Claude를 쓸 수 없어 ' : '지금은 '}앱 번역기로 옮겨요. ${MT_NOTE}` : mtOn() ? `지금은 간이 번역이에요. ${MT_NOTE}` : far ? '지금 있는 곳에서는 Claude를 쓸 수 없어요' : !AI.key && AI.otherKey() ? '한 번 누르면 통역을 시작할 수 있어요' : 'Claude 키를 넣으면 통역을 시작할 수 있어요')),
+    small || free ? null : h('p', null, `번역과 상황에 맞는 답 보기를 Claude가 만들어요. ${AI.key ? '' : AI.otherKey() ? '다른 통역 앱에 넣어 둔 키를 그대로 쓸 수 있어요. ' : '키는 이 브라우저에만 저장해요. '}${can ? '키가 없으면 앱 번역기를 받아 쓰세요. 인터넷이 없어도 되지만 틀리는 일이 더 많아요.' : ''}`),
     h('div', { class: 'row' },
-      far ? null : h('button', { id: 'btnKey', class: 'btn primary small', type: 'button', onclick: () => go('settings', true, 'key') }, '키 넣기'),
+      far ? null : keyTap() || h('button', { id: 'btnKey', class: 'btn primary small', type: 'button', onclick: () => go('settings', true, 'key') }, '키 넣기'),
       !free ? h('button', { id: 'btnMt', class: 'btn small' + (far ? ' primary' : ''), type: 'button', onclick: openFree }, can ? '앱 번역기 받기' : '키 없이 쓰기') : null));
 }
 // ── 내 말로 답하기(우리말 → 이탈리아어 세 가지) · 상대 말 써 넣기·고치기 ──
@@ -7715,11 +7839,28 @@ function makeSide() {
   const swap = M.fo ? textBtn('mkSwap', hasHangul(M.text) ? '이탈리아어로 고치기' : '우리말로 고치기', '', () => { const t = hasHangul(ta.value); if (t) { M.ko = ta.value; M.text = M.fo; } else { M.fo = ta.value; M.text = M.ko || M.text; } renderSide(); const x = $('#mkText'); if (x) x.focus(); }) : null;
   const other = M.kind === 'type' && !M.fo && !M.opts.length && !M.busy ? textBtn('mkIn', '상대 말 써 넣기', '', () => openMake('in')) : null;
   out.push(h('div', { class: 'mkbox' }, ta, h('div', { class: 'row' }, go1, swap, other)));
+  if (M.why && M.opts.length) out.push(h('div', { class: 'notice', id: 'mkWhy', role: 'status' }, h('p', null, `${M.why}. 틀렸으면 글을 고쳐 다시 바꿔 보세요.`)));
   out.push(noticeOf(M.err, M.err && M.err.code === 'unsure' ? null : () => (M.mic && koAuto() ? sayNow(M.text) : makeFo(M.text))));
   if (M.opts.length || M.busy) out.push(h('div', { class: 'opts', id: 'mkOpts' }, M.opts.map((o, i) => optRow(o, i)), M.busy ? ghosts(3 - M.opts.length) : null),
-    h('p', { class: 'hint' }, M.src === 'mt' ? '간이 번역이에요. 우리말 뜻이 맞는지 보고 누르세요.' : M.src === 'own' ? [M.why ? h('b', { class: 'why' }, M.why + '. ') : null, '앱 번역기가 만든 말이에요. 되옮긴 우리말이 내 뜻과 다르면 짧고 쉬운 말로 다시 해 보세요.', M.en && store.settings.viaEn ? h('span', { class: 'en', lang: 'en' }, M.en) : null] : M.src === 'near' ? '꼭 맞는 말이 없어 비슷한 문장을 보여 드려요.' : M.twin ? '묻는 말인지 아닌지 글로는 알 수 없어 둘 다 보여 드려요. 맞는 쪽을 누르세요.' : '우리말 뜻이 맞는지 보고 누르면 이탈리아어로 말해요.'));
+    h('p', { class: 'hint', id: 'mkHint' }, makeHint(M)));
   if (M.mic) out.push(autoRow());                            // 말로 한 것일 때만: 글로 쓴 말은 늘 고른다
   return out;
+}
+// 무엇으로 옮겼는지, 또는 무엇을 기다리는지
+const makeHint = M => (M.busy ? ownStep() || '우리말 뜻이 맞는지 보고 누르면 이탈리아어로 말해요.' : M.src === 'mt' ? '간이 번역이에요. 우리말 뜻이 맞는지 보고 누르세요.'
+  : M.src === 'own' ? [`${M.twin ? '묻는 말인지 하는 말인지 글로는 알 수 없어 둘 다 보여 드려요. ' : ''}앱 번역기가 만든 말이에요. 우리말은 이탈리아어를 되옮긴 뜻이니, 내 뜻과 다르면 짧고 쉬운 말로 다시 해 보세요.`, M.en && store.settings.viaEn ? h('span', { class: 'en', lang: 'en' }, M.en) : null]
+    : M.src === 'near' ? '꼭 맞는 말이 없어 비슷한 문장을 보여 드려요.' : M.twin ? '묻는 말인지 아닌지 글로는 알 수 없어 둘 다 보여 드려요. 맞는 쪽을 누르세요.' : '우리말 뜻이 맞는지 보고 누르면 이탈리아어로 말해요.');
+// 이 기기 안에서 옮길 때 아직 켜지지 않았으면: 처음 한 번은 몇 초 걸린다
+const ownStep = () => (aiOn() || outNow() ? '' : outHere() ? '번역기를 켜는 중이에요. 처음에만 몇 초 걸려요.' : '');
+const comingText = () => `우리말→이탈리아어 번역기를 받는 중이에요${JOB.on && JOB.all ? `(${jobPct()}%)` : ''}. 다 받으면 저절로 옮겨 드려요.`;
+// 받기·켜기가 나아갈 때마다(paintKit): 기다리는 말을 고치고, 다 받았으면 기다리던 말을 저절로 옮긴다
+function makeTick() {
+  const M = T.make, e = M.err;
+  if (M.kind === 'auto') { const p = $('#koHint'); if (p) p.replaceChildren(...[koHint(M)].flat()); return; }
+  if (M.busy) { const p = $('#mkHint'); if (p) p.replaceChildren(...[makeHint(M)].flat().filter(Boolean)); return; }
+  if (!e || !e.kit || T.st) return;
+  const p = $('#mkComing'), typing = document.activeElement && document.activeElement.id === 'mkText';
+  if (outHere()) { if (!typing) makeFo(M.text); else if (p) p.textContent = '번역기를 다 받았어요. ‘이탈리아어로 바꾸기’를 누르세요.'; } else if (p && outComing()) p.textContent = comingText(); else if (!!e.wait !== outComing() && !typing) { M.err = noOut(); renderSide(); }
 }
 function paintMake() {
   const M = T.make, box = $('#mkOpts'), ta = $('#mkText'), b = $('#mkGo');
@@ -7734,7 +7875,7 @@ function submitMake(value) {
   if (M.kind === 'fix') {
     const it = M.it || T.item;
     if (!it) { partnerSaid(t, true); return; }
-    it.raw = digitsFo(t); it.fo = cleanFo(it.raw); it.typed = true; it.en = '';
+    it.raw = digitsFo(t); it.fo = cleanFo(it.raw); it.typed = true; it.en = ''; delete it.none;
     if (it.t) { it.ko = ''; it.src = ''; dropMake(); sendLine(it); replyTalk(); renderAll(); focusNow(); } else runTurn(it);
     return;
   }
@@ -7742,9 +7883,12 @@ function submitMake(value) {
   makeFo(t);
 }
 function stopMake() { if (T.make && T.make.ctl) T.make.ctl.abort(); }
+// job 말하는 동안 이 기기 안에서 미리 옮겨 둔 것(41-auto.js 의 ownJob). 글이 같으면 그대로 쓴다
 async function makeFo(ko) {
-  stopMake();
-  const M = T.make = { kind: 'type', mic: !!(T.make && T.make.mic), text: ko, fo: '', opts: [], busy: true, err: null, src: '', ctl: new AbortController() }, sig = M.ctl.signal;
+  const was = T.make, job = was && was.job && was.job.own && was.job.key === sameKo(ko) && !aiOn() ? was.job : null;
+  if (was) clearTimeout(was.timer);
+  if (!job) stopMake();
+  const M = T.make = { kind: 'type', mic: !!(was && was.mic), text: ko, fo: '', opts: [], busy: true, err: null, src: '', why: '', ctl: job ? job.ctl : new AbortController() }, sig = M.ctl.signal;
   const live = () => T.make === M && !sig.aborted;
   if ($('#mkText')) $('#mkText').blur();
   renderSide();
@@ -7754,21 +7898,28 @@ async function makeFo(ko) {
       eat(await ask(askSay(ko, ctxOf(null)), { tier: mainTier(), max: mainTier() === 'default' ? 5000 : 1600, signal: sig, onText: eat }));
       if (live() && !M.opts.length) throw { code: 'empty', text: '이탈리아어로 바꾸지 못했어요. 다시 해 보세요.' };
       if (live()) warmVoices(M.opts);
-    } else await makeOwn(M, ko, sig, live);
+    } else await makeOwn(M, ko, sig, live, false, job);
   } catch (e) {
-    if (live() && e && ['region', 'net', 'slow', 'busy'].includes(e.code)) try { await makeOwn(M, ko, sig, live); e = null; } catch (e2) { e = e2.code === 'off' ? e : e2; }      // Claude 에 닿지 않으면 이 기기 안에서
+    if (live() && e && NET_BAD.includes(e.code) && !M.opts.length) try { await makeOwn(M, ko, sig, live); e = null; } catch (e2) { e = e2.code === 'off' ? e : e2; }      // Claude 에 닿지 않으면 이 기기 안에서
     if (live() && e && e.code !== 'cancelled') { M.err = e.text ? e : { text: '이탈리아어로 바꾸지 못했어요. 다시 해 보세요.' }; noteKeyErr(e); }
   }
   if (T.make === M) { M.busy = false; if (M.err || M.src) renderSide(); else paintMake(); }
 }
 
-// Claude 없이: 적어 둔 문장·틀·앱 번역기 → 간이 번역(켰으면). 할 수 없으면 까닭을 던진다
-const noOut = () => (ownCan() && KIT.out.st === 'need' ? { code: 'off', kit: true, text: '이 말은 적어 둔 문장에 없어요. 우리말→이탈리아어 번역기를 받아 두면 인터넷이 없어도 옮겨요. Claude 키를 넣어도 돼요.' }
-  : { code: 'off', fatal: true, text: AI.err || '우리말을 이탈리아어로 바꾸려면 Claude 키를 넣거나, 설정의 ‘번역과 답 보기’에서 간이 번역을 켜 주세요.' });
-async function makeOwn(M, ko, sig, live) {
-  const r = await ownSay(ko, cur().sit, live);
+const NET_BAD = ['region', 'net', 'slow', 'busy'];          // 이런 까닭으로 Claude 가 안 되면 이 기기 안에서 옮겨 본다
+// Claude 없이: 적어 둔 문장·틀·앱 번역기 → 간이 번역(켰으면). 할 수 없으면 까닭을 던진다 { kit 번역기를 받으면 되는지('again' 받다가 멈춤), wait 지금 받는 중, web 웹 주소로 열어야 받을 수 있음 }
+const noOut = () => { const K = KIT.out, one = '이 말은 적어 둔 문장에 없어요. ';
+  if (outComing()) return { code: 'off', kit: true, wait: true, text: comingText() };
+  if (ownCan() && K.st === 'bad') return { code: 'off', kit: 'again', text: `우리말→이탈리아어 번역기를 ${K.miss ? '받다가 멈췄어요. 받은 데서 이어서 받아요.' : '켜지 못했어요.'}` };
+  if (ownCan() && kitDied('out')) return { code: 'off', kit: 'again', text: '번역기를 켜다가 화면이 꺼진 적이 있어 쉬게 해 두었어요. 다른 앱을 닫고 다시 켜 보세요.' };
+  if (ownCan() && K.st === 'need') return { code: 'off', kit: true, text: `${one}우리말→이탈리아어 번역기(약 ${kitMiss(['out'])}MB)를 한 번 받아 두면 인터넷이 없어도 옮겨요. 받는 동안 이 화면을 켜 두면 이 말도 저절로 옮겨 드려요. ${AI.key ? '' : AI.otherKey() ? '넣어 둔 Claude 키를 써도 돼요.' : 'Claude 키를 넣어도 돼요.'}` };
+  if (!AI.err && location.protocol !== 'https:') return { code: 'off', web: true, text: `${one}이 파일에는 번역기가 들어 있지 않아요. 웹 주소로 열면 번역기를 받아 키 없이도 옮겨요.` };
+  return { code: 'off', fatal: true, text: AI.err || '우리말을 이탈리아어로 바꾸려면 Claude 키를 넣거나, 설정의 ‘번역과 답 보기’에서 간이 번역을 켜 주세요.' };
+};
+async function makeOwn(M, ko, sig, live, quick, job) {
+  const r = await (job ? job.p : ownSay(ko, cur().sit, live, quick));
   if (!live()) return;
-  if (r && (r.by !== 'near' || !mtOn())) { M.src = r.by; M.opts = r.opts; M.twin = !!r.twin; M.en = r.en || ''; M.why = r.why || ''; warmVoices(M.opts); if (r.by === 'near') M.err = noOut(); return; }
+  if (r && (r.by !== 'near' || !mtOn())) { Object.assign(M, { src: r.by, opts: r.opts, twin: !!r.twin, en: r.en || '', why: r.why || '', flip: r.flip || '' }); warmVoices(M.opts); if (r.by === 'near') M.err = noOut(); return; }
   if (!mtOn()) throw noOut();
   const fo = cleanFo(await mtBack(ko, 'ko', LANG.id, sig)), back = live() ? await mtBack(fo, LANG.id, 'ko', sig).catch(() => '') : '';
   if (!live()) return;
@@ -7785,7 +7936,7 @@ function renderDock() {
   b.className = 'hearbtn' + (st === 'hear' ? ' on' + (T.open ? ' open' : '') + (own ? ' lvl' : '') : st === 'say' ? ' saying' : '');
   b.setAttribute('aria-pressed', String(st === 'hear'));
   if (st !== 'hear') b.style.removeProperty('--v');
-  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : warm ? '인식기를 켜는 중. 말은 이미 담고 있어요' : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : T.open ? '누르면 답 보기' : '');
+  if (st === 'hear' && T.flow) face('stop', !T.open ? '마이크 여는 중' : T.flow.ending ? '마치는 중' : '듣는 중', T.flow.ending ? '' : T.flow.lag ? lagText(T.flow.lag) : warm ? '인식기를 켜는 중. 말은 이미 담고 있어요' : T.flow.late ? `${T.flow.late}초 늦게 적는 중` : !T.open ? '' : T.flow.t ? '누르면 답 보기' : '이탈리아어를 기다려요');
   else if (st === 'hear') face('stop', T.open ? '듣는 중' : '마이크 여는 중', warm ? '인식기를 켜는 중. 말은 이미 담고 있어요' : T.open ? '누르면 바로 번역해요' : '');
   else if (st === 'say') face('stop', '말하는 중', '누르면 멈춰요');
   else face(mic ? 'mic' : 'kbd', mic ? '상대 말 듣기' : '상대 말 써 넣기', '');
@@ -7860,9 +8011,10 @@ function hearMine() {
   const me = {};
   me.h = hear({ lang: 'ko', auto: koAuto,
     onOpen: () => { if (T.mic === me.h) { T.open = true; renderSide(); } },
+    onTurn: own => { if (T.mic !== me.h) return; T.open = false; M.text = ''; M.turn = own ? 'own' : 'web'; dropJob(M); renderSide(); },
     onText: t => { if (T.mic !== me.h) return; M.text = t; const el = $('#myLive'); if (el) { el.textContent = t; seeMine(el); } else renderSide(); aheadKo(M, t); } });
   T.mic = me.h;
-  if (!aiOn() && outHere() && !SMALL) kitLoad('out');        // 말이 끝났을 때 바로 옮기게 미리 켠다
+  if (!aiOn() && outHere()) kitLoad('out').then(ok => { if (ok && koHere() && KIT.ko.st === 'have' && !aiOn()) kitLoad('ko'); });        // 말이 끝났을 때 바로 옮기게 미리 켠다
   renderAll();
   for (const q of ['.autobox', '.shead']) { const e = $('#side ' + q); if (e) e.scrollIntoView({ block: 'nearest' }); }   // 상대 말이 길어도 이 칸이 다 보이게
   me.h.done.then(r => {
@@ -7995,6 +8147,7 @@ function say(o) {
   quitMic();
   const sc = $('#scroll'), side = $('#side'), y = side && (!T.item || T.tab === 'ex') ? side.getBoundingClientRect().top : null;
   const it = addItem({ id: uid(), who: 'me', fo: o.fo, ko: o.ko || '', raw: '', at: Date.now() });
+  T.said = o.own || o.flip ? { id: it.id, back: o.own && o.back || '', flip: o.flip || '' } : null;
   dropMake();
   speakItem(it, true);
   renderSide();
@@ -8011,6 +8164,7 @@ async function speakItem(it, auto) {
   if (T.sayId !== it.id || T.st !== 'say') return;
   T.st = ''; T.sayId = '';
   renderFeed(); renderDock();
+  if (auto && r === 'mute' && hasSynth) toast('소리가 나지 않았어요. ‘크게 보여 주기’로 글을 보여 주세요. 휴대폰 설정에서 ‘글자 읽어주기’(텍스트 음성 변환)를 찾아 이탈리아어 음성을 받으면 소리가 나요.', 8000);
   if (auto && r === 'ok' && !(T.item && T.drill === T.item.id)) autoHear();   // 혼자 해 볼 때는 마이크를 켜지 않는다
 }
 // 상대 말을 이탈리아어로 다시 들어 보기(나에게)
@@ -8099,6 +8253,7 @@ async function keepAwake() {
   if (lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) { lock = null; }
 }
+function letSleep() { lockWant = false; if (lock) lock.release().catch(() => {}); }
 
 ;
 // ── interp/src/js/41-auto.js
@@ -8106,24 +8261,26 @@ async function keepAwake() {
 // 영어 통역 v1.7.1 의 41-auto.js 를 옮긴 것. 켜고 끄기(settings.koAuto, 처음 값은 끔): ‘우리말로 말하기’ 칸의 네모와 설정의 ‘우리말로 말하기’. 켜 두면 마이크 단추에 ‘자동’ 표가 붙는다
 // 차례: 우리말로 말하기를 누름 → 글이 잠깐(AHEAD_MS) 그대로면 미리 옮겨 둠 → 말이 멈추면 그 이탈리아어로 바로 말함 → 저절로 상대 말 듣기
 // 보고 고르는 단계가 없으므로: 덜 끝난 말이면 더 기다리고(20-mic.js 의 auto), 말이 안 되는 소리거나 그새 화면을 벗어났으면 소리 내지 않고 글로 보여 준다
-//  Claude 가 옮긴 말과 적어 둔 문장(39-say.js 의 set)만 바로 말한다. 앱 번역기·간이 번역이 만든 말은 틀리는 일이 잦아 켜 두었어도 뜻을 보고 고르게 한다. ‘있어요’처럼 묻는 말인지 답인지 글로는 알 수 없는 말도 고르게 한다
+//  Claude 가 옮긴 말, 적어 둔 문장, 앱 번역기가 만든 말 가운데 되옮겨 견주어 어긋난 데가 없는 것(35-mt.js 의 ownSay)은 바로 말하고 그 뜻을 보인다(T.said). 어긋나 보이면 까닭과 함께 보여 주고 고르게 한다(M.why)
+//  ‘있어요’처럼 묻는 말인지 답인지 글로는 알 수 없는 말은 먼저 말하고, 다른 쪽으로 다시 말하는 단추를 둔다
 // 말로 한 것만 바로 말한다. 글로 쓴 말은 늘 하던 대로 고른다
 const koAuto = () => store.settings.koAuto;
-const AHEAD_MS = 450, AHEAD_LONG = 1200, AHEAD_MAX = 6;   // 미리 옮기기: 글이 이만큼 그대로면(덜 끝난 말이면 더 두고 보고), 한 번 말할 때 여섯 번까지
-// 우리말 한마디 → 소리 낼 이탈리아어 { fo, ko }. 늘 빠른 모델로 묻는다. 골라야 하는 말이면 { code: 'pick', M 에 넣을 것 } 을 던진다
+const AHEAD_MS = 450, AHEAD_LONG = 1200, AHEAD_MAX = 6;   // 미리 옮기기: 글이 이만큼 그대로면(덜 끝난 말이면 더 두고 보고), 한 번 말할 때 여섯 번까지(이 기기 안에서는 열여덟 번)
+// 우리말 한마디 → 소리 낼 이탈리아어 { fo, own 앱 번역기로 옮긴 것인지, back 되옮긴 뜻, flip 묻는 말(하는 말)로 바꿔 볼 우리말 }. 늘 빠른 모델로 묻는다. 골라야 하는 말이면 { code: 'pick', box M 에 넣을 것 } 을 던진다
 async function koToFo(ko, sig) {
   const mine = async () => {
     const box = { opts: [], src: '', err: null };
-    await makeOwn(box, ko, sig, () => !sig.aborted);
-    if (box.src === 'set' && !box.twin) return { fo: box.opts[0].fo, ko: box.opts[0].ko };
+    await makeOwn(box, ko, sig, () => !sig.aborted, true);
+    if (sig.aborted) throw { code: 'cancelled', text: '' };
+    if ((box.src === 'set' || box.src === 'own') && !box.why) return { fo: box.opts[0].fo, own: box.src === 'own', back: box.opts[0].ko, flip: box.flip || '' };
     throw { code: 'pick', box };
   };
   if (!aiOn()) return mine();
   let t = '';
-  try { t = await ask(askNow(ko, ctxOf(null)), { tier: 'quick', max: 1200, signal: sig }); } catch (e) { if (e && ['region', 'net', 'slow', 'busy'].includes(e.code)) { try { return await mine(); } catch (e2) { throw e2.code === 'off' ? e : e2; } } throw e; }
+  try { t = await ask(askNow(ko, ctxOf(null)), { tier: 'quick', max: 1200, signal: sig }); } catch (e) { if (e && NET_BAD.includes(e.code)) { try { return await mine(); } catch (e2) { throw e2.code === 'off' ? e : e2; } } throw e; }
   const fo = cleanFo(plainFo1(t));
   if (!hasFo(fo)) throw { code: 'unsure', text: '무슨 말인지 분명하지 않아 소리 내지 않았어요. 글을 고치거나 다시 말해 주세요.' };
-  return { fo, ko };
+  return { fo };
 }
 // 옮기는 일 하나 { key 견줄 글, p 이탈리아어, ctl 그만두기 }. 다 옮기면 구글 목소리도 미리 받아 둔다
 function foJob(ko) {
@@ -8131,25 +8288,31 @@ function foJob(ko) {
   p.then(o => { if (!ctl.signal.aborted) warmVoices([o]); }, () => { /* 쓰는 곳에서 알린다 */ });
   return { key: sameKo(ko), p, ctl };
 }
-// 말하는 동안(M 은 그 칸): 글이 바뀌면 옮기던 것을 버리고, 잠깐 그대로면 미리 옮긴다. 이 기기 안에서 옮길 때는 미리 하지 않는다(금방 되고, 인식기와 자리를 다툰다)
+// 자동 말하기가 아닐 때 이 기기 안에서 미리 옮겨 두는 일(makeFo 가 이어받는다)
+function ownJob(ko) {
+  const ctl = new AbortController(), p = ownSay(ko, cur().sit, () => !ctl.signal.aborted);
+  p.catch(() => { /* 쓰는 곳에서 알린다 */ });
+  return { key: sameKo(ko), p, ctl, own: true };
+}
+// 말하는 동안(M 은 그 칸): 글이 바뀌면 옮기던 것을 버리고, 잠깐 그대로면 미리 옮긴다. 자동 말하기면 누가 옮기든, 아니면 이 기기 안의 번역기가 켜져 있을 때만(Claude 에게는 다 말한 뒤 한 번 묻는다)
 // M.ahead 옮기려고 기다리거나 옮기고 있는 글, M.job 옮기는 일, M.asked 미리 물은 횟수
 function aheadKo(M, t) {
-  const k = sameKo(t);
-  if (k && k === M.ahead && koAuto()) return;
+  const k = sameKo(t), auto = koAuto(), can = auto ? aiOn() || outNow() : !aiOn() && outNow();
+  if (k && k === M.ahead && can) return;
   dropJob(M);
-  if (!koAuto() || !aiOn() || !k || (M.asked || 0) >= AHEAD_MAX) return;
+  if (!can || !k || (M.asked || 0) >= (aiOn() ? AHEAD_MAX : AHEAD_MAX * 3)) return;
   M.ahead = k;
   M.timer = setTimeout(() => {
     if (T.make !== M || T.st !== 'ko') return;
-    const job = M.job = foJob(t);
+    const job = M.job = auto ? foJob(t) : ownJob(t);
     M.ctl = job.ctl; M.asked = (M.asked || 0) + 1;
     job.p.catch(e => { if (M.job === job && !(e && e.code === 'unsure')) dropJob(M); });   // 미리 한 것이 안 됐으면 말이 끝난 뒤 다시 묻는다
   }, koOpen(t) ? AHEAD_LONG : AHEAD_MS);
 }
 function dropJob(M) { clearTimeout(M.timer); M.ahead = ''; if (M.job) { M.job.ctl.abort(); M.job = null; } }
-// 말이 끝남: 이탈리아어로 옮겨 바로 말한다. 안 되면 하던 대로 글과 까닭을 보여 준다
-async function sayNow(ko) {
-  const was = T.make, ready = was && was.job && was.job.key === sameKo(ko) ? was.job : null;
+// 말이 끝남: 이탈리아어로 옮겨 바로 말한다. 안 되면 하던 대로 글과 까닭을 보여 준다. shown 대화에 적을 우리말
+async function sayNow(ko, shown = ko) {
+  const was = T.make, ready = was && was.job && !was.job.own && was.job.key === sameKo(ko) ? was.job : null;
   if (was) { clearTimeout(was.timer); if (!ready) stopMake(); }
   const job = ready || foJob(ko), M = T.make = { kind: 'auto', mic: true, back: !!(was && was.back), text: ko, fo: '', opts: [], busy: true, err: null, src: '', ctl: job.ctl };
   renderSide();
@@ -8158,18 +8321,19 @@ async function sayNow(ko) {
   if (T.make !== M || job.ctl.signal.aborted || err && err.code === 'cancelled') return;
   if (o && document.visibilityState === 'visible' && VIEW === 'talk') {
     T.pickAt = Date.now();                                 // 칸이 답 보기로 바뀌는 순간에 누른 손가락이 다른 답을 말하게 하지 않는다
-    say(o);
+    say(Object.assign({}, o, { ko: shown }));
     T.back = M.back;                                       // 상대 말을 듣다가 말했으면 듣던 대로 이어 듣는다
     return;
   }
   Object.assign(M, { kind: 'type', busy: false });
-  if (err && err.code === 'pick') Object.assign(M, { opts: err.box.opts, src: err.box.src, twin: err.box.twin, en: err.box.en || '', why: err.box.why || '', err: err.box.err });
-  else if (err) { M.err = err.text ? err : { text: '이탈리아어로 바꾸지 못했어요. 다시 해 보세요.' }; noteKeyErr(err); } else M.opts = [{ tag: '', fo: o.fo, ko: o.ko }];   // 그새 화면을 벗어났으면 돌아와서 눌러 말한다
+  if (err && err.code === 'pick') Object.assign(M, err.box);
+  else if (err) { M.err = err.text ? err : { text: '이탈리아어로 바꾸지 못했어요. 다시 해 보세요.' }; noteKeyErr(err); } else M.opts = [{ tag: '', fo: o.fo, ko: o.own && o.back || ko }];   // 그새 화면을 벗어났으면 돌아와서 눌러 말한다
   if (VIEW === 'talk') renderSide();
 }
 
 // ── 화면 ──
-const koHint = M => (M.kind === 'auto' ? h('span', { class: 'dots' }, '이탈리아어로 바꾸는 중') : `하고 싶은 말을 우리말로 하세요. 말이 멈추면 ${koAuto() ? '바로 이탈리아어로 말해요.' : '이탈리아어로 바꿔요.'}`);
+const koHint = M => (M.kind === 'auto' ? h('span', { class: 'dots' }, ownStep() ? '번역기를 켜는 중(처음에만 몇 초)' : '이탈리아어로 바꾸는 중') : M.turn && !M.text ? h('b', { class: 'why' }, `${M.turn === 'own' ? '브라우저 인식기가 안 되어 앱 인식기로' : '앱 인식기가 켜지지 않아 브라우저 인식기로'} 바꿨어요. 처음부터 다시 말해 주세요.`)
+  : `하고 싶은 말을 우리말로 하세요. 말이 멈추면 ${koAuto() ? '바로 이탈리아어로 말해요.' : '이탈리아어로 바꿔요.'}`);
 const autoRow = () => h('div', { class: 'autobox' }, toggleRow('koAutoNow', '자동 말하기', '고르지 않고 바로 이탈리아어로 말해요', 'koAuto', autoTurned));
 // ‘우리말로 말하기’ 칸에서 켜고 끈 것은 지금 하는 말부터 따른다
 function autoTurned(on) {
@@ -8180,6 +8344,7 @@ function autoTurned(on) {
   if (M.kind === 'auto') { if (!on) makeFo(M.text); return; }   // 옮기는 중에 끄면 말하지 않고 고르게 한다
   if (T.st !== 'ko') return;
   if (p) p.replaceChildren(koHint(M));
+  dropJob(M);
   aheadKo(M, M.text);
 }
 
@@ -8252,6 +8417,7 @@ function addLine(F, text, open) {
   newDraft();
   sendLine(it);
   hintLine(it, ko, of, w);
+  if (F.t === it.id) renderDock();      // 첫 토막: 단추의 ‘이탈리아어를 기다려요’가 ‘누르면 답 보기’로
   paintTalk();
   return it;
 }
@@ -8278,7 +8444,7 @@ function watchTurn(F) {
 // 들은 말 전체를 보고 답 보기를 만든다(번역은 토막마다 따로 한다)
 async function replyTalk() {
   const it = T.item, n = store.settings.nopt;
-  if (!it || !it.t) return;
+  if (!it || !it.t || cur().items.filter(x => x.t === it.t && x.who === 'you').every(x => x.none)) return;      // 이탈리아어가 하나도 들리지 않았으면 답할 것이 없다
   const { first, said, long } = talkTail(cur().items, it.t), sit = cur().sit;
   stopAsk();
   const my = T.gen, ctl = T.ctl = new AbortController(), best = mainTier() === 'default', live = () => my === T.gen && !ctl.signal.aborted;
@@ -8393,6 +8559,7 @@ async function askChunks(list, tail) {
       const c = list[r.n - 1], done = over || r.done;
       if (!c) { putDraft(d, r.ko, done); continue; }
       const it = c.it;
+      if (r.none) { if (done && !c.done) { c.done = it.none = true; it.ko = ''; LN.st.delete(it.id); LN.hint.delete(it.id); paintTalk(it); tellMine(); } continue; }
       if (c.done || !done && (it.ko === r.ko || LN.hint.has(it.id))) continue;   // 초벌이 자리를 지키고 있으면 다 온 뒤에 바꾼다
       it.ko = r.ko;
       if (done) { c.done = true; LN.st.delete(it.id); LN.hint.delete(it.id); }
@@ -8409,6 +8576,9 @@ async function askChunks(list, tail) {
   saveSoon();
   pumpLines();
 }
+// 상대 말을 듣는 동안 이탈리아어가 아닌 소리가 들어왔다: 내가 우리말로 말한 것일 때가 많으므로 어느 단추인지 알려 준다(1분에 한 번)
+let toldAt = 0;
+function tellMine() { if (!T.flow || Date.now() - toldAt < 60000 || !micKind('ko')) return; toldAt = Date.now(); toast('지금은 상대의 이탈리아어를 듣고 있어요. 내 말은 ‘우리말로 말하기’를 누르고 하세요.', 6000); }
 // 초벌만 물은 것이 안 되면: 막힌 것이면 쉬고(뒤이은 토막의 번역이 먼저), 키 문제면 알린다. 그 밖에는 조금 뒤 다시
 function draftFail(e) {
   noteKeyErr(e);
@@ -8439,7 +8609,7 @@ function againLines(list, e, pack) {
   paintTalk(list[0].it);
 }
 function retryLines() {
-  for (const it of talkNow()) if (!it.ko && !lineBusy(it)) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.fo, tries: 0 }); }
+  for (const it of talkNow()) if (!it.ko && !it.none && !lineBusy(it)) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.fo, tries: 0 }); }
   clearTimeout(LN.timer); LN.timer = 0; LN.slow = false;
   pumpLines(); paintTalk();
 }
@@ -8481,10 +8651,10 @@ async function plainLines() {
 const talkNow = () => { const F = T.flow, t = F && flowOn() ? F.t : T.item && T.item.t; return t ? cur().items.filter(x => x.t === t && x.who === 'you') : []; };
 function lineRow(it) { const el = h('div', { class: 'ln', dataset: { id: it.id } }, h('p', { class: 'fo', lang: LANG.tag }), h('div', null), h('p', { class: 'ko' }), h('p', { class: 'en', lang: 'en', hidden: true })); dressLine(el, it); return el; }
 function dressLine(el, it) {
-  const [fo, nm, ko, en] = el.children, e = enOf(it), nk = it.fo + '|' + it.ko, hint = !it.ko && lineBusy(it) && LN.hint.has(it.id) ? LN.hint.get(it.id).ko : '', say = it.ko || hint, k = say || (lineBusy(it) ? '…' : lineBad(it) ? '!' : '');
+  const [fo, nm, ko, en] = el.children, e = enOf(it), nk = it.fo + '|' + it.ko, hint = !it.ko && lineBusy(it) && LN.hint.has(it.id) ? LN.hint.get(it.id).ko : '', say = it.ko || hint, k = say || (lineBusy(it) ? '…' : lineBad(it) ? '!' : it.none ? '?' : '');
   if (el.fo !== it.fo) { el.fo = it.fo; fo.textContent = it.fo; }
   if (el.nk !== nk) { el.nk = nk; nm.replaceChildren(...[numRow(it)].filter(Boolean)); }
-  if (el.k !== k) { el.k = k; ko.replaceChildren(...(say ? rich(say) : k ? [k === '…' ? h('span', { class: 'dots' }, '번역하는 중') : h('span', { class: 'none' }, '번역하지 못했어요')] : [])); }
+  if (el.k !== k) { el.k = k; ko.replaceChildren(...(say ? rich(say) : k ? [k === '…' ? h('span', { class: 'dots' }, '번역하는 중') : h('span', { class: 'none' }, k === '?' ? NOT_FO : '번역하지 못했어요')] : [])); }
   ko.classList.toggle('soft', !!hint);
   if (el.e !== e) { el.e = e; en.textContent = e; en.hidden = !e; }
 }
@@ -8505,13 +8675,13 @@ function dressTalk(b, list) {
   const F = b.flow, live = $('#bLive', b), foot = $('#lineFoot', b), one = !F && list.length < 2, x = list[0];
   b.className = 'board run' + (one ? ' solo' + (x ? longOf(x.ko || x.fo) : '') : '');
   if (live) {
-    const say = T.live, txt = say || (F.ending ? '마치는 중' : F.lag ? lagText(F.lag) : F.mute ? '소리가 거의 들리지 않아요. 휴대폰을 상대 쪽으로 더 가까이 두세요' : T.open ? '듣는 중' : '마이크 여는 중');
+    const say = T.live, txt = say || (F.ending ? '마치는 중' : F.lag ? lagText(F.lag) : F.mute ? '소리가 거의 들리지 않아요. 휴대폰을 상대 쪽으로 더 가까이 두세요' : T.open ? '이탈리아어를 듣는 중' : '마이크 여는 중');
     if (live.txt !== txt) { live.txt = txt; live.classList.toggle('idle', !say); live.lang = say ? LANG.tag : 'ko'; live.replaceChildren(h('span', { class: say ? null : 'dots' }, txt)); if (live.isConnected) live.classList.toggle('over', live.firstChild.offsetHeight + 9 > live.clientHeight); }   // 두 줄을 넘으면 끝쪽을 보인다
     const ko = $('#bLiveKo', b), k = say ? DR.ko : '';
     if (ko.txt !== k) { ko.txt = k; ko.replaceChildren(...rich(k)); }
   }
   // 번역 못 한 문장이 있으면 한꺼번에 다시
-  const bad = aiOn() || canKo() ? list.filter(it => !it.ko && !lineBusy(it)).length : 0, why = bad || LN.slow && list.some(lineBusy) ? LN.why : '', via = list.some(viaNote), key = (bad || '') + why + (via ? '~' : '');
+  const bad = aiOn() || canKo() ? list.filter(it => !it.ko && !it.none && !lineBusy(it)).length : 0, why = bad || LN.slow && list.some(lineBusy) ? LN.why : '', via = list.some(viaNote), key = (bad || '') + why + (via ? '~' : '');
   if ((foot.key || '') !== key) { foot.key = key; foot.replaceChildren(via ? h('p', { class: 'why' }, MT_NOTE) : '', why ? h('p', { class: 'why' }, why) : '', bad ? h('button', { id: 'btnLines', class: 'act', type: 'button', onclick: retryLines }, icEl('retry', 17), h('span', null, `번역 안 된 문장 ${bad}개 다시 하기`)) : ''); }
 }
 // 지금 상태를 판에 옮긴다. it 가 있으면 그 말이 바뀐 것(앞의 묶음일 수 있다)
@@ -8973,8 +9143,8 @@ function keyBox() {
     if (bad) { draw(bad, 'bad'); return; }
     draw('확인하는 중이에요…');
     btn.disabled = true;
-    try { await checkAiKey(k); AI.key = k; AI.err = ''; AI.away = AI.nap = 0; AI.keep(); T.err = null; kitDrop('ko'); toast('Claude를 연결했어요. 이제 통역할 수 있어요.', 3500); redraw(); }
-    catch (e) { btn.disabled = false; if (e && e.code === 'region') { AI.key = k; AI.err = ''; AI.keep(); draw('키는 저장했어요. 다만 지금 있는 곳에서는 Claude를 쓸 수 없어요. 쓸 수 있는 나라에서는 저절로 다시 써요.', 'bad'); return; } draw((e && e.text) || '확인하지 못했어요. 다시 해 보세요.', 'bad'); }
+    try { if (await useKey(k)) { btn.disabled = false; draw(KEY_AWAY, 'bad'); } else { toast(KEY_ON, 3500); redraw(); } }
+    catch (e) { btn.disabled = false; draw((e && e.text) || '확인하지 못했어요. 다시 해 보세요.', 'bad'); }
   };
   const btn = h('button', { id: 'aiCheck', class: 'btn primary', type: 'button', onclick: () => check() }, '확인');
   key.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
@@ -9004,7 +9174,7 @@ function openKit() {
     sum.textContent = need ? `모두 약 ${need}MB${cellNow() ? '. 지금은 휴대폰 데이터로 이어져 있으니 와이파이에서 받는 것이 좋아요' : ''}` : KITS.every(k => !['need', 'bad'].includes(KIT[k].st)) ? '모두 받아 두었어요.' : '받을 것을 고르세요.';
     try { const e = await navigator.storage.estimate(), left = mb(e.quota - e.usage); if (need && left < need * 1.05) { sum.className = 'stat bad'; sum.textContent = `저장 공간이 모자라요. ${need}MB가 드는데 ${Math.max(0, left)}MB만 쓸 수 있어요. 휴대폰을 비운 뒤 다시 해 보세요.`; } } catch (e) { /* 알 수 없는 브라우저 */ }
   };
-  go1.onclick = () => { const list = pick(); store.settings.eng = ''; closeDialog(); if (list.length) kitGet(list); };
+  go1.onclick = () => { const list = pick(), M = T.make; store.settings.eng = ''; closeDialog(); if (list.length) kitGet(list, M && M.err && M.err.kit && list.includes('out') ? 'out' : ''); };      // 우리말로 말하다가 온 것이면 그 번역기부터 받는다
   const row = k => {
     const K = KIT[k], had = !['need', 'bad'].includes(K.st), box = h('input', { type: 'checkbox', id: 'kit-' + k, checked: had || on[k], disabled: had, onchange: () => { on[k] = box.checked; draw(); } });
     return h('label', { class: 'srow', for: 'kit-' + k }, h('div', null, h('b', null, K.name), h('small', null, had ? (K.st === 'load' ? '받는 중' : '받아 두었어요') : `${KIT_FOR[k]} · ${kitMiss([k])}MB`)), box);
@@ -9028,7 +9198,7 @@ function awaySection() {
       step(local, '이탈리아어 목소리 확인하기', local ? '이 기기 안에 이탈리아어 목소리가 있어요. 비행기 모드로 바꾸고 들어 보면 확실해요.' : '이 기기 안에서 이탈리아어 목소리를 찾지 못했어요. 휴대폰 설정에서 ‘텍스트 음성 변환’을 찾아 이탈리아어 음성을 받으세요. 소리가 안 나면 ‘크게 보여 주기’로 글을 보여 주면 돼요.', h('div', { class: 'row' }, h('button', { id: 'awayTry', class: 'btn small', type: 'button', onclick: () => speak(TRY(), undefined, true) }, icEl('sound', 17), '들어 보기'))),
       step(false, '비행기 모드로 한 번 써 보기', '비행기 모드를 켜고 이 앱을 다시 열어 보세요. 첫 화면의 ‘혼자 연습하기’와 ‘우리말로 말하기’가 되면 준비가 끝났어요.')),
     h('h3', { class: 'sub' }, '인터넷이 없을 때 되는 것과 안 되는 것'),
-    h('ul', { class: 'where' }, h('li', null, '되는 것(받아 두었을 때): 상대 말 알아듣기, 우리말로 보기, 예시 문구와 답 보기, 내 우리말을 이탈리아어로 바꾸기, 기기 목소리로 말하기'), h('li', null, '안 되는 것: Claude, 브라우저 음성 인식, 구글 클라우드 목소리. 앱이 알아서 이 기기 안의 것으로 바꿔 써요.'), h('li', null, '흔한 말은 정해 둔 우리말로 바르게 나오지만, 그 밖의 말은 기계 번역이라 Claude보다 틀리는 일이 많아요.'))];
+    h('ul', { class: 'where' }, h('li', null, '되는 것(받아 두었을 때): 상대 말 알아듣기, 우리말로 보기, 예시 문구와 답 보기, 내 우리말을 이탈리아어로 바꾸기, 기기 목소리로 말하기'), h('li', null, '안 되는 것: Claude, 상대 말의 브라우저 음성 인식, 구글 클라우드 목소리. 앱이 알아서 이 기기 안의 것으로 바꿔 써요. 내 우리말은 휴대폰에 우리말 음성이 받아져 있으면 브라우저 인식기가 그대로 듣고, 없으면 앱 인식기가 들어요.'), h('li', null, '흔한 말은 정해 둔 우리말로 바르게 나오지만, 그 밖의 말은 기계 번역이라 Claude보다 틀리는 일이 많아요.'))];
 }
 // 켜기 전에 무엇이 어디로 가는지 알린다
 function openMt() {
@@ -9056,10 +9226,10 @@ function koSection() {
   const mic = !!micKind('ko'), S = store.settings;
   return [mic ? null : h('p', { class: 'muted' }, '이 화면에서는 우리말을 알아들을 수 없어요. 우리말 인식기를 받거나 ‘글로 쓰기’를 쓰세요.'),
     toggleRow('optKoAuto', '자동 말하기', '켜면 우리말이 멈추자마자 이탈리아어로 말해요. 끄면 이탈리아어 문장을 보여 드리고, 고른 것을 말해요.', 'koAuto'),
-    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 앱 번역기가 만든 말은 틀리는 일이 잦아서 켜 두었어도 고르게 해요. 글로 쓴 말은 늘 고른 뒤에 말해요.'),
+    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 앱 번역기가 옮긴 말은 뜻을 되옮겨 견주어 보고, 어긋나 보이면 말하지 않고 고르게 해요. 글로 쓴 말은 늘 고른 뒤에 말해요.'),
     LANG.places.length > 1 ? setRow('어디 말로 할까요', LANG.placeNote, seg('어디 말로 할까요', LANG.places, S.place, v => setIt('place', v, loadVoices))) : null,
     LANG.sexNote ? setRow('말하는 사람', LANG.sexNote, seg('말하는 사람', [['m', '남자'], ['f', '여자']], S.sex, v => setIt('sex', v))) : null,
-    ownCan() && SR_CLASS && myReady() ? setRow('내 우리말 알아듣기', S.mine === 'own' ? '늘 이 기기 안의 우리말 인식기로 들어요. 소리가 밖으로 나가지 않아요.' : `브라우저 인식기로 듣다가, ${SRV}에 닿지 않으면 앱 인식기로 바꿔요. 짧은 말은 브라우저 쪽이 더 잘 알아들어요.`, seg('내 우리말 알아듣기', [['', '저절로'], ['own', '앱 인식기만']], S.mine, v => setIt('mine', v))) : null];
+    ownCan() && SR_CLASS && myReady() ? setRow('내 우리말 알아듣기', S.mine === 'own' ? '늘 이 기기 안의 우리말 인식기로 들어요. 소리가 밖으로 나가지 않아요.' : `브라우저 인식기로 듣다가, 안 되면(${SRV}에 닿지 않고 휴대폰에 우리말 음성도 없을 때) 앱 인식기로 바꿔요. 짧은 말은 브라우저 쪽이 더 잘 알아들어요.`, seg('내 우리말 알아듣기', [['', '저절로'], ['own', '앱 인식기만']], S.mine, v => setIt('mine', v))) : null];
 }
 
 // 상대 말을 무엇으로 알아들을지: 앱 인식기(이 기기 안) · 브라우저 인식기. 받아 둔 것과 시험해 보기
@@ -9291,6 +9461,8 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (lockWant) keepAwake(); } else if (T.flow) save(); else if (T.mic) { quitMic(); if (T.make && T.make.kind === 'ko') dropMake(); if (VIEW === 'talk') renderAll(); } });
 
+// 인터넷이 이어지거나 끊기면: 끊긴 동안 앱 인식기로 듣던 우리말을 다시 브라우저 인식기로, 받다가 멈춘 것은 이어 받는다
+for (const ev of ['online', 'offline']) window.addEventListener(ev, () => { AI.nap = 0; MIC.koOwn = 0; kitAgain(); if (VIEW === 'talk') { paintKit(); kitWarm(); } });
 AI.load();
 applyLook();
 initVoice();
@@ -9301,7 +9473,7 @@ initA2hs();
 // 흔한 말 사전을 한가할 때 조금씩 풀어 둔다(34-phrase.js 의 phraseWarm)
 setTimeout(() => { const jobs = phraseWarm(), idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 60), next = () => { const j = jobs.shift(); if (!j) return; try { j(); } catch (e) { return; } idle(next); }; idle(next); }, 700);
 // 시험·디버깅용
-window.__interp = { get store() { return store; }, T, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, OWN, KOWN, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, addLine, sendLine, retryLines, replyTalk, numChips, phrasesOf, readFo, sayText, sayOf, ownSay, sayNow, koToFo, KITS, JOB, ROOM, kitSave, kitGet, kitNeed, kitErase, micKind, hear, aiAway, closeDialog, A2ENV, INST };
+window.__interp = { get store() { return store; }, T, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, OWN, KOWN, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, addLine, sendLine, retryLines, replyTalk, numChips, phrasesOf, readFo, sayText, sayOf, ownSay, sayNow, koToFo, makeFo, kitAgain, outHere, paintKit, KITS, JOB, ROOM, kitSave, kitGet, kitNeed, kitErase, micKind, hear, aiAway, closeDialog, A2ENV, INST };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

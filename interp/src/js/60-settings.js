@@ -71,8 +71,8 @@ function keyBox() {
     if (bad) { draw(bad, 'bad'); return; }
     draw('확인하는 중이에요…');
     btn.disabled = true;
-    try { await checkAiKey(k); AI.key = k; AI.err = ''; AI.away = AI.nap = 0; AI.keep(); T.err = null; kitDrop('ko'); toast('Claude를 연결했어요. 이제 통역할 수 있어요.', 3500); redraw(); }
-    catch (e) { btn.disabled = false; if (e && e.code === 'region') { AI.key = k; AI.err = ''; AI.keep(); draw('키는 저장했어요. 다만 지금 있는 곳에서는 Claude를 쓸 수 없어요. 쓸 수 있는 나라에서는 저절로 다시 써요.', 'bad'); return; } draw((e && e.text) || '확인하지 못했어요. 다시 해 보세요.', 'bad'); }
+    try { if (await useKey(k)) { btn.disabled = false; draw(KEY_AWAY, 'bad'); } else { toast(KEY_ON, 3500); redraw(); } }
+    catch (e) { btn.disabled = false; draw((e && e.text) || '확인하지 못했어요. 다시 해 보세요.', 'bad'); }
   };
   const btn = h('button', { id: 'aiCheck', class: 'btn primary', type: 'button', onclick: () => check() }, '확인');
   key.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
@@ -102,7 +102,7 @@ function openKit() {
     sum.textContent = need ? `모두 약 ${need}MB${cellNow() ? '. 지금은 휴대폰 데이터로 이어져 있으니 와이파이에서 받는 것이 좋아요' : ''}` : KITS.every(k => !['need', 'bad'].includes(KIT[k].st)) ? '모두 받아 두었어요.' : '받을 것을 고르세요.';
     try { const e = await navigator.storage.estimate(), left = mb(e.quota - e.usage); if (need && left < need * 1.05) { sum.className = 'stat bad'; sum.textContent = `저장 공간이 모자라요. ${need}MB가 드는데 ${Math.max(0, left)}MB만 쓸 수 있어요. 휴대폰을 비운 뒤 다시 해 보세요.`; } } catch (e) { /* 알 수 없는 브라우저 */ }
   };
-  go1.onclick = () => { const list = pick(); store.settings.eng = ''; closeDialog(); if (list.length) kitGet(list); };
+  go1.onclick = () => { const list = pick(), M = T.make; store.settings.eng = ''; closeDialog(); if (list.length) kitGet(list, M && M.err && M.err.kit && list.includes('out') ? 'out' : ''); };      // 우리말로 말하다가 온 것이면 그 번역기부터 받는다
   const row = k => {
     const K = KIT[k], had = !['need', 'bad'].includes(K.st), box = h('input', { type: 'checkbox', id: 'kit-' + k, checked: had || on[k], disabled: had, onchange: () => { on[k] = box.checked; draw(); } });
     return h('label', { class: 'srow', for: 'kit-' + k }, h('div', null, h('b', null, K.name), h('small', null, had ? (K.st === 'load' ? '받는 중' : '받아 두었어요') : `${KIT_FOR[k]} · ${kitMiss([k])}MB`)), box);
@@ -126,7 +126,7 @@ function awaySection() {
       step(local, '외국어 목소리 확인하기', local ? '이 기기 안에 외국어 목소리가 있어요. 비행기 모드로 바꾸고 들어 보면 확실해요.' : '이 기기 안에서 외국어 목소리를 찾지 못했어요. 휴대폰 설정에서 ‘텍스트 음성 변환’을 찾아 외국어 음성을 받으세요. 소리가 안 나면 ‘크게 보여 주기’로 글을 보여 주면 돼요.', h('div', { class: 'row' }, h('button', { id: 'awayTry', class: 'btn small', type: 'button', onclick: () => speak(TRY(), undefined, true) }, icEl('sound', 17), '들어 보기'))),
       step(false, '비행기 모드로 한 번 써 보기', '비행기 모드를 켜고 이 앱을 다시 열어 보세요. 첫 화면의 ‘혼자 연습하기’와 ‘우리말로 말하기’가 되면 준비가 끝났어요.')),
     h('h3', { class: 'sub' }, '인터넷이 없을 때 되는 것과 안 되는 것'),
-    h('ul', { class: 'where' }, h('li', null, '되는 것(받아 두었을 때): 상대 말 알아듣기, 우리말로 보기, 예시 문구와 답 보기, 내 우리말을 외국어로 바꾸기, 기기 목소리로 말하기'), h('li', null, '안 되는 것: Claude, 브라우저 음성 인식, 구글 클라우드 목소리. 앱이 알아서 이 기기 안의 것으로 바꿔 써요.'), h('li', null, '흔한 말은 정해 둔 우리말로 바르게 나오지만, 그 밖의 말은 기계 번역이라 Claude보다 틀리는 일이 많아요.'))];
+    h('ul', { class: 'where' }, h('li', null, '되는 것(받아 두었을 때): 상대 말 알아듣기, 우리말로 보기, 예시 문구와 답 보기, 내 우리말을 외국어로 바꾸기, 기기 목소리로 말하기'), h('li', null, '안 되는 것: Claude, 상대 말의 브라우저 음성 인식, 구글 클라우드 목소리. 앱이 알아서 이 기기 안의 것으로 바꿔 써요. 내 우리말은 휴대폰에 우리말 음성이 받아져 있으면 브라우저 인식기가 그대로 듣고, 없으면 앱 인식기가 들어요.'), h('li', null, '흔한 말은 정해 둔 우리말로 바르게 나오지만, 그 밖의 말은 기계 번역이라 Claude보다 틀리는 일이 많아요.'))];
 }
 // 켜기 전에 무엇이 어디로 가는지 알린다
 function openMt() {
@@ -154,10 +154,10 @@ function koSection() {
   const mic = !!micKind('ko'), S = store.settings;
   return [mic ? null : h('p', { class: 'muted' }, '이 화면에서는 우리말을 알아들을 수 없어요. 우리말 인식기를 받거나 ‘글로 쓰기’를 쓰세요.'),
     toggleRow('optKoAuto', '자동 말하기', '켜면 우리말이 멈추자마자 외국어로 말해요. 끄면 외국어 문장을 보여 드리고, 고른 것을 말해요.', 'koAuto'),
-    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 앱 번역기가 만든 말은 틀리는 일이 잦아서 켜 두었어도 고르게 해요. 글로 쓴 말은 늘 고른 뒤에 말해요.'),
+    h('p', { class: 'fine' }, '켜 두면 잘못 알아들은 말도 그대로 나가요. 돈·약·계약 이야기는 끄고 보면서 고르세요. 앱 번역기가 옮긴 말은 뜻을 되옮겨 견주어 보고, 어긋나 보이면 말하지 않고 고르게 해요. 글로 쓴 말은 늘 고른 뒤에 말해요.'),
     LANG.places.length > 1 ? setRow('어디 말로 할까요', LANG.placeNote, seg('어디 말로 할까요', LANG.places, S.place, v => setIt('place', v, loadVoices))) : null,
     LANG.sexNote ? setRow('말하는 사람', LANG.sexNote, seg('말하는 사람', [['m', '남자'], ['f', '여자']], S.sex, v => setIt('sex', v))) : null,
-    ownCan() && SR_CLASS && myReady() ? setRow('내 우리말 알아듣기', S.mine === 'own' ? '늘 이 기기 안의 우리말 인식기로 들어요. 소리가 밖으로 나가지 않아요.' : `브라우저 인식기로 듣다가, ${SRV}에 닿지 않으면 앱 인식기로 바꿔요. 짧은 말은 브라우저 쪽이 더 잘 알아들어요.`, seg('내 우리말 알아듣기', [['', '저절로'], ['own', '앱 인식기만']], S.mine, v => setIt('mine', v))) : null];
+    ownCan() && SR_CLASS && myReady() ? setRow('내 우리말 알아듣기', S.mine === 'own' ? '늘 이 기기 안의 우리말 인식기로 들어요. 소리가 밖으로 나가지 않아요.' : `브라우저 인식기로 듣다가, 안 되면(${SRV}에 닿지 않고 휴대폰에 우리말 음성도 없을 때) 앱 인식기로 바꿔요. 짧은 말은 브라우저 쪽이 더 잘 알아들어요.`, seg('내 우리말 알아듣기', [['', '저절로'], ['own', '앱 인식기만']], S.mine, v => setIt('mine', v))) : null];
 }
 
 // 상대 말을 무엇으로 알아들을지: 앱 인식기(이 기기 안) · 브라우저 인식기. 받아 둔 것과 시험해 보기

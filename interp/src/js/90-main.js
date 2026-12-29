@@ -50,6 +50,8 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (lockWant) keepAwake(); } else if (T.flow) save(); else if (T.mic) { quitMic(); if (T.make && T.make.kind === 'ko') dropMake(); if (VIEW === 'talk') renderAll(); } });
 
+// 인터넷이 이어지거나 끊기면: 끊긴 동안 앱 인식기로 듣던 우리말을 다시 브라우저 인식기로, 받다가 멈춘 것은 이어 받는다
+for (const ev of ['online', 'offline']) window.addEventListener(ev, () => { AI.nap = 0; MIC.koOwn = 0; kitAgain(); if (VIEW === 'talk') { paintKit(); kitWarm(); } });
 AI.load();
 applyLook();
 initVoice();
@@ -60,7 +62,7 @@ initA2hs();
 // 흔한 말 사전을 한가할 때 조금씩 풀어 둔다(34-phrase.js 의 phraseWarm)
 setTimeout(() => { const jobs = phraseWarm(), idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 60), next = () => { const j = jobs.shift(); if (!j) return; try { j(); } catch (e) { return; } idle(next); }; idle(next); }, 700);
 // 시험·디버깅용
-window.__interp = { get store() { return store; }, T, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, OWN, KOWN, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, addLine, sendLine, retryLines, replyTalk, numChips, phrasesOf, readFo, sayText, sayOf, ownSay, sayNow, koToFo, KITS, JOB, ROOM, kitSave, kitGet, kitNeed, kitErase, micKind, hear, aiAway, closeDialog, A2ENV, INST };
+window.__interp = { get store() { return store; }, T, AI, GC, MT, MIC, LN, DR, PACE, PLAY, VOX, KIT, KIT_SRC, OWN, KOWN, kitCheck, kitLoad, kitDrop, kitRest, mtOwn, save, go, engine, aiOn, aiMode, partnerSaid, runTurn, say, openMake, cur, addLine, sendLine, retryLines, replyTalk, numChips, phrasesOf, readFo, sayText, sayOf, ownSay, sayNow, koToFo, makeFo, kitAgain, outHere, paintKit, KITS, JOB, ROOM, kitSave, kitGet, kitNeed, kitErase, micKind, hear, aiAway, closeDialog, A2ENV, INST };
 if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

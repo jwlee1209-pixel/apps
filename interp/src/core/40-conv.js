@@ -1,5 +1,5 @@
 // ───────────────────────── 대화 저장(이 기기에만) ─────────────────────────
-// 대화 = { id, at 시작, sit 상황, items: [{ id, who 'you'(상대)·'me'(나), fo, ko, raw 들린 그대로, at, t 계속 듣기로 이어 들은 묶음 }] }
+// 대화 = { id, at 시작, sit 상황, items: [{ id, who 'you'(상대)·'me'(나), fo, ko, raw 들린 그대로, at, t 계속 듣기로 이어 들은 묶음, none 외국어로 말이 되지 않는 소리 }] }
 const CONV_MAX = 40, ITEM_MAX = 2000, CONV_REST = 6 * 3600e3;   // 연설을 토막마다 남기면 한 시간에 천 마디쯤
 const PAST_ITEMS = 5000;   // 지난 대화의 말을 모두 합쳐 이만큼까지(같은 주소의 다른 앱과 저장 공간을 나눠 쓴다)
 const newConv = (sit, now) => ({ id: 'c' + now.toString(36), at: now, sit: sit || 'daily', items: [] });
@@ -24,7 +24,7 @@ function pushPast(past, c) {
 }
 // 계속 듣기로 들은 한 묶음(t)의 끝 max 글자쯤: 답 보기를 물을 때 ‘방금 한 말’ → { first 그 첫 문장, said 글, long 길게 말했는지 }
 function talkTail(items, t, max = 1500) {
-  const xs = items.filter(x => x.t === t && x.who === 'you');
+  const all = items.filter(x => x.t === t && x.who === 'you'), ok = all.filter(x => !x.none), xs = ok.length ? ok : all;
   let n = 0, k = xs.length;
   while (k > 0 && (k === xs.length || n + xs[k - 1].fo.length <= max)) { k--; n += xs[k].fo.length + 1; }
   return { first: xs[k], said: xs.slice(k).map(x => x.fo).join(' '), long: xs.length > 3 };

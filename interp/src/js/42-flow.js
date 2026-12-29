@@ -65,6 +65,7 @@ function addLine(F, text, open) {
   newDraft();
   sendLine(it);
   hintLine(it, ko, of, w);
+  if (F.t === it.id) renderDock();      // 첫 토막: 단추의 ‘외국어를 기다려요’가 ‘누르면 답 보기’로
   paintTalk();
   return it;
 }
@@ -91,7 +92,7 @@ function watchTurn(F) {
 // 들은 말 전체를 보고 답 보기를 만든다(번역은 토막마다 따로 한다)
 async function replyTalk() {
   const it = T.item, n = store.settings.nopt;
-  if (!it || !it.t) return;
+  if (!it || !it.t || cur().items.filter(x => x.t === it.t && x.who === 'you').every(x => x.none)) return;      // 외국어가 하나도 들리지 않았으면 답할 것이 없다
   const { first, said, long } = talkTail(cur().items, it.t), sit = cur().sit;
   stopAsk();
   const my = T.gen, ctl = T.ctl = new AbortController(), best = mainTier() === 'default', live = () => my === T.gen && !ctl.signal.aborted;
@@ -206,6 +207,7 @@ async function askChunks(list, tail) {
       const c = list[r.n - 1], done = over || r.done;
       if (!c) { putDraft(d, r.ko, done); continue; }
       const it = c.it;
+      if (r.none) { if (done && !c.done) { c.done = it.none = true; it.ko = ''; LN.st.delete(it.id); LN.hint.delete(it.id); paintTalk(it); tellMine(); } continue; }
       if (c.done || !done && (it.ko === r.ko || LN.hint.has(it.id))) continue;   // 초벌이 자리를 지키고 있으면 다 온 뒤에 바꾼다
       it.ko = r.ko;
       if (done) { c.done = true; LN.st.delete(it.id); LN.hint.delete(it.id); }
@@ -222,6 +224,9 @@ async function askChunks(list, tail) {
   saveSoon();
   pumpLines();
 }
+// 상대 말을 듣는 동안 외국어가 아닌 소리가 들어왔다: 내가 우리말로 말한 것일 때가 많으므로 어느 단추인지 알려 준다(1분에 한 번)
+let toldAt = 0;
+function tellMine() { if (!T.flow || Date.now() - toldAt < 60000 || !micKind('ko')) return; toldAt = Date.now(); toast('지금은 상대의 외국어를 듣고 있어요. 내 말은 ‘우리말로 말하기’를 누르고 하세요.', 6000); }
 // 초벌만 물은 것이 안 되면: 막힌 것이면 쉬고(뒤이은 토막의 번역이 먼저), 키 문제면 알린다. 그 밖에는 조금 뒤 다시
 function draftFail(e) {
   noteKeyErr(e);
@@ -252,7 +257,7 @@ function againLines(list, e, pack) {
   paintTalk(list[0].it);
 }
 function retryLines() {
-  for (const it of talkNow()) if (!it.ko && !lineBusy(it)) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.fo, tries: 0 }); }
+  for (const it of talkNow()) if (!it.ko && !it.none && !lineBusy(it)) { LN.st.set(it.id, 'wait'); LN.wait.push({ it, raw: it.fo, tries: 0 }); }
   clearTimeout(LN.timer); LN.timer = 0; LN.slow = false;
   pumpLines(); paintTalk();
 }
@@ -294,10 +299,10 @@ async function plainLines() {
 const talkNow = () => { const F = T.flow, t = F && flowOn() ? F.t : T.item && T.item.t; return t ? cur().items.filter(x => x.t === t && x.who === 'you') : []; };
 function lineRow(it) { const el = h('div', { class: 'ln', dataset: { id: it.id } }, h('p', { class: 'fo', lang: LANG.tag }), h('div', null), h('p', { class: 'ko' }), h('p', { class: 'en', lang: 'en', hidden: true })); dressLine(el, it); return el; }
 function dressLine(el, it) {
-  const [fo, nm, ko, en] = el.children, e = enOf(it), nk = it.fo + '|' + it.ko, hint = !it.ko && lineBusy(it) && LN.hint.has(it.id) ? LN.hint.get(it.id).ko : '', say = it.ko || hint, k = say || (lineBusy(it) ? '…' : lineBad(it) ? '!' : '');
+  const [fo, nm, ko, en] = el.children, e = enOf(it), nk = it.fo + '|' + it.ko, hint = !it.ko && lineBusy(it) && LN.hint.has(it.id) ? LN.hint.get(it.id).ko : '', say = it.ko || hint, k = say || (lineBusy(it) ? '…' : lineBad(it) ? '!' : it.none ? '?' : '');
   if (el.fo !== it.fo) { el.fo = it.fo; fo.textContent = it.fo; }
   if (el.nk !== nk) { el.nk = nk; nm.replaceChildren(...[numRow(it)].filter(Boolean)); }
-  if (el.k !== k) { el.k = k; ko.replaceChildren(...(say ? rich(say) : k ? [k === '…' ? h('span', { class: 'dots' }, '번역하는 중') : h('span', { class: 'none' }, '번역하지 못했어요')] : [])); }
+  if (el.k !== k) { el.k = k; ko.replaceChildren(...(say ? rich(say) : k ? [k === '…' ? h('span', { class: 'dots' }, '번역하는 중') : h('span', { class: 'none' }, k === '?' ? NOT_FO : '번역하지 못했어요')] : [])); }
   ko.classList.toggle('soft', !!hint);
   if (el.e !== e) { el.e = e; en.textContent = e; en.hidden = !e; }
 }
@@ -318,13 +323,13 @@ function dressTalk(b, list) {
   const F = b.flow, live = $('#bLive', b), foot = $('#lineFoot', b), one = !F && list.length < 2, x = list[0];
   b.className = 'board run' + (one ? ' solo' + (x ? longOf(x.ko || x.fo) : '') : '');
   if (live) {
-    const say = T.live, txt = say || (F.ending ? '마치는 중' : F.lag ? lagText(F.lag) : F.mute ? '소리가 거의 들리지 않아요. 휴대폰을 상대 쪽으로 더 가까이 두세요' : T.open ? '듣는 중' : '마이크 여는 중');
+    const say = T.live, txt = say || (F.ending ? '마치는 중' : F.lag ? lagText(F.lag) : F.mute ? '소리가 거의 들리지 않아요. 휴대폰을 상대 쪽으로 더 가까이 두세요' : T.open ? '외국어를 듣는 중' : '마이크 여는 중');
     if (live.txt !== txt) { live.txt = txt; live.classList.toggle('idle', !say); live.lang = say ? LANG.tag : 'ko'; live.replaceChildren(h('span', { class: say ? null : 'dots' }, txt)); if (live.isConnected) live.classList.toggle('over', live.firstChild.offsetHeight + 9 > live.clientHeight); }   // 두 줄을 넘으면 끝쪽을 보인다
     const ko = $('#bLiveKo', b), k = say ? DR.ko : '';
     if (ko.txt !== k) { ko.txt = k; ko.replaceChildren(...rich(k)); }
   }
   // 번역 못 한 문장이 있으면 한꺼번에 다시
-  const bad = aiOn() || canKo() ? list.filter(it => !it.ko && !lineBusy(it)).length : 0, why = bad || LN.slow && list.some(lineBusy) ? LN.why : '', via = list.some(viaNote), key = (bad || '') + why + (via ? '~' : '');
+  const bad = aiOn() || canKo() ? list.filter(it => !it.ko && !it.none && !lineBusy(it)).length : 0, why = bad || LN.slow && list.some(lineBusy) ? LN.why : '', via = list.some(viaNote), key = (bad || '') + why + (via ? '~' : '');
   if ((foot.key || '') !== key) { foot.key = key; foot.replaceChildren(via ? h('p', { class: 'why' }, MT_NOTE) : '', why ? h('p', { class: 'why' }, why) : '', bad ? h('button', { id: 'btnLines', class: 'act', type: 'button', onclick: retryLines }, icEl('retry', 17), h('span', null, `번역 안 된 문장 ${bad}개 다시 하기`)) : ''); }
 }
 // 지금 상태를 판에 옮긴다. it 가 있으면 그 말이 바뀐 것(앞의 묶음일 수 있다)

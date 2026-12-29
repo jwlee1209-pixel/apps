@@ -1,6 +1,6 @@
 // ───────────────────────── Claude 없이 하는 번역 ─────────────────────────
 // 외국어→우리말은 흔한 말 사전(34-phrase.js) → 앱 번역기(22-kit.js, 이 기기 안. 외국어→영어→우리말). 가운데의 영어는 꽤 정확하고 우리말은 어색할 때가 많아, 영어도 함께 받아 작게 보인다. Claude 를 쓸 수 있으면 앱 번역기는 쓰지 않는다
-// 우리말→외국어는 적어 둔 문장과 틀(39-say.js) → 앱 번역기(우리말→영어→외국어). 번역기가 만든 말은 뜻을 우리말로 되옮겨 보여 주고 고르게 한다
+// 우리말→외국어는 적어 둔 문장과 틀(39-say.js) → 앱 번역기(우리말→영어→외국어). 번역기가 만든 말은 뜻을 우리말로 되옮겨 내 말과 견주고(ownSay 의 why), 그 뜻을 함께 보인다
 // 다만 Claude 에 닿지 않을 때(인터넷이 끊김 등) 받아 둔 앱 번역기가 있으면 그것으로 마무리한다
 const MTQ = new Map();
 let mtId = 0;
@@ -8,6 +8,8 @@ const koHere = () => ownCan() && !kitDied('ko');
 const koNow = () => koHere() && KIT.ko.st === 'ok', koSoon = () => koHere() && ['have', 'load', 'boot'].includes(KIT.ko.st);   // 바로 쓸 수 있는지, 곧 쓸 수 있는지
 const canKo = () => koNow() || koSoon() || mtOn();
 const outHere = () => ownCan() && !kitDied('out') && ['have', 'boot', 'ok'].includes(KIT.out.st);                             // 우리말→외국어 번역기를 받아 두었는지
+const outNow = () => outHere() && KIT.out.st === 'ok';     // 켜져 있어 바로 옮기는지
+const outComing = () => ownCan() && !outHere() && KIT.out.st !== 'bad' && (KIT.out.st === 'load' || JOB.on && JOB.list.includes('out'));      // 지금 받는 중인지
 const KOWN = { ms: 0, bad: 0, good: 0 };                  // 번역 하나에 걸리는 시간(ms, 고르게), 멎은 횟수, 그 뒤로 잘된 횟수
 const MT_NOTE = '기계 번역이라 틀릴 수 있어요';             // 앱 번역기·간이 번역으로 옮긴 말에 늘 붙인다
 // 일꾼에게 → { k 나온 글들, e 가운데의 영어들 }
@@ -37,9 +39,11 @@ async function mtOwn(fo, sit, draft) {
   }
   return { ko: squash(out.join(' ')), by: todo.length ? 'own' : 'set', en: squash(en.join(' ')) };
 }
-// 내 우리말 → { opts: [{ tag, fo, ko 뜻 }…], twin 글자가 같은 물음·말이 둘 다 있음(39-say.js), by 'set' 모두 아는 문장 · 'own' 앱 번역기가 섞임 · 'near' 비슷한 말뿐 }. 못 하면 null
-// 아는 문장이면 기다리지 않는다. 번역기가 만든 것은 되옮긴 뜻을 붙이고(되옮길 수 없으면 내가 한 말 그대로), 비슷한 적어 둔 문장을 함께 낸다
-const SAY_TAG = { own: '기계 번역', near: '비슷한 말' };
+// ── 내 우리말 → 외국어(이 기기 안) ──
+// → { by 'set' 모두 아는 문장 · 'own' 앱 번역기가 섞임 · 'near' 번역기가 없어 비슷한 문장만, opts [{ tag, fo, ko 뜻 }], why 바로 소리 내지 않을 까닭(없으면 ''), twin 묻는 말로도 하는 말로도 볼 수 있어 둘 다 냈는지, flip 그 다른 쪽으로 옮길 우리말, en 가운데의 영어 }. 못 하면 null
+// 아는 문장이면 기다리지 않는다. 번역기가 만든 것은 틀릴 수 있으므로 셋을 함께 준다: 낱말·수·묻는 말이 어긋나지 않았는지 견준 까닭(why), 되옮긴 뜻(되옮길 수 없으면 내가 한 말 그대로), 비슷한 적어 둔 문장
+// quick 이면 다른 쪽(twin)은 옮기지 않고 flip 만 준다(자동 말하기: 먼저 말하고, 아니면 단추로 고쳐 말한다)
+const SAY_TAG = { own: '기계 번역', ask: '묻는 말', tell: '하는 말', near: '비슷한 말' };
 // 번역기로 옮기기 → { fo, en 가운데의 영어, why 바로 믿지 말 까닭(없으면 '') }. 영어까지는 영어 통역의 방법(KOEN)으로: 이음말에서 나누고, 뜻이 여럿인 말을 풀어 넣고, 수·때·‘아니다’·낱말이 빠졌으면 다시 옮긴다. 외국어로는 한 문장씩
 // 영어에 있는 두 자리 이상의 수가 외국어에 없으면 그 수(가운데서 0이 하나 빠지는 일이 있다: €150,000 → 15.000 €)
 const lostNum = (en, fo) => { const flat = s => s.replace(/(?<=\d)[.,\s\u00a0\u202f](?=\d{3}(?!\d))/g, ''), have = new Set((flat(digitsFo(fo)).match(/\d+/g) || []).map(Number)); return (flat(en).match(/(?<![\d:.,])\d{2,}(?![:.,]?\d)/g) || []).find(n => !have.has(+n) && !(+n > 12 && +n < 24 && have.has(+n - 12))) || ''; };
@@ -61,17 +65,32 @@ async function foOf(text, sit, live) {
   if (!live()) return null;
   return { fo: out.map(x => x.fo).filter(x => hasFo(x || '')).join(' '), en: todo.map(x => x.en).join(' '), why };
 }
-async function ownSay(text, sit, live = () => true) {
-  const r = sayOf(text, sit), near = r.near.map(x => ({ tag: SAY_TAG.near, fo: x.fo, ko: x.ko }));
-  const t = r.set && r.set.twin, one = o => ({ tag: t ? (isAskKo(o.ko) ? '묻는 말' : '하는 말') : '', fo: o.fo, ko: o.ko });
-  if (r.set) return { by: 'set', twin: !!t, opts: uniqOpts([one(r.set), ...(t ? [one(t)] : []), ...near], 3) };
-  if (!outHere() || !(await kitLoad('out'))) return near.length ? { by: 'near', opts: near } : null;
+const asksFo = fo => /\?["”»)]?$/.test(squash(fo));
+const PAST_KO = /(?<!셨)(?:[었았]어요|했어요|갔어요|왔어요|됐어요|졌어요|렸어요|쳤어요|났어요|냈어요|샀어요|꼈어요)[.!]?$/;      // 지난 일은 거의 내 이야기라 하는 말로만 본다
+async function ownSay(text, sit, live = () => true, quick = false) {
+  const r = sayOf(text, sit), s0 = SIT_EN[sit] || sit, hs = KOEN.sitSay(text, s0), one = r.parts.length === 1 ? r.parts[0].ko : '';
+  let near = r.near.map(x => ({ tag: SAY_TAG.near, fo: x.fo, ko: x.ko }));
+  const named = (o, other) => ({ tag: other ? (asksFo(o.fo) ? SAY_TAG.ask : SAY_TAG.tell) : o.tag || '', fo: o.fo, ko: o.ko });
+  const other1 = fo => squash(one).replace(/[.?!]+$/, '') + (asksFo(fo) ? '.' : '?'), flipOf = fo => (one && !KOEN.koMood(one).sure && !PAST_KO.test(one) ? other1(fo) : '');      // 글만으로는 묻는 말인지 알 수 없으면(시간 있어요) 다른 쪽으로 옮길 글
+  if (r.set) {
+    const t = r.set.twin || null;
+    return { by: 'set', why: '', twin: !!t && !quick, flip: quick ? (t ? other1(r.set.fo) : outHere() ? flipOf(r.set.fo) : '') : '', opts: uniqOpts([named(r.set, !quick && t), ...(t && !quick ? [named(t, r.set)] : []), ...near], 3) };
+  }
+  const other = misheard(text, sit);
+  if (other) { near = near.filter(x => x.fo !== other.fo); near.unshift({ tag: SAY_TAG.near, fo: other.fo, ko: other.ko }); }
+  if (!outHere() || !(await kitLoad('out'))) return near.length ? { by: 'near', why: '', opts: near } : null;
   if (!live()) return null;
   const m = await foOf(text, sit, live), fo = m ? m.fo : '';
-  if (!hasFo(fo)) return near.length ? { by: 'near', opts: near } : null;
-  let ko = '';
-  if (live() && koHere() && KIT.ko.st !== 'need' && await kitLoad('ko')) try { ko = (await mtOwn(fo, sit)).ko; } catch (e) { ko = ''; }
-  return { by: 'own', en: m.en, why: m.why, opts: uniqOpts([{ tag: SAY_TAG.own, fo, ko: ko || squash(text) }, ...near], 3) };
+  if (!live()) return null;
+  if (!hasFo(fo)) return near.length ? { by: 'near', why: '', opts: near } : null;
+  const back = async t => { if (!live() || !koHere() || KIT.ko.st === 'need' || !(await kitLoad('ko'))) return ''; try { return (await mtOwn(t, sit)).ko; } catch (e) { return ''; } };
+  const flip = flipOf(fo), ko = await back(fo);
+  if (!live()) return null;
+  let why = other ? `‘${other.ko.replace(/[.?!]+$/, '')}’라고 하셨나요? 비슷한 말이 있어요` : m.why, twin = null;
+  if (ko && !why) for (const p of r.parts) if (!p.hit) { const w = KOEN.backLost(p.ko, ko, hs); if (w) { why = `‘${w}’의 뜻이 달라졌을 수 있어요`; break; } }
+  if (flip && !quick) { const y = await foOf(flip, sit, live); if (live() && y && hasFo(y.fo) && asksFo(y.fo) !== asksFo(fo) && bareFo(y.fo) !== bareFo(fo)) twin = { fo: y.fo, ko: (await back(y.fo)) || flip }; }
+  if (!live()) return null;
+  return { by: 'own', en: m.en, why, twin: !!twin, flip, opts: uniqOpts([named({ fo, ko: ko || squash(text), tag: SAY_TAG.own }, twin), ...(twin ? [named(twin, { fo })] : []), ...near], 3) };
 }
 // ── 키 없이 쓰는 간이 번역(켰을 때만): 크롬·엣지 컴퓨터 판에 든 번역기가 준비돼 있으면 그것으로, 아니면 MyMemory 무료 번역 서버로 문장을 보낸다
 const MM_API = 'https://api.mymemory.translated.net/get';

@@ -80,6 +80,7 @@ Example with two pieces:
 - Translate only what the piece says. Read EARLIER WORDS and the other pieces to understand it. When a piece starts or stops in the middle of a sentence, write Korean that reads on from the line before it, and never guess the rest.
 - A last piece that ends with "…" is still being spoken. Translate what is there so far.
 - ${RULE_KO} If a word was probably mis-heard, translate the likely meaning.
+- The microphone also picks up Korean, music and noise, and writes them down as ${TONGUE}-looking nonsense. For a piece that makes no sense as ${TONGUE}, write only a question mark after the bar, like 2|? — never say that it is unclear.
 ${RULE_DATA}`;
 // 계속 듣기에서 내 차례가 되었을 때: 번역은 토막마다 이미 했으므로 답 보기만. long 상대가 길게 말했는지
 const rulesReply = (n, long) => `${roleOf()}
@@ -95,7 +96,7 @@ ${RULE_DATA}`;
 // Sonnet 은 생각하기를 끌 수 없어(2026-12 기준) 짧게 하라고 끝에 붙인다
 const RULE_FAST = '\n\nUse absolutely minimal thinking and reply immediately. Even one line of thinking is a noticeable delay in a live conversation.';
 
-const ctxLines = (items, n = 8) => (items || []).filter(x => x && x.fo).slice(-n).map(x => `${x.who === 'me' ? 'ME' : 'PARTNER'}: ${clip(squash(x.fo), 500)}`);
+const ctxLines = (items, n = 8) => (items || []).filter(x => x && x.fo && !x.none).slice(-n).map(x => `${x.who === 'me' ? 'ME' : 'PARTNER'}: ${clip(squash(x.fo), 500)}`);
 const ME_MAX = 700, TERMS_MAX = 900;   // 내 소개·오늘 메모, 용어: 묻는 글에 넣는 글자 수. 적는 칸의 길이도 이만큼
 // o: { sit 상황, me 내 소개, note 오늘 메모, terms 용어, items 지금까지 대화 }
 // live 자막으로 옮길 글: 답 보기에만 쓰는 것(그 자리에서 조심할 것·내 소개)은 빼고, 용어는 이 말에 나온 것만. bare 그 자리에서 조심할 것만 뺀다(내가 한 말을 그대로 옮길 때)

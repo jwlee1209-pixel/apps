@@ -59,7 +59,7 @@ function parseTurn(text, max = 6, avoid = []) {
   out.opts = uniqOpts(list, max, avoid);
   return out;
 }
-// 계속 듣기의 답: ‘토막 번호|우리말’이 한 줄씩 → [{ n, ko, done }]. 오고 있는 마지막 줄도 담는다(done 아님). count 는 보낸 토막 수
+// 계속 듣기의 답: ‘토막 번호|우리말’이 한 줄씩 → [{ n, ko, done, none }]. 오고 있는 마지막 줄도 담는다(done 아님). count 는 보낸 토막 수. none 외국어로 말이 되지 않는 소리(물음표 하나로 답한다: 우리말이나 잡음을 외국어로 받아 적은 것)
 function parseLive(text, count = 1) {
   const out = [], rows = String(text || '').replace(/```[a-z]*/gi, '').split('\n'), un = s => squash(s).replace(/^["“”']+|["“”']+$/g, '').trim();
   rows.forEach((row, i) => {
@@ -67,7 +67,8 @@ function parseLive(text, count = 1) {
     if (n >= 1 && n <= count && (!last || n >= last.n)) { if (last && last.n === n) { last.ko = squash(last.ko + ' ' + un(m[2])); last.done = done; } else { if (last) last.done = true; out.push({ n, ko: un(m[2]), done }); } }
     else if (hasHangul(row) && !/^\s*[[(#]?\d{1,2}\s*[|｜]/.test(row)) { if (last) { last.ko = squash(last.ko + ' ' + un(row)); last.done = done; } else if (count === 1) out.push({ n: 1, ko: un(row), done }); }      // 번호를 빼먹었거나 줄을 바꿔 쓴 것(없는 번호를 단 줄은 버린다)
   });
-  return out.filter(x => hasHangul(x.ko) || /\d/.test(x.ko) && !/\p{L}{3}/u.test(x.ko));      // 외국어나 영어로 답한 줄은 버린다(다시 묻게)
+  for (const x of out) if (/^[?？]+$/.test(x.ko)) { x.none = true; x.ko = ''; }
+  return out.filter(x => x.none || hasHangul(x.ko) || /\d/.test(x.ko) && !/\p{L}{3}/u.test(x.ko));      // 외국어나 영어로 답한 줄은 버린다(다시 묻게)
 }
 // 번역만 달라고 한 답(글 한 줄): 감싼 따옴표·머리말을 뗀다
 function plainKo(text) {

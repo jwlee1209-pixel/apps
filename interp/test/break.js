@@ -24,7 +24,7 @@ const BREAKS = [
   ['내 우리말: 하지 않은 낱말을 끼워 넣기', 'src/core/39-say.js', 'const addsWord = (mine, got) => ', 'const addsWord = (mine, got) => false && ', UNIT, '하지 않은 낱말을 끼우거나'],
   ['내 우리말(번역기): 돈을 숫자로 바꿔 넣지 않기', 'src/core/56-ears.js', 'PRE_KO.reduce((t, [re, to]) => t.replace(re, to), CASH_KO(squash(ko)))', 'PRE_KO.reduce((t, [re, to]) => t.replace(re, to), squash(ko))', UNIT, '내 우리말을 번역기에 넣기 전에'],
   ['내 우리말(번역기): 이음말에서 나누지 않기', 'koen.js', 'return { sayLine, ', 'clauseKo = () => null;\nreturn { sayLine, ', OWN, '우리말 → 외국어(키 없음)'],
-  ['내 우리말(번역기): 어긋난 까닭을 보이지 않기', 'src/js/40-talk.js', "M.why = r.why || '';", "M.why = '';", OWN, '우리말 → 외국어(키 없음)'],
+  ['내 우리말(번역기): 어긋난 까닭을 보이지 않기', 'src/js/40-talk.js', "why: r.why || '', flip", "why: '', flip", OWN, '우리말 → 외국어(키 없음)'],
   ['내 우리말(번역기): 경마 말을 그대로 넣기(sire · dam)', 'src/core/56-ears.js', "[/\\bfather racehorse\\b|\\bsire\\b/gi, 'father'],", '', UNIT, '가운데 영어를 고치는 표'],
   ['자동 말하기: ‘제가 어제’에서 끝난 말로 보기', 'src/core/58-korean.js', ' || /\\S\\s(?:어제|오늘|내일|모레|지금|아까|방금)$/.test(s)', '', UNIT, '덜 끝난 우리말'],
   ['앱 번역기의 반말을 그대로 두기', 'src/core/02-ko.js', '  for (const [re, to] of KO_RAISE) s = s.replace(re, to);\n', '', UNIT, '앱 번역기가 낸 우리말'],
@@ -48,7 +48,15 @@ const BREAKS = [
   ['창고: 다른 앱이 받아 둔 조각을 읽지 않기', 'src/js/22-kit.js', "const OLD_KDB = ['kouyi-asr', 'nihongo-asr'];", 'const OLD_KDB = [];', OWN, '중국어 통역이나 나란히 일본어가 받아 둔'],
   ['Claude 가 거절해도 계속 묻기', 'src/js/30-ai.js', 'const aiAway = () => !!AI.key && Date.now() < AI.away;', 'const aiAway = () => false;', OWN, 'Claude 가 되지 않는 곳(403)'],
   ['구글에 닿지 않아도 우리말을 앱 인식기로 듣지 않기', 'src/js/20-mic.js', ' || Date.now() < MIC.koOwn', '', OWN, '우리말로 말하기: 브라우저 인식기가'],
-  ['자동 말하기: 묻는 말인지 모르는 말도 바로 말하기', 'src/js/41-auto.js', "box.src === 'set' && !box.twin", "box.src === 'set' || box.src === 'own'", OWN, '자동 말하기(키 없음)'],
+  ['자동 말하기: 되옮겨 어긋난 말도 바로 말하기', 'src/js/41-auto.js', "box.src === 'own') && !box.why)", "box.src === 'own'))", OWN, '자동 말하기(키 없음)'],
+  ['마이크: 화면을 벗어나도 놓지 않기', 'src/js/24-own.js', "if (!away) { away = Date.now(); m.stop('away'); } return;", 'return;', OWN, '뒤에 열어 둔 통역 앱'],
+  ['마이크: 다른 통역 앱에 알리지 않기', 'src/js/20-mic.js', "MIC_LINE.postMessage({ take: LANG.dir }); ", '', OWN, '화면을 나눠 두 통역 앱'],
+  ['마이크: 여는 중에 끊은 마이크를 기다리지 않기', 'src/js/20-mic.js', 'if (MIC.held.size && A2ENV.mobile', 'if (false && A2ENV.mobile', OWN, '막 누르고 곧바로'],
+  ['마이크: 바쁜 인식기를 다시 켜 보지 않기', 'src/js/20-mic.js', '&& busy < 3)', '&& busy < 0)', OWN, '인식기가 아직 바쁘면'],
+  ['마이크: 한 소리도 듣지 못해도 브라우저 인식기만 쓰기', 'src/js/20-mic.js', 'KO_TURN.includes(r.err) || r.still) && myReady()', 'KO_TURN.includes(r.err)) && myReady()', OWN, '한 소리도 듣지 못하면'],
+  ['듣기: 말이 안 되는 소리를 답할 말로 보기', 'src/core/40-conv.js', 'xs = ok.length ? ok : all', 'xs = all', UNIT, '알아듣지 못한 소리'],
+  ['듣기: 말이 안 되는 소리의 물음표를 버리기', 'src/core/10-parse.js', 'x.none = true; ', '', UNIT, '말이 되지 않는 토막'],
+  ['키: 확인하지 않고 쓰기', 'src/js/30-ai.js', 'try { await checkAiKey(k); } catch', 'try { /* 확인 안 함 */ } catch', WEB, '첫 화면에서 한 번 누르면'],
 ];
 const run = (file, name, lang) => { const r = spawnSync('node', [path.join('test', file), ...(file === UNIT ? [name] : [lang || 'de', name])], { cwd: at, encoding: 'utf8', env: { ...process.env, FAST: '1', DIST: '' } }), s = r.stdout + r.stderr; return { ok: r.status === 0, n: (s.match(/^  (?:ok|FAIL)/gm) || []).length, fail: (s.match(/^  FAIL.*/m) || [''])[0] }; };
 const build = lang => spawnSync('node', ['build.js', '--only', lang || 'de'], { cwd: at, encoding: 'utf8' }).status === 0;

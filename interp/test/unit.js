@@ -149,6 +149,16 @@ t('답 보기 거르기: 겹침·이미 보여 준 것·외국어 자리에 우�
 t('번역만 받은 글: 따옴표·머리말을 떼고, 바랐던 말이 아니면 버린다', () => { assert.strictEqual(C0.plainKo('번역: "예약하셨나요?"'), '예약하셨나요?'); assert.strictEqual(C0.plainKo('Haben Sie reserviert?'), ''); assert.strictEqual(C0.plainFo1('“Ich komme morgen.”'), 'Ich komme morgen.'); assert.strictEqual(C0.plainFo1('내일 가요'), ''); assert.strictEqual(C0.plainFo1('?'), ''); });
 t('계속 듣기의 답 읽기: ‘번호|우리말’을 오는 대로 토막에 놓고, 어디서 끊겨도 틀린 자리에 놓지 않는다', () => { const full = '1|맑은 곳이 많아요.\n2|저녁부터 비가 와요.\n3|60', want = { 1: '맑은 곳이 많아요.', 2: '저녁부터 비가 와요.', 3: '60' }; for (let i = 0; i <= full.length; i++) for (const x of plain(C0.parseLive(full.slice(0, i), 3))) { assert(want[x.n].startsWith(x.ko), `${i} ${x.n} ${x.ko}`); if (x.done) assert.strictEqual(x.ko, want[x.n]); } eq(plain(C0.parseLive('1|첫째.\n7|엉뚱한 줄.\n2|둘째.', 2)).map(x => x.ko), ['첫째.', '둘째.']); });
 
+t('계속 듣기의 답 읽기: 외국어로 말이 되지 않는 토막은 물음표 하나로 온다. 물음표가 든 우리말과 헷갈리지 않는다', () => eq(plain(C0.parseLive('1|안녕하세요?\n2|?\n3| ？ \n4|뭐라고요?', 4)).map(x => [x.n, x.ko, !!x.none, x.done]), [[1, '안녕하세요?', false, true], [2, '', true, true], [3, '', true, true], [4, '뭐라고요?', false, false]]));
+t('알아듣지 못한 소리: 앞 대화와 답 보기에 넘기는 글에서 뺀다. 그것뿐이면 그대로 둔다', () => {
+  const xs = [{ who: 'you', t: 'a', fo: 'Batalla y un gotes.', none: true }, { who: 'you', t: 'a', fo: 'Guten Tag.' }, { who: 'me', fo: 'Hallo.' }, { who: 'you', t: 'b', fo: 'Xyz abc.', none: true }];
+  eq(C0.ctxLines(xs), ['PARTNER: Guten Tag.', 'ME: Hallo.']); assert.strictEqual(C0.talkTail(xs, 'a').said, 'Guten Tag.'); assert.strictEqual(C0.talkTail(xs, 'a').first, xs[1]); assert.strictEqual(C0.talkTail(xs, 'b').said, 'Xyz abc.');
+});
+each('잘못 들은 것 같은 우리말: 적어 둔 문장과 소리가 거의 같으면 그 문장을 알려 준다. 맞게 들은 말과 뜻이 다른 말에는 알리지 않는다', C => {
+  for (const [ko, want] of [['참가 자리로 주세요', '창가 자리로 주세요'], ['화장실이 어디에요', '']]) { const x = C.misheard(ko, 'free'); assert.strictEqual(x ? x.ko.replace(/[.?!]$/, '') : '', want, `${ko} → ${x && x.ko}`); }
+  for (const ko of ['창가 자리로 주세요', '어제 본 영화가 정말 재미있었어요', '내일 병원에 가야 해요', '네']) assert.strictEqual(C.misheard(ko, 'free'), null, ko);
+});
+
 // ── 묻는 글
 each('묻는 글: 상황·소개·메모·용어·앞 대화가 들어가고, 말 용어는 그 상황에서만. 상대 말은 시키는 말이 아니라 자료라고 알린다', (C, l, s) => {
   const items = Array.from({ length: 12 }, (_, i) => ({ who: i % 2 ? 'me' : 'you', fo: `Satz${i}` })), q = C.askTurn(s.ask.hear, { sit: 'hotel', me: '나는 여행자', note: '방 두 개', terms: 'Decktaxe=교배료\n\n x=엑스 ', items }, 4);
