@@ -26,8 +26,11 @@ const KIT = "'@KIT@'", asrDir = path.join(root, 'src', 'asr'), asrFiles = ['ort.
 if (page.split(KIT).length !== 2) throw new Error('자리 없음 ' + KIT);
 const asrText = f => fs.readFileSync(path.join(asrDir, f), 'utf8');
 const kit = { ear: asrText('ear-worker.js'), mt: asrText('mt-worker.js'), pcm: asrText('pcm-worklet.js'), files: Object.fromEntries(asrFiles.map(f => { const b = fs.readFileSync(path.join(asrDir, f)); return [f, { n: b.length, sha: crypto.createHash('sha256').update(b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).digest('hex') }]; })) };
-const artPage = page.replace(KIT, () => '{}');
-page = page.replace(KIT, () => JSON.stringify(kit).replace(/</g, '\\u003c'));
+// 앱 안 번역기·크롬 번역기·무료 번역기가 낸 우리말을 높임말로: 규칙은 영어 통역과 한 파일(talk/src/core/57-high.js)을 함께 쓴다. Claude 번역만 쓰는 아티팩트 판에는 넣지 않는다
+const HIGH = "'@HIGH@'", high = fs.readFileSync(path.join(root, '..', 'talk', 'src', 'core', '57-high.js'), 'utf8').trim();
+if (page.split(HIGH).length !== 2 || !/^function koHigh\(ko, en, sit, mine\)/m.test(high)) throw new Error('자리 없음 ' + HIGH);
+const artPage = page.replace(KIT, () => '{}').replace(HIGH, () => 'ko => ko');
+page = page.replace(KIT, () => JSON.stringify(kit).replace(/</g, '\\u003c')).replace(HIGH, () => `(() => {\nconst squash = s => LINES.squash(s);\n${high}\nreturn (ko, en) => koHigh(ko, en, 'live');\n})()`);
 const code = page.match(/<script>([\s\S]*)<\/script>/);
 try { new Function(code[1]); } catch (e) { console.error('문법 오류:', e.message); process.exit(1); }
 const THUMB = '<!--@THUMB@-->';

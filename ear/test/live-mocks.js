@@ -11,7 +11,7 @@ const NEWS = [
   ['That is all for tonight.', '오늘 소식은 여기까지입니다.'],
 ];
 const KEYF = `const keyOf = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); const NEWS = ${JSON.stringify(NEWS)}, KO_OF = {}; for (const [e, k] of NEWS) KO_OF[keyOf(e)] = k;
-  const koOf = t => KO_OF[keyOf(t)] || '뜻 ' + String(t).replace(/[.?!…]+$/, '') + '.';`;
+  const koOf = t => (globalThis.__koSay || {})[t] || KO_OF[keyOf(t)] || '뜻 ' + String(t).replace(/[.?!…]+$/, '') + '.';`;
 
 // 말하는 사람: window.__voice.say(글, 낱말 사이 ms, 쉬는 ms). 인식기는 켜져 있는 동안 들린 낱말만 받는다
 //  · 부호 붙은 문장을 넣으면, 부호 넣기가 켜진 이 기기 안 인식은 그대로, 구글 서버는 부호 없이 소문자로 준다

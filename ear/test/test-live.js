@@ -41,7 +41,7 @@ const LONG = 'Forecasters say some towns could see more than two feet of snow by
       const J = x => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(x) });
       if (g.mmMode === 'quota') return J({ responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.' }, quotaFinished: true, responseStatus: 429 });
       const hit = NEWS.find(n => keyOf(n[0]) === keyOf(q.get('q')));
-      return J({ responseData: { translatedText: hit ? hit[1] : '뜻 ' + q.get('q') }, quotaFinished: false, responseStatus: 200 });
+      return J({ responseData: { translatedText: hit ? hit[1] : (o.say || {})[q.get('q')] || '뜻 ' + q.get('q') }, quotaFinished: false, responseStatus: 200 });
     });
     const brain = new Function(M.BRAIN + '; return brainLive;')();
     await ctx.route('https://api.anthropic.com/**', async r => {
@@ -307,6 +307,10 @@ const LONG = 'Forecasters say some towns could see more than two feet of snow by
     await setup(p); await go(p); await sleep(60); await say(p, 0, 3); ok(await have(p, 3), '번역기가 멈추면 다시 만들어 이어 감'); eq([await rows(p), g.mm.length, await p.evaluate(() => window.__trLog.create.length)], [NEWS.slice(0, 3), 0, 2], '빠진 문장 없음');
     await p.evaluate(() => { window.__trDead = 1; window.__trBreak = 1; }); await say(p, 3, 5); ok(await have(p, 5), '또 멈추면 무료 번역 서버로'); ok(g.mm.length === 2, '두 문장만 서버로');
     await p.click('.bar .x'); await p.waitForSelector('.plist'); await p.click('.bar .x'); await p.click('.seg[aria-label="우리말 번역"] button:has-text("번역 안 함")'); await go(p); await sleep(60); const n = g.mm.length; await say(p, 0, 2); await have(p, 2, false); await sleep(200); eq([g.mm.length, (await capText(p)).map(x => x[1])], [n, ['', '']], '우리말을 끄면 아무 데도 묻지 않음'); ok(!/번역/.test(await stat(p)), '상태 줄에도 없음'); await ctx.close();
+  })(), (async () => {                                     // 높임말(v1.15.3): 크롬 번역기와 무료 번역기가 반말투로 줘도. Claude 의 글은 그대로 둔다
+    const SAY = { 'He denied it.': '그는 부인했다.', 'What are you seeing there?': '거기서 뭐 보고 있니?', 'You saved my life.': '네가 내 목숨을 구했다.' }, want = ['그는 부인했습니다.', '거기서 뭐 보고 있나요?', '당신이 제 목숨을 구했습니다.'], hear = async (p, n) => { for (const t of Object.keys(SAY)) await p.evaluate(t => window.__voice.say(t, 40, 420), t); return have(p, n); };
+    const a = await open({ pre: pack + `window.__koSay=${JSON.stringify(SAY)};`, name: '6e' }); await setup(a.page); await go(a.page); await sleep(60); ok(await hear(a.page, 3), '크롬 번역기'); eq((await rows(a.page)).map(x => x[1]), want, '크롬 번역기의 글도 높임말로'); await a.ctx.close();
+    const b = await open({ pre: pack, tr: false, say: SAY, name: '6f' }); await setup(b.page); await go(b.page); await sleep(60); ok(await hear(b.page, 3), '무료 번역 서버'); eq((await rows(b.page)).map(x => x[1]), want, '무료 번역 서버의 글도 높임말로'); await b.ctx.close();
   })()]);
 
   await slow;

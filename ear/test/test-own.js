@@ -14,6 +14,7 @@ const NEWS = ['Good evening.', 'The city council voted tonight to extend the riv
 const wordsOf = s => String(s).toLowerCase().replace(/[^a-z0-9']+/g, ' ').trim().split(' ').filter(Boolean), TRUTH = wordsOf(NEWS.join(' '));
 // 틀린 낱말 비율(빠짐·끼어듦·바뀜)
 const wer = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), p[j] + 1, q[j - 1] + 1); p = q; } return p[b.length] / a.length; };
+const HIGH = fs.readFileSync(path.join(__dirname, 'high.txt'), 'utf8').split('\n').filter(Boolean).map(l => l.split('|')), polite = s => String(s).split(/(?<=[.?!…])["'”’)]*\s+/).every(x => /(?:니다|니까|요|죠|시오|시다)["'”’)]*[.?!…]*$/.test(x));      // 높임말: 진짜 번역기가 낸 글을 눈으로 읽고 고른 것(영어|번역기의 글|높임말)
 const sha = b => crypto.createHash('sha256').update(b).digest('hex'), plain = b => (b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b);
 const T = { html: 'text/html; charset=utf-8', json: 'application/json', js: 'text/javascript', mjs: 'text/javascript', png: 'image/png', mp3: 'audio/mpeg' };
 const all = [];
@@ -114,6 +115,8 @@ const all = [];
     eq(r.bad, [], '마구 섞은 말 300번에서 낱말이 빠지거나 겹치지 않고 시각이 차례대로'); ok(r.max <= 48, `부호 없이 이어져도 한 줄이 끝없이 길어지지 않음(가장 긴 것 ${r.max}낱말)`);
     eq(r.rest, [['they said that the road is closed', false]], '부호가 없어도 말을 쉬면 내보냄'); eq(r.pause, ['the road is closed tonight', 'we will be back'], '쉬는 곳에서 나눔');
 eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳만 고치고 멀쩡한 글은 그대로'); eq(r.clump, [true, false, false], '띄어쓰기가 통째로 빠진 번역을 알아봄');
+    eq(await p.evaluate(H => H.filter(([en, raw, ko]) => window.__ear.koHigh(raw, en) !== ko).map(([en, raw, ko]) => [en, window.__ear.koHigh(raw, en), ko]), HIGH), [], `번역기의 반말투를 높임말로, 이미 높임말이면 그대로(${HIGH.length}문장)`);
+    eq(await p.evaluate(() => [['시의회는 투표했다,', 'The city council voted,'], ['시의회는 오늘 밤 버스 노선을 …', 'the city council voted tonight to'], ['', 'Hello.'], ['뜻', '']].map(x => window.__ear.koHigh(...x))), ['시의회는 투표했습니다,', '시의회는 오늘 밤 버스 노선을 …', '안녕하세요.', '뜻'], '도중에 끊긴 토막에는 ‘요’를 붙이지 않음');
 
     console.log('2. 처음 쓸 때: 시험해 보기');
     const h0 = await how(p);
@@ -128,7 +131,7 @@ eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳�
     ok(dr.length >= 5 && dr.every(x => /[가-힣]/.test(x[1])), `말하는 도중에도 초벌 번역이 나오고 자람(${dr.length}번. 예: ${dr.slice(-3).map(x => x[1]).join(' → ')})`);
     ok(await until(async () => /시험이 끝났습니다/.test(await now(p)), 40000), '20초 뒤 저절로 끝남'); const end = await now(p), x = +(/빠르기의 ([\d.]+)배/.exec(end) || [])[1]; ok(x > 1.5, `이 기기가 얼마나 빠른지 알려 줌(${end})`);
     net.bps = 0; const w = await heard(p); ok(wer(TRUTH, w) <= 0.05, `빠른 뉴스를 받아 적음(틀린 낱말 ${(wer(TRUTH, w) * 100).toFixed(1)}%)`);
-    ok(await until(async () => (await rows(p)).every(c => /[가-힣]/.test(c[1])), 30000), '문장마다 우리말이 붙음'); const R = await rows(p); for (const c of R) console.log(`      ${c[2]}초  ${c[0]}\n            ${c[1]}`);
+    ok(await until(async () => (await rows(p)).every(c => /[가-힣]/.test(c[1])), 30000), '문장마다 우리말이 붙음'); const R = await rows(p); for (const c of R) console.log(`      ${c[2]}초  ${c[0]}\n            ${c[1]}`); ok(R.filter(c => /[.?!]$/.test(c[0])).every(c => polite(c[1])), '우리말은 모두 높임말');
     ok(R.length >= 4 && R.length <= 6 && R.every(c => /[.?!,]$/.test(c[0])) && /^[A-Z]/.test(R[0][0]), `문장마다 한 줄, 문장 부호까지(${R.length}줄. 소리가 묶음의 어디서 시작하느냐에 따라 앞뒤 문장이 붙거나, 서른 낱말이 넘으면 마디에서 나뉨)`); ok(R.every((c, i) => !i || c[2] > R[i - 1][2]) && R[0][2] < 25, '들린 때를 차례대로 적음');
     ok(await p.evaluate(() => { const b = document.querySelector('.caps'); return b.scrollHeight - b.scrollTop - b.clientHeight < 3; }), '맨 아랫줄까지 보임'); await shot(p, 'own-4-end');
     await p.click('.bar .x'); await p.waitForSelector('#lvGo'); eq(await p.evaluate(() => window.__ear.LV.list.length), 0, '시험한 것은 저장하지 않음');
@@ -195,6 +198,8 @@ eq([r.tidy, r.keep], [[], []], '번역기가 자주 어긋나게 띄우는 곳�
     // 번역기가 멎음 → 다시 켜서 이어 감
     await p.evaluate(() => { window.__ear.KIT.ko.w.terminate(); window.__ear.KIT.ko.hear({ fail: 'dead' }); }); ok(await until(async () => (await rows(p)).length >= 5 && (await kst(p))[1] === 'ok' && (await rows(p)).every(c => c[1]), 25000), '번역기가 멎으면 다시 켜서 이어 감');
     const long = 'So in this case we have got three buckets here, and I can use them to pour color into that central one where they get mixed.', k = await p.evaluate(t => window.__ear.mtOwn(t), long); ok(k.split(' ').length > 10, `띄어쓰기가 빠진 채 나오면 한 번 더 시켜 바로잡음(${k})`);
+    const SAY = ['He pleaded not guilty.', 'Mark, what are you seeing there right now?', "It's over. You lost.", 'So why does this matter?', 'Raise your hand if you have heard of this before.', 'My mother worked three jobs. She never complained.', "Let's finish the job.", 'You can find the full list on our website.', 'Thanks for having me.', 'No one knows for sure how it started.'], hi = []; for (const t of SAY) hi.push(await p.evaluate(t => window.__ear.mtOwn(t), t)); for (const [i, t] of SAY.entries()) console.log(`      ${t} → ${hi[i]}`); ok(hi.every(polite) && !hi.some(x => /(?:^|\s)(?:너|네|넌|널|나|내|난)(?:는|를|의|가|을|은|이|에게)?\s/.test(x)), '진짜 번역기의 우리말이 모두 높임말');
+    const mid = await p.evaluate(() => window.__ear.mtOwn('the city council voted tonight to extend the riverside bus', true)); ok(/ …$/.test(mid) && !/요 …$/.test(mid), `말하는 도중의 초벌은 맺지 않음(${mid})`);
     // 인식기가 죽음 → 브라우저 인식기로
     await p.evaluate(() => window.__ear.KIT.ear.hear({ fail: 'out of memory' })); ok(await until(async () => /브라우저 인식기로 듣습니다/.test(await toast(p))), '인식기가 도중에 죽으면 브라우저 인식기로 이어 들음'); const n = (await rows(p)).length; ok(n >= 4, '그때까지의 자막은 그대로'); await sleep(300); await p.evaluate(() => window.__voice.say('That is all for tonight.', 30, 400)); ok(await until(async () => (await rows(p)).length === n + 1), '이어서 자막'); eq((await p.evaluate(() => window.__srLog.slice(-1)[0].track)), 'audio:live', '같은 탭의 소리로'); await ctx.close();
   }

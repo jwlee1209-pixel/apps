@@ -3175,13 +3175,17 @@ const koTidy = s => LINES.squash(LINES.squash(s)
   .replace(/([가-힣]도록)(했[다습]|한다|합니다|하[는기며여고])/g, '$1 $2').replace(/때보 다(?=[ .,])/g, '때보다').replace(/([가-힣](?:는|에|를|된|서|고|위한|하여|[^젊늙\s]은))이 (?=[가-힣])/g, '$1 이 '));      // 저는이 두
 // 말하듯 긴 문장은 가끔 띄어쓰기를 통째로 빼먹는다 → 앞에 줄표를 달아 한 번 더 시키면 제대로 나온다(시험한 열한 문장 모두)
 const koClump = s => { const t = s.split(' '), n = x => (x.match(/[가-힣]/g) || []).length; return Math.max(...t.map(n)) > 10 || t.length > 3 && n(s) / t.length > 4.8; };
+// 우리말을 높임말로(v1.15.3): 앱 안 번역기는 거의 둘에 하나꼴로 “무죄를 주장했다.”, “거기서 뭐 보고 있니?”처럼 맺는다 → “주장했습니다.”, “보고 있나요?”. 크롬·무료 번역기의 글도 여기를 지난다(이미 높임말이면 그대로)
+//  you 는 여럿에게 하는 말이 뚜렷하면(you guys, everyone, this chapter…) 여러분, 아니면 당신. ‘…할 수 있다·해야 한다’와 묻는 말에서는 뺀다. Claude 번역은 처음부터 합니다체라 지나지 않는다
+//  규칙은 영어 통역과 한 파일을 함께 쓴다: build.js 가 talk/src/core/57-high.js 를 이 자리에 넣는다
+const koHigh = '@HIGH@';
 // draft 말하는 도중의 글: 끝에 …를 달아 말끝을 짐작해 맺지 않게 한다
 async function mtOwn(en, draft) {
   const t0 = Date.now(), t = draft && !/[.?!]$/.test(en) ? en.replace(/[,;:]$/, '') + ' …' : en;
   let k = await mtAsk(t);
   KO.ms = KO.ms ? KO.ms * 0.7 + (Date.now() - t0) * 0.3 : Date.now() - t0;
   if (koClump(k)) { const b = (await mtAsk('- ' + t)).replace(/^\s*[-–—]\s*/, ''); if (b && !koClump(b)) k = b; else if (draft) return ''; }
-  return koTidy(k).replace(/\s*(\.{2,}|…)$/, ' …');
+  return koHigh(koTidy(k), en).replace(/\s*(\.{2,}|…)$/, ' …');
 }
 
 // ── 뒤에서 고치지 않는 글(앱 안 인식기)을 문장으로: 부호에서, 부호 없이 길어지면 이음말이나 마디에서, 말을 쉬면 거기서. 낱말마다 들린 때를 안다
@@ -3586,7 +3590,7 @@ function hintLn(c, ko, of, w) {
 }
 async function devDraft(t, e) {
   const d = draftOf(t), ctl = DR.on = new AbortController();
-  try { putDraft(d, await within(e === 'own' ? mtOwn(t, true) : TR.t.translate(t, { signal: ctl.signal }), 5000)); } catch (x) { if (!ctl.signal.aborted) DR.at = Date.now() + 3000; }
+  try { putDraft(d, await within(e === 'own' ? mtOwn(t, true) : TR.t.translate(t, { signal: ctl.signal }).then(k => koHigh(k, t)), 5000)); } catch (x) { if (!ctl.signal.aborted) DR.at = Date.now() + 3000; }
   if (DR.on === ctl) DR.on = null;
   koPump();
 }
@@ -3605,10 +3609,10 @@ async function koPump() {
   const c = KO.q.shift();
   try {
     if (e === 'own') koPut(c, await within(mtOwn(c[1].slice(0, 900)), 15000));
-    else if (e === 'dev') koPut(c, await within(TR.t.translate(c[1]), 15000));
+    else if (e === 'dev') koPut(c, koHigh(await within(TR.t.translate(c[1]), 15000), c[1]));
     else {
       const t = await within(myMemory(c[1]), 15000);
-      if (t != null) { koPut(c, t); KO.why = ''; }
+      if (t != null) { koPut(c, koHigh(t, c[1])); KO.why = ''; }
       else if (/다 썼/.test(MT.err)) { KO.day = dayStr(); KO.why = '오늘 쓸 수 있는 무료 번역(하루 5천 자)을 다 썼습니다. 영어 자막은 계속 나옵니다.'; koBack([c], 0); }
       else { KO.why = '번역 서버에 닿지 않습니다. 이어지면 마저 번역합니다.'; koBack([c], 12000); setTimeout(() => { MT.mmOff = false; }, 11000); }
     }
@@ -4167,6 +4171,6 @@ if (IN_CLAUDE) {
     } catch (e) { DOC = null; }
   });
 }
-window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub, viewPreview, nameStats, properIdx, LINKS, viewLinks, viewLink, a2hsEnv, a2hsSteps, a2hsOut, a2hsNote, GC, CLIPS, AUD, engine, voicePool, voicesFor, LINES, LV, KO, TR, PACK, KIT, KIT_SRC, kitCheck, kitLoad, kitDrop, kitErase, flowCutter, koTidy, koClump, mtOwn, get RUN() { return RUN; }, get SUBHOLD() { return SUBHOLD; }, koEngine, DR, PACE, CUT, sentencesOf, viewLive, lvPaint, get a2hsWent() { return a2hsWent; } };
+window.__ear = { grade, canonWord, get S() { return S; }, A, SUB, MT, parseSrtVtt, parseSmi, parseAss, toCues, cleanEn, splitLang, attachKo, buildUnits, getUnits, subItems, runSub, viewPreview, nameStats, properIdx, LINKS, viewLinks, viewLink, a2hsEnv, a2hsSteps, a2hsOut, a2hsNote, GC, CLIPS, AUD, engine, voicePool, voicesFor, LINES, LV, KO, TR, PACK, KIT, KIT_SRC, kitCheck, kitLoad, kitDrop, kitErase, flowCutter, koTidy, koClump, koHigh, mtOwn, get RUN() { return RUN; }, get SUBHOLD() { return SUBHOLD; }, koEngine, DR, PACE, CUT, sentencesOf, viewLive, lvPaint, get a2hsWent() { return a2hsWent; } };
 }
 </script>
