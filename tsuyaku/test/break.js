@@ -70,6 +70,10 @@ const BREAKS = [
   ['번역기: Claude 키가 있어도 켜기', 'src/js/22-kit.js', "KIT.ko.st === 'have' && !aiOn()", "KIT.ko.st === 'have'", OWN, 'Claude 키가 있을 때'],
   ['번역기: 땅 이름을 그대로 넣기', 'src/js/35-mt.js', 'placeOut(plainJa(clip(ss[i], 400), sit))', '({ t: plainJa(clip(ss[i], 400), sit), got: { town: [], air: [], line: [], train: [] } })', OWN, '키 없이: 앱 번역기가 초벌부터'],
   ['끝말: 듣기를 끊으면 버리기', 'src/js/24-own.js', "if (opened && K.w && (", "if (code !== 'aborted' && opened && K.w && (", OWN, '듣다가 한마디 단추를 누르면'],
+  ['마이크: 화면을 벗어나도 놓지 않기', 'src/js/24-own.js', "if (!away) { away = Date.now(); m.stop('away'); } return;", 'return;', OWN, '뒤에 열어 둔 통역 앱'],
+  ['마이크: 다른 통역 앱에 알리지 않기', 'src/js/20-mic.js', "MIC_LINE.postMessage({ take: 'tsuyaku' }); ", '', OWN, '화면을 나눠 두 통역 앱'],
+  ['마이크: 여는 중에 끊은 마이크를 기다리지 않기', 'src/js/20-mic.js', 'if (MIC.held.size && A2ENV.mobile', 'if (false && A2ENV.mobile', OWN, '막 누르고 곧바로'],
+  ['마이크: 바쁜 인식기를 다시 켜 보지 않기', 'src/js/20-mic.js', '&& busy < 3)', '&& busy < 0)', OWN, '인식기가 아직 바쁘면'],
 ];
 const run = (file, name) => { const r = spawnSync('node', [path.join('test', file), name], { cwd: at, encoding: 'utf8', env: { ...process.env, FAST: '1' } }), s = r.stdout + r.stderr; return { ok: r.status === 0, n: (s.match(/^  (?:ok|FAIL)/gm) || []).length, fail: (s.match(/^  FAIL.*/m) || [''])[0] }; };
 const build = () => spawnSync('node', ['build.js'], { cwd: at, encoding: 'utf8' }).status === 0;

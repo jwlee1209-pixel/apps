@@ -141,6 +141,43 @@ const asked = p => T(p, () => window.__api.log.map(x => x.body.messages[0].conte
     await p.waitForFunction(() => window.__srLog.length === 1); const g = await T(p, () => [window.__srLog[0].lang, window.__srLog[0].at - window.__at]); assert.strictEqual(g[0], 'ko-KR'); assert(g[1] >= 180, `마이크를 놓고 ${g[1]}ms 뒤`); await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length === 3); await clean(o);
   });
 
+  // ── 마이크를 나눠 쓰기: 안드로이드는 크롬이 마이크를 쥐고 있으면(뒤에 열어 둔 다른 통역 앱이라도) 브라우저 인식기에 소리를 주지 않는다(크로미움 SpeechRecognitionImpl.java). 그 규칙을 흉내 낸다
+  // __micHeld() 이 브라우저의 창들이 쥐고 있는 마이크 수, __deaf 그 때문에 브라우저 인식기가 듣지 못한 횟수, __gumMs 마이크가 열리는 데 걸리는 ms, __freed 마이크를 놓은 때
+  const DROID = 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
+  const droid = () => {
+    const d = navigator.mediaDevices, g = d.getUserMedia.bind(d), me = 'mic.' + Math.random().toString(36).slice(2), live = new Set(), tell = () => { if (live.size) localStorage.setItem(me, live.size); else { localStorage.removeItem(me); window.__freed = Date.now(); } };
+    window.__micHeld = () => Object.keys(localStorage).filter(k => k.startsWith('mic.')).length; window.__deaf = 0; window.__srQuiet = 60;
+    d.getUserMedia = async c => { if (window.__gumMs) await new Promise(r => setTimeout(r, window.__gumMs)); const s = await g(c); for (const t of s.getTracks()) { live.add(t); const stop = t.stop.bind(t); t.stop = () => { stop(); live.delete(t); tell(); }; } tell(); return s; };
+    const P = window.SpeechRecognition.prototype, s0 = P.start; P.start = function () { if (window.__micHeld()) { window.__deaf++; window.__sr[0] = { say: [] }; } return s0.call(this); };
+  };
+  const hide = (p, on) => T(p, on => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (on ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+  const speakKo = async (p, s = '화장실이 어디예요') => { await T(p, s => window.__sr.push({ say: [s] }), s); await p.click('#btnKo'); await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length > 0); };
+  const toastIs = (p, rx, ms = 15000) => p.waitForFunction(rx => new RegExp(rx).test((document.querySelector('#toast') || {}).textContent || ''), rx, { timeout: ms });
+  await t('뒤에 열어 둔 통역 앱: 휴대폰에서 화면을 벗어나면 마이크를 놓아 다른 앱이 우리말을 들을 수 있고, 돌아오면 다시 듣는다. 컴퓨터는 그대로 듣는다', async () => {
+    const o = await open({ ua: DROID, pre: droid }), p = o.page;
+    await listen(p); await say(p, 'お名前を 教えて ください'); await count_(p, 1); assert.strictEqual(await T(p, () => window.__micHeld()), 1); await say(p, '明日は 雨が 降ります', false); await hide(p, true); await p.waitForFunction(() => window.__micHeld() === 0, null, { timeout: 1500 }); await count_(p, 2);      // 말하던 것도 문장으로 남는다
+    const q = await open({ ctx: o.ctx }); await speakKo(q.page); assert.strictEqual(await T(q.page, () => window.__deaf), 0, '다른 앱의 브라우저 인식기가 우리말을 듣는다'); assert.deepStrictEqual(q.errors, []); await q.page.close(); assert.strictEqual(await T(p, () => !!window.__tsuyaku.T.flow), true, '뒤의 앱은 듣기를 잃지 않는다'); assert.doesNotMatch(await text(p, '#toast'), /다른 통역 앱/);
+    // 서로 알리는 길이 없는 앱(이 고침이 없는 판, 다른 브라우저)이 켜도 마이크는 이미 놓여 있다
+    const z = await open({ ctx: o.ctx, pre: () => { window.BroadcastChannel = undefined; } }); await speakKo(z.page); assert.strictEqual(await T(z.page, () => window.__deaf), 0); await z.page.close();
+    await hide(p, false); await p.waitForFunction(() => window.__micHeld() === 1 && window.__tsuyaku.T.st === 'hear' && window.__tsuyaku.T.open && !window.__tsuyaku.T.flow.lag); await heard(p); await say(p, '駅は あちら です'); await count_(p, 3); assert.strictEqual(await T(p, () => new Set(window.__tsuyaku.cur().items.map(x => x.t)).size), 1, '한 묶음으로 이어진다'); await p.click('#btnHear'); await done(p); await p.waitForFunction(() => window.__micHeld() === 0);
+    // 벗어나 있는 동안 오래 지났으면 켜지 않는다
+    await listen(p); await hide(p, true); await p.waitForFunction(() => window.__micHeld() === 0); await T(p, () => { const n = Date.now; Date.now = () => n() + 700000; }); await hide(p, false); await p.waitForFunction(() => window.__tsuyaku.T.st === ''); assert.strictEqual(await T(p, () => window.__micHeld()), 0); await clean(o);
+    const c = await open({ pre: droid }); await listen(c.page); await hide(c.page, true); await wait(400); assert.strictEqual(await T(c.page, () => window.__micHeld()), 1, '컴퓨터는 다른 탭을 봐도 듣는다'); await clean(c);
+  });
+  await t('화면을 나눠 두 통역 앱이 함께 보일 때: 나중에 듣기 시작한 앱이 마이크를 쓰고, 앞의 앱은 놓고 알린다', async () => {
+    const o = await open({ ua: DROID, pre: droid }), p = o.page; await listen(p); await say(p, 'お名前を 教えて ください'); await count_(p, 1); const q = await open({ ctx: o.ctx }); await speakKo(q.page); assert.strictEqual(await T(q.page, () => window.__deaf), 0, '앞의 앱이 놓은 뒤에 켠다'); assert.match(await text(p, '#toast'), /다른 통역 앱이 마이크를 써서/); assert.deepStrictEqual(await T(p, () => [window.__tsuyaku.T.st, !!window.__tsuyaku.T.flow, window.__micHeld()]), ['', false, 0]); await count_(p, 1); await clean(o);
+  });
+  await t('상대 말 듣기를 막 누르고 곧바로 ‘우리말로 말하기’를 눌러도: 뒤늦게 열린 마이크까지 놓은 다음에 브라우저 인식기를 켠다', async () => {
+    const o = await open({ ua: DROID, pre: droid }), p = o.page; await T(p, () => { window.__gumMs = 600; }); await p.click('#btnHear'); await wait(120); await speakKo(p); const g = await T(p, () => [window.__deaf, window.__srLog.length, window.__srLog[0].at - window.__freed]); assert.deepStrictEqual(g.slice(0, 2), [0, 1]); assert(g[2] >= 200, `마이크를 놓고 ${g[2]}ms 뒤`); await clean(o);
+  });
+  await t('다른 앱이 마이크를 쥐고 있어 브라우저 인식기가 한 소리도 듣지 못하면 까닭을 알린다. 놓이면 다시 듣는다', async () => {
+    const o = await open({ ua: DROID, pre: droid }), p = o.page; await T(p, () => { localStorage.setItem('mic.other', '1'); }); await p.click('#btnKo'); await toastIs(p, '말소리가 전혀 들어오지 않았어요.*다른 통역 앱'); assert(await T(p, () => window.__deaf) >= 1); assert.strictEqual(await T(p, () => window.__tsuyaku.T.st), ''); await T(p, () => { localStorage.removeItem('mic.other'); window.__sr.length = 0; }); await speakKo(p); await clean(o);
+  });
+  await t('인식기가 아직 바쁘면(앞 듣기를 막 끝냄) 잠깐 뒤 다시 켜고, 스스로 그만두면 까닭을 알린다', async () => {
+    const o = await open({ ua: DROID }), p = o.page; await T(p, () => window.__sr.push({ say: [], error: 'audio-capture' }, { say: ['화장실이 어디예요'] })); await p.click('#btnKo'); await p.waitForFunction(() => document.querySelectorAll('#mkOpts .opt[data-i]').length > 0); assert.strictEqual(await T(p, () => window.__srLog.length), 2); await p.click('#btnMkClose');
+    await T(p, () => window.__sr.push(...Array.from({ length: 5 }, () => ({ say: [], error: 'aborted' })))); await p.click('#btnKo'); await toastIs(p, '마이크를 다른 곳에서 쓰고 있어요'); await clean(o);
+  });
+
   await t('자동 말하기: 앱 인식기로 듣다가 우리말로 말하면 바로 일본어로 말하고, 다시 앱 인식기로 이어 듣는다', async () => {
     const o = await open({ set: { auto: true, koAuto: true } }), p = o.page; await listen(p); await say(p, '明日 もう一度 来られますか'); await count_(p, 1); const n = await T(p, () => window.__own.gen()); await T(p, () => window.__sr.push({ say: ['내일은', '내일은 시간이 안 돼요'], gap: 80 })); await p.click('#btnKo');
     await p.waitForFunction(() => window.__speech.length === 1 && window.__tsuyaku.T.st === 'hear' && window.__tsuyaku.T.open); assert.deepStrictEqual(await T(p, () => window.__speech.map(x => x.text)), ['明日は都合が悪いです。']); await p.waitForFunction(g => window.__own.gen() !== g, n); assert.strictEqual(await T(p, () => window.__srLog.length), 1); assert.strictEqual(await T(p, () => window.__srLive), 0, '브라우저 인식기는 놓았다');

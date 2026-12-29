@@ -59,6 +59,11 @@ const BREAKS = [
   ['중국: Claude 가 거절해도 계속 묻기', 'src/js/30-ai.js', 'const aiAway = () => !!AI.key && Date.now() < AI.away;', 'const aiAway = () => false;', OWN, 'Claude 가 되지 않는 곳(403)'],
   ['중국: 구글에 닿지 않아도 우리말을 앱 인식기로 듣지 않기', 'src/js/20-mic.js', ' || Date.now() < MIC.koOwn', '', OWN, '우리말로 말하기: 브라우저 인식기가'],
   ['중국: 온라인 목소리로 들려주기', 'src/js/60-settings.js', 'speak(TRY, undefined, true)', 'speak(TRY)', OWN, '중국에 가기 전에'],
+  ['마이크: 화면을 벗어나도 놓지 않기', 'src/js/24-own.js', "if (!away) { away = Date.now(); m.stop('away'); } return;", 'return;', OWN, '뒤에 열어 둔 통역 앱'],
+  ['마이크: 다른 통역 앱에 알리지 않기', 'src/js/20-mic.js', "MIC_LINE.postMessage({ take: 'kouyi' }); ", '', OWN, '화면을 나눠 두 통역 앱'],
+  ['마이크: 여는 중에 끊은 마이크를 기다리지 않기', 'src/js/20-mic.js', 'if (MIC.held.size && A2ENV.mobile', 'if (false && A2ENV.mobile', OWN, '막 누르고 곧바로'],
+  ['마이크: 바쁜 인식기를 다시 켜 보지 않기', 'src/js/20-mic.js', '&& busy < 3)', '&& busy < 0)', OWN, '인식기가 아직 바쁘면'],
+  ['마이크: 한 소리도 듣지 못해도 브라우저 인식기만 쓰기', 'src/js/20-mic.js', 'if (off || !r.still && !', 'if (off || !', OWN, '한 소리도 듣지 못하면'],
 ];
 const run = (file, name) => { const r = spawnSync('node', [path.join('test', file), name], { cwd: at, encoding: 'utf8', env: { ...process.env, FAST: '1' } }), s = r.stdout + r.stderr; return { ok: r.status === 0, n: (s.match(/^  (?:ok|FAIL)/gm) || []).length, fail: (s.match(/^  FAIL.*/m) || [''])[0] }; };
 const build = () => spawnSync('node', ['build.js'], { cwd: at, encoding: 'utf8' }).status === 0;
