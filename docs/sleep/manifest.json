@@ -1,0 +1,45 @@
+{
+  "id": "/apps/sleep/",
+  "name": "단잠 길잡이",
+  "short_name": "단잠 길잡이",
+  "description": "자다 깼을 때 화면을 두 번 두드리면 느린 이야기가 나오고 저절로 꺼지는 잠 도우미. 코골이를 듣고, 저녁에 할 일과 아침 기록, 진료용 요약까지",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E1328",
+  "theme_color": "#0E1328",
+  "categories": [
+    "health",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jwlee1209-pixel.github.io/apps/sleep/manifest.json"
+    }
+  ]
+}

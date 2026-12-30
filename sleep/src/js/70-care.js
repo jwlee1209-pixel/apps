@@ -1,0 +1,17 @@
+// ───────────────────────── 진료: 무호흡은 검사와 치료가 먼저 ─────────────────────────
+function viewCare() {
+  const x = S(), N = reportNights(allNights(), today()), D = N.filter(n => n.am).length;
+  const steps = [['book', '진료 예약', '이비인후과, 신경과, 호흡기내과 가운데 수면 클리닉이 있는 곳에 “코골이와 자다가 숨이 멎는 것 때문에 수면다원검사를 받고 싶다”고 말하세요.'], ['test', '수면다원검사', '병원에서 하룻밤 자면서 숨, 산소, 심장, 뇌파를 함께 재요. 무호흡을 진단하는 표준 검사예요.'], ['care', '치료', '결과에 따라 양압기나 구강 장치, 체중 줄이기, 수술 가운데 고르게 돼요.']], at = { '': 0, book: 1, test: 2, care: 3 }[x.doc];
+  $('#app').replaceChildren(topBar(), h('main', { class: 'page', id: 'care' }, h('h1', { class: 'ser' }, '숨부터 살피기'),
+    h('p', { class: 'lead' }, '코를 골다 숨이 멎는 일은 앱으로 고칠 수 없어요. 자주 깨고 밤에 화장실에 가는 까닭이 숨일 수도 있어서, 검사가 먼저예요.'),
+    h('section', { class: 'card', id: 'steps' }, h('h2', { class: 'ser' }, '어디까지 하셨어요?'), h('ol', { class: 'steps' }, steps.map(([k, t, d], i) => h('li', { class: i < at ? 'done' : i === at ? 'now' : '' }, h('button', { type: 'button', dataset: { k }, 'aria-pressed': String(i < at), 'aria-label': `${t} ${i < at ? '마침. 누르면 되돌려요' : '마쳤으면 누르세요'}`, onclick: () => { x.doc = i < at ? ['', 'book', 'test'][i] : k; if (k === 'care' && i >= at && x.pap === '') x.pap = 'no'; save(); refreshView(); }, html: i < at ? ic('check', 20) : '' }), h('div', null, h('b', null, t), h('p', null, d))))), x.doc === 'care' || x.pap === 'use' ? h('div', null, h('p', null, '양압기를 쓰고 계신가요?'), seg('papSet', [['use', '써요'], ['no', '안 써요']], x.pap, v => { x.pap = v; save(); toast(v === 'use' ? '아침 기록에 ‘양압기 씀’이 생겼어요.' : '저장했어요.'); }, '양압기')) : null),
+    h('section', { class: 'card', id: 'report' }, h('h2', { class: 'ser' }, '진료 때 보여 줄 요약'), h('p', null, D >= 3 ? `최근 두 주 가운데 ${N.length}일 밤의 기록을 두 쪽짜리 Word 파일로 만들어요. 깬 수, 화장실, 코골이, 끊긴 수와 물어볼 것이 들어가요.` : `아침 기록이 사흘은 있어야 만들 수 있어요. 지금 ${D}일 있어요. 두 주쯤 모이면 진료에 가장 도움이 돼요.`), btn('Word로 저장', makeReport, 'primary', { id: 'mkReport', disabled: D < 3 ? true : null })),
+    h('section', { class: 'card warn', id: 'hurry' }, h('h2', { class: 'ser' }, '이럴 때는 미루지 마세요'), h('ul', { class: 'dotlist' }, HURRY.map(t => h('li', null, t))), h('p', null, '가슴이 아프거나 조이고, 앉아 있어도 숨이 차면 바로 ', h('a', { href: 'tel:119' }, '119'), '에 전화하세요.')),
+    h('details', { class: 'card more', id: 'papRule' }, h('summary', null, '양압기 건강보험이 되는 기준'), h('p', null, '병원에서 받은 수면다원검사의 무호흡·저호흡 지수(한 시간에 숨이 멎거나 얕아진 수)로 정해요.'), h('dl', { class: 'rule' }, PAPRULE.map(([a, b]) => [h('dt', null, a), h('dd', null, b)])), h('p', null, '처음 90일 안에, 이어진 30일 가운데 하루 4시간 이상 쓴 날이 21일 이상이어야 지원이 이어져요.'), h('p', { class: 'src' }, '2026년 12월 30일 확인. ', h('a', { href: NHIS, target: '_blank', rel: 'noopener' }, '국민건강보험공단'), ', ', h('a', { href: 'https://synapse.koreamed.org/articles/1516088134', target: '_blank', rel: 'noopener' }, '대한이비인후과학회지 2024'))),
+    h('h2', { class: 'ser facts' }, '알아 두기'), FACTS.map(f => h('details', { class: 'more fact', dataset: { f: f.id } }, h('summary', null, f.t), f.p.map(t => h('p', null, t)), h('p', { class: 'src' }, '출처 ', f.src.map(([t, u], i) => [i ? ', ' : '', h('a', { href: u, target: '_blank', rel: 'noopener' }, t)])))),
+    h('p', { class: 'fine' }, '이 앱은 진단이나 치료를 하는 의료기기가 아니에요.')), tabs('care'));
+}
+function makeReport() {
+  const N = allNights();
+  try { saveFile(`수면기록요약_${today()}.docx`, docxOf(reportBody(N, today(), S()), '수면 기록 요약'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); toast('다운로드 폴더에 저장했어요. 진료 전에 한 번 열어 보세요.', 5000); } catch (e) { toast('만들지 못했어요: ' + (e && e.message || e), 6000); }
+}

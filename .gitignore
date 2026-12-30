@@ -32,3 +32,6 @@ kouyi/tools/__pycache__/
 interp/dist/
 interp/test/out/
 interp/tools/__pycache__/
+sleep/dist/
+sleep/test/out/
+sleep/tools/__pycache__/
