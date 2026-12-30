@@ -35,3 +35,6 @@ interp/tools/__pycache__/
 sleep/dist/
 sleep/test/out/
 sleep/tools/__pycache__/
+maum/dist/
+maum/test/out/
+maum/tools/__pycache__/

@@ -1,0 +1,81 @@
+{
+  "id": "/apps/maum/",
+  "name": "마음 통역",
+  "short_name": "마음 통역",
+  "description": "말을 걸거나 답하기 어려울 때 곁에서 돕는 우리말 통역. 자리에 맞는 말 걸기, 상대 말의 뜻과 답 보기, 속마음을 건넬 말로 바꾸기, 대화 맺기와 연습까지",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F3F6",
+  "theme_color": "#46374F",
+  "categories": [
+    "lifestyle",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shot-1.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "자리와 상대를 고르면 먼저 건넬 말이 나와요"
+    },
+    {
+      "src": "shot-2.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "하나를 누르면 상대가 답한 뒤에 이어 할 말까지 보여요"
+    },
+    {
+      "src": "shot-3.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "상대 말을 들으면 어떤 뜻인지와 답 보기를 알려 줘요"
+    },
+    {
+      "src": "shot-4.jpg",
+      "sizes": "824x1648",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "속마음을 적으면 건넬 말로 바꿔 줘요"
+    },
+    {
+      "src": "shot-wide.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "넓은 화면에서는 왼쪽에 상대, 오른쪽에 내가 할 말이 나와요"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jwlee1209-pixel.github.io/apps/maum/manifest.json"
+    }
+  ]
+}

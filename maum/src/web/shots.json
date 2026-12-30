@@ -1,0 +1,32 @@
+[
+ {
+  "file": "shot-1.jpg",
+  "size": "824x1648",
+  "wide": false,
+  "label": "자리와 상대를 고르면 먼저 건넬 말이 나와요"
+ },
+ {
+  "file": "shot-2.jpg",
+  "size": "824x1648",
+  "wide": false,
+  "label": "하나를 누르면 상대가 답한 뒤에 이어 할 말까지 보여요"
+ },
+ {
+  "file": "shot-3.jpg",
+  "size": "824x1648",
+  "wide": false,
+  "label": "상대 말을 들으면 어떤 뜻인지와 답 보기를 알려 줘요"
+ },
+ {
+  "file": "shot-4.jpg",
+  "size": "824x1648",
+  "wide": false,
+  "label": "속마음을 적으면 건넬 말로 바꿔 줘요"
+ },
+ {
+  "file": "shot-wide.jpg",
+  "size": "1280x800",
+  "wide": true,
+  "label": "넓은 화면에서는 왼쪽에 상대, 오른쪽에 내가 할 말이 나와요"
+ }
+]
