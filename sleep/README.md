@@ -12,7 +12,7 @@
 |---|---|---|
 | 저녁 | 눕는 때에서 거꾸로 센 할 일(커피·국물·술·물·불빛·화장실·옆으로 눕기), 이번 주에 해 볼 것 하나 | `core/20-prep.js` `core/30-goal.js` `js/40-home.js` |
 | 밤 | 까만 화면으로 켜 둠. 두 번 두드리면 바로 소리, 한 번이면 단추 셋(다시 잠들기·화장실·잠이 안 와요). 시각은 보여 주지 않음 | `js/30-night.js` |
-| 밤 | 이야기 여섯 편·낱말 그림·몸 힘 빼기·숨 고르기(목소리 둘), 이 기기 안에서 만드는 소리 여섯. 정한 때에 천천히 작아져 꺼짐 | `js/10-sound.js` `core/50-synth.js` `audio/` |
+| 밤 | 이야기 일곱 편·낱말 그림·몸 힘 빼기·숨 고르기(목소리 둘), 이 기기 안에서 만드는 소리 여섯. 정한 때에 천천히 작아져 꺼짐 | `js/10-sound.js` `core/50-synth.js` `audio/` |
 | 밤 | 코골이와 10~90초 끊겼다 이어진 곳을 셈. 짧은 소리 도막만 14일 동안 남김 | `js/20-ear.js` `ear/ear-worker.js` |
 | 아침 | 30초 기록(밤에 누른 것이 채워져 있음), 깨우기(고르면) | `js/50-morning.js` |
 | 낮 | 지난 밤들, 무엇이 잠을 바꿨는지 견주기, 진료용 Word 요약, 근거와 출처 | `js/60-log.js` `core/40-stats.js` `core/7*.js` `js/70-care.js` `core/60-facts.js` |
@@ -30,7 +30,7 @@ node build.js --pages ../docs/sleep  # 올릴 폴더로
 - 시험용 밤(`test/fake.js`)과 코골이 소리(`test/snore.js`)는 지어낸 것이다. 실제 사람의 기록이나 녹음을 넣지 않는다.
 - 실행기 `ort.mjs`·`ort.bin` 은 `nihongo/src/asr` 의 것을 빌드할 때 읽는다. 여기서 고치지 않는다.
 - 화면 글을 고치면 `tools/font.py`(제목 글꼴에 담는 글자), 아이콘은 `tools/icons.py`, QR 은 `tools/qr.py`.
-- 이야기 글을 고치면 `python3 tools/voice.py <id> --voice=f,m`. 한 편에 8분쯤 걸린다. 받아쓰기로 견주어 잘못 읽은 줄은 다시 읽힌다.
+- 이야기 글을 고치면 `python3 tools/voice.py <id> --voice=f,m`. 목소리 하나에 7~10분쯤 걸린다. 받아쓰기로 견주어 잘못 읽은 줄은 다시 읽힌다.
 
 ## 바꾸지 말 것
 

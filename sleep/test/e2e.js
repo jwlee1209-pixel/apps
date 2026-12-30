@@ -74,7 +74,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   });
   await t('소리는 정한 때에 천천히 작아져 꺼지고, 이야기가 끝나면 다음 이야기로 이어진다', async () => {
     const { ctx, page } = await open(); await page.click('#tab_listen'); await page.click('[data-play="n:fan"]'); await page.waitForFunction(() => __danjam.SND.on && __danjam.SND.nodes.length === 1, null, { timeout: 20000 });
-    await T(page, () => __danjam.sndPlay({ kind: 'noise', noise: 'low', mins: 0.12 })); await wait(2500); const g1 = await T(page, () => __danjam.SND.out.gain.value); await wait(3400); const g2 = await T(page, () => __danjam.SND.out.gain.value); assert(g2 < g1 * 0.6, `작아지지 않음 ${g1} → ${g2}`); await page.waitForFunction(() => !__danjam.SND.on, null, { timeout: 5000 }); await page.waitForFunction(() => __danjam.SND.nodes.length === 0);
+    // 한순간만 재면 작아지기 시작하는 때와 겹쳐 됐다 안 됐다 하므로, 꺼질 때까지 0.1초마다 잰다
+    const g = await T(page, () => new Promise(ok => { const s = __danjam.SND, L = [], t0 = Date.now(); __danjam.sndPlay({ kind: 'noise', noise: 'low', mins: 0.12 }); const i = setInterval(() => { if (s.on) L.push(s.out.gain.value); if (!s.on || Date.now() - t0 > 12000) { clearInterval(i); ok(L); } }, 100); })), top = Math.max(...g), down = g.slice(g.lastIndexOf(top)); assert(top > 0.8 && down.length >= 6 && down[down.length - 1] < top * 0.1 && down.every((v, i) => !i || v <= down[i - 1]), `천천히 작아지지 않음 ${down.map(v => v.toFixed(3))}`);
+    await page.waitForFunction(() => !__danjam.SND.on, null, { timeout: 5000 }); await page.waitForFunction(() => __danjam.SND.nodes.length === 0);
     await T(page, () => { __danjam.sndPlay({ kind: 'story', mins: 30 }); }); await page.waitForFunction(() => __danjam.SND.el && __danjam.SND.el.duration > 60 && __danjam.SND.el.currentTime > 0.2, null, { timeout: 15000 }); const a = await T(page, () => { const s = __danjam.SND; s.el.currentTime = s.el.duration - 0.6; return s.what; }); await page.waitForFunction(a => __danjam.SND.what && __danjam.SND.what !== a, a, { timeout: 12000 }); await ctx.close();
   });
   await t('듣기 화면: 고른 것이 저장되고, 물소리는 화장실 이야기를 해 주고, 들어 보기·멈추기가 된다', async () => {

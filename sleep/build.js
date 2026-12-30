@@ -29,14 +29,16 @@ for (const s of audio.stories) if (!s.file.f || !s.file.m) console.warn('목소�
 let code = `(() => {\n'use strict';\nconst APP_VER = ${JSON.stringify(ver)};\n${esc([...coreFiles(), ...jsIn('src/js')].map(read).join('\n;\n'))}\n})();`;
 for (const [k, v] of [["'/*@ICON@*/'", js(svg.replace('<svg ', '<svg aria-hidden="true" '))], ["'/*@QR@*/'", js(qr.replace('<svg ', '<svg aria-hidden="true" '))], ["'@KIT@'", js(kit)], ["'@SYNTH@'", js(synth)], ["'@AUDIO@'", js(audio)]]) { if (code.split(k).length !== 2) throw new Error('자리가 하나가 아님 ' + k); code = code.replace(k, () => v); }
 try { new Function(code); } catch (e) { console.error('문법 오류:', e.message); process.exit(1); }
-const tpl = text('src/page.html').replace('/*@FONT@*/', '@font-face{font-family:"Danjam Batang";src:url(batang.woff2) format("woff2");font-weight:700;font-display:swap}');
+// 글꼴 주소에 지문을 붙인다. 붙이지 않으면 새 판을 처음 열 때 옛 판이 간직한 글꼴이 나와, 새로 담은 글자만 다른 모양으로 보인다
+const FONT = `batang.woff2?${sha(fs.readFileSync(path.join(root, 'src', 'web', 'batang.woff2'))).slice(0, 8)}`;
+const tpl = text('src/page.html').replace('/*@FONT@*/', `@font-face{font-family:"Danjam Batang";src:url(${FONT}) format("woff2");font-weight:700;font-display:swap}`);
 if (!tpl.includes('/*@CODE@*/')) throw new Error('자리 없음 /*@CODE@*/');
 // 이 스크립트만 돌고 이 주소 밖으로는 아무것도 나가지 못하게 막는다: 코골이 소리와 기록이 새어 나갈 길이 없다
 //  blob: 는 스스로 만든 일꾼과 소리, wasm-unsafe-eval 은 코골이를 가려내는 실행기 때문
 const CSP = c => ["default-src 'none'", `script-src 'sha256-${crypto.createHash('sha256').update(c).digest('base64')}' blob: 'wasm-unsafe-eval'`, "style-src 'unsafe-inline'", "font-src 'self'", "img-src 'self' data:", 'media-src blob:', "connect-src 'self'", "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'"].join('; ');
 const page = tpl.replace('/*@CODE@*/', () => code), cut = page.indexOf('<div id="app">'), head = page.slice(0, cut).trim(), body = page.slice(cut).trim(), m = /<script>([\s\S]*)<\/script>\s*$/.exec(body);
 const html = ['<!doctype html>', '<html lang="ko">', '<head>', '<meta charset="utf-8">', `<meta http-equiv="Content-Security-Policy" content="${CSP(m[1])}">`, '<meta name="referrer" content="strict-origin-when-cross-origin">', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">', `<meta name="description" content="${DESC}">`,
-  `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(svg)}">`, '<link rel="manifest" href="manifest.json">', '<link rel="apple-touch-icon" href="apple-touch-icon.png">', '<link rel="preload" href="batang.woff2" as="font" type="font/woff2" crossorigin>', head, '</head>', '<body>', body, '</body>', '</html>', ''].join('\n');
+  `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(svg)}">`, '<link rel="manifest" href="manifest.json">', '<link rel="apple-touch-icon" href="apple-touch-icon.png">', `<link rel="preload" href="${FONT}" as="font" type="font/woff2" crossorigin>`, head, '</head>', '<body>', body, '</body>', '</html>', ''].join('\n');
 
 const web = path.join(root, 'dist', 'web', 'sleep');
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
@@ -50,7 +52,7 @@ fs.writeFileSync(path.join(web, 'manifest.json'), JSON.stringify({
   screenshots: SHOTS.map(s => ({ src: s.file, sizes: s.size, type: 'image/jpeg', form_factor: s.wide ? 'wide' : 'narrow', label: s.label })),
   related_applications: [{ platform: 'webapp', url: `https://jwlee1209-pixel.github.io${appId}manifest.json` }],
 }, null, 2) + '\n');
-fs.writeFileSync(path.join(web, 'sw.js'), text('src/web/sw.js.tpl').replace('__VER__', ver));
+fs.writeFileSync(path.join(web, 'sw.js'), text('src/web/sw.js.tpl').replace('__VER__', ver).replace('__FONT__', FONT));
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'batang.woff2', ...SHOTS.map(s => s.file)]) fs.copyFileSync(path.join(root, 'src', 'web', f), path.join(web, f));
 for (const f of earFiles) fs.copyFileSync(earAt(f), path.join(web, 'ear', f));
 for (const f of ['NOTICE.txt', 'LICENSE-APACHE-2.0.txt']) fs.copyFileSync(path.join(root, 'src', 'ear', f), path.join(web, 'ear', f));

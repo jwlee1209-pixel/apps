@@ -58,8 +58,8 @@ t('들려줄 차례: 그 밤에 안 들은 것, 오래전에 들은 것부터. �
   for (let s = 1; s < 20; s++) { const r = C.rng(s), o = C.wordOrder(W, r); eq(new Set(o).size, W.length); assert(o.slice(0, 60).every((x, i) => !i || W[x][0] !== W[o[i - 1]][0]), '첫 글자가 잇달음'); }
   assert(C.wordGap(0) < C.wordGap(10) && C.wordGap(100) < 12);
 });
-t('이야기 글: 여섯 편, 저마다 정해진 길이, 시각·숫자·물음·느낌표가 없고 의학 이야기가 없다', () => {
-  const raw = fs.readFileSync(path.join(SRC, 'audio/stories.txt'), 'utf8').split('\n== ').slice(1), T = raw.map(b => [b.split('|')[0].trim(), b.slice(b.indexOf('\n') + 1)]), tales = T.filter(([id]) => !['body', 'breath', 'words'].includes(id)); eq(tales.length, 6);
+t('이야기 글: 일곱 편, 저마다 정해진 길이, 시각·숫자·물음·느낌표가 없고 의학 이야기가 없다', () => {
+  const raw = fs.readFileSync(path.join(SRC, 'audio/stories.txt'), 'utf8').split('\n== ').slice(1), T = raw.map(b => [b.split('|')[0].trim(), b.slice(b.indexOf('\n') + 1)]), tales = T.filter(([id]) => !['body', 'breath', 'words'].includes(id)); eq(tales.length, 7);
   for (const [id, b] of T) { assert(!/[0-9?!A-Za-z]/.test(b), id + ' 에 숫자·물음·느낌표·영문'); assert(!/무호흡|치료|처방|진단|의사|효과/.test(b), id + ' 에 의학 이야기'); }
   for (const [id, b] of tales) { const k = b.replace(/[^가-힣]/g, '').length; assert(k > 800 && k < 2200, `${id} ${k}자`); }
 });
@@ -75,7 +75,7 @@ t('제목 글꼴에 화면 글의 모든 글자가 들어 있다(없으면 tools
 });
 t('근거마다 출처가 있고 https 주소다', () => { for (const f of C.FACTS) { assert(f.p.length && f.src.length, f.id); for (const [n, u] of f.src) assert(n && /^https:\/\//.test(u), f.id); } });
 t('이야기 색인: 두 목소리가 모두 있고 낱말마다 자리가 있다', () => {
-  const A = JSON.parse(fs.readFileSync(path.join(SRC, 'audio/index.json'), 'utf8')); eq(A.stories.map(s => s.id).sort(), ['body', 'breath', 'cabin', 'books', 'farm', 'orchard', 'summer', 'train', 'wordlist', 'words'].sort());
+  const A = JSON.parse(fs.readFileSync(path.join(SRC, 'audio/index.json'), 'utf8')); eq(A.stories.map(s => s.id).sort(), ['body', 'breath', 'cabin', 'books', 'farm', 'orchard', 'summer', 'train', 'turf', 'wordlist', 'words'].sort());
   for (const s of A.stories) for (const v of ['f', 'm']) { assert(s.file[v] && s.file[v].n > 5000 && s.sec[v] > 5, s.id + v); assert.strictEqual(fs.statSync(path.join(SRC, 'audio', v, s.id + '.webm')).size, s.file[v].n); }
   const w = A.stories.find(s => s.id === 'wordlist'); for (const v of ['f', 'm']) { eq(w.at[v].length, A.words.length); for (let i = 0; i < w.at[v].length; i++) { const [a, d] = w.at[v][i]; assert(d > 0.25 && d < 2.2 && a + d <= w.sec[v] + 0.6, `${v} ${A.words[i]} ${a} ${d}`); } }
 });
