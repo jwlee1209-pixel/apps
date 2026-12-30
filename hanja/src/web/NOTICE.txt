@@ -1,0 +1,13 @@
+한자 눈 트기 — 가져다 쓴 자료와 조건 (조건 전문: LICENSES.txt)
+
+1. 낱말의 뜻과 예문: 국립국어원 「한국어기초사전」·「표준국어대사전」(https://krdict.korean.go.kr, https://stdict.korean.go.kr)에서 가려 뽑아 줄이고 다듬었다.
+   크리에이티브 커먼즈 저작자표시-동일조건변경허락 2.0 대한민국(CC BY-SA 2.0 KR, https://creativecommons.org/licenses/by-sa/2.0/kr/).
+   이 앱의 낱말·성어 자료(data-*.js 의 D_WORDS, D_IDIOMS)도 같은 조건으로 쓸 수 있다.
+2. 급수별 배정한자와 훈음: 한국어문회가 공개한 배정한자를 정리한 표(github.com/rycont/hanja-grade-dataset). 이 앱은 한국어문회가 만들거나 보증한 것이 아니다.
+3. 획의 중심선과 필순(D_STROKES): AnimCJK(github.com/parsimonhi/animCJK)와 Make Me a Hanzi(github.com/skishore/makemeahanzi)의 자료를 2026년 12월 30일에 바꾼 것이다.
+   획의 중심선만 남겨 점을 줄이고 자리를 92칸으로 맞추었으며, 한국 급수표의 획수에 맞추어 초두머리·책받침·示·食 따위의 획을 바꾸고 없는 글자는 부분을 모아 만들었다(tools/strokes.py). Arphic PL KaitiM / UKai 글꼴에서 나온 것으로 Arphic Public License 를 따른다.
+   Copyright (C) 1999 Arphic Technology Co., Ltd.
+4. 한자의 짜임(D_CHARS 의 다섯째 칸): Make Me a Hanzi 의 dictionary.txt(GNU LGPL 3.0 이상)를 바탕으로 손질했다.
+5. 낱말 빈도: libhangul(BSD 3-Clause). Copyright (c) 2005,2006 Choe Hwanjin. All rights reserved.
+6. 글꼴(필요한 글자만 추림): Noto Serif KR·JP·SC((c) 2017-2024 Adobe, http://www.adobe.com/), Song Myung(Copyright 2018 The Song Myung Project Authors).
+   SIL Open Font License 1.1(https://openfontlicense.org). 앱 안에서는 이름을 바꾸어 부른다(Nun Hanja, Nun Myung).

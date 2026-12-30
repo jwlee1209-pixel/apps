@@ -38,3 +38,6 @@ sleep/tools/__pycache__/
 maum/dist/
 maum/test/out/
 maum/tools/__pycache__/
+hanja/dist/
+hanja/test/out/
+hanja/tools/__pycache__/
